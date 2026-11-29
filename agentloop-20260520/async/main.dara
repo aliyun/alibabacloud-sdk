@@ -220,6 +220,28 @@ model OfflineExperimentConfig {
   name?: string(name='name', description='The experiment name.', example='baseline'),
 }
 
+model PipelineOssSource {
+  format?: string(name='format', description='The OSS data format. LeRobot identifies the data version from meta/info.json and supports v2.1 in the initial release. MCAP imports exact objects or directories.', example='lerobot'),
+  formatOptions?: map[string]any(name='formatOptions', description='Optional. If omitted or set to {}, the default configurations are used.
+
+The following example shows the structure of mcap_mapping, where the key is the camera view and the value is the MCAP topic path.
+
+```json
+{
+  "formatOptions": {
+    "mcap_mapping": {
+      "video_camera_right": "/example/camera/right",
+      "video_camera_left": "/example/camera/left",
+      "video_camera_head": "/example/camera/head"
+    }
+  }
+}
+```', example='{}'),
+  region?: string(name='region', description='The region where the OSS bucket is located.', example='cn-beijing'),
+  roleArn?: string(name='roleArn', description='The ARN of the RAM role used to access OSS. The role must belong to the current authenticated account and have the required OSS access permissions for the target data.', example='acs:ram::1234567890123456:role/oss-reader'),
+  uri?: string(name='uri', description='The OSS URI in the format of oss://<bucket>/<path>. LeRobot accepts package directories or parent directories, and the batch scope includes direct candidate packages in the first batch of OSS list results. MCAP accepts exact object keys ending with .mcap or directories ending with /, where directories match only direct .mcap objects.', example='oss://example-bucket/robot-datasets/example/'),
+}
+
 model PromptTemplateItem {
   content?: string(name='content', description='The content, which supports {{variable name}} placeholders.', example='Please answer: {{question}}'),
   role?: string(name='role', description='The role: system/user/assistant.', example='user'),
@@ -950,32 +972,32 @@ async function createOptimizeTask(request: CreateOptimizeTaskRequest): CreateOpt
 }
 
 model CreatePipelineRequest {
-  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace under which the pipeline is created.', example='my-agent-space', position='Path'),
-  description?: string(name='description', description='The description of the pipeline. The description can be up to 256 characters in length.', example='Collect trace data from SLS and perform data cleaning into a dataset', position='Body'),
+  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace. The pipeline is created under this AgentSpace.', example='my-agent-space', position='Path'),
+  description?: string(name='description', description='The description of the pipeline. The description can be up to 256 characters in length.', example='Collect trace data from SLS for data cleaning into a dataset', position='Body'),
   executePolicy?: {
     continuous?: {
-      fromTime?: long(name='fromTime', description='The historical starting point for bootstrap, specified as a Unix timestamp in seconds. It shares the same precision as runOnce/scheduled.fromTime, and millisecond values greater than or equal to 1e12 are automatically converted for compatibility. The cursor starts from this time, aligns to the time grid, and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
+      fromTime?: long(name='fromTime', description='The bootstrap history start time. The value is a UNIX timestamp in seconds, which has the same precision as runOnce/scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted. The cursor starts from this time aligned to the grid and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
     }(name='continuous', description='The continuous execution configuration. This parameter is used when type is set to trace. The processing frequency is a fixed value managed by the server.', example='{"fromTime":1735660800}'),
-    mode?: string(name='mode', description='The scheduling mode. Valid values: RunOnce (single execution) and Scheduled (periodic scheduling).', example='RunOnce'),
+    mode?: string(name='mode', description='The execution mode. Valid values: RunOnce (single execution) and Scheduled (periodic scheduling).', example='RunOnce'),
     runOnce?: {
-      fromTime?: long(name='fromTime', description='The start time of the data processing window. The value is a UNIX timestamp in seconds and must be less than the value of toTime.', example='1735660800'),
-      toTime?: long(name='toTime', description='The end time of the data processing window. The value is a UNIX timestamp in seconds and must be greater than the value of fromTime.', example='1735747200'),
-    }(name='runOnce', description='The single execution configuration. This parameter is required only when mode is set to RunOnce.', example='{"fromTime":1735660800,"toTime":1735664400}'),
+      fromTime?: long(name='fromTime', description='The start time of the data processing window. The value is a UNIX timestamp in seconds and must be less than toTime.', example='1735660800'),
+      toTime?: long(name='toTime', description='The end time of the data processing window. The value is a UNIX timestamp in seconds and must be greater than fromTime.', example='1735747200'),
+    }(name='runOnce', description='The RunOnce configuration. This parameter is required only when mode is set to RunOnce.', example='{"fromTime":1735660800,"toTime":1735664400}'),
     scheduled?: {
       fromTime?: long(name='fromTime', description='The scheduling start time. The value is a UNIX timestamp in milliseconds.', example='1735660800000'),
       interval?: string(name='interval', description='The scheduling interval. Valid values: 1h, 6h, 12h, and 1d.', example='1h'),
-    }(name='scheduled', description='The periodic scheduling configuration. This parameter is required only when mode is set to Scheduled.', example='{"interval":"1h","fromTime":1735660800}'),
-  }(name='executePolicy', description='The scheduling policy.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800,"toTime":1735664400}}', position='Body'),
+    }(name='scheduled', description='The scheduled execution configuration. This parameter is required only when mode is set to Scheduled.', example='{"interval":"1h","fromTime":1735660800}'),
+  }(name='executePolicy', description='The execution policy.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800,"toTime":1735664400}}', position='Body'),
   pipeline?: {
     nodes?: [ 
       {
         id?: string(name='id', description='The ID of the node.', example='node-1'),
-        parameters?: map[string]any(name='parameters', description='The parameters of the node. The parameters are in key-value pairs and vary based on the node type.', example='{"ID": "ID"}'),
+        parameters?: map[string]any(name='parameters', description='The parameters of the node. The parameters use a key-value structure and vary based on the node type.', example='{"ID": "ID"}'),
         type?: string(name='type', description='The type of the node.', example='transform'),
       }
-    ](name='nodes', description='The list of nodes.', example='[{"id":"select-fields","type":"project","parameters":{}}]'),
-  }(name='pipeline', description='The pipeline configuration, including node orchestration.', example='{"nodes":[{"id":"select-fields","type":"project","parameters":{"question":"user_query"}}]}', position='Body'),
-  pipelineKind?: string(name='pipelineKind', description='The pipeline type. Valid values: PROCESSING (data processing) and ORCHESTRATION (orchestration task).', example='ORCHESTRATION', position='Body'),
+    ](name='nodes', description='The list of nodes. For non-OSS sources, you must pass a non-empty array. For LeRobot sources, you can pass an empty array for direct import. For MCAP sources, you must pass an empty array.', example='[{"id":"select-fields","type":"project","parameters":{}}]'),
+  }(name='pipeline', description='The pipeline configuration for node orchestration.', example='{"nodes":[{"id":"select-fields","type":"project","parameters":{"question":"user_query"}}]}', position='Body'),
+  pipelineKind?: string(name='pipelineKind', description='The pipeline kind. Valid values: PROCESSING (data processing) and ORCHESTRATION (orchestration task).', example='ORCHESTRATION', position='Body'),
   pipelineName?: string(name='pipelineName', description='The name of the pipeline. The name must be 3 to 63 characters in length and can contain only lowercase letters, digits, and hyphens.', example='my-pipeline', position='Body'),
   sink?: {
     condition?: {
@@ -984,9 +1006,9 @@ model CreatePipelineRequest {
           agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the default destination dataset belongs.', example='my-agent-space'),
           dataset?: string(name='dataset', description='The name of the default destination dataset.', example='other-result'),
         }(name='dataset', description='The default destination dataset.'),
-        type?: string(name='type', description='The default destination type. Valid values: dataset.', example='dataset'),
-      }(name='defaultSink', description='The default destination used when no conditional route is matched.'),
-      matchMode?: string(name='matchMode', description='The route matching mode. Valid values: all.', example='all'),
+        type?: string(name='type', description='The default sink type. Currently, only dataset is supported.', example='dataset'),
+      }(name='defaultSink', description='The default sink used when no conditional route is matched.'),
+      matchMode?: string(name='matchMode', description='The route matching mode. Currently, only all is supported.', example='all'),
       routes?: [ 
         {
           expression?: string(name='expression', description='The route expression in Search Processing Language (SPL). Only where, project, and extend are supported.', example='* | where intent = \\"refund\\"'),
@@ -995,9 +1017,9 @@ model CreatePipelineRequest {
             dataset?: {
               agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
               dataset?: string(name='dataset', description='The name of the destination dataset.', example='refund-result'),
-            }(name='dataset', description='The route destination dataset.'),
-            type?: string(name='type', description='The route destination type. Valid values: dataset.', example='dataset'),
-          }(name='sink', description='The destination for the route.'),
+            }(name='dataset', description='The destination dataset for the route.'),
+            type?: string(name='type', description='The sink type for the route. Currently, only dataset is supported.', example='dataset'),
+          }(name='sink', description='The sink for the route.'),
         }
       ](name='routes', description='The list of conditional routes.'),
     }(name='condition', description='The conditional routing configuration. This parameter is used only when sink.type is set to condition.'),
@@ -1005,37 +1027,38 @@ model CreatePipelineRequest {
       agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
       dataset?: string(name='dataset', description='The name of the destination dataset.', example='my-dataset'),
     }(name='dataset', description='The destination dataset configuration.'),
-    type?: string(name='type', description='The destination type. Valid values: dataset.', example='Dataset'),
-  }(name='sink', description='The pipeline destination for writing data.', position='Body'),
+    type?: string(name='type', description='The sink type. Currently, only dataset is supported.', example='Dataset'),
+  }(name='sink', description='The pipeline sink, which is the data write destination.', position='Body'),
   source?: {
     dataset?: {
       dataset?: string(name='dataset', description='The name of the source dataset.', example='my-dataset'),
-      filter?: string(name='filter', description='The filter condition for the dataset data.', example='status = \\"pending\\"'),
-    }(name='dataset', description='The Dataset datasource config in the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
+      filter?: string(name='filter', description='The data filtering condition for the dataset.', example='status = \\"pending\\"'),
+    }(name='dataset', description='The datasource config for the dataset under the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
     inputFields?: [ 
       {
         name?: string(name='name', description='The name of the field.', example='question'),
-        type?: string(name='type', description='The data type of the field. Valid values: text, long, double, and json.', example='text'),
+        type?: string(name='type', description='The type of the field. Valid values: `text`, `long`, `double`, and `json`.', example='text'),
       }
-    ](name='inputFields', description='The input fields and their data types. This applies to all data source types.', example='[{"name":"question","type":"text"}]'),
+    ](name='inputFields', description='The input fields and their types. For OSS sources, the server derives the input fields from metadata. Omit `source.inputFields`.', example='[{"name":"question","type":"text"}]'),
     logstore?: {
       logstore?: string(name='logstore', description='The name of the SLS Logstore.', example='my-sls-logstore'),
       project?: string(name='project', description='The name of the SLS project.', example='my-sls-project'),
-      query?: string(name='query', description='The filtered query statement (SLS query and analysis syntax).', example='* | SELECT *'),
-    }(name='logstore', description='The SLS Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+      query?: string(name='query', description='The filtered query statement (SLS query/analysis syntax).', example='* | SELECT *'),
+    }(name='logstore', description='The datasource config for SLS Logstore.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+    oss?: PipelineOssSource(name='oss', description='When `source.type` is `oss`, `format`, `region`, `roleArn`, and `uri` in `source.oss` are required. You can omit `formatOptions` or pass an empty object `{}`. The initial version has no available configuration keys. Non-empty objects and other JSON types return a parameter error.', example='{"format":"lerobot","region":"cn-beijing","roleArn":"acs:ram::1234567890123456:role/oss-reader","uri":"oss://example-bucket/robot-datasets/example/"}'),
     trajectory?: {
       enrich?: {
-        columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a single fixed column named agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
+        columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a fixed single column `agent_trajectory`, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
         enabled?: boolean(name='enabled', description='Specifies whether to enable trajectory enrichment.', example='false'),
-      }(name='enrich', description='The trajectory enrichment configuration. It mounts trajectory data into the cleansing result based on the trace_id. When writing to the dataset, the data is stored in the fixed column agent_trajectory, where the column value is the JSON content of the trajectory.', example='{"enabled":true,"columns":["input","output"]}'),
-    }(name='trajectory', description='The configuration of the trajectory data. This parameter is optional and takes effect only when the type is set to trace. It obtains ATIF standard trajectory data from the trajectory cleansing service and extends it based on features.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
-    type?: string(name='type', description='The type of the data source. Currently, only SLS is supported.', example='SLS'),
+      }(name='enrich', description='Trajectory enrichment: mounts trajectory data into the cleaning result by `trace_id`. When writing to a dataset, the data is stored in the fixed column `agent_trajectory`, and the column value is the JSON content of the trajectory.', example='{"enabled":true,"columns":["input","output"]}'),
+    }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect only when `type` is `trace`. It obtains ATIF standard trajectory data from the trajectory cleaning service and extends the data based on features.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
+    type?: string(name='type', description='The type of the data source. Valid values: `logstore`, `dataset`, `trace`, and `oss`. If you select `oss`, configure `source.oss`.', example='oss'),
   }(name='source', description='The data source of the pipeline.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}', position='Body'),
-  clientToken?: string(name='clientToken', description='The client token that is used to ensure the idempotency of the request. The token is a unique string generated by the client.', example='a1b2c3d4-1234-5678-90ab-cdef12345678', position='Query'),
+  clientToken?: string(name='clientToken', description='The idempotency token. It is a unique string generated by the client to ensure the idempotency of the create operation.', example='a1b2c3d4-1234-5678-90ab-cdef12345678', position='Query'),
 }
 
 model CreatePipelineResponseBody = {
-  requestId?: string(name='requestId', description='The request ID. You can use the ID to troubleshoot issues and locate the request.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate the request for troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
 }
 
 model CreatePipelineResponse = {
@@ -1045,6 +1068,21 @@ model CreatePipelineResponse = {
 }
 
 /**
+  * @description ## OSS import
+  * - When `source.type` is `oss`, `format`, `region`, `roleArn`, and `uri` in `source.oss` are required. You can omit `formatOptions` or pass an empty object `{}`. The initial version has no available configuration keys. Non-empty objects and other JSON types return a parameter error. Omit `source.inputFields`. When LeRobot has no processing nodes, you can pass `pipeline.nodes: []`. For MCAP, you must pass an empty array.
+  * - `sink.type` must be `dataset`, and `sink.dataset` must point to an existing dataset.
+  * - `executePolicy.mode` must be `RunOnce`. You can omit `runOnce`. OSS ignores time windows. If a time field is passed, the value must be an integer.
+  * - A successful creation indicates that the submission has been accepted. Call `ListPipelineRuns` by using the pipeline name to query the import progress. A formal submission independently discovers the OSS input scope.
+  * ### Sample OSS creation request
+  * ```json
+  * {
+  *   "pipelineName": "robot_import_example",
+  *   "pipeline": {"nodes": []},
+  *   "source": {"type": "oss", "oss": {"format": "lerobot", "region": "cn-beijing", "roleArn": "acs:ram::1234567890123456:role/oss-reader", "uri": "oss://example-bucket/robot-datasets/"}},
+  *   "sink": {"type": "dataset", "dataset": {"agentSpace": "my-agent-space", "dataset": "robot-import-target"}},
+  *   "executePolicy": {"mode": "RunOnce"}
+  * }
+  * ```
   * @param request  the request parameters of CreatePipeline  CreatePipelineRequest
   * @return CreatePipelineResponse
  */
@@ -2232,43 +2270,43 @@ model GetPipelineRequest {
 }
 
 model GetPipelineResponseBody = {
-  committedWatermark?: long(name='committedWatermark', description='The committed watermark in UNIX seconds.', example='1735660800'),
+  committedWatermark?: long(name='committedWatermark', description='The committed watermark, specified as a UNIX timestamp in seconds.', example='1735660800'),
   createTime?: string(name='createTime', description='The time when the pipeline was created, in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
   description?: string(name='description', description='The pipeline description.', example='My pipeline'),
   executePolicy?: {
     continuous?: {
-      fromTime?: long(name='fromTime', description='The bootstrap history start time as a UNIX timestamp in seconds. It shares the same precision as runOnce/scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted. The cursor starts from this time aligned to the grid and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
-    }(name='continuous', description='The continuous execution configuration. This is used when type is set to trace. The processing frequency is a fixed value managed by the server.', example='{"fromTime":1735660800}'),
-    mode?: string(name='mode', description='The scheduling mode. Valid values: RunOnce (single execution), Scheduled (periodic execution), and Continuous (continuous execution, applicable only to trace data sources; the processing frequency is a fixed value managed by the server, and processing automatically occurs at minute intervals after trace completion).', example='scheduled'),
+      fromTime?: long(name='fromTime', description='The bootstrap history start time, specified as a UNIX timestamp in seconds. It shares the same precision as runOnce.fromTime or scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted. The cursor starts from this time, aligns with the grid, and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
+    }(name='continuous', description='The continuous execution configuration. This configuration is used when the type is set to trace. The processing frequency is a fixed value managed by the server.', example='{"fromTime":1735660800}'),
+    mode?: string(name='mode', description='The scheduling mode, such as Scheduled or RunOnce.', example='Scheduled'),
     runOnce?: {
-      fromTime?: long(name='fromTime', description='The start time of the data processing window in UNIX seconds. The value must be less than toTime.', example='1735660800'),
-      toTime?: long(name='toTime', description='The end time of the data processing window in UNIX seconds. The value must be greater than fromTime.', example='1735747200'),
-    }(name='runOnce', description='The single execution configuration. This parameter is required only when mode is set to RunOnce.', example='{"fromTime":1735660800,"toTime":1735664400}'),
+      fromTime?: long(name='fromTime', description='The start time of data processing, specified as a UNIX timestamp in milliseconds.', example='1735660800000'),
+      toTime?: long(name='toTime', description='The end time of data processing, specified as a UNIX timestamp in milliseconds.', example='1735747200000'),
+    }(name='runOnce', description='The configuration for running the task only once.', example='{"fromTime":1735660800,"toTime":1735664400}'),
     scheduled?: {
-      fromTime?: long(name='fromTime', description='The scheduling start time as a UNIX timestamp in seconds. It shares the same precision as runOnce.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted.', example='1735660800'),
-      interval?: string(name='interval', description='The scheduling interval. Valid values: 1h, 6h, 12h, and 1d.', example='1h'),
-    }(name='scheduled', description='The periodic scheduling configuration. This parameter is required only when mode is set to Scheduled.', example='{"interval":"1h","fromTime":1735660800}'),
-  }(name='executePolicy', description='The scheduling method.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800,"toTime":1735664400}}'),
+      fromTime?: long(name='fromTime', description='The scheduling start time, specified as a UNIX timestamp in milliseconds.', example='1735660800000'),
+      interval?: string(name='interval', description='The scheduling interval, such as 1h.', example='1h'),
+    }(name='scheduled', description='The timed scheduling configuration.', example='{"interval":"1h","fromTime":1735660800}'),
+  }(name='executePolicy', description='The execution policy.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800,"toTime":1735664400}}'),
   lastRunId?: string(name='lastRunId', description='The ID of the last run.', example='run-20260101-0001'),
   lastRunStatus?: string(name='lastRunStatus', description='The status of the last run.', example='Running'),
-  nextTriggerTime?: long(name='nextTriggerTime', description='The next schedule trigger time in UNIX seconds.', example='1735661100'),
+  nextTriggerTime?: long(name='nextTriggerTime', description='The next schedule trigger time, specified as a UNIX timestamp in seconds.', example='1735661100'),
   pipeline?: {
     nodes?: [ 
       {
-        id?: string(name='id', description='The node ID.', example='node-1'),
-        parameters?: map[string]any(name='parameters', description='The node parameters. It uses a key-value structure and varies depending on the node type.'),
-        type?: string(name='type', description='The node type.', example='transform'),
+        id?: string(name='id', description='The ID of the node.', example='node-1'),
+        parameters?: map[string]any(name='parameters', description='The parameters of the node. The parameters use a key-value structure and vary based on the node type.'),
+        type?: string(name='type', description='The type of the node.', example='transform'),
       }
     ](name='nodes', description='The list of nodes.', example='[{"id":"select-fields","type":"project","parameters":{}}]'),
-  }(name='pipeline', description='The pipeline configuration, which defines the node orchestration.', example='{"nodes":[{"id":"select-fields","type":"project","parameters":{"question":"user_query"}}]}'),
-  pipelineKind?: string(name='pipelineKind', description='The pipeline type.', example='ORCHESTRATION'),
+  }(name='pipeline', description='The pipeline configuration, including node orchestration.', example='{"nodes":[{"id":"select-fields","type":"project","parameters":{"question":"user_query"}}]}'),
+  pipelineKind?: string(name='pipelineKind', description='The pipeline kind.', example='ORCHESTRATION'),
   pipelineName?: string(name='pipelineName', description='The pipeline name.', example='my-pipeline'),
-  regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
+  regionId?: string(name='regionId', description='The ID of the region where the pipeline is located.', example='cn-hangzhou'),
   requestId?: string(name='requestId', description='The request ID, which is used to locate the request when troubleshooting issues.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
   scheduleStatus?: string(name='scheduleStatus', description='The schedule status. Valid values: None (no schedule), Active (active), Paused (paused), and Terminated (terminated).', example='Active'),
-  scheduleType?: string(name='scheduleType', description='The schedule type. Valid values: RunOnce (single execution), Scheduled (periodic scheduling), and Continuous (continuous execution, driven by trace source signals).', example='RunOnce'),
+  scheduleType?: string(name='scheduleType', description='The schedule type. Valid values: RunOnce (single execution), Scheduled (periodic scheduling), and Continuous (continuous execution driven by trace source signals).', example='RunOnce'),
   sink?: {
     condition?: {
       defaultSink?: {
@@ -2287,18 +2325,18 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
             dataset?: {
               agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
               dataset?: string(name='dataset', description='The name of the destination dataset.', example='refund-result'),
-            }(name='dataset', description='The route destination dataset.'),
+            }(name='dataset', description='The destination dataset for the route.'),
             type?: string(name='type', description='The route destination type. Currently, only dataset is supported.', example='dataset'),
-          }(name='sink', description='The route write destination.'),
+          }(name='sink', description='The write destination for the route.'),
         }
-      ](name='routes', description='The conditional route list.'),
-    }(name='condition', description='The conditional routing configuration. This parameter is used only when the sink type is condition.'),
+      ](name='routes', description='The list of conditional routes.'),
+    }(name='condition', description='The conditional routing configuration. This configuration is used only when sink.type is set to condition.'),
     dataset?: {
       agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
       dataset?: string(name='dataset', description='The name of the destination dataset.', example='my-dataset'),
-    }(name='dataset', description='The destination dataset configuration for the dataset sink. This parameter is used only when the sink type is dataset.'),
-    type?: string(name='type', description='The sink type. Valid values: dataset and condition.', example='condition'),
-  }(name='sink', description='The pipeline sink, which specifies the data write destination.'),
+    }(name='dataset', description='The destination dataset configuration.'),
+    type?: string(name='type', description='The type of the sink, such as dataset.', example='Dataset'),
+  }(name='sink', description='The sink of the pipeline, which specifies the destination for writing data.'),
   source?: {
     dataset?: {
       dataset?: string(name='dataset', description='The name of the source dataset.', example='my-dataset'),
@@ -2306,27 +2344,28 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
     }(name='dataset', description='The dataset datasource config under the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
     inputFields?: [ 
       {
-        name?: string(name='name', description='The field name.', example='question'),
-        type?: string(name='type', description='The field type. Valid values: text, long, double, and json.', example='text'),
+        name?: string(name='name', description='The name of the field.', example='question'),
+        type?: string(name='type', description='The type of the field. Valid values: text, long, double, and json.', example='text'),
       }
-    ](name='inputFields', description='The input fields and their data types, applicable to all data source types.', example='[{"name":"question","type":"text"}]'),
+    ](name='inputFields', description='The input fields and their types. For OSS sources, the fields are inferred based on the file structure.', example='[{"name":"question","type":"text"}]'),
     logstore?: {
       logstore?: string(name='logstore', description='The name of the SLS Logstore.', example='my-sls-logstore'),
       project?: string(name='project', description='The name of the SLS project.', example='my-sls-project'),
       query?: string(name='query', description='The filtered query statement, which uses the SLS query and analysis syntax.', example='* | SELECT *'),
-    }(name='logstore', description='The SLS Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+    }(name='logstore', description='The Simple Log Service (SLS) Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+    oss?: PipelineOssSource(name='oss', description='The OSS data source configuration. This parameter is returned when `source.type` is set to `oss`. The `source.oss` parameter echoes `format`, `region`, `roleArn`, and `uri`. The initial version does not have available `formatOptions` configuration keys, and empty configurations are not included in the response.', example='{"format":"lerobot","region":"cn-beijing","roleArn":"acs:ram::1234567890123456:role/oss-reader","uri":"oss://example-bucket/robot-datasets/example/"}'),
     trajectory?: {
       enrich?: {
         columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a single fixed column named agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
-        enabled?: boolean(name='enabled', description='Specifies whether to enable trace enrichment.', example='false'),
-      }(name='enrich', description='The trace enrichment configuration. It mounts trace data into the cleaning result by trace_id. When writing to a dataset, it uses the fixed column agent_trajectory to store the data, where the column value is the trace JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
-    }(name='trajectory', description='The trace data configuration. This parameter is optional and takes effect only when the type is trace. It retrieves ATIF standard trace data from the trace cleaning service and extends it by feature.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
-    type?: string(name='type', description='The data source type. Valid values: logstore, dataset, and trace. The trace value indicates the trace signal-driven processing mode. The server validates the enum values.', example='dataset'),
-  }(name='source', description='The pipeline data source.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}'),
+        enabled?: boolean(name='enabled', description='Specifies whether to enable trajectory enrichment.', example='false'),
+      }(name='enrich', description='The trajectory enrichment configuration. It mounts trajectory data into the cleaning results based on the trace_id. When writing to a dataset, the data is stored in the fixed column agent_trajectory, and the column value is the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
+    }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect when the type is set to trace. It obtains ATIF standard trajectory data from the trajectory cleaning service and extends it based on features.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
+    type?: string(name='type', description='The data source type. Valid values: logstore, dataset, trace, and oss. The trace value indicates a trace signal-driven processing mode. The server validates the enum values.', example='logstore'),
+  }(name='source', description='The data source of the pipeline.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}'),
   updateTime?: string(name='updateTime', description='The time when the pipeline was last updated, in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-02T00:00:00Z'),
-  version?: int32(name='version', description='The pipeline configuration version number.', example='1'),
+  version?: int32(name='version', description='The version number of the pipeline configuration.', example='1'),
   workspace?: string(name='workspace', description='The workspace associated with the pipeline.', example='my-workspace'),
 }
 
@@ -2365,19 +2404,19 @@ model GetPipelineRunResponseBody = {
       nodeId?: string(name='nodeId', description='The node ID.', example='stage-1'),
       nodeType?: string(name='nodeType', description='The node type.', example='annotation'),
       outputTokens?: long(name='outputTokens', description='The number of consumed output tokens.', example='300'),
-      recordCount?: long(name='recordCount', description='The total number of records in the stage.', example='10'),
-      routed?: boolean(name='routed', description='Indicates whether the node has been routed to the downstream stage.', example='false'),
+      recordCount?: long(name='recordCount', description='The total number of stage records.', example='10'),
+      routed?: boolean(name='routed', description='Specifies whether the node is routed to the downstream stage.', example='false'),
       signalType?: string(name='signalType', description='The latest signal type.', example='STAGE_COMPLETED'),
       startAttempts?: int32(name='startAttempts', description='The number of start attempts.', example='1'),
       status?: string(name='status', description='The asynchronous node status.', example='WAITING'),
-      taskVersion?: int32(name='taskVersion', description='The task version.', example='1'),
+      taskVersion?: int32(name='taskVersion', description='The task version number.', example='1'),
       totalTokens?: long(name='totalTokens', description='The total number of consumed tokens.', example='1500'),
     }
   ](name='asyncNodes', description='The list of asynchronous node execution statuses.'),
   attempt?: int32(name='attempt', description='The current number of retries.', example='0'),
   errorCode?: string(name='errorCode', description='The semantic error code.', example='ExpressionEvaluationError'),
   errorMessage?: string(name='errorMessage', description='The error message.', example='Failed to evaluate filter expression in node \\"node-1\\": column \\"score\\" does not exist.'),
-  finishTime?: string(name='finishTime', description='The end time in ISO 8601 UTC format.
+  finishTime?: string(name='finishTime', description='The finish time in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:00:10.000Z'),
   fromTime?: long(name='fromTime', description='The start time of the data window in UNIX seconds.', example='1735660800'),
@@ -2425,7 +2464,7 @@ Use the UTC time format: yyyy-MM-ddTHH:mmZ', example='2026-01-01T00:00:10Z'),
 
 Use the UTC time format: yyyy-MM-ddTHH:mmZ', example='2026-01-01T00:00:01Z'),
       status?: string(name='status', description='The node execution status.', example='WAITING'),
-      taskVersion?: int32(name='taskVersion', description='The task version.', example='1'),
+      taskVersion?: int32(name='taskVersion', description='The task version number.', example='1'),
     }
   ](name='nodeExecutions', description='The list of node execution records.'),
   pipelineName?: string(name='pipelineName', description='The name of the pipeline.', example='my-pipeline'),
@@ -2440,14 +2479,14 @@ Use the UTC time format: yyyy-MM-ddTHH:mmZ', example='2026-01-01T00:00:01Z'),
     ](name='nodes', description='The list of frozen orchestration nodes.'),
   }(name='pipelineSnapshot', description='The frozen pipeline configuration snapshot for this run.'),
   requestId?: string(name='requestId', description='The request ID used to locate the request during troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
-  results?: map[string]any(name='results', description='The inline run results. This parameter is returned only when output.inline is set to true during triggering.', example='{"outputRows": 100, "summary": "processed 100 rows, 92 matched", "passed": true}'),
+  results?: map[string]any(name='results', description='The inline run results. This field is returned only when output.inline is set to true during triggering.', example='{"outputRows": 100, "summary": "processed 100 rows, 92 matched", "passed": true}'),
   runId?: string(name='runId', description='Run Id', example='run-20260101-0001'),
   startTime?: string(name='startTime', description='The execution start time in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:00:01.000Z'),
   stats?: map[string]any(name='stats', description='The run statistics, including processedRows (number of processed rows), processedBytes (number of processed bytes), outputRows (number of output rows), outputBytes (number of output bytes), elapsedMs (elapsed time in milliseconds), cpuSec (CPU seconds), cpuCores (number of CPU cores), and tokenCount (number of consumed tokens).', example='{"processedRows":1000,"elapsedMs":2500}'),
   status?: string(name='status', description='The run status. Valid values: Pending, Running, Succeeded, Failed, and Cancelled.', example='Succeeded'),
-  taskVersion?: int32(name='taskVersion', description='The frozen task version.', example='1'),
+  taskVersion?: int32(name='taskVersion', description='The frozen task version number.', example='1'),
   toTime?: long(name='toTime', description='The end time of the data window in UNIX seconds.', example='1735747200'),
   totalCount?: long(name='totalCount', description='The total number of input records.', example='100'),
   triggerTime?: string(name='triggerTime', description='The trigger time in ISO 8601 UTC format.
@@ -2463,7 +2502,9 @@ model GetPipelineRunResponse = {
 }
 
 /**
-  * @description Invokes GetPipelineRun to retrieve the details of a single pipeline run, including the data window, execute status, retry information, run statistics, and the error message for the fault.
+  * @description Calls GetPipelineRun to query the details of a single pipeline run, including the data window, execution status, retry information, run statistics, and fault information.
+  * - For OSS imports, use `status` to query the run status, and use `work_total`, `work_success`, `work_failed`, and `work_skipped` under `stats` to view the processed row counts and results.
+  * - If an import fails, check `errorCode` and `errorMessage`. The `errorMessage` can contain the package path or object path, the cause, and up to three failure examples. When only package-level failures occur, `work_failed` may still be 0.
   * @param request  the request parameters of GetPipelineRun  GetPipelineRunRequest
   * @return GetPipelineRunResponse
  */
@@ -3157,26 +3198,26 @@ async function listOptimizeTasks(request: ListOptimizeTasksRequest): ListOptimiz
 }
 
 model ListPipelineRunsRequest {
-  agentSpace?: string(name='agentSpace', description='The AgentSpace name.', example='my-agent-space', position='Path'),
-  pipelineName?: string(name='pipelineName', description='The pipeline name.', example='my-pipeline', position='Path'),
+  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace.', example='my-agent-space', position='Path'),
+  pipelineName?: string(name='pipelineName', description='The name of the pipeline.', example='my-pipeline', position='Path'),
   endTime?: long(name='endTime', description='The upper bound for filtering by trigger time (triggered_at <= endTime) in UNIX seconds.', example='1735660800', position='Query'),
   maxResults?: int32(name='maxResults', description='The maximum number of entries to return in the current request. Default value: 50. Maximum value: 200.', example='50', position='Query'),
   nextToken?: string(name='nextToken', description='The pagination token. Pass the nextToken value from the previous response to retrieve the next page. Do not specify this parameter for the first request.', example='MTIzNDU2Nzg5MA==', position='Query'),
   startTime?: long(name='startTime', description='The lower bound for filtering by trigger time (triggered_at >= startTime) in UNIX seconds.', example='1735574400', position='Query'),
-  status?: string(name='status', description='Filters runs by status. Valid values: Pending, Running, Succeeded, Failed, and Cancelled. If you do not specify this parameter, no filtering is applied.', example='Succeeded', position='Query'),
+  status?: string(name='status', description='Filters by run status. Valid values: Pending, Running, Succeeded, Failed, and Cancelled. If you do not specify this parameter, no filtering is applied.', example='Succeeded', position='Query'),
   triggerType?: string(name='triggerType', description='Filters by trigger type. Valid values: Manual, Scheduled, and RunOnce. If you do not specify this parameter, no filtering is applied.', example='Scheduled', position='Query'),
 }
 
 model ListPipelineRunsResponseBody = {
-  maxResults?: int32(name='maxResults', description='The maximum number of entries per page specified in the request. This value is echoed in the response.', example='50'),
+  maxResults?: int32(name='maxResults', description='The maximum number of entries per page specified in the request. This is an echoed value.', example='50'),
   nextToken?: string(name='nextToken', description='The token for the next page. An empty string indicates that the current page is the last page.', example='MTIzNDU2Nzg5MA=='),
   requestId?: string(name='requestId', description='The request ID, which is used to locate the request during troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
   runs?: [ 
     {
-      agentSpaceName?: string(name='agentSpaceName', description='The name of the AgentSpace to which the run belongs.', example='my-agent-space'),
+      agentSpaceName?: string(name='agentSpaceName', description='The name of the AgentSpace where the run is located.', example='my-agent-space'),
       attempt?: int32(name='attempt', description='The current number of retries.', example='0'),
       errorCode?: string(name='errorCode', description='The semantic error code.', example='ExpressionEvaluationError'),
-      errorMessage?: string(name='errorMessage', description='The error message.', example='Failed to evaluate filter expression in node \\"node-1\\": column \\"score\\" does not exist.'),
+      errorMessage?: string(name='errorMessage', description='The error message. When an OSS import fails or partially succeeds, this field may contain a failure summary and up to three examples, including the package root or object path and the cause.', example='Failed to evaluate filter expression in node \\"node-1\\": column \\"score\\" does not exist.'),
       finishTime?: string(name='finishTime', description='The finish time in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:00:10.000Z'),
@@ -3185,12 +3226,14 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:00:10
       nextRetryTime?: string(name='nextRetryTime', description='The next retry time in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:01:00.000Z'),
-      pipelineName?: string(name='pipelineName', description='The pipeline name.', example='my-pipeline'),
+      pipelineName?: string(name='pipelineName', description='The name of the pipeline.', example='my-pipeline'),
       runId?: string(name='runId', description='Run Id', example='run-20260101-0001'),
       startTime?: string(name='startTime', description='The execution start time in ISO 8601 UTC format.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:00:01.000Z'),
-      stats?: map[string]any(name='stats', description='The run statistics, including processedRows (number of processed rows), processedBytes (number of processed bytes), outputRows (number of output rows), outputBytes (number of output bytes), elapsedMs (elapsed time in milliseconds), cpuSec (CPU seconds), cpuCores (number of CPU cores), and tokenCount (number of consumed tokens).', example='{"processedRows":1000,"elapsedMs":2500}'),
+      stats?: map[string]any(name='stats', description='The run statistics, including processedRows (processed rows), processedBytes (processed bytes), outputRows (output rows), outputBytes (output bytes), elapsedMs (elapsed milliseconds), cpuSec (CPU seconds), cpuCores (CPU cores), and tokenCount (consumed tokens).
+
+For OSS import row-level billing, `work_total` (billed), `work_success` (successful), `work_failed` (failed), and `work_skipped` (skipped) are used. Package-level failures are billed separately. `work_failed` can be `0` only when there are package-level failures.', example='{"processedRows":1000,"elapsedMs":2500}'),
       status?: string(name='status', description='The run status. Valid values: Pending, Running, Succeeded, Failed, and Cancelled.', example='Succeeded'),
       taskVersion?: int32(name='taskVersion', description='The frozen task version number.', example='1'),
       toTime?: long(name='toTime', description='The end time of the data window in UNIX seconds.', example='1735747200'),
@@ -3201,7 +3244,7 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ss.SSSZ', example='2026-01-01T00:00:00
       triggerType?: string(name='triggerType', description='The trigger type. Valid values: Scheduled, Manual, and RunOnce.', example='Scheduled'),
     }
   ](name='runs', description='The list of runs.'),
-  totalCount?: int32(name='totalCount', description='The total number of pipeline runs that meet the filtering conditions.', example='100'),
+  totalCount?: int32(name='totalCount', description='The total number of pipeline runs that meet the filter conditions.', example='100'),
 }
 
 model ListPipelineRunsResponse = {
@@ -3221,30 +3264,18 @@ async function listPipelineRuns(request: ListPipelineRunsRequest): ListPipelineR
 }
 
 model ListPipelinesRequest {
-  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace. Specify this parameter to list the pipelines under the AgentSpace.', example='my-agent-space', position='Path'),
+  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace. Specifies the AgentSpace whose pipelines you want to list.', example='my-agent-space', position='Path'),
   maxResults?: int32(name='maxResults', description='The maximum number of pipelines to return in the current request. Default value: 20. Maximum value: 100.', example='20', position='Query'),
   nextToken?: string(name='nextToken', description='The pagination token. Pass the nextToken value from the previous response to retrieve the next page. Do not specify this parameter for the first request.', example='MTIzNDU2Nzg5MA==', position='Query'),
-  pipelineKind?: string(name='pipelineKind', description='The type of the pipeline. Valid values:
-- PROCESSING: Data processing.
-- ORCHESTRATION: Orchestration task.
-Default value: PROCESSING.', example='ORCHESTRATION', position='Query'),
-  pipelineName?: string(name='pipelineName', description='The name of the pipeline for exact match filtering. If you do not specify this parameter, no filtering is applied.', example='my-pipeline', position='Query'),
-  scheduleStatus?: string(name='scheduleStatus', description='The schedule status of the pipeline. Valid values:
-- None: No schedule.
-- Active: Active.
-- Paused: Paused.
-- Terminated: Terminated.
-If you do not specify this parameter, no filtering is applied.', example='Active', position='Query'),
-  scheduleType?: string(name='scheduleType', description='The schedule type of the pipeline. Valid values:
-- RunOnce: Single execution.
-- Scheduled: Periodic scheduling.
-- Continuous: Continuous execution driven by trace source signals.
-If you do not specify this parameter, no filtering is applied.', example='RunOnce', position='Query'),
-  sinkName?: string(name='sinkName', description='The name of the output dataset for exact match filtering. This matches standard sinks, conditional branch sinks, and default sinks. If you do not specify this parameter, no filtering is applied.', example='my-dataset', position='Query'),
+  pipelineKind?: string(name='pipelineKind', description='The pipeline type used for filtering. Valid values: PROCESSING (data processing) and ORCHESTRATION (orchestration task). Default value: PROCESSING.', example='ORCHESTRATION', position='Query'),
+  pipelineName?: string(name='pipelineName', description='The pipeline name used for filtering. Exact match is supported. If you do not specify this parameter, pipelines are not filtered by name.', example='my-pipeline', position='Query'),
+  scheduleStatus?: string(name='scheduleStatus', description='The schedule status used for filtering. Valid values: None (no schedule), Active, Paused, and Terminated. If you do not specify this parameter, pipelines are not filtered by schedule status.', example='Active', position='Query'),
+  scheduleType?: string(name='scheduleType', description='The schedule type used for filtering. Valid values: RunOnce (single execution) and Scheduled (periodic scheduling). If you do not specify this parameter, pipelines are not filtered by schedule type.', example='RunOnce', position='Query'),
+  sinkName?: string(name='sinkName', description='The name of the output dataset used for exact match filtering. This parameter matches regular sinks, conditional branch sinks, and default sinks. If you do not specify this parameter, pipelines are not filtered by sink name.', example='my-dataset', position='Query'),
 }
 
 model ListPipelinesResponseBody = {
-  maxResults?: int32(name='maxResults', description='The maximum number of entries per page that is specified in the request. This value is echoed in the response.', example='20'),
+  maxResults?: int32(name='maxResults', description='The maximum number of entries per page specified in the request. This value is echoed in the response.', example='20'),
   nextToken?: string(name='nextToken', description='The token for the next page. An empty string indicates that the current page is the last page.', example='MTIzNDU2Nzg5MA=='),
   pipelines?: [ 
     {
@@ -3255,27 +3286,27 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
       description?: string(name='description', description='The description of the pipeline.', example='My pipeline'),
       executePolicy?: {
         continuous?: {
-          fromTime?: long(name='fromTime', description='The historical start time for bootstrap. The value is a UNIX timestamp in seconds, which has the same precision as runOnce/scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted. The cursor starts from this time aligned to the grid and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
+          fromTime?: long(name='fromTime', description='The bootstrap start time. The value is a UNIX timestamp in seconds, which has the same precision as runOnce/scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted. The cursor starts from this time aligned to the grid and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
         }(name='continuous', description='The continuous execution configuration. This configuration is used when type is set to trace. The processing frequency is a fixed value managed by the server.', example='{"fromTime":1735660800}'),
-        mode?: string(name='mode', description='The scheduling mode. Valid values: RunOnce (single execution), Scheduled (periodic execution), and Continuous (continuous execution, applicable only to trace data sources; the processing frequency is a fixed value managed by the server, and automatic processing occurs at the minute level after trace completion).', example='RunOnce'),
+        mode?: string(name='mode', description='The scheduling mode. RunOnce indicates one-time execution, and Scheduled indicates periodic scheduling.', example='RunOnce'),
         runOnce?: {
-          fromTime?: long(name='fromTime', description='The start time of the time slice. The value is a UNIX timestamp in seconds.', example='1735660800'),
-          toTime?: long(name='toTime', description='The end time of the time slice. The value is a UNIX timestamp in seconds.', example='1735747200'),
-        }(name='runOnce', description='The parameters for single execution. This field has a value only when mode is set to RunOnce.', example='{"fromTime":1735660800,"toTime":1735664400}'),
+          fromTime?: long(name='fromTime', description='The start time of the time slice. The value is a UNIX timestamp in milliseconds.', example='1735660800000'),
+          toTime?: long(name='toTime', description='The end time of the time slice. The value is a UNIX timestamp in milliseconds.', example='1735747200000'),
+        }(name='runOnce', description='The parameters for one-time execution. This field has a value only when mode is set to RunOnce.', example='{"fromTime":1735660800000,"toTime":1735747200000}'),
         scheduled?: {
-          fromTime?: long(name='fromTime', description='The start time of the scheduling. The value is a UNIX timestamp in seconds.', example='1735660800'),
-          interval?: string(name='interval', description='The scheduling interval. Valid values: 1h, 6h, 12h, and 1d.', example='1h'),
-        }(name='scheduled', description='The parameters for periodic scheduling. This field has a value only when mode is set to Scheduled.', example='{"interval":"1h","fromTime":1735660800}'),
-      }(name='executePolicy', description='The execution policy.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800,"toTime":1735664400}}'),
+          fromTime?: long(name='fromTime', description='The start time of the scheduling. The value is a UNIX timestamp in milliseconds.', example='1735660800000'),
+          interval?: string(name='interval', description='The scheduling interval, such as 1h or 30m.', example='1h'),
+        }(name='scheduled', description='The parameters for periodic scheduling. This field has a value only when mode is set to Scheduled.', example='{"fromTime":1735660800000,"interval":"1h"}'),
+      }(name='executePolicy', description='The execution policy.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800000,"toTime":1735747200000}}'),
       lastRunId?: string(name='lastRunId', description='The ID of the last run.', example='run-20260101-0001'),
       lastRunStatus?: string(name='lastRunStatus', description='The status of the last run.', example='Running'),
       nextTriggerTime?: long(name='nextTriggerTime', description='The timestamp for the next scheduled trigger.', example='1767229200'),
-      pausedReason?: string(name='pausedReason', description='The reason why scheduling is paused.', example='manual'),
+      pausedReason?: string(name='pausedReason', description='The reason why the scheduling is paused.', example='manual'),
       pipeline?: {
         nodes?: [ 
           {
             id?: string(name='id', description='The node ID.', example='stage_1'),
-            parameters?: map[string]any(name='parameters', description='The node parameters. This is a key-value structure that varies based on the node type.', example='{"stageId":"stage_1"}'),
+            parameters?: map[string]any(name='parameters', description='The node parameters. The parameters use a key-value structure and vary based on the node type.', example='{"stageId":"stage_1"}'),
             type?: string(name='type', description='The node type.', example='annotation-stage'),
           }
         ](name='nodes', description='The list of orchestration nodes.'),
@@ -3283,8 +3314,8 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
       pipelineKind?: string(name='pipelineKind', description='The pipeline type.', example='ORCHESTRATION'),
       pipelineName?: string(name='pipelineName', description='The name of the pipeline.', example='my-pipeline'),
       regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
-      scheduleStatus?: string(name='scheduleStatus', description='The schedule status. Valid values: None (no scheduling, for RunOnce pipelines), Active, Paused, and Terminated.', example='None'),
-      scheduleType?: string(name='scheduleType', description='The schedule type. Valid values: RunOnce (single execution), Scheduled (periodic scheduling), and Continuous (continuous execution, driven by trace source signals).', example='RunOnce'),
+      scheduleStatus?: string(name='scheduleStatus', description='The schedule status. Valid values: None for no scheduling in RunOnce pipelines, Active, Paused, and Terminated.', example='None'),
+      scheduleType?: string(name='scheduleType', description='The schedule type. Valid values: RunOnce for one-time execution, and Scheduled for periodic scheduling.', example='RunOnce'),
       sink?: {
         condition?: {
           defaultSink?: {
@@ -3292,9 +3323,9 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
               agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the default destination dataset belongs.', example='my-agent-space'),
               dataset?: string(name='dataset', description='The name of the default destination dataset.', example='other-result'),
             }(name='dataset', description='The default destination dataset.'),
-            type?: string(name='type', description='The default sink type. Only dataset is supported.', example='dataset'),
+            type?: string(name='type', description='The default sink type. Currently, only dataset is supported.', example='dataset'),
           }(name='defaultSink', description='The default sink used when no conditional route is matched.'),
-          matchMode?: string(name='matchMode', description='The route matching mode. Only all is supported.', example='all'),
+          matchMode?: string(name='matchMode', description='The route matching mode. Currently, only all is supported.', example='all'),
           routes?: [ 
             {
               expression?: string(name='expression', description='The route expression in Search Processing Language (SPL). Only where, project, and extend are supported.', example='* | where intent = \\"refund\\"'),
@@ -3304,7 +3335,7 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
                   agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
                   dataset?: string(name='dataset', description='The name of the destination dataset.', example='refund-result'),
                 }(name='dataset', description='The destination dataset for the route.'),
-                type?: string(name='type', description='The sink type for the route. Only dataset is supported.', example='dataset'),
+                type?: string(name='type', description='The sink type for the route. Currently, only dataset is supported.', example='dataset'),
               }(name='sink', description='The sink for the route.'),
             }
           ](name='routes', description='The list of conditional routes.'),
@@ -3314,30 +3345,31 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-01T00:00:00Z'),
           dataset?: string(name='dataset', description='The name of the destination dataset.', example='my-dataset'),
         }(name='dataset', description='The destination dataset configuration for the dataset sink. This parameter is used only when the sink type is dataset.'),
         type?: string(name='type', description='The sink type. Valid values: dataset and condition.', example='condition'),
-      }(name='sink', description='The pipeline sink, which is the destination for writing data.'),
+      }(name='sink', description='The pipeline sink, which is the destination for data writing.'),
       source?: {
         dataset?: {
           dataset?: string(name='dataset', description='The name of the source dataset.', example='my-dataset'),
-          filter?: string(name='filter', description='The filter conditions for the dataset data.', example='status = \\"pending\\"'),
-        }(name='dataset', description='The dataset datasource config under the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
+          filter?: string(name='filter', description='The filter conditions for the dataset.', example='status = \\"pending\\"'),
+        }(name='dataset', description='The Dataset datasource config under the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
         inputFields?: [ 
           {
             name?: string(name='name', description='The name of the field.', example='question'),
             type?: string(name='type', description='The data type of the field. Valid values: text, long, double, and json.', example='text'),
           }
-        ](name='inputFields', description='The input fields and their data types. This applies to all data source types.', example='[{"name":"question","type":"text"}]'),
+        ](name='inputFields', description='The input fields and their data types. For OSS sources, the fields are derived from the file structure.', example='[{"name":"question","type":"text"}]'),
         logstore?: {
-          logstore?: string(name='logstore', description='The name of the Simple Log Service Logstore.', example='my-sls-logstore'),
-          project?: string(name='project', description='The name of the Simple Log Service project.', example='my-sls-project'),
-          query?: string(name='query', description='The filtered query statement (Simple Log Service query and analysis syntax).', example='* | SELECT *'),
-        }(name='logstore', description='The Simple Log Service Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+          logstore?: string(name='logstore', description='The name of the SLS Logstore.', example='my-sls-logstore'),
+          project?: string(name='project', description='The name of the SLS project.', example='my-sls-project'),
+          query?: string(name='query', description='The filtered query statement (SLS query and analysis syntax).', example='* | SELECT *'),
+        }(name='logstore', description='The SLS Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+        oss?: PipelineOssSource(name='oss', description='When source.type is set to oss, source.oss echoes format, region, roleArn, and uri. The initial version does not have available formatOptions configuration keys, and empty configurations are not included in the response.', example='{"format":"lerobot","region":"cn-beijing","roleArn":"acs:ram::1234567890123456:role/oss-reader","uri":"oss://example-bucket/robot-datasets/example/"}'),
         trajectory?: {
           enrich?: {
             columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a single fixed column named agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
             enabled?: boolean(name='enabled', description='Specifies whether to enable trajectory enrichment.', example='false'),
-          }(name='enrich', description='The trajectory enrichment configuration. It mounts trajectory data into the scrubbing results based on the trace_id. When writing to a dataset, the data is stored in a fixed column named agent_trajectory, and the column value contains the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
-        }(name='trajectory', description='The trajectory data configuration. This configuration is optional and takes effect only when type is set to trace. It obtains ATIF standard trajectory data from the trajectory scrubbing service and extends it based on features.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
-        type?: string(name='type', description='The type of the data source. Valid values: logstore, dataset, and trace. The trace type indicates a processing mode driven by trajectory signals. The validity of the enumerated values is verified by the server.', example='dataset'),
+          }(name='enrich', description='The trajectory enrichment configuration. It mounts trajectory data into the cleaning results by trace_id. When writing to a dataset, the data is stored in the fixed column agent_trajectory, and the column value is the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
+        }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect only when the type is set to trace. It retrieves ATIF standard trajectory data from the trajectory cleaning service and extends the data by feature.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
+        type?: string(name='type', description='The data source type. Valid values: logstore, dataset, trace, and oss. The trace type indicates a trajectory signal-driven processing mode. The validity of the enum values is verified by the server.', example='dataset'),
       }(name='source', description='The data source of the pipeline.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}'),
       updateTime?: string(name='updateTime', description='The time when the pipeline was last updated. The time is in the ISO 8601 standard in UTC.
 
@@ -3345,8 +3377,8 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-01-02T00:00:00Z'),
       version?: int32(name='version', description='The version number of the pipeline configuration.', example='1'),
       workspace?: string(name='workspace', description='The workspace associated with the pipeline.', example='my-workspace'),
     }
-  ](name='pipelines', description='The list of pipelines.'),
-  requestId?: string(name='requestId', description='The request ID, which is used to locate the request when you troubleshoot issues.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
+  ](name='pipelines', description='The list of pipelines.', example='[{"pipelineName":"my-pipeline","regionId":"cn-hangzhou","scheduleType":"RunOnce","scheduleStatus":"None"}]'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate the request during troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
   totalCount?: int32(name='totalCount', description='The total number of pipelines that meet the filter conditions.', example='100'),
 }
 
@@ -3357,6 +3389,7 @@ model ListPipelinesResponse = {
 }
 
 /**
+  * @description Calls the ListPipelines operation to query a list of pipelines. You can filter pipelines by name, schedule type, and schedule status, and use cursor-based pagination.
   * @param request  the request parameters of ListPipelines  ListPipelinesRequest
   * @return ListPipelinesResponse
  */
@@ -3445,65 +3478,68 @@ async function pausePipeline(request: PausePipelineRequest): PausePipelineRespon
 }
 
 model PreviewPipelineRequest {
-  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace where the pipeline resides.', example='my-agent-space', position='Path'),
-  fromTime?: long(name='fromTime', description='The start time of the preview data window. The value is a UNIX timestamp in seconds.', example='1735660800', position='Body'),
+  agentSpace?: string(name='agentSpace', description='The name of the AgentSpace where the pipeline is located.', example='my-agent-space', position='Path'),
+  fromTime?: long(name='fromTime', description='The start time of the preview data window, in UNIX seconds.', example='1735660800', position='Body'),
   pipeline?: {
     nodes?: [ 
       {
         id?: string(name='id', description='The ID of the node.', example='node-1'),
-        parameters?: map[string]any(name='parameters', description='The parameters of the node. The parameters are in key-value format and vary based on the node type.', example='{"ID":"ID"}'),
+        parameters?: map[string]any(name='parameters', description='The parameters of the node. This is a key-value structure and varies based on the node type.', example='{"ID":"ID"}'),
         type?: string(name='type', description='The type of the node.', example='transform'),
       }
-    ](name='nodes', description='The list of nodes.', example='[{"id":"select-fields","type":"project","parameters":{}}]'),
+    ](name='nodes', description='The list of nodes. For non-OSS sources, a non-empty array must be passed. For LeRobot sources, an empty array can be passed for direct preview. For MCAP sources, an empty array must be passed.', example='[{"id":"select-fields","type":"project","parameters":{}}]'),
   }(name='pipeline', description='The pipeline configuration, including node orchestration.', example='{"nodes":[{"id":"select-fields","type":"project","parameters":{"question":"user_query"}}]}', position='Body'),
   source?: {
     dataset?: {
       dataset?: string(name='dataset', description='The name of the source dataset.', example='my-dataset'),
-      filter?: string(name='filter', description='The data filter condition for the dataset.', example='status = \\"pending\\"'),
-    }(name='dataset', description='The dataset datasource config in the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
+      filter?: string(name='filter', description='The data filtering conditions for the dataset.', example='status = \\"pending\\"'),
+    }(name='dataset', description='The datasource config for the dataset in the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
     inputFields?: [ 
       {
         name?: string(name='name', description='The name of the field.', example='question'),
-        type?: string(name='type', description='The data type of the field. Valid values: text, long, double, and json.', example='text'),
+        type?: string(name='type', description='The type of the field. Valid values: text, long, double, and json.', example='text'),
       }
-    ](name='inputFields', description='The input fields and their data types. This applies to all data source types.', example='[{"name":"question","type":"text"}]'),
+    ](name='inputFields', description='The input fields and field types. For OSS sources, the server derives input fields from metadata. Omit source.inputFields.', example='[{"name":"question","type":"text"}]'),
     logstore?: {
       logstore?: string(name='logstore', description='The name of the SLS Logstore.', example='my-sls-logstore'),
       project?: string(name='project', description='The name of the SLS project.', example='my-sls-project'),
-      query?: string(name='query', description='The filtered query statement (SLS query and analysis syntax).', example='* | SELECT *'),
-    }(name='logstore', description='The Simple Log Service (SLS) Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+      query?: string(name='query', description='The filtered query statement, which uses the SLS query and analysis syntax.', example='* | SELECT *'),
+    }(name='logstore', description='The datasource config for Simple Log Service (SLS) Logstore.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+    oss?: PipelineOssSource(name='oss', description='When source.type is oss, format, region, roleArn, and uri in source.oss are required. formatOptions can be omitted or passed as an empty object {}. The initial version has no available configuration keys. Non-empty objects and other JSON types return a parameter error.', example='{"format":"lerobot","region":"cn-beijing","roleArn":"acs:ram::1234567890123456:role/oss-reader","uri":"oss://example-bucket/robot-datasets/example/"}'),
     trajectory?: {
       enrich?: {
-        columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs only the fixed column agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
+        columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a fixed single column agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
         enabled?: boolean(name='enabled', description='Specifies whether to enable trajectory enrichment.', example='false'),
-      }(name='enrich', description='The trajectory enrichment configuration. Trajectory data is mounted into the cleaning results based on trace_id. When data is written to the dataset, it is stored in the fixed column agent_trajectory, where the column value is the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
-    }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect only when the type is trace. It obtains ATIF standard trajectory data from the trajectory cleaning service and extends it based on features.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
-    type?: string(name='type', description='The type of the data source. Currently, SLS is supported.', example='SLS'),
+      }(name='enrich', description='Trajectory enrichment: mounts trajectory data into the cleaning result by trace_id. When writing to a dataset, the data is carried in the fixed column agent_trajectory, where the column value is the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
+    }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect only when type is trace. It obtains ATIF standard trajectory data from the trajectory cleaning service and extends it by feature.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
+    type?: string(name='type', description='The type of the data source. Valid values: logstore, dataset, trace, and oss. trace indicates the trajectory signal-driven processing mode. If oss is selected, specify source.oss.', example='oss'),
   }(name='source', description='The data source of the pipeline.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}', position='Body'),
-  toTime?: long(name='toTime', description='The end time of the preview data window. The value is a UNIX timestamp in seconds.', example='1735747200', position='Body'),
+  toTime?: long(name='toTime', description='The end time of the preview data window, in UNIX seconds.', example='1735747200', position='Body'),
 }
 
 model PreviewPipelineResponseBody = {
-  data?: [ map[string]string ](name='data', description='The collection of sample rows. This array of maps includes only the first N rows (up to 5 rows by default) and does not reflect the complete write plan.', example='[{\\"type\\": \\"saturation\\", \\"value\\": 0}, {\\"type\\": \\"load\\", \\"value\\": 0}, {\\"type\\": \\"latency\\", \\"value\\": 1}, {\\"type\\": \\"error\\", \\"value\\": 0}]'),
+  data?: [ map[string]string ](name='data', description='data is a collection of sample rows (maps in an array) and contains only the first N rows (up to 5 rows by default). It does not reflect the complete write plan.', example='[{"status":"200","method":"POST"}]'),
   meta?: {
-    aggQuery?: string(name='aggQuery', description='The SPL statement for aggregation analysis.', example='* | SELECT status, count(*) AS cnt GROUP BY status'),
-    columnTypes?: [ string ](name='columnTypes', description='The mapping from column names to data types, such as string, long, double, or json.', example='["long","string"]'),
+    aggQuery?: string(name='aggQuery', description='The Search Processing Language (SPL) statement for aggregation analysis.', example='* | SELECT status, count(*) AS cnt GROUP BY status'),
+    columnTypes?: [ string ](name='columnTypes', description='meta.columnTypes provides a mapping from column names to data types, such as string, long, double, and json.', example='["long","string"]'),
     count?: int32(name='count', description='The number of matched log entries.', example='100'),
     cpuCores?: int32(name='cpuCores', description='The number of consumed CPU cores.', example='2'),
     cpuSec?: double(name='cpuSec', description='The consumed CPU time in seconds.', example='0.5'),
     elapsedMillisecond?: long(name='elapsedMillisecond', description='The query duration in milliseconds.', example='1200'),
-    hasSQL?: boolean(name='hasSQL', description='Indicates whether an SQL query is used.', example='true'),
-    isAccurate?: boolean(name='isAccurate', description='Indicates whether nanosecond-level ordering is enabled.', example='true'),
+    failedRows?: long(name='failedRows', description='The number of rows that failed to be processed in the preview sample. This field is omitted if it is not counted or the count is 0.', example='1'),
+    hasSQL?: boolean(name='hasSQL', description='Specifies whether an SQL query is used.', example='true'),
+    isAccurate?: boolean(name='isAccurate', description='Specifies whether nanosecond-level ordering is enabled.', example='true'),
     keys?: [ string ](name='keys', description='The list of result column names.', example='["status","method","path"]'),
-    limited?: int32(name='limited', description='The maximum number of returned rows.', example='5'),
+    limited?: int32(name='limited', description='The maximum number of returned result rows.', example='5'),
     mode?: int32(name='mode', description='The query mode identifier.', example='1'),
-    processedBytes?: long(name='processedBytes', description='The number of processed data bytes.', example='524288'),
+    processedBytes?: long(name='processedBytes', description='The number of bytes of processed data.', example='524288'),
     processedRows?: long(name='processedRows', description='The number of processed log rows.', example='10000'),
-    progress?: string(name='progress', description='The Simple Log Service (SLS) query progress. A value of Complete indicates that the query is finished.', example='Complete'),
-    scanBytes?: long(name='scanBytes', description='The number of scanned raw data bytes.', example='1048576'),
-    schema?: map[string]MetaSchemaValue(name='schema', description='The dataset schema for the final output of the pipeline. The keys are field names, and the type in the values supports text, long, double, and json. The field order is determined by the keys field.', example='{"status":{"type":"long"}}'),
+    progress?: string(name='progress', description='The SLS query progress. A value of Complete indicates that the query is completed.', example='Complete'),
+    scanBytes?: long(name='scanBytes', description='The number of bytes of scanned raw data.', example='1048576'),
+    schema?: map[string]MetaSchemaValue(name='schema', description='The dataset schema of the final pipeline output. The key is the field name, and the type in the value supports text, long, double, and json. The field order is determined by keys.', example='{"status":{"type":"long"}}'),
+    skippedRows?: long(name='skippedRows', description='The number of rows skipped in the preview sample, such as rows filtered by the processing chain. This field is omitted if it is not counted or the count is 0.', example='2'),
     terms?: [  map[string]any ](name='terms', description='The column types and aggregation information.', example='[{"column":"status","type":"long"}]'),
-    whereQuery?: string(name='whereQuery', description='The SPL statement for the filter condition.', example='status: 200'),
+    whereQuery?: string(name='whereQuery', description='The SPL statement for filter conditions.', example='status: 200'),
   }(name='meta', description='The query metadata.'),
   requestId?: string(name='requestId', description='The request ID used to locate the request during troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
 }
@@ -3516,11 +3552,11 @@ model PreviewPipelineResponse = {
 
 /**
   * @description ## Request description
-  * - **agentSpace** must be an existing AgentSpace instance under the current account.
-  * - **source.type** currently supports only the `logstore` type. The `logstore.project` and `logstore.logstore` must be authorized within the AgentSpace and reside in the same region.
-  * - **pipeline.nodes** must contain at least one `Source` node and cannot be empty.
-  * - **fromTime** and **toTime** are UNIX timestamps in seconds. **fromTime** must be earlier than **toTime**.
-  * - A maximum of 5 records are returned, and internal fields of the data source system are automatically filtered out.
+  * - agentSpace must be an AgentSpace created under the current account.
+  * - source.type supports logstore, dataset, trace, and oss. If logstore is selected, the project and Logstore used must be authorized in the AgentSpace and reside in the same region.
+  * - If oss is selected, configure source.oss and omit source.inputFields. The server derives the schema from the source. For LeRobot, you can pass pipeline.nodes: [] to preview directly. For MCAP, you must pass an empty array. OSS preview ignores fromTime and toTime.
+  * - For other sources, you must pass a non-empty pipeline.nodes array and provide fromTime and toTime in UNIX seconds. fromTime must be less than toTime.
+  * - The preview returns up to 5 samples and filters out internal fields of the data source. For OSS, up to 5 candidates are attempted per batch. Failed candidates or those filtered out by the processing chain also count towards the limit. If the samples are empty but the schema can be derived, meta.schema is still returned.
   * @param request  the request parameters of PreviewPipeline  PreviewPipelineRequest
   * @return PreviewPipelineResponse
  */
@@ -3594,16 +3630,16 @@ async function resumePipeline(request: ResumePipelineRequest): ResumePipelineRes
 model RunPipelineRequest {
   agentSpace?: string(name='agentSpace', description='The name of the AgentSpace where the pipeline is located.', example='my-agent-space', position='Path'),
   pipelineName?: string(name='pipelineName', description='The name of the pipeline to be triggered.', example='my-pipeline', position='Path'),
-  fromTime?: long(name='fromTime', description='The start time of the data processing window in UNIX seconds. This parameter is required for SQL pipelines and time window-based WorkItem sources. It can be omitted for checkpoint-based WorkItem sources such as Dataset and Logstore Pull.', example='1735660800', position='Body'),
+  fromTime?: long(name='fromTime', description='The start time of the data processing window, in UNIX seconds. This parameter is required for SQL pipelines and time window-based WorkItem sources. It can be omitted for checkpoint-based WorkItem sources such as Dataset and Logstore Pull.', example='1735660800', position='Body'),
   output?: {
     dataset?: boolean(name='dataset', description='Specifies whether to write data to the target dataset. Default value: true.', example='true'),
     inline?: boolean(name='inline', description='Specifies whether to return inline results in the response. Default value: false.', example='false'),
-  }(name='output', description='The output control settings. SQL pipelines support overriding these settings. WorkItem pipelines use the saved sink configurations and must keep the default values.', position='Body'),
-  toTime?: long(name='toTime', description='The end time of the data processing window in UNIX seconds. It must be provided together with fromTime and must be greater than fromTime. This parameter can be omitted for checkpoint-based WorkItem sources.', example='1735747200', position='Body'),
+  }(name='output', description='The output control settings. SQL pipelines support overriding these settings. WorkItem pipelines use the saved sink configuration and must retain the default values.', position='Body'),
+  toTime?: long(name='toTime', description='The end time of the data processing window, in UNIX seconds. When a time window is applicable, this parameter must be provided together with fromTime and must be greater than fromTime. It can be omitted for checkpoint-based WorkItem sources.', example='1735747200', position='Body'),
 }
 
 model RunPipelineResponseBody = {
-  agentSpaceName?: string(name='agentSpaceName', description='The name of the AgentSpace.', example='my-agent-space'),
+  agentSpaceName?: string(name='agentSpaceName', description='The name of the AgentSpace where the pipeline is located.', example='my-agent-space'),
   pipelineName?: string(name='pipelineName', description='The name of the pipeline.', example='my-pipeline'),
   requestId?: string(name='requestId', description='The request ID, which is used to locate the request during troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
   runId?: string(name='runId', description='The ID of the run created by this trigger.', example='run-20260101-0001'),
@@ -4351,27 +4387,29 @@ model UpdatePipelineRequest {
   description?: string(name='description', description='The description of the pipeline, which helps business users understand its purpose.', example='My pipeline', position='Body'),
   executePolicy?: {
     continuous?: {
-      fromTime?: long(name='fromTime', description='The bootstrap start time, specified as a UNIX timestamp in seconds. The precision is the same as that of runOnce or scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted to seconds. The cursor starts from this time aligned to the grid and catches up window by window. After catching up, it switches to minute intervals. By default, the cursor starts from the current time and processes only incremental data.', example='1735660800'),
-    }(name='continuous', description='The continuous execution configuration. This parameter is used when the type is trace. The processing frequency is a fixed value managed by the server.', example='{"fromTime":1735660800}'),
-    mode?: string(name='mode', description='The scheduling mode. Valid values: RunOnce (single execution), Scheduled (periodic execution), and Continuous (continuous execution, applicable only to trace data sources). For Continuous mode, the processing frequency is a fixed value managed by the server, and data is automatically processed at minute intervals after the trace is completed.', example='Scheduled'),
+      fromTime?: long(name='fromTime', description='The bootstrap start time. The value is a UNIX timestamp in seconds, which has the same precision as runOnce/scheduled.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted. The cursor starts from this time aligned to the grid and catches up window by window. After catching up, it switches to minute intervals. By default, it starts from the current time and processes only incremental data.', example='1735660800'),
+    }(name='continuous', description='The continuous execution configuration. This parameter is used when type is set to trace. The processing frequency is a fixed value managed by the server.', example='{"fromTime":1735660800}'),
+    mode?: string(name='mode', description='The scheduling mode is determined by the configuration during creation. Update requests must omit executePolicy.mode. Even if the passed value is the same as the original configuration, a 400 InvalidParameter error is returned.
+
+The Scheduled example illustrates the scheduling modes that can be set during creation. You must omit mode when calling UpdatePipeline.', example='Scheduled'),
     runOnce?: {
-      fromTime?: long(name='fromTime', description='The start time of the data processing window, specified as a UNIX timestamp in seconds. The value must be less than the value of toTime.', example='1735660800'),
-      toTime?: long(name='toTime', description='The end time of the data processing window, specified as a UNIX timestamp in seconds. The value must be greater than the value of fromTime.', example='1735747200'),
-    }(name='runOnce', description='The single execution configuration. This parameter is required only when the mode is set to RunOnce.', example='{"fromTime":1735660800,"toTime":1735664400}'),
+      fromTime?: long(name='fromTime', description='The start time of data processing. The value is a UNIX timestamp in milliseconds.', example='1735660800000'),
+      toTime?: long(name='toTime', description='The end time of data processing. The value is a UNIX timestamp in milliseconds.', example='1735747200000'),
+    }(name='runOnce', description='The configuration for one-time execution.', example='{"fromTime":1735660800,"toTime":1735664400}'),
     scheduled?: {
-      fromTime?: long(name='fromTime', description='The scheduling start time, specified as a UNIX timestamp in seconds. The precision is the same as that of runOnce.fromTime. Millisecond values greater than or equal to 1e12 are automatically converted to seconds.', example='1735660800'),
-      interval?: string(name='interval', description='The scheduling interval. Valid values: 1h, 6h, 12h, and 1d.', example='1h'),
-    }(name='scheduled', description='The periodic scheduling configuration. This parameter is required only when the mode is set to Scheduled.', example='{"interval":"1h","fromTime":1735660800}'),
-  }(name='executePolicy', description='The scheduling policy. If this parameter is specified, the existing policy is completely overwritten.', example='{"mode":"RunOnce","runOnce":{"fromTime":1735660800,"toTime":1735664400}}', position='Body'),
+      fromTime?: long(name='fromTime', description='The start time of scheduling. The value is a UNIX timestamp in milliseconds.', example='1735660800000'),
+      interval?: string(name='interval', description='The scheduling interval, such as 1h.', example='1h'),
+    }(name='scheduled', description='The timed scheduling configuration.', example='{"interval":"1h","fromTime":1735660800}'),
+  }(name='executePolicy', description='The scheduling configuration is merged based on the saved scheduling method. The scheduling mode is determined by the configuration during creation. Update requests must omit executePolicy.mode. Even if the passed value is the same as the original configuration, a 400 InvalidParameter error is returned. For OSS pipelines, the entire executePolicy can be omitted.', position='Body'),
   pipeline?: {
     nodes?: [ 
       {
         id?: string(name='id', description='The ID of the node.', example='node-1'),
-        parameters?: map[string]any(name='parameters', description='The parameters of the node. The parameters use a key-value structure and vary based on the node type.'),
+        parameters?: map[string]any(name='parameters', description='The parameters of the node. This is a key-value structure that varies based on the node type.'),
         type?: string(name='type', description='The type of the node.', example='transform'),
       }
     ](name='nodes', description='The list of nodes.', example='[{"id":"select-fields","type":"project","parameters":{}}]'),
-  }(name='pipeline', description='The pipeline configuration, which defines node orchestration. If this parameter is specified, the existing configuration is completely overwritten.', position='Body'),
+  }(name='pipeline', description='The pipeline configuration for node orchestration. If provided, it overwrites the entire existing configuration.', position='Body'),
   sink?: {
     condition?: {
       defaultSink?: {
@@ -4380,7 +4418,7 @@ model UpdatePipelineRequest {
           dataset?: string(name='dataset', description='The name of the default destination dataset.', example='other-result'),
         }(name='dataset', description='The default destination dataset.'),
         type?: string(name='type', description='The default destination type. Currently, only dataset is supported.', example='dataset'),
-      }(name='defaultSink', description='The default sink used when no conditional route is matched.'),
+      }(name='defaultSink', description='The default write destination used when no conditional route is matched.'),
       matchMode?: string(name='matchMode', description='The route matching mode. Currently, only all is supported.', example='all'),
       routes?: [ 
         {
@@ -4390,47 +4428,48 @@ model UpdatePipelineRequest {
             dataset?: {
               agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
               dataset?: string(name='dataset', description='The name of the destination dataset.', example='refund-result'),
-            }(name='dataset', description='The destination dataset for the route.'),
+            }(name='dataset', description='The route destination dataset.'),
             type?: string(name='type', description='The route destination type. Currently, only dataset is supported.', example='dataset'),
-          }(name='sink', description='The sink for the route.'),
+          }(name='sink', description='The write destination of the route.'),
         }
       ](name='routes', description='The list of conditional routes.'),
     }(name='condition', description='The conditional routing configuration. This parameter is used only when sink.type is set to condition.'),
     dataset?: {
       agentSpace?: string(name='agentSpace', description='The name of the AgentSpace to which the destination dataset belongs.', example='my-agent-space'),
       dataset?: string(name='dataset', description='The name of the destination dataset.', example='my-dataset'),
-    }(name='dataset', description='The destination dataset configuration for the dataset sink. This parameter is used only when sink.type is set to dataset.'),
-    type?: string(name='type', description='The destination type. Valid values: dataset and condition.', example='condition'),
-  }(name='sink', description='The pipeline sink (data write destination). Passing this parameter overwrites the entire configuration.', position='Body'),
+    }(name='dataset', description='The destination dataset configuration.'),
+    type?: string(name='type', description='The destination type, such as Dataset.', example='Dataset'),
+  }(name='sink', description='The pipeline destination (data write destination). If specified, the entire destination configuration is overwritten.', position='Body'),
   source?: {
     dataset?: {
       dataset?: string(name='dataset', description='The name of the source dataset.', example='my-dataset'),
-      filter?: string(name='filter', description='The data filter condition for the dataset.', example='status = \\"pending\\"'),
-    }(name='dataset', description='The dataset datasource config in the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
+      filter?: string(name='filter', description='The data filtering conditions for the dataset.', example='status = \\"pending\\"'),
+    }(name='dataset', description='The Dataset datasource config under the current AgentSpace.', example='{"dataset":"my-dataset","filter":"status = \\"pending\\""}'),
     inputFields?: [ 
       {
         name?: string(name='name', description='The name of the field.', example='question'),
         type?: string(name='type', description='The type of the field. Valid values: text, long, double, and json.', example='text'),
       }
-    ](name='inputFields', description='The input fields and their types. This parameter applies to all data source types.', example='[{"name":"question","type":"text"}]'),
+    ](name='inputFields', description='The input fields and their types. For OSS sources, fields are inferred from the file structure. Omit this field for OSS sources.', example='[{"name":"question","type":"text"}]'),
     logstore?: {
       logstore?: string(name='logstore', description='The name of the SLS Logstore.', example='my-sls-logstore'),
       project?: string(name='project', description='The name of the SLS project.', example='my-sls-project'),
-      query?: string(name='query', description='The filtered query statement in SLS query and analysis syntax.', example='* | SELECT *'),
-    }(name='logstore', description='The Simple Log Service (SLS) Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+      query?: string(name='query', description='The filtered query statement (SLS query and analysis syntax).', example='* | SELECT *'),
+    }(name='logstore', description='The SLS Logstore datasource config.', example='{"project":"my-sls-project","logstore":"agent-logs"}'),
+    oss?: PipelineOssSource(name='oss', description='The OSS data source configuration. This can be omitted when updating an OSS pipeline. If provided, it must match the saved source configuration. When `source.type` is `oss`, the `format`, `region`, `roleArn`, and `uri` fields in `source.oss` are required. `formatOptions` can be omitted or passed as an empty object `{}`. The initial version has no available configuration keys. Non-empty objects and other JSON types return a parameter error.', example='{"format":"lerobot","region":"cn-beijing","roleArn":"acs:ram::1234567890123456:role/oss-reader","uri":"oss://example-bucket/robot-datasets/example/"}'),
     trajectory?: {
       enrich?: {
-        columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a single fixed column agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
+        columns?: [ string ](name='columns', description='The list of enrichment columns. This parameter is retained for compatibility. The current implementation outputs a fixed single column named agent_trajectory, and this parameter no longer affects the output.', example='["input","output","session_id"]'),
         enabled?: boolean(name='enabled', description='Specifies whether to enable trajectory enrichment.', example='false'),
-      }(name='enrich', description='The trajectory enrichment. It mounts trajectory data into the scrubbing result by trace_id. When writing to a dataset, the data is carried in the fixed column agent_trajectory, where the column value is the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
-    }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect only when type is set to trace. It obtains ATIF standard trajectory data from the trajectory scrubbing service and extends it by feature.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
-    type?: string(name='type', description='The data source type. Valid values: logstore, dataset, and trace. The trace value indicates a trajectory signal-driven processing mode. The validity of the enum values is verified by the server.', example='dataset'),
-  }(name='source', description='The pipeline data source. Passing this parameter overwrites the entire configuration.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}', position='Body'),
+      }(name='enrich', description='The trajectory enrichment configuration. It mounts trajectory data into the cleaning results by trace_id. When writing to a dataset, the data is stored in the fixed column agent_trajectory, where the column value is the trajectory JSON content.', example='{"enabled":true,"columns":["input","output"]}'),
+    }(name='trajectory', description='The trajectory data configuration. This parameter is optional and takes effect only when the type is trace. It retrieves ATIF standard trajectory data from the trajectory cleaning service and extends it by feature.', example='{"enrich":{"enabled":true,"columns":["input","output"]}}'),
+    type?: string(name='type', description='The data source type. Valid values: logstore, dataset, trace, and oss. The trace value indicates a trace signal-driven processing mode. The server validates the enum values.', example='logstore'),
+  }(name='source', description='The data source of the pipeline. The OSS source is fixed after creation and can be omitted when updating an OSS pipeline. If provided, it must match the saved source. To change the source or processing chain, create a new OSS import.', example='{"type":"logstore","logstore":{"project":"my-sls-project","logstore":"agent-logs"},"inputFields":[{"name":"question","type":"text"}]}', position='Body'),
   clientToken?: string(name='clientToken', description='The idempotency token. It is a unique string generated by the client to ensure the idempotence of the update operation.', example='a1b2c3d4-1234-5678-90ab-cdef12345678', position='Query'),
 }
 
 model UpdatePipelineResponseBody = {
-  requestId?: string(name='requestId', description='The request ID, used to locate the request for troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate the request during troubleshooting.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
 }
 
 model UpdatePipelineResponse = {
