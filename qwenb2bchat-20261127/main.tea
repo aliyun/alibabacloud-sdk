@@ -34,87 +34,135 @@ function getEndpoint(productId: string, regionId: string, endpointRule: string, 
 
 model ChatHeaders {
   commonHeaders?: map[string]string,
-  accept?: string(name='Accept', description='可选。完整 JSON 可传 application/json，SSE 可传 text/event-stream。客户端必须在正文中以布尔值 params.responseStreaming 指定响应格式。', example='application/json'),
-  xDashScopeSSE?: string(name='X-DashScope-SSE', description='可选。enable 表示 SSE。每次请求须在正文中显式填写布尔参数 params.responseStreaming。本头不替代 X-GW-Protocol 或 X-GW 签名。', example='enable'),
-  xGWAccess?: string(name='X-GW-Access', description='必填，服务方发放的业务网关 AK，用于识别租户和业务凭据，不是用于 POP 鉴权的阿里云 AK。每次只传一个非空值；业务 SK 只在客户端用于计算签名，不随请求发送。
+  accept?: string(name='Accept', description='Optional. You can pass application/json for a complete JSON response or text/event-stream for SSE. The client must specify the response format by using the boolean parameter params.responseStreaming in the body.', example='application/json'),
+  xDashScopeSSE?: string(name='X-DashScope-SSE', description='Optional. A value of enable indicates SSE. For each request, you must explicitly specify the boolean parameter params.responseStreaming in the body. This header does not replace X-GW-Protocol or X-GW signatures.', example='enable'),
+  xGWAccess?: string(name='X-GW-Access', description='Required. The business gateway AK issued by the service provider, which is used to identify the tenant and business credentials. It is not the Alibaba Cloud AK used for POP authentication. Pass only one non-empty value at a time. The business SK is used only on the client side to calculate the signature and is not sent with the request.
 
 This parameter is required.', example='example-gateway-access'),
-  xGWNonce?: string(name='X-GW-Nonce', description='必填，每次尝试唯一且非空的随机串，例如 UUID；不可重放旧签名。重试重新生成 nonce、时间戳及签名。
+  xGWNonce?: string(name='X-GW-Nonce', description='Required. A unique and non-empty random string for each attempt, such as a UUID. Old signatures cannot be replayed. Regenerate the nonce, timestamp, and signature for retries.
 
 This parameter is required.', example='c093adf9-287a-4684-982a-1aea5a248c2e'),
-  xGWProtocol?: string(name='X-GW-Protocol', description='本文小驼峰请求与响应必须显式传 aliyun-roa，且只传一次。省略选择旧协议，不能直接照搬小驼峰正文。此头不参与业务 HMAC，不代替 POP 鉴权或 X-GW-* 业务签名。', example='aliyun-roa'),
-  xGWSignature?: string(name='X-GW-Signature', description='必填，使用业务网关 SK 计算的 64 位小写十六进制 HMAC-SHA256。六段按 LF 连接且无末尾换行：METHOD、PATH、CANONICAL_QUERY、BODY_SHA256_HEX、TIMESTAMP、NONCE。原始 query 按 & 分项去空、字典序排序，不 decode/re-encode；正文按实际发送的 UTF-8 字节摘要。具体双签名示例见接口说明。
+  xGWProtocol?: string(name='X-GW-Protocol', description='For lower camel case requests and responses in this document, you must explicitly pass aliyun-roa, and pass it only once. If omitted, the legacy protocol is selected, and you cannot directly copy the lower camel case body. This header does not participate in the business HMAC and does not replace POP authentication or X-GW-* business signatures.', example='aliyun-roa'),
+  xGWSignature?: string(name='X-GW-Signature', description='Required. A 64-character lowercase hexadecimal HMAC-SHA256 signature calculated by using the business gateway SK. The six segments are concatenated with line feeds (LF) without a trailing line feed: METHOD, PATH, CANONICAL_QUERY, BODY_SHA256_HEX, TIMESTAMP, and NONCE. The original query is split by &, empty items are removed, and the items are sorted in lexicographical order without decoding or re-encoding. The body is digested based on the actual UTF-8 bytes sent. For specific dual-signature examples, see the API description.
 
 This parameter is required.', example='0000000000000000000000000000000000000000000000000000000000000000'),
-  xGWTimestamp?: string(name='X-GW-Timestamp', description='必填，当前 Unix 毫秒时间戳的数字字符串；有效时间窗按凭据配置。签名规范串与本头使用完全相同的字符串。每次重试重新生成时间戳、nonce 和签名。
+  xGWTimestamp?: string(name='X-GW-Timestamp', description='Required. A numeric string representing the current Unix millisecond timestamp. The valid time window depends on the credential configuration. The signature canonical string uses the exact same string as this header. Regenerate the timestamp, nonce, and signature for each retry.
 
 This parameter is required.', example='1794787200000'),
-  xRequestId?: string(name='X-Request-Id', description='必填，恰好一个，须与 communication.requestId 完全一致。格式 [A-Za-z0-9._:-]{1,128}，不得用保留前缀 gw-ingress-。例如 chat-20261118-001；这是业务关联号，不保证重复请求只执行一次。
+  xRequestId?: string(name='X-Request-Id', description='Required. Exactly one value is allowed, and it must be exactly the same as communication.requestId. The format is [A-Za-z0-9._:-]{1,128}. The reserved prefix gw-ingress- is not allowed. Example: chat-20261118-001. This is a business correlation ID and does not guarantee that duplicate requests are executed only once.
 
 This parameter is required.', example='req-example-001'),
 }
 
 model ChatRequest {
+  communication?: {
+    appId?: string(name='appId', description='Conditionally required. It depends on the application authorization of the business credentials. It can be omitted for fixed applications. If provided, it must be consistent with the bound value. In delegation scenarios, provide it according to the authorization. The identity value must be non-empty, up to 256 characters long, and contain no leading or trailing whitespace or control characters. Example: example-app.', example='example-app'),
+    appScene?: string(name='appScene', description='Optional. A string. If omitted, no value is added, and it is passed as is. Empty strings are allowed, but null or non-string values are not accepted. Example: customer-service. It is not used as a trusted authentication identity.', example='customer-service'),
+    historyOwner?: string(name='historyOwner', description='Required for each turn. GATEWAY or CLIENT, case-sensitive, no default value. For GATEWAY, pass only the `user` message for the current turn. For CLIENT, pass paired `user` and `assistant` history and the `user` message for the current turn. It cannot be switched after the first determination, otherwise a 409 error is returned. It can only be placed in communication.historyOwner, not at the top level or in params.
+
+This parameter is required.', example='GATEWAY'),
+    requestId?: string(name='requestId', description='Required. It must be exactly the same as X-Request-Id. The format is [A-Za-z0-9._:-]{1,128}. The gw-ingress- prefix is not allowed. Example: chat-20261118-001. It is used for correlation and is not an execution deduplication token.
+
+This parameter is required.', example='chat-20261118-001'),
+    sessionId?: string(name='sessionId', description='Required. The session ID created by the customer, which matches [A-Za-z0-9._:-]{1,512}. Example: conversation-001. Reuse it to continue the conversation in the same session, and keep the same identity and historyOwner. No default value. It is different from the business user ID, order number, or service instance ID.
+
+This parameter is required.', example='conversation-001'),
+    userInfo?: {
+      deviceId?: string(name='deviceId', description='Optional. A string of up to 256 UTF-16 code units. Null is not accepted. Passing an empty string for plain text requests can pass the gateway verification. If the current turn or history messages contain media, it must be a non-blank string without control characters when provided. Omit it when not in use. Example: device-001.', example='device-001'),
+      userId?: string(name='userId', description='It can always be omitted. If omitted, the user remains anonymous and user memory is not enabled. It does not automatically become required just because user mapping is configured. If explicitly provided, it is verified according to the user binding or delegation rules of the business credentials. It is not an Alibaba Cloud UID. It must be non-empty, up to 256 characters long, and contain no leading or trailing whitespace or control characters. Example: user-001.', example='user-001'),
+      userIp?: string(name='userIp', description='Optional. A string. If omitted, no value is added. It is the business user IP declared by the customer and is not used to replace the trusted source IP identified by the gateway. Empty strings are allowed, but null is not accepted. Example: 192.0.2.10.', example='192.0.2.10'),
+      userName?: string(name='userName', description='Optional. A string. If omitted, no value is added. Empty strings are allowed, but null is not accepted. Example: Sample User.', example='Sample User'),
+    }(name='userInfo', description='Optional. An object. If omitted, the user identity remains anonymous, and it does not become required just because user mapping is configured. Explicit user values are verified according to the credential binding or delegation rules. Other fields are optional context.'),
+  }(name='communication', description='Required. An object that carries the business request ID, customer session, and history ownership. The business application or user identity is provided according to the credential binding or delegation rules. It is not a container for POP system UIDs.
+
+This parameter is required.'),
+  data?: {
+    messages?: [ 
+      {
+        content?: any(name='content', description='Required. For text, you can directly pass a string or use a content block with type=text and fill in text. When image input is enabled, use a content block with type=image_url and fill in imageUrl. The image reference can be a non-empty string or an object containing only url, and the value is an HTTPS image URL accessible by the service or a complete Base64 data URL. The compatible type=image and the field with the same name image are supported. For each block, specify only type and the corresponding content field. The `assistant` history accepts only text. If you have confirmed that the agent you use has the file input capability enabled, provide the file URL according to the integration conventions of the agent. For image examples, see Appendix A.
+
+This parameter is required.', example='Hello, please introduce today\\"s tech news'),
+        role?: string(name='role', description='Required. Only user or assistant is allowed, and it is case-sensitive. Both hosting modes end with the `user` message for the current turn. system, tool, unknown roles, or two consecutive `user` messages are not accepted. The `assistant` history can only contain text.
+
+This parameter is required.', example='user'),
+      }
+    ](name='messages', description='Required. A non-empty array. For GATEWAY, there is exactly one `user` message for the current turn per round. For CLIENT, there are zero to multiple complete pairs of `user` and `assistant` history, followed by the `user` message for the current turn. The number of history messages is limited by the tenant policy. Each message can only have role and content.
+
+This parameter is required.'),
+  }(name='data', description='Required. An object that accepts only messages. No default value.
+
+This parameter is required.'),
+  params?: {
+    debug?: any(name='debug', description='Optional. Use the exact string debug_level=DEBUG1 to request joint debugging and diagnostics. When public diagnostics results are generated, they can be read in data.debug. Fields are allowed to be missing.', example='debug_level=DEBUG1'),
+    deepthink?: string(name='deepthink', description='Optional. A string. The exact string true requests deep thinking, while the string false or omission uses normal routing. The JSON boolean value true does not enable deep thinking in the hub. Deep thinking also requires the corresponding capability to be enabled.', example='true'),
+    directAgent?: string(name='directAgent', description='Optional. A string that selects the agent to use for the current turn. It must be an exact match for the authorization scope. It cannot be null, blank, or contain leading or trailing whitespace characters. If unauthorized, a 403 DIRECT_AGENT_FORBIDDEN error is returned. Use med_qa for medical Q&A with authorization, and study_qa for learning Q&A. If omitted, the default service processing method is used.', example='med_qa'),
+    enableTextImageMixed?: boolean(name='enableTextImageMixed', description='Optional. A boolean value that controls the text-and-image mixed output when the selected agent has it enabled. The gateway retains and passes it down. The default behavior and supported card types are subject to the agent contract, and no unified default is assumed. Public messages and cards are still parsed according to mimeType and metaData.', example='true'),
+    maxTokens?: int32(name='maxTokens', description='Optional. The support status, range, default value, and combination constraints are determined by the selected agent. The gateway does not fabricate a unified default.', example='1024'),
+    outputAudio?: boolean(name='outputAudio', description='Optional. A JSON boolean value. true requests the gateway to read the business response aloud, which requires the HTTP audio resource to be enabled and the response to contain readable text. false or omission does not request additional voice. The JSON response may contain audioFrames, and SSE may have separate audio events.', example='false'),
+    responseStreaming?: boolean(name='responseStreaming', description='Optional. A JSON boolean value. false returns a complete JSON response at once, and true returns SSE. If omitted, SSE is used if the actual Accept header contains text/event-stream or X-DashScope-SSE is enabled; otherwise, JSON is used. Strings, numbers, and null are invalid. Explicitly pass a value.', example='false'),
+    temperature?: float(name='temperature', description='Optional. The support status, range, default value, and combination constraints are determined by the selected agent. The gateway does not fabricate a unified default.', example='0.7'),
+    topP?: float(name='topP', description='Optional. The support status, range, default value, and combination constraints are determined by the selected agent. The gateway does not fabricate a unified default.', example='0.8'),
+  }(name='params', description='Optional. A business parameter object, which cannot be null. responseStreaming selects the response format, and historyOwner is filled in communication. Agent extensions forward JSON values and are used only after explicit agreement with the selected agent. The extension types, allowed values, default values, and combination constraints are subject to the integration conventions of the selected agent.'),
 }
 
 model ChatResponseBody = {
   audioFrames?: [ 
     {
-      code?: string(name='code', description='音频处理失败时可能提供。', example='DOWNSTREAM_ERROR'),
-      data?: string(name='data', description='音频帧的 Base64 数据。末帧的值可以为空字符串。', example='SUQz'),
-      last?: boolean(name='last', description='true 表示本路音频的最后一帧。'),
-      message?: string(name='message', description='音频处理失败时按实际错误返回。', example='语音合成暂不可用'),
-      requestId?: string(name='requestId', description='用于关联音频错误与本次业务请求。', example='req-example-001'),
-      type?: string(name='type', description='audio 表示音频，error 表示处理失败。', example='audio'),
+      code?: string(name='code', description='The error code, which may be provided when audio processing fails.', example='DOWNSTREAM_ERROR'),
+      data?: string(name='data', description='The Base64 data of the audio frame. The value for the last frame can be an empty string.', example='SUQz'),
+      last?: boolean(name='last', description='Indicates whether this is the last frame of the current audio stream. A value of true indicates the last frame.', example='true'),
+      message?: string(name='message', description='The error message returned based on the actual error when audio processing fails.', example='Speech synthesis is temporarily unavailable'),
+      requestId?: string(name='requestId', description='The request ID used to associate the audio error with the current business request.', example='req-example-001'),
+      type?: string(name='type', description='The frame type. audio indicates an audio frame, and error indicates a processing failure.', example='audio'),
     }
-  ](name='audioFrames', description='开通 HTTP 音频输出后，完整 JSON 可在 audioFrames 中返回音频帧。type 为 audio 时，data 为 Base64 音频数据，last 为布尔末帧标识。type 为 error 时可含 code、requestId 和 message。无音频时可为空或省略。'),
+  ](name='audioFrames', description='After HTTP audio output is enabled, the complete JSON can return audio frames in audioFrames. When type is audio, data is Base64 audio data, and last is a Boolean identifier for the last frame. When type is error, it may contain code, requestId, and message. It can be empty or omitted when no audio is available.'),
   communication?: {
-    requestId?: string(name='requestId', description='当前响应所属的业务请求 ID，返回时与请求中的 communication.requestId 一致。', example='req-example-001'),
-    responseId?: long(name='responseId', description='可选整数，业务响应帧标识；网关多帧聚合可为0。不代表可对所有网络帧排序的序列号，也不是会话或请求ID。', example='1'),
-    sessionId?: string(name='sessionId', description='当前响应所属的客户会话 ID。', example='session-example-001'),
-  }(name='communication', description='用于关联响应帧与原业务请求和会话的信息。'),
+    requestId?: string(name='requestId', description='The business request ID to which the current response belongs. When returned, it is consistent with communication.requestId in the request.', example='req-example-001'),
+    responseId?: long(name='responseId', description='The optional integer that identifies the business response frame. It can be 0 for gateway multi-frame aggregation. It does not represent a sequence number that can sort all network frames, nor is it a session or request ID.', example='1'),
+    sessionId?: string(name='sessionId', description='The customer session ID to which the current response belongs.', example='session-example-001'),
+  }(name='communication', description='The information used to associate the response frame with the original business request and session.'),
   data?: {
-    debug?: any(name='debug', description='可选业务调试信息，可省略或为 null。在支持的联调场景中可能包含 intentLabel；具体结构和返回时机按实际响应读取。', example='{"intentLabel":"image_search"}'),
+    debug?: any(name='debug', description='The optional business debug information, which can be omitted or null. In supported joint debugging scenarios, it may contain intentLabel. Read the specific structure and return timing based on the actual response.', example='{"intentLabel":"image_search"}'),
     extraInfo?: {
       inputResources?: [ 
         {
-          contentIndex?: int32(name='contentIndex', description='从零开始，按原始 content 数组计数，包含文本块。', example='1'),
-          fileName?: string(name='fileName', description='有文件名时返回。', example='cat.png'),
-          resourceId?: string(name='resourceId', description='本轮输入资源的标识，用于关联对应资源。', example='ws_example_001'),
-          type?: string(name='type', description='原始内容块对应的资源类型。', example='image'),
-          url?: string(name='url', description='本轮输入资源的可访问地址。', example='https://cdn.example.com/uploads/cat.png'),
+          contentIndex?: int32(name='contentIndex', description='The zero-based index in the original content array, including text blocks.', example='1'),
+          fileName?: string(name='fileName', description='The file name, returned when available.', example='cat.png'),
+          resourceId?: string(name='resourceId', description='The ID of the input resource in the current round, used to associate the corresponding resource.', example='ws_example_001'),
+          type?: string(name='type', description='The resource type corresponding to the original content block.', example='image'),
+          url?: string(name='url', description='The accessible URL of the input resource in the current round.', example='https://cdn.example.com/uploads/cat.png'),
         }
-      ](name='inputResources', description='仅在响应提供本轮输入资源处理结果时返回。'),
-    }(name='extraInfo', description='业务响应附带的可选扩展信息。inputResources 是本轮输入资源的处理结果数组，元素可含 contentIndex、type、resourceId、url 和 fileName。contentIndex 是原始消息 content 数组的零起始下标，文本块也计数。'),
+      ](name='inputResources', description='Returned only when the response provides the processing results of the input resources in the current round.'),
+    }(name='extraInfo', description='The optional extra information attached to the business response. inputResources is an array of processing results for the input resources in the current round. Elements may contain contentIndex, type, resourceId, url, and fileName. contentIndex is the zero-based index of the original message content array, and text blocks are also counted.'),
     messages?: [ 
       {
-        content?: any(name='content', description='可选多态内容，按 mimeType 解析。multi_load/iframe 常为累计文本快照；后帧更新当前内容。过程、卡片按各自类型处理，不把任意 content 强转字符串。', example='图片如下[(image_waterfall_1)]'),
+        content?: any(name='content', description='The optional polymorphic content, parsed based on mimeType. The multi_load/iframe content is typically a cumulative text snapshot, and subsequent frames update the current content. Process and card messages are handled based on their respective types. Do not force-cast arbitrary content to a string.', example='The image is as follows [(image_waterfall_1)]'),
         metaData?: {
-          barTitle?: string(name='barTitle', description='用于展示当前过程的上下文标题。处理状态见对应消息的 status。', example='问题分析'),
-          content?: any(name='content', description='数据结构随模块类型变化。bar/progress 中，思考过程使用 body，工具和结束提示使用 title，过程中检索资料或图片分别使用 docs、images。完整键和示例见接入说明。', example='{"body":"正在分析问题","status":"processing"}'),
+          barTitle?: string(name='barTitle', description='The context title used to display the current process. For the processing status, refer to the status of the corresponding message.', example='Issue analysis'),
+          content?: any(name='content', description='The data structure varies based on the module type. In bar/progress, the thinking process uses body, tools and completion prompts use title, and retrieved materials or images during the process use docs and images respectively. For complete keys and examples, refer to the integration guide.', example='{"body":"Analyzing the issue","status":"processing"}'),
           multiLoad?: [ 
             {
-              content?: any(name='content', description='可选，结构随卡片类型变化。图文卡片可含资源列表。', example='{"list":[{"imageUrl":"https://images.example.com/cat.png"}]}'),
-              sourceSeq?: string(name='sourceSeq', description='与正文中的卡片引用关联。相同标识代表同一卡片。', example='image_waterfall_1'),
-              type?: string(name='type', description='按类型选择卡片展示组件。', example='image_waterfall'),
+              content?: any(name='content', description='The optional content. The structure varies based on the card type. Image-text cards may contain resources.', example='{"list":[{"imageUrl":"https://images.example.com/cat.png"}]}'),
+              sourceSeq?: string(name='sourceSeq', description='Associates with the card reference in the body. The same ID represents the same card.', example='image_waterfall_1'),
+              type?: string(name='type', description='Selects the card display component based on the type.', example='image_waterfall'),
             }
-          ](name='multiLoad', description='与正文关联的结构化内容列表，例如图文卡片，按消息类型返回。'),
-          sourceSeq?: string(name='sourceSeq', description='按本次请求和 sourceSeq 关联同一模块的更新。新的完整快照替换旧快照。', example='thinking-1'),
-          type?: string(name='type', description='例如 bar_thinking、bar_tool、bar_think_finish、bar_ref_source_inline 或 bar_image_inline。按实际类型选择展示组件。', example='bar_thinking'),
-        }(name='metaData', description='可选、可扩展的消息元数据。正文消息可通过 multiLoad 提供卡片；过程消息可按类型包含 sourceSeq、type、barTitle、content，用于关联和展示相应内容。'),
-        mimeType?: string(name='mimeType', description='消息类型，按此值解析正文、进度及可选信号和追问。常见类型见接入说明。', example='multi_load/iframe'),
-        status?: string(name='status', description='可选消息状态，如 processing、complete；complete 只结束该消息，不替代 SSE event:complete。HTTP200 或单条消息complete都不足以判定整次流成功。', example='complete'),
+          ](name='multiLoad', description='The list of structured content associated with the body, such as image-text cards, returned based on the message type.'),
+          sourceSeq?: string(name='sourceSeq', description='Associates updates of the same module based on the current request and sourceSeq. A new complete snapshot replaces the old snapshot.', example='thinking-1'),
+          type?: string(name='type', description='The process module type, such as bar_thinking, bar_tool, bar_think_finish, bar_ref_source_inline, or bar_image_inline. Select the display component based on the actual type.', example='bar_thinking'),
+        }(name='metaData', description='The optional and extensible message metadata. Body messages can provide cards through multiLoad. Process messages can include sourceSeq, type, barTitle, and content based on the type to associate and display the corresponding content.'),
+        mimeType?: string(name='mimeType', description='The message type. Parse the body, progress, and optional signals and follow-up questions based on this value. For common types, refer to the integration guide.', example='multi_load/iframe'),
+        status?: string(name='status', description='The optional message status, such as processing or complete. The complete status only ends the current message and does not replace the SSE event:complete. An HTTP 200 status code or a single message complete status is not sufficient to determine the success of the entire stream.', example='complete'),
       }
-    ](name='messages', description='可选数组，可能含多条正文、过程或卡片消息。multi_load/iframe 文本为累计快照，不将每帧全文重复拼接；不要固定只取 messages[0]。'),
-  }(name='data', description='可选业务对象，字段按实际响应出现。单帧 HTTP 音频响应的 data 也可能直接为 Base64 字符串；多态音频完整形状见接口说明。客户端不得假定固定字段全部存在。'),
+    ](name='messages', description='The optional array that may contain multiple body, process, or card messages. The multi_load/iframe text is a cumulative snapshot. Do not concatenate the full text of each frame repeatedly. Do not always retrieve only messages[0].'),
+  }(name='data', description='The optional business object. Fields appear based on the actual response. For single-frame HTTP audio responses, the data field may directly be a Base64 string. For the complete polymorphic audio structure, refer to the API description. Clients must not assume that all fixed fields are present.'),
   error?: {
-    code?: any(name='code', description='可选的错误码，可为字符串或数值，表示服务或 Agent 的具体错误类型。程序应按 code 判断，不依赖 message 全文；数值业务码 500 不代表 HTTP 状态一定为 500。', example='INVALID_REQUEST'),
-    message?: string(name='message', description='业务错误的说明文本。', example='请求参数无效'),
-    requestId?: string(name='requestId', description='失败调用的业务请求关联号，用于定位问题。', example='req-example-001'),
-  }(name='error', description='可选错误对象，出现时按失败处理。准备阶段可用错误HTTP状态+JSON返回；已识别业务错误可保留HTTP200，SSE首帧提交后用错误终帧表达。优先结合HTTP X-Request-Id关联。'),
-  errorCode?: any(name='errorCode', description='可选字符串或数值，成功业务响应可为数字0；非零或失败码按错误处理。未返回本字段不自动判失败，须综合 error、HTTP 和流终帧。', example='0'),
-  errorMsg?: string(name='errorMsg', description='与响应顶层业务状态码对应的说明。', example='success'),
-  requestId?: string(name='requestId', description='响应顶层可选的业务请求关联号。POP 请求号由响应头 x-acs-request-id 提供。', example='req-example-001'),
+    code?: any(name='code', description='The optional error code, which can be a string or a number, indicating the specific error type of the service or agent. Programs should make judgments based on code rather than relying on the full text of message. A numeric business code of 500 does not necessarily mean the HTTP status code is 500.', example='INVALID_REQUEST'),
+    message?: string(name='message', description='The descriptive text of the business error.', example='Invalid request parameters'),
+    requestId?: string(name='requestId', description='The business request correlation ID for failed calls, used to troubleshoot issues.', example='req-example-001'),
+  }(name='error', description='The optional error object. If present, treat the request as failed. During the preparation phase, an error HTTP status code and JSON can be returned. For identified business errors, HTTP 200 can be retained, and an error final frame can be used after the first SSE frame is submitted. Prioritize using the HTTP X-Request-Id for correlation.'),
+  errorCode?: any(name='errorCode', description='The optional string or numeric value. A value of 0 indicates a successful business response, whereas non-zero or failure codes are treated as errors. The absence of this field does not automatically indicate a failure. You must evaluate the error, HTTP status, and stream end frame to determine the overall result.', example='0'),
+  errorMsg?: string(name='errorMsg', description='The description that corresponds to the top-level business status code in the response.', example='success'),
+  requestId?: string(name='requestId', description='The optional business request correlation ID at the top level of the response. The POP request ID is provided in the x-acs-request-id response header.', example='req-example-001'),
 }
 
 model ChatResponse = {
@@ -124,7 +172,7 @@ model ChatResponse = {
 }
 
 /**
- * @summary 发送文本或多模态消息进行联网对话，支持深度思考、会话历史管理以及完整 JSON 响应和 SSE 流式响应。具体 Agent 及媒体能力以已开通范围为准。
+ * @summary Sends text or multimodal messages for internet-connected conversations, supporting deep thinking, session history management, and full JSON or Server-Sent Events (SSE) streaming responses. The available agents and media capabilities depend on your activated services.
  *
  * @param request ChatRequest
  * @param headers ChatHeaders
@@ -133,6 +181,17 @@ model ChatResponse = {
  */
 async function chatWithOptions(request: ChatRequest, headers: ChatHeaders, runtime: Util.RuntimeOptions): ChatResponse {
   Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.communication)) {
+    body['communication'] = request.communication;
+  }
+  if (!Util.isUnset(request.data)) {
+    body['data'] = request.data;
+  }
+  if (!Util.isUnset(request.params)) {
+    body['params'] = request.params;
+  }
+
   var realHeaders : map[string]string = {};
   if (!Util.isUnset(headers.commonHeaders)) {
     realHeaders = headers.commonHeaders;
@@ -163,6 +222,7 @@ async function chatWithOptions(request: ChatRequest, headers: ChatHeaders, runti
   }
   var req = new OpenApi.OpenApiRequest{ 
     headers = realHeaders,
+    body = OpenApiUtil.parseToMap(body),
   };
   var params = new OpenApi.Params{
     action = 'Chat',
@@ -179,7 +239,7 @@ async function chatWithOptions(request: ChatRequest, headers: ChatHeaders, runti
 }
 
 /**
- * @summary 发送文本或多模态消息进行联网对话，支持深度思考、会话历史管理以及完整 JSON 响应和 SSE 流式响应。具体 Agent 及媒体能力以已开通范围为准。
+ * @summary Sends text or multimodal messages for internet-connected conversations, supporting deep thinking, session history management, and full JSON or Server-Sent Events (SSE) streaming responses. The available agents and media capabilities depend on your activated services.
  *
  * @param request ChatRequest
  * @return ChatResponse
@@ -190,40 +250,234 @@ async function chat(request: ChatRequest): ChatResponse {
   return chatWithOptions(request, headers, runtime);
 }
 
+model ManageAgentEntitlementsHeaders {
+  commonHeaders?: map[string]string,
+  xGWAccess?: string(name='X-GW-Access', description='Required. The tenant AccessKey ID returned upon initial activation.
+
+This parameter is required.', example='your-gateway-access-key'),
+  xGWNonce?: string(name='X-GW-Nonce', description='Required. A random string for the current request, which is included in the tenant signature.
+
+This parameter is required.', example='cbe5a839-2a4e-4992-a621-10f1ba894cd8'),
+  xGWSignature?: string(name='X-GW-Signature', description='Required. The lowercase hexadecimal HMAC-SHA256 signature calculated by using the tenant AccessKey secret.
+
+This parameter is required.', example='<64-character lowercase hexadecimal signature>'),
+  xGWTimestamp?: string(name='X-GW-Timestamp', description='Required. The current UNIX timestamp in milliseconds, which is included in the tenant signature.
+
+This parameter is required.', example='1800000000000'),
+  xRequestId?: string(name='X-Request-Id', description='The optional request correlation ID. If omitted, it is generated by the management console.', example='open-service-001'),
+}
+
+model ManageAgentEntitlementsRequest {
+  action?: string(name='action', description='The entitlement operation. Set to `QUERY` to query, `UPGRADE` to upgrade, or `DOWNGRADE` to downgrade.
+
+This parameter is required.', example='QUERY'),
+  edition?: string(name='edition', description='The target edition. Required for upgrades and downgrades.', example='PROFESSIONAL'),
+  operationId?: string(name='operationId', description='The idempotency key. Required for upgrades and downgrades. Use the same value for retries of the same operation. The value must be 1 to 64 characters in length and can contain letters, digits, periods (.), underscores (_), and hyphens (-).', example='entitlement-change-001'),
+}
+
+model ManageAgentEntitlementsResponseBody = {
+  edition?: string(name='edition', description='The current entitlement edition. A value of `NONE` indicates that no edition is currently assigned.
+
+This parameter is required.', example='BASIC'),
+  effective?: boolean(name='effective', description='Indicates whether the current entitlement is available.
+
+This parameter is required.', example='true'),
+  error?: {
+    code?: string(name='code', description='The error code for programmatic identification.
+
+This parameter is required.', example='INVALID_REQUEST'),
+    message?: string(name='message', description='The human-readable error message.
+
+This parameter is required.', example='invalid request'),
+    requestId?: string(name='requestId', description='The request correlation ID for troubleshooting.
+
+This parameter is required.', example='entitlement-query-001'),
+  }(name='error', description='The error details returned upon failure, including the error code, message, and request correlation ID.'),
+  status?: string(name='status', description='The current entitlement status.
+
+This parameter is required.', example='ACTIVE'),
+}
+
+model ManageAgentEntitlementsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ManageAgentEntitlementsResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries, upgrades, or downgrades the edition entitlements of the Internet agent.
+ *
+ * @description # Query and manage Internet agent entitlements
+ * Customers who have activated the service can query their current entitlements or adjust the edition. Zhenyuan uses Alibaba Cloud OpenAPI for authentication. Customers also sign requests with the tenant AccessKey ID and AccessKey secret issued by OpenService. The management console identifies the tenant based on the tenant AccessKey ID.
+ * | Item | Details |
+ * | --- | --- |
+ * | API | `QwenB2BChat.ManageAgentEntitlements` |
+ * | Request | `POST /v1/api/agent/entitlements`, HTTPS, JSON body, no query parameters |
+ * | Zhenyuan permission | `qwenb2bchat:ManageAgentEntitlements` |
+ * ## Request parameters
+ * | Field | Type | Required | Default value | Description |
+ * | --- | --- | --- | --- | --- |
+ * | `action` | string | Yes | None | `QUERY` to query, `UPGRADE` to upgrade, or `DOWNGRADE` to downgrade. |
+ * | `edition` | string | Required for upgrades and downgrades | None | The target edition. The order is `BASIC` for Basic Edition, `FLAGSHIP` for Ultimate Edition, and `PROFESSIONAL` for Professional Edition. You can specify any edition that aligns with the upgrade or downgrade direction. |
+ * | `operationId` | string | Required for upgrades and downgrades | None | An idempotency key consisting of 1 to 64 letters, digits, or `._-`. Use the same value for retries of the same operation. |
+ * Set the request header `Content-Type: application/json`. Set `X-GW-Access` to the tenant AccessKey ID, `X-GW-Timestamp` to the current UNIX timestamp in milliseconds, `X-GW-Nonce` to a random string for the current request, and `X-GW-Signature` to the signature. Calculate the HMAC-SHA256 signature by using the tenant AccessKey secret on the UTF-8 bytes of the following content, and format the result in lowercase hexadecimal. Concatenate the segments with line breaks. Do not add a line break after the last segment.
+ * ```text
+ * POST
+ * /v1/api/agent/entitlements
+ * <SHA-256 lowercase hexadecimal digest of the raw bytes of the request body>
+ * <X-GW-Timestamp>
+ * <X-GW-Nonce>
+ * ```
+ * ## Examples
+ * Query: `{"action":"QUERY"}`. If the Basic Edition is active, the response is `{"status":"ACTIVE","edition":"BASIC","effective":true}`.
+ * Upgrade: `{"action":"UPGRADE","edition":"PROFESSIONAL","operationId":"upgrade-001"}`. Downgrade: `{"action":"DOWNGRADE","edition":"BASIC","operationId":"downgrade-001"}`. Upgrades and downgrades require an active SP instance. If the direction conflicts with the current edition, an HTTP 409 `CONFLICT` error is returned.
+ * ## Response fields
+ * | Field | Type | Description |
+ * | --- | --- | --- |
+ * | `status` | string | The current entitlement status, such as `OPENING`, `ACTIVE`, `INACTIVE`, or `CLOSED`. |
+ * | `edition` | string | The current entitlement edition. The value is `NONE` if no edition is granted or the service is suspended. |
+ * | `effective` | boolean | Indicates whether the current entitlement is available. |
+ * | `error` | object | The error object returned when an error occurs, including `code`, `message`, and `requestId`. |
+ *
+ * @param request ManageAgentEntitlementsRequest
+ * @param headers ManageAgentEntitlementsHeaders
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ManageAgentEntitlementsResponse
+ */
+async function manageAgentEntitlementsWithOptions(request: ManageAgentEntitlementsRequest, headers: ManageAgentEntitlementsHeaders, runtime: Util.RuntimeOptions): ManageAgentEntitlementsResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.action)) {
+    body['action'] = request.action;
+  }
+  if (!Util.isUnset(request.edition)) {
+    body['edition'] = request.edition;
+  }
+  if (!Util.isUnset(request.operationId)) {
+    body['operationId'] = request.operationId;
+  }
+
+  var realHeaders : map[string]string = {};
+  if (!Util.isUnset(headers.commonHeaders)) {
+    realHeaders = headers.commonHeaders;
+  }
+  if (!Util.isUnset(headers.xGWAccess)) {
+    realHeaders['X-GW-Access'] = Util.toJSONString(headers.xGWAccess);
+  }
+  if (!Util.isUnset(headers.xGWNonce)) {
+    realHeaders['X-GW-Nonce'] = Util.toJSONString(headers.xGWNonce);
+  }
+  if (!Util.isUnset(headers.xGWSignature)) {
+    realHeaders['X-GW-Signature'] = Util.toJSONString(headers.xGWSignature);
+  }
+  if (!Util.isUnset(headers.xGWTimestamp)) {
+    realHeaders['X-GW-Timestamp'] = Util.toJSONString(headers.xGWTimestamp);
+  }
+  if (!Util.isUnset(headers.xRequestId)) {
+    realHeaders['X-Request-Id'] = Util.toJSONString(headers.xRequestId);
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = realHeaders,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'ManageAgentEntitlements',
+    version = '2026-11-27',
+    protocol = 'HTTPS',
+    pathname = `/v1/api/agent/entitlements`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries, upgrades, or downgrades the edition entitlements of the Internet agent.
+ *
+ * @description # Query and manage Internet agent entitlements
+ * Customers who have activated the service can query their current entitlements or adjust the edition. Zhenyuan uses Alibaba Cloud OpenAPI for authentication. Customers also sign requests with the tenant AccessKey ID and AccessKey secret issued by OpenService. The management console identifies the tenant based on the tenant AccessKey ID.
+ * | Item | Details |
+ * | --- | --- |
+ * | API | `QwenB2BChat.ManageAgentEntitlements` |
+ * | Request | `POST /v1/api/agent/entitlements`, HTTPS, JSON body, no query parameters |
+ * | Zhenyuan permission | `qwenb2bchat:ManageAgentEntitlements` |
+ * ## Request parameters
+ * | Field | Type | Required | Default value | Description |
+ * | --- | --- | --- | --- | --- |
+ * | `action` | string | Yes | None | `QUERY` to query, `UPGRADE` to upgrade, or `DOWNGRADE` to downgrade. |
+ * | `edition` | string | Required for upgrades and downgrades | None | The target edition. The order is `BASIC` for Basic Edition, `FLAGSHIP` for Ultimate Edition, and `PROFESSIONAL` for Professional Edition. You can specify any edition that aligns with the upgrade or downgrade direction. |
+ * | `operationId` | string | Required for upgrades and downgrades | None | An idempotency key consisting of 1 to 64 letters, digits, or `._-`. Use the same value for retries of the same operation. |
+ * Set the request header `Content-Type: application/json`. Set `X-GW-Access` to the tenant AccessKey ID, `X-GW-Timestamp` to the current UNIX timestamp in milliseconds, `X-GW-Nonce` to a random string for the current request, and `X-GW-Signature` to the signature. Calculate the HMAC-SHA256 signature by using the tenant AccessKey secret on the UTF-8 bytes of the following content, and format the result in lowercase hexadecimal. Concatenate the segments with line breaks. Do not add a line break after the last segment.
+ * ```text
+ * POST
+ * /v1/api/agent/entitlements
+ * <SHA-256 lowercase hexadecimal digest of the raw bytes of the request body>
+ * <X-GW-Timestamp>
+ * <X-GW-Nonce>
+ * ```
+ * ## Examples
+ * Query: `{"action":"QUERY"}`. If the Basic Edition is active, the response is `{"status":"ACTIVE","edition":"BASIC","effective":true}`.
+ * Upgrade: `{"action":"UPGRADE","edition":"PROFESSIONAL","operationId":"upgrade-001"}`. Downgrade: `{"action":"DOWNGRADE","edition":"BASIC","operationId":"downgrade-001"}`. Upgrades and downgrades require an active SP instance. If the direction conflicts with the current edition, an HTTP 409 `CONFLICT` error is returned.
+ * ## Response fields
+ * | Field | Type | Description |
+ * | --- | --- | --- |
+ * | `status` | string | The current entitlement status, such as `OPENING`, `ACTIVE`, `INACTIVE`, or `CLOSED`. |
+ * | `edition` | string | The current entitlement edition. The value is `NONE` if no edition is granted or the service is suspended. |
+ * | `effective` | boolean | Indicates whether the current entitlement is available. |
+ * | `error` | object | The error object returned when an error occurs, including `code`, `message`, and `requestId`. |
+ *
+ * @param request ManageAgentEntitlementsRequest
+ * @return ManageAgentEntitlementsResponse
+ */
+async function manageAgentEntitlements(request: ManageAgentEntitlementsRequest): ManageAgentEntitlementsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers = new ManageAgentEntitlementsHeaders{};
+  return manageAgentEntitlementsWithOptions(request, headers, runtime);
+}
+
 model OpenServiceHeaders {
   commonHeaders?: map[string]string,
-  xGWAccess?: string(name='X-GW-Access', description='旧版租户签名使用的接入 AK。预发自助开通和探测时省略。', example='your-gateway-access-key'),
-  xGWNonce?: string(name='X-GW-Nonce', description='旧版租户签名使用的请求随机串，每次请求重新生成。预发自助开通和探测时省略。', example='cbe5a839-2a4e-4992-a621-10f1ba894cd8'),
-  xGWSignature?: string(name='X-GW-Signature', description='旧版租户签名使用的 HMAC-SHA256 签名，64 位小写十六进制。预发自助开通和探测时省略。', example='<64位小写十六进制签名>'),
-  xGWTimestamp?: string(name='X-GW-Timestamp', description='旧版租户签名使用的 Unix 毫秒时间戳。预发自助开通和探测时省略。', example='1800000000000'),
-  xRequestId?: string(name='X-Request-Id', description='必填的客户请求关联号，恰好一个，匹配 [A-Za-z0-9._:-]{1,128}；不能使用 gw-ingress- 保留前缀。仅用于关联本次调用，不是订单号或幂等令牌。
+  xGWAccess?: string(name='X-GW-Access', description='The AccessKey used for legacy tenant signatures. Omit this header during pre-release self-service activation and probing.', example='your-gateway-access-key'),
+  xGWNonce?: string(name='X-GW-Nonce', description='The random string used for legacy tenant signatures, regenerated for each request. Omit this header during pre-release self-service activation and probing.', example='cbe5a839-2a4e-4992-a621-10f1ba894cd8'),
+  xGWSignature?: string(name='X-GW-Signature', description='The HMAC-SHA256 signature used for legacy tenant signatures, represented as a 64-character lowercase hexadecimal string. Omit this header during pre-release self-service activation and probing.', example='0000000000000000000000000000000000000000000000000000000000000000'),
+  xGWTimestamp?: string(name='X-GW-Timestamp', description='The UNIX millisecond timestamp used for legacy tenant signatures. Omit this header during pre-release self-service activation and probing.', example='1800000000000'),
+  xRequestId?: string(name='X-Request-Id', description='Required. The customer request correlation ID. Exactly one ID is allowed, matching the pattern [A-Za-z0-9._:-]{1,128}. The reserved prefix gw-ingress- cannot be used. This ID is only used to correlate the current call and is not an order ID or idempotency token.
 
 This parameter is required.', example='open-service-001'),
 }
 
 model OpenServiceRequest {
-  openBenefits?: boolean(name='openBenefits', description='必填 JSON 布尔值，无默认值。false 仅验证接口、鉴权、身份和请求参数，成功返回 TEST_OK，不实际开通。true 发起服务开通；返回 OPENING 时仍在处理中。重复发送 true 仍是开通操作，不是只读状态查询。字符串 true/false 不合法。
+  openBenefits?: boolean(name='openBenefits', description='Required. The JSON boolean value with no default value. If set to false, the API only validates the interface, authentication, identity, and request parameters, and returns TEST_OK upon success without actual activation. If set to true, the API initiates service activation. If OPENING is returned, the activation is still being processed. Repeatedly sending true still triggers the activation operation and is not a read-only status query. String values such as true or false are invalid.
 
 This parameter is required.', example='false'),
 }
 
 model OpenServiceResponseBody = {
-  accessKey?: string(name='accessKey', description='自助开通交付凭据时返回的租户 Access Key。后续调用 Chat、语音和权益接口时，将它填入 X-GW-Access 请求头，并使用配套的 secretKey 签名。', example='QWBRVhBTVBMRS1OT1QtQS1L****'),
+  accessKey?: string(name='accessKey', description='The tenant AccessKey returned when self-service activation delivers credentials. For subsequent calls to Chat, voice, and benefit APIs, populate the X-GW-Access request header with this key and sign the request using the corresponding SecretKey.', example='QWBRVhBTVBMRS1OT1QtQS1L****'),
   error?: {
-    code?: string(name='code', description='错误码列表见接口说明。请求校验、鉴权、授权、配额及开通处理错误都使用此位置。
+    code?: string(name='code', description='The error code recognizable by programs. For the list of error codes, refer to the operation description. Request validation, authentication, authorization, quota, and activation processing errors all use this field.
 
 This parameter is required.', example='INVALID_REQUEST'),
-    message?: string(name='message', description='对应错误的可读说明，不应依赖固定文案判断。开通处理错误可能返回 service activation failed。
+    message?: string(name='message', description='The human-readable description of the error. Do not rely on fixed text for judgment. Activation processing errors may return service activation failed.
 
 This parameter is required.', example='invalid request'),
-    requestId?: string(name='requestId', description='用于排查错误；通常对应 X-Request-Id。客户关联号缺失或非法时可返回服务端诊断号，不是订单号。
+    requestId?: string(name='requestId', description='The correlation ID for this call, used for troubleshooting. It usually corresponds to X-Request-Id. If the customer correlation ID is missing or invalid, a server-side diagnostic ID may be returned, which is not an order ID.
 
 This parameter is required.', example='open-service-001'),
-  }(name='error', description='网关拒绝或处理失败时返回。成功响应没有此对象；平台在抵达业务网关前产生的错误遵循 OpenAPI 公共错误结构。'),
-  orderId?: string(name='orderId', description='OPENING 或 ACTIVE 时返回的订单号；其他状态省略，无默认值。', example='2000000000000001'),
-  secretKey?: string(name='secretKey', description='与 accessKey 一起交付的租户签名密钥。请妥善保存，用它在客户端计算业务请求签名。开通完成后重复调用只返回已开通状态。', example='RVhBTVBMRS1TRUNSRVQtRE8tTk9ULVVTRS0wMDA****'),
-  spInstanceId?: string(name='spInstanceId', description='ACTIVE 时返回的 SP 实例 ID；其他状态省略，无默认值。', example='sp-example-001'),
-  status?: string(name='status', description='正常响应必填。TEST_OK：接口验证通过，未发起实际开通；OPENING：已取得订单号，开通仍在处理中；ACTIVE：服务已开通，并返回订单号和实例 ID；ORDER_UNKNOWN：本次开通结果暂不能确认，不表示必定失败；REJECTED：本次因可用额度不足明确拒绝且未返回订单。HTTP 200 不等于已开通。', example='OPENING'),
+  }(name='error', description='Returned when the gateway rejects the request or processing fails. This object is not present in successful responses. Errors generated by the platform before reaching the business gateway follow the OpenAPI common error structure.'),
+  orderId?: string(name='orderId', description='The order ID returned when the status is OPENING or ACTIVE. Omitted for other statuses. No default value.', example='2000000000000001'),
+  secretKey?: string(name='secretKey', description='The tenant signing key delivered together with the AccessKey. Keep it secure and use it to calculate business request signatures on the client side. After activation is complete, repeated calls only return the activated status.', example='RVhBTVBMRS1TRUNSRVQtRE8tTk9ULVVTRS0wMDA****'),
+  spInstanceId?: string(name='spInstanceId', description='The SP instance ID returned when the status is ACTIVE. Omitted for other statuses. No default value.', example='sp-example-001'),
+  status?: string(name='status', description='Required for normal responses. Valid values:
+- TEST_OK: Interface validation passed without initiating actual activation.
+- OPENING: An order ID was obtained, and activation is still in progress.
+- ACTIVE: The service is activated, and the order ID and instance ID are returned.
+- ORDER_UNKNOWN: The activation result cannot be confirmed yet, which does not necessarily indicate failure.
+- REJECTED: The request was explicitly rejected due to insufficient available quota, and no order was returned.
+An HTTP 200 status code does not mean the service is activated.', example='OPENING'),
 }
 
 model OpenServiceResponse = {
@@ -233,7 +487,7 @@ model OpenServiceResponse = {
 }
 
 /**
- * @summary 验证联网 Agent 开通接口，或为当前阿里云主账号申请首次开通。
+ * @summary Validates the internet-connected agent activation API or applies for initial activation for the current Alibaba Cloud account.
  *
  * @param request OpenServiceRequest
  * @param headers OpenServiceHeaders
@@ -285,7 +539,7 @@ async function openServiceWithOptions(request: OpenServiceRequest, headers: Open
 }
 
 /**
- * @summary 验证联网 Agent 开通接口，或为当前阿里云主账号申请首次开通。
+ * @summary Validates the internet-connected agent activation API or applies for initial activation for the current Alibaba Cloud account.
  *
  * @param request OpenServiceRequest
  * @return OpenServiceResponse
@@ -298,27 +552,27 @@ async function openService(request: OpenServiceRequest): OpenServiceResponse {
 
 model StreamVoiceHeaders {
   commonHeaders?: map[string]string,
-  xGWAccess?: string(name='X-GW-Access', description='握手必填的业务网关 AK，用于识别租户和凭据；与阿里云 API AK 用途不同。业务网关 SK 仅在客户端用于计算签名，不发送。
+  xGWAccess?: string(name='X-GW-Access', description='The required business gateway AccessKey ID for the handshake, used to identify the tenant and credentials; its purpose is different from the Alibaba Cloud API AccessKey ID. The business gateway AccessKey secret is only used on the client side to calculate the signature and is not sent.
 
 This parameter is required.', example='your-gateway-access-key'),
-  xGWNonce?: string(name='X-GW-Nonce', description='握手必填，一次性随机串，原值参与业务签名；每次重新连接重新生成，不能重放原握手签名。
+  xGWNonce?: string(name='X-GW-Nonce', description='Required for the handshake. A one-time random string. The original value participates in the business signature; it is regenerated for each reconnection and the original handshake signature cannot be replayed.
 
 This parameter is required.', example='52dfc129-d1be-49c9-9e14-09590d878b2a'),
-  xGWProtocol?: string(name='X-GW-Protocol', description='可选，当前公开小驼峰字段协议应传 aliyun-roa；省略时采用兼容旧协议，其字段命名不同。握手时选择后作用于本连接，不能在后续帧中切换。本头不参与 X-GW 签名。', example='aliyun-roa'),
-  xGWSignature?: string(name='X-GW-Signature', description='握手必填，64 位小写十六进制 HMAC-SHA256。签名原文为 GET、实际路径、规范化实际 query、空请求体的 SHA-256 小写摘要、时间戳和 nonce，以换行符连接。对原文 UTF-8 字节使用业务网关 SK 签名；阿里云 API 签名另行生成。
+  xGWProtocol?: string(name='X-GW-Protocol', description='Optional. To use the current public lower camel case field protocol, pass aliyun-roa; when omitted, the legacy compatible protocol with different field naming is used. The selection made during the handshake applies to the current connection and cannot be switched in subsequent frames. This header does not participate in X-GW signing.', example='aliyun-roa'),
+  xGWSignature?: string(name='X-GW-Signature', description='Required for the handshake. A 64-character lowercase hexadecimal HMAC-SHA256 signature. The string to sign consists of GET, the actual path, the canonicalized actual query, the SHA-256 lowercase digest of the empty request body, the timestamp, and the nonce, concatenated with line breaks. The UTF-8 bytes of the string to sign are signed using the business gateway AccessKey secret; the Alibaba Cloud API signature is generated separately.
 
-This parameter is required.', example='<64位小写十六进制签名>'),
-  xGWTimestamp?: string(name='X-GW-Timestamp', description='握手必填，当前 Unix 毫秒时间戳的数字字符串，原值参与业务签名；每次重新连接更新后重新签名。
+This parameter is required.', example='0000000000000000000000000000000000000000000000000000000000000000'),
+  xGWTimestamp?: string(name='X-GW-Timestamp', description='Required for the handshake. The numeric string of the current Unix millisecond timestamp. The original value participates in the business signature; it is re-signed after each reconnection update.
 
 This parameter is required.', example='1800000000000'),
-  xRequestId?: string(name='X-Request-Id', description='可选连接级关联号。省略时生成服务端诊断号。显式提供时只允许一个 1–128 位的 [A-Za-z0-9._:-] 字符串，gw-ingress- 前缀保留给服务。格式非法或提供多个值时返回 HTTP 400。每轮业务请求号使用 run-task.communication.requestId。', example='voice-connection-001'),
+  xRequestId?: string(name='X-Request-Id', description='An optional connection-level correlation ID. When omitted, a server-side diagnostic ID is generated. When explicitly provided, only one 1-128 character [A-Za-z0-9._:-] string is allowed, and the gw-ingress- prefix is reserved for the service. An HTTP 400 error is returned if the format is invalid or multiple values are provided. The business request ID for each turn uses run-task.communication.requestId.', example='voice-connection-001'),
 }
 
 model StreamVoiceRequest {
 }
 
 model StreamVoiceResponseBody = {
-  requestId?: string(name='RequestId', description='仅描述 WebSocket 接入/握手的请求标识，不代表后续语音轮次或音频结果。成功连接后使用下文 VoiceEvent 文本事件和 VoiceOutputAudio 二进制帧，不能把整条 WSS 连接按单次 JSON 响应处理。', example='example-platform-request-id'),
+  requestId?: string(name='RequestId', description='Describes only the request identifier for the WebSocket access or handshake, and does not represent subsequent voice turns or audio results. After a successful connection, use the VoiceEvent text events and VoiceOutputAudio binary frames described below. The entire WSS connection cannot be processed as a single JSON response.', example='example-platform-request-id'),
 }
 
 model StreamVoiceResponse = {
@@ -328,7 +582,7 @@ model StreamVoiceResponse = {
 }
 
 /**
- * @summary 通过 WebSocket 上传语音并接收识别文字、Agent 回复及合成音频，支持图文辅助输入、识别上下文和会话历史。接口说明包含完整握手、控制帧、音频帧、返回事件与错误处理协议。
+ * @summary Uploads audio over a WebSocket connection and receives recognized text, agent responses, and synthesized audio. Supports auxiliary image and text input, recognition context, and session history. The operation description includes the complete handshake, control frames, audio frames, response events, and error handling protocols.
  *
  * @param request StreamVoiceRequest
  * @param headers StreamVoiceHeaders
@@ -377,7 +631,7 @@ async function streamVoiceWithOptions(request: StreamVoiceRequest, headers: Stre
 }
 
 /**
- * @summary 通过 WebSocket 上传语音并接收识别文字、Agent 回复及合成音频，支持图文辅助输入、识别上下文和会话历史。接口说明包含完整握手、控制帧、音频帧、返回事件与错误处理协议。
+ * @summary Uploads audio over a WebSocket connection and receives recognized text, agent responses, and synthesized audio. Supports auxiliary image and text input, recognition context, and session history. The operation description includes the complete handshake, control frames, audio frames, response events, and error handling protocols.
  *
  * @param request StreamVoiceRequest
  * @return StreamVoiceResponse
