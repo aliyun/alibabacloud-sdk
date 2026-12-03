@@ -275,6 +275,12 @@ model Hook {
   scope?: string(name='scope', description='The effective scope. A value of all applies to both Chat and Mission scenarios. A value of chat or mission applies only to the corresponding scenario.', example='all'),
 }
 
+model MissionConnectorTarget {
+  displayName?: string(name='displayName', description='The display name of the IM contact or group.', example='Alert notification group'),
+  id?: string(name='id', description='The case-sensitive ID of the IM contact or group.', example='123456'),
+  targetType?: string(name='targetType', description='The recipient type. Valid values: user: User. group: Group.', example='group'),
+}
+
 model Tag {
   key?: string(name='key', description='The key for the tag.', example='test-key', maxLength=128),
   value?: string(name='value', description='The value for the tag.', example='test-value', maxLength=256),
@@ -626,6 +632,126 @@ async function createMcpService(request: CreateMcpServiceRequest): CreateMcpServ
   return @handler.do('RESTFUL', 'CreateMcpService', 'POST', '/digitalEmployee/{name}/mcpService', 'json', false, 'json', request);
 }
 
+model CreateSatelliteRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). It can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  description?: string(name='description', description='The description of the environment agent. It can be up to 1024 bytes in length and does not support 4-byte characters such as emojis. Default value: an empty string.', example='Environment agent in the production network', position='Body'),
+  satelliteName: string(name='satelliteName', description='The name of the environment agent. It cannot be empty or contain only whitespace characters. It can be up to 256 bytes in length and does not support 4-byte characters such as emojis.
+
+This parameter is required.', example='prod-network', minLength=1, position='Body'),
+}
+
+model CreateSatelliteResponseBody = {
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  satellite?: {
+    createTime?: string(name='createTime', description='The creation time in ISO 8601 format (UTC), accurate to the second.', example='2026-10-13T08:00:00Z'),
+    description?: string(name='description', description='The description of the environment agent. If not set, this value is an empty string.', example='Environment agent in the production network'),
+    satelliteId?: string(name='satelliteId', description='The ID of the environment agent (Satellite).', example='sat-0123456789abcdef'),
+    satelliteName?: string(name='satelliteName', description='The name of the environment agent.', example='prod-network'),
+    token?: string(name='token', description='The binding token, in the format of st- followed by 32 lowercase hexadecimal characters. It is used to bind a machine to the environment agent. Keep this token secure because anyone with the token can bind a machine to this environment agent. After a machine is unbound, you can use the same token to bind a different machine.', example='st-0123456789abcdef0123456789abcdef'),
+    updateTime?: string(name='updateTime', description='The last update time in ISO 8601 format (UTC), accurate to the second.', example='2026-10-13T08:00:00Z'),
+  }(name='satellite', description='The newly created environment agent, which includes the binding token.'),
+}
+
+model CreateSatelliteResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateSatelliteResponseBody(name='body'),
+}
+
+/**
+  * @description Creates an environment agent (Satellite) under a specified digital worker and returns a token for binding a machine.
+  * @param request  the request parameters of CreateSatellite  CreateSatelliteRequest
+  * @return CreateSatelliteResponse
+ */
+async function createSatellite(request: CreateSatelliteRequest): CreateSatelliteResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'CreateSatellite', 'POST', '/digitalEmployee/{name}/satellites', 'json', false, 'json', request);
+}
+
+model CreateSatelliteExtensionRequest {
+  name: string(name='name', description='The name of the digital worker. The name must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name cannot exceed 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The ID is in the format of sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  defaultToolMode?: string(name='defaultToolMode', description='The mode used for tools not listed in toolPolicies, including tools added later by the MCP server. Valid values: auto (automatic execution), hil (manual confirmation required before each execution), and disabled (unavailable). Default value: disabled.', example='disabled', position='Body'),
+  description?: string(name='description', description='The description of the extension. The description cannot exceed 1,024 bytes in length. Default value: an empty string.', example='Internal Jira MCP service', position='Body'),
+  displayName?: string(name='displayName', description='The display name. The name cannot exceed 512 bytes in length. Default value: an empty string.', example='Jira', position='Body'),
+  enabled?: boolean(name='enabled', description='Specifies whether to enable the extension. Default value: true. If this parameter is set to false, the machine stops the extension.', example='true', position='Body'),
+  extensionName: string(name='extensionName', description='The name of the extension. The name must be unique within the same environment agent. It must start with a lowercase letter and can contain only lowercase letters, digits, and hyphens (-). The name cannot exceed 32 characters in length. The name cannot be modified after creation.
+
+This parameter is required.', example='jira', minLength=1, position='Body'),
+  mcp?: {
+    auth?: {
+      keyInfo?: map[string]string(name='keyInfo', description='The authentication information. Keys must be unique. When type is set to bearer, this parameter must include a token. The token cannot be empty, consist only of whitespace characters, or contain control characters. The token can include or omit the Bearer prefix. When type is set to basic, this parameter must include a username and a password. The username cannot be empty or contain colons (:) or control characters. The password cannot be empty or consist only of whitespace characters. Other keys are not used for authentication and are saved and returned as-is.', example='{"token":"example-token"}'),
+      type?: string(name='type', description='The authentication method. Valid values: bearer and basic. The value is case-insensitive. No authentication is performed when the value is an empty string. In this case, keyInfo must be empty.', example='bearer'),
+    }(name='auth', description='The authentication configuration for accessing the MCP server. No authentication is performed if this parameter is not passed or if type is an empty string. If this parameter is configured at the same time as Authorization in headers, the authentication information generated by this field takes precedence.'),
+    headers?: map[string]string(name='headers', description='The additional request headers used when connecting to the MCP server. The key is the header name and the value is the header value. The name must conform to the HTTP token syntax, is case-insensitive, and cannot be repeated. A maximum of 16 headers are allowed, excluding Authorization. A single name cannot exceed 64 bytes, and a single value cannot exceed 4 KiB. The total size of the name and value cannot exceed 8 KiB, including Authorization. You cannot set the Host, Content-Length, Content-Type, Accept, Connection, Transfer-Encoding, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, and Mcp-Name headers, or any headers that start with Mcp-Param-.', example='{"X-Custom-Header":"example-value"}'),
+    url?: string(name='url', description='The URL of the MCP server. This parameter is required when type is set to mcp. The URL must be an absolute URL that starts with http:// or https:// in lowercase. It cannot exceed 2,048 bytes in length and cannot contain user information (user:pass@) or fragments (#). Credentials must be placed in auth or headers.', example='https://mcp.example.com/mcp'),
+  }(name='mcp', description='The connection configuration of the MCP server. This parameter is required when type is set to mcp. Only HTTP connections (Streamable HTTP or HTTP+SSE) are supported. The protocol version and transport method are automatically identified. Only the url, headers, and auth fields can be included.', position='Body'),
+  toolPolicies?: [ 
+    {
+      mode: string(name='mode', description='The mode of the tool. Valid values: auto (automatic execution), hil (manual confirmation required before each execution), and disabled (unavailable).
+
+This parameter is required.', example='auto', minLength=1),
+      toolName: string(name='toolName', description='The name of the tool, which is obtained from the tool catalog returned by FetchSatelliteExtensionTools. The name cannot be empty, cannot exceed 256 bytes in length, and cannot contain control characters. The name must be unique within the list.
+
+This parameter is required.', example='search_issues', minLength=1),
+    }
+  ](name='toolPolicies', description='The mode settings for individual tools. A maximum of 256 items are allowed. The list can include tools that are not in the current tool catalog.', position='Body'),
+  type: string(name='type', description='The type of the extension. Only mcp is supported. The type cannot be modified after creation.
+
+This parameter is required.', example='mcp', minLength=1, position='Body'),
+}
+
+model CreateSatelliteExtensionResponseBody = {
+  configRevision?: long(name='configRevision', description='The version of the extension configuration after creation. You can compare this version with the appliedConfigRevision returned by GetSatelliteExtension to determine whether the machine has applied the configuration.', example='7'),
+  extension?: {
+    createTime?: string(name='createTime', description='The creation time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    defaultToolMode?: string(name='defaultToolMode', description='The mode used for tools not listed in toolPolicies. Valid values: auto, hil, and disabled.', example='disabled'),
+    description?: string(name='description', description='The description of the extension. If not set, the value is an empty string.', example='Internal Jira MCP service'),
+    displayName?: string(name='displayName', description='The display name. If not set, the value is an empty string.', example='Jira'),
+    enabled?: boolean(name='enabled', description='Indicates whether the extension is enabled.', example='true'),
+    extensionName?: string(name='extensionName', description='The name of the extension.', example='jira'),
+    mcp?: {
+      auth?: {
+        keyInfo?: map[string]string(name='keyInfo', description='The authentication information. The saved credentials are returned as-is.', example='{"token":"example-token"}'),
+        type?: string(name='type', description='The authentication method. Valid values: bearer and basic.', example='bearer'),
+      }(name='auth', description='The authentication configuration for accessing the MCP server.'),
+      headers?: map[string]string(name='headers', description='The additional request headers used when connecting to the MCP server. The key is the header name.', example='{"X-Custom-Header":"example-value"}'),
+      url?: string(name='url', description='The URL of the MCP server.', example='https://mcp.example.com/mcp'),
+    }(name='mcp', description='The connection configuration of the MCP server, including the saved authentication credentials.'),
+    toolPolicies?: [ 
+      {
+        mode?: string(name='mode', description='The target mode of the tool. Valid values: auto, hil, and disabled.', example='auto'),
+        toolName?: string(name='toolName', description='The name of the tool.', example='search_issues'),
+      }
+    ](name='toolPolicies', description='The mode settings for an individual tool.'),
+    type?: string(name='type', description='The type of the extension. The current value is mcp.', example='mcp'),
+    updateTime?: string(name='updateTime', description='The last update time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+  }(name='extension', description='The extension configuration after creation, excluding the running status.'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+}
+
+model CreateSatelliteExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateSatelliteExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Creates an extension configuration, such as a private HTTP MCP server, and a tool execution policy under a specified environment agent.
+  * @param request  the request parameters of CreateSatelliteExtension  CreateSatelliteExtensionRequest
+  * @return CreateSatelliteExtensionResponse
+ */
+async function createSatelliteExtension(request: CreateSatelliteExtensionRequest): CreateSatelliteExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'CreateSatelliteExtension', 'POST', '/digitalEmployee/{name}/satellites/{satelliteId}/extensions', 'json', false, 'json', request);
+}
+
 model CreateThreadRequest {
   name: string(name='name', description='The name of the digital employee.
 
@@ -801,6 +927,68 @@ async function deleteMcpService(request: DeleteMcpServiceRequest): DeleteMcpServ
   return @handler.do('RESTFUL', 'DeleteMcpService', 'DELETE', '/digitalEmployee/{name}/mcpService/{mcpServiceName}', 'json', false, 'json', request);
 }
 
+model DeleteSatelliteRequest {
+  name: string(name='name', description='The name of the digital worker. The name must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The ID is in the format of sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+}
+
+model DeleteSatelliteResponseBody = {
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+}
+
+model DeleteSatelliteResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteSatelliteResponseBody(name='body'),
+}
+
+/**
+  * @description Deletes the environment agent under a specified digital worker, dissociates the machines bound to it, and clears the associated extension configurations.
+  * @param request  the request parameters of DeleteSatellite  DeleteSatelliteRequest
+  * @return DeleteSatelliteResponse
+ */
+async function deleteSatellite(request: DeleteSatelliteRequest): DeleteSatelliteResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'DeleteSatellite', 'DELETE', '/digitalEmployee/{name}/satellites/{satelliteId}', 'json', false, 'json', request);
+}
+
+model DeleteSatelliteExtensionRequest {
+  name: string(name='name', description='The name of the digital employee. The name must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). It can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The ID is in the format of sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  extensionName: string(name='extensionName', description='The name of the extension to delete. After the extension is deleted, its configuration and credentials cannot be recovered.
+
+This parameter is required.', example='jira', minLength=1, position='Path'),
+}
+
+model DeleteSatelliteExtensionResponseBody = {
+  configRevision?: long(name='configRevision', description='The extension configuration version after deletion.', example='9'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+}
+
+model DeleteSatelliteExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteSatelliteExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Deletes the extension configuration and tool policies under a specified environment agent.
+  * @param request  the request parameters of DeleteSatelliteExtension  DeleteSatelliteExtensionRequest
+  * @return DeleteSatelliteExtensionResponse
+ */
+async function deleteSatelliteExtension(request: DeleteSatelliteExtensionRequest): DeleteSatelliteExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'DeleteSatelliteExtension', 'DELETE', '/digitalEmployee/{name}/satellites/{satelliteId}/extension/{extensionName}', 'json', false, 'json', request);
+}
+
 model DeleteThreadRequest {
   name: string(name='name', description='The name of the digital employee.
 
@@ -890,11 +1078,76 @@ async function fetchRemoteMcpTools(request: FetchRemoteMcpToolsRequest): FetchRe
   return @handler.do('RESTFUL', 'FetchRemoteMcpTools', 'POST', '/mcptools', 'json', false, 'json', request);
 }
 
+model FetchSatelliteExtensionToolsRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, contain only lowercase letters, digits, underscores (_), and hyphens (-), and be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  mcp?: {
+    auth?: {
+      keyInfo?: map[string]string(name='keyInfo', description='The authentication information. Keys cannot be repeated. When type is set to bearer, it must include token. The token cannot be empty or contain only whitespace characters, cannot contain control characters, and can be with or without the Bearer prefix. When type is set to basic, it must include username and password. The username cannot be empty and cannot contain colons (:) or control characters. The password cannot be empty or contain only whitespace characters. Other keys do not participate in authentication.', example='{"token":"example-token"}'),
+      type?: string(name='type', description='The authentication method. Valid values: bearer, basic. The value is case-insensitive. If the value is an empty string, no authentication is performed, and keyInfo must be empty.', example='bearer'),
+    }(name='auth', description='The authentication configuration for accessing the MCP server. No authentication is performed if this parameter is not passed or if type is an empty string. If this parameter is configured at the same time as Authorization in headers, the authentication information generated by this field prevails.'),
+    headers?: map[string]string(name='headers', description='The additional request headers attached when connecting to the MCP server. The key is the header name and the value is the header value. The name must comply with HTTP token syntax, is case-insensitive, and cannot be repeated. A maximum of 16 items are allowed excluding Authorization. A single name must be up to 64 bytes, a single value must be up to 4 KiB, and the total size of the name and value must not exceed 8 KiB (Authorization is also included in the total). You cannot set the Host, Content-Length, Content-Type, Accept, Connection, Transfer-Encoding, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, or Mcp-Name headers, or headers that start with Mcp-Param-.', example='{"X-Custom-Header":"example-value"}'),
+    url?: string(name='url', description='The URL of the MCP server. This parameter is required when type is set to mcp. It must be an absolute URL that starts with http:// or https:// in lowercase, be up to 2,048 bytes in length, and cannot contain user information (user:pass@) or fragments (#). Credentials must be placed in auth or headers.', example='https://mcp.example.com/mcp'),
+  }(name='mcp', description='The connection configuration of the MCP server. This parameter is required when type is set to mcp. Currently, only HTTP (Streamable HTTP or HTTP+SSE) connections are supported. The protocol version and transport method are automatically identified. Only the url, headers, and auth fields can be included.', position='Body'),
+  type: string(name='type', description='The extension type. Currently, only mcp is supported.
+
+This parameter is required.', example='mcp', minLength=1, position='Body'),
+}
+
+model FetchSatelliteExtensionToolsResponseBody = {
+  errorCode?: string(name='errorCode', description='The error code. Examples: STARTUP_TIMEOUT (retrieval timed out), FETCH_BUSY (too many ongoing retrievals on the machine). If the retrieval is successful, an empty string is returned.', example='STARTUP_TIMEOUT'),
+  errorMessage?: string(name='errorMessage', description='The error message. It is an English technical message of up to 2 KiB in size, in which credentials are replaced with ***. Callers must not parse its content. If the retrieval is successful, an empty string is returned.', example='failed to connect to the MCP server: connection refused'),
+  machineId?: string(name='machineId', description='The ID of the machine that performs the retrieval.', example='c-0123456789abcdef'),
+  mcp?: {
+    protocolVersion?: string(name='protocolVersion', description='The MCP protocol version actually used.', example='2025-06-18'),
+    serverInfo?: {
+      name?: string(name='name', description='The name of the MCP server.', example='jira-mcp'),
+      version?: string(name='version', description='The version of the MCP server.', example='1.2.0'),
+    }(name='serverInfo', description='The service information self-reported by the MCP server.'),
+    transport?: string(name='transport', description='The transport method actually used. Valid values: streamable-http, sse.', example='streamable-http'),
+  }(name='mcp', description='The connection information of the MCP server, which is for display purposes only.'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  skippedTools?: [ 
+    {
+      name?: string(name='name', description='The name of the tool.', example='long_export'),
+      reason?: string(name='reason', description='The reason why the tool is not provided. Valid values: TASK_REQUIRED, INVALID_X_MCP_HEADER, DUPLICATE_NAME, INVALID_NAME, TOO_LARGE.', example='TASK_REQUIRED'),
+    }
+  ](name='skippedTools', description='The tools that are not provided.'),
+  stage?: string(name='stage', description='The stage where the failure occurred. Valid values: CONFIG, START, INITIALIZE, LIST_TOOLS. If the retrieval is successful, an empty string is returned.', example='INITIALIZE'),
+  status?: string(name='status', description='The retrieval result. Valid values: READY (retrieval succeeded), ERROR (retrieval failed), UNSUPPORTED_TYPE (the machine does not support the extension type). Failures on the MCP server side, such as connection or authentication failures, are returned in this field while the HTTP status code remains 200.', example='READY'),
+  tools?: [ 
+    {
+      name?: string(name='name', description='The name of the tool.', example='search_issues'),
+      toolJson?: string(name='toolJson', description='The tool definition in the JSON text format of the MCP Tool object. Original numbers must be preserved during parsing.', example='{"name":"search_issues","description":"Search issues.","inputSchema":{"type":"object"}}'),
+    }
+  ](name='tools', description='The retrieved tool catalog. If the retrieval fails, an empty array is returned.'),
+}
+
+model FetchSatelliteExtensionToolsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: FetchSatelliteExtensionToolsResponseBody(name='body'),
+}
+
+/**
+  * @description Before saving the configuration, temporarily connects to a private MCP server and reads the available tool catalog by using the specified connection parameters.
+  * @param request  the request parameters of FetchSatelliteExtensionTools  FetchSatelliteExtensionToolsRequest
+  * @return FetchSatelliteExtensionToolsResponse
+ */
+async function fetchSatelliteExtensionTools(request: FetchSatelliteExtensionToolsRequest): FetchSatelliteExtensionToolsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'FetchSatelliteExtensionTools', 'POST', '/digitalEmployee/{name}/satellites/{satelliteId}/extensionTools', 'json', false, 'json', request);
+}
+
 model GetArtifactRequest {
-  name: string(name='name', description='The name of the Digital Employee.
+  name: string(name='name', description='The name of the digital employee.
 
 This parameter is required.', example='test', position='Path'),
-  artifactPath: string(name='artifactPath', description='The path to the artifact.
+  artifactPath: string(name='artifactPath', description='The artifact path.
 
 This parameter is required.', example='missions/mission-xxx/artifacts/2026-05/05-01/xxxx.md', position='Query'),
 }
@@ -956,10 +1209,10 @@ This parameter is required.', example='test', position='Path'),
 model GetDigitalEmployeeResponseBody = {
   attributes?: map[string]string(name='attributes', description='The attributes.'),
   channel?: string(name='channel', description='The channel type.', example='default'),
-  createTime?: string(name='createTime', description='The creation time in RFC 3339 format. The time zone is UTC.
+  createTime?: string(name='createTime', description='The creation time in RFC 3339 format and the UTC time zone.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-03-11T08:21:58Z'),
-  defaultRule?: string(name='defaultRule', description='The default rules of the digital employee.', example='test'),
+  defaultRule?: string(name='defaultRule', description='The default rule of the digital employee.', example='test'),
   description?: string(name='description', description='The description of the digital employee.', example='test'),
   displayName?: string(name='displayName', description='The display name of the digital employee.', example='test', maxLength=128),
   employeeType?: string(name='employeeType', description='The type of the digital employee.', example='custom'),
@@ -975,7 +1228,7 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-03-11T08:21:58Z'),
     sop?: [  map[string]any ](name='sop', description='The list of SOP knowledge bases.'),
   }(name='knowledges', description='The list of knowledge bases.'),
   name?: string(name='name', description='The name of the digital employee.', example='test'),
-  regionId?: string(name='regionId', description='The region ID of the resource.', example='cn-beijing'),
+  regionId?: string(name='regionId', description='The resource property field that represents the region ID.', example='cn-beijing'),
   requestId?: string(name='requestId', description='The request ID.', example='0B9377D9-C56B-5C2E-A8A4-************'),
   resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-ae******ey'),
   roleArn?: string(name='roleArn', description='The ARN of the RAM role.', example='acs:ram::12345678912:role/testrole'),
@@ -984,14 +1237,14 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-03-11T08:21:58Z'),
     allowFqdns?: [ string ](name='allowFqdns', description='The list of allowed FQDNs.'),
     enableAcl?: boolean(name='enableAcl', description='Specifies whether to enable the sandbox network ACL.', example='false'),
   }(name='sandboxNetworkPolicy', description='The sandbox network ACL policy configuration for the digital employee.', example='{"allowFqdns":["api.example.com"],"allowCidrs":["1.2.3.0/24","8.8.8.8"],"enableAcl":false}'),
-  status?: int32(name='status', description='The status of the digital employee. Valid values: 0 (normal) and 1 (disabled).', example='0'),
+  status?: int32(name='status', description='The status of the digital employee. Valid values: 0: Normal. 1: Disabled.', example='0'),
   tags?: [
     Tag
   ](name='tags', description='The tags.'),
   toolPolicy?: {
     aliyun?: {
       autoPassPolicy?: [ string ](name='autoPassPolicy', description='The auto-pass policy. Each entry is a RAM action string in the format of product:ApiName, product:Prefix*, or product:*. If an operation matches the policy, it is automatically allowed without manual confirmation. If this parameter is empty or not configured, built-in read-only actions (Get*, List*, and Describe*) are automatically allowed. Unmatched operations require manual confirmation (HIL).', example='["log:Get*","log:List*"]'),
-      denyPolicy?: [ string ](name='denyPolicy', description='The explicit deny policy, which has the highest priority. Each entry is a RAM action string in the format of product:ApiName, product:Prefix*, or product:*. If this parameter is empty or not configured, no operations are explicitly denied. If a STAROps operation matches the policy, it is directly denied. The POP side provides a secondary fallback.', example='["ecs:RunCommand","ecs:Delete*"]'),
+      denyPolicy?: [ string ](name='denyPolicy', description='The explicit deny policy, which has the highest priority. Each entry is a RAM action string in the format of product:ApiName, product:Prefix*, or product:*. If this parameter is empty or not configured, no operations are actively denied. If a STAROps operation matches the policy, it is directly denied. The POP side provides a secondary fallback mechanism.', example='["ecs:RunCommand","ecs:Delete*"]'),
       enable?: boolean(name='enable', description='Specifies whether the policy is enabled.', example='true'),
       statements?: [ 
         {
@@ -1000,8 +1253,8 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-03-11T08:21:58Z'),
           decision?: string(name='decision', description='The execution policy.', example='user_ack'),
           product?: string(name='product', description='The code of the cloud service.', example='Sls'),
         }
-      ](name='statements', description='The list of policy statements for Alibaba Cloud CLI tools.', example='[{"decision":"user_ack","product":"Sls","apiVersion":"2020-12-30","actions":["log:GetProject","log:CreateDashboard"]}]', deprecated='true'),
-    }(name='aliyun', description='The security policy configuration for Alibaba Cloud CLI tool invocation.', example='{"enable":true,"statements":[{"decision":"user_ack","product":"Sls","apiVersion":"2020-12-30","actions":["log:GetProject","log:CreateDashboard"]}]}'),
+      ](name='statements', description='The list of Aliyun CLI tool policy statements.', example='[{"decision":"user_ack","product":"Sls","apiVersion":"2020-12-30","actions":["log:GetProject","log:CreateDashboard"]}]', deprecated='true'),
+    }(name='aliyun', description='The security policy configuration for Aliyun CLI tool invocation.', example='{"enable":true,"statements":[{"decision":"user_ack","product":"Sls","apiVersion":"2020-12-30","actions":["log:GetProject","log:CreateDashboard"]}]}'),
     global?: {
       autoPassPolicy?: [
         AutoPassPolicy
@@ -1011,7 +1264,7 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-03-11T08:21:58Z'),
       Hook
     ](name='hooks', description='The hook configuration.'),
   }(name='toolPolicy', description='The tool policy.', example='{"aliyun":{"enable":true,"statements":[{"decision":"user_ack","product":"Sls","apiVersion":"2020-12-30","actions":["log:GetProject","log:CreateDashboard"]}]}}'),
-  updateTime?: string(name='updateTime', description='The update time in RFC 3339 format. The time zone is UTC.
+  updateTime?: string(name='updateTime', description='The update time in RFC 3339 format and the UTC time zone.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-02-18T02:25:06Z'),
 }
@@ -1041,7 +1294,7 @@ This parameter is required.', example='sample-agent', maxLength=64, position='Pa
 This parameter is required.', example='1770000000', minimum=0, position='Body'),
   query: string(name='query', description='Only the .entity or .topo semantic sources of the current digital human can be queried. Explicit access to internal storage or external data sources is prohibited.
 
-This parameter is required.', example='.entity with(type=\\\\"deployment\\\\", domain=\\\\"k8s\\\\") | limit 100', position='Body'),
+This parameter is required.', example='.entity with(type=\\"deployment\\", domain=\\"k8s\\") | limit 100', position='Body'),
   to: long(name='to', description='The UNIX timestamp, in seconds. The value must be greater than the value of from.
 
 This parameter is required.', example='1770003600', minimum=0, position='Body'),
@@ -1245,6 +1498,142 @@ async function getMcpService(request: GetMcpServiceRequest): GetMcpServiceRespon
   return @handler.do('RESTFUL', 'GetMcpService', 'GET', '/digitalEmployee/{name}/mcpService/{mcpServiceName}', 'json', false, 'json', request);
 }
 
+model GetSatelliteRequest {
+  name: string(name='name', description='The name of the digital worker. The name must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The ID is in the format of sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+}
+
+model GetSatelliteResponseBody = {
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  satellite?: {
+    createTime?: string(name='createTime', description='The creation time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    description?: string(name='description', description='The description of the environment agent. If not specified, the value is an empty string.', example='Environment agent in the production network'),
+    satelliteId?: string(name='satelliteId', description='The ID of the environment agent (Satellite).', example='sat-0123456789abcdef'),
+    satelliteName?: string(name='satelliteName', description='The name of the environment agent.', example='prod-network'),
+    token?: string(name='token', description='The binding token in the format of st- followed by 32 lowercase hexadecimal characters. This token is used to bind the environment agent to a machine. Anyone who holds this token can bind a machine to this environment agent. Keep the token secure. After a machine is unbound, you can use the same token to bind another machine.', example='st-0123456789abcdef0123456789abcdef'),
+    updateTime?: string(name='updateTime', description='The last update time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+  }(name='satellite', description='The detailed information about the environment agent, including the binding token.'),
+}
+
+model GetSatelliteResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetSatelliteResponseBody(name='body'),
+}
+
+/**
+  * @description Queries the configuration information and binding token of an environment agent under a specified digital worker.
+  * @param request  the request parameters of GetSatellite  GetSatelliteRequest
+  * @return GetSatelliteResponse
+ */
+async function getSatellite(request: GetSatelliteRequest): GetSatelliteResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GetSatellite', 'GET', '/digitalEmployee/{name}/satellites/{satelliteId}', 'json', false, 'json', request);
+}
+
+model GetSatelliteExtensionRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the Satellite. The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  extensionName: string(name='extensionName', description='The name of the extension.
+
+This parameter is required.', example='jira', minLength=1, position='Path'),
+}
+
+model GetSatelliteExtensionResponseBody = {
+  appliedConfigRevision?: long(name='appliedConfigRevision', description='The applied configuration version last reported by the machine. The value is 0 if no report has been submitted.', example='6'),
+  configRevision?: long(name='configRevision', description='The current extension configuration version of the Satellite. The version increments when any extension is created, updated, deleted, or rechecked.', example='7'),
+  extension?: {
+    createTime?: string(name='createTime', description='The creation time. The time is in ISO 8601 format (UTC) and accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    defaultToolMode?: string(name='defaultToolMode', description='The mode used for tools not listed in toolPolicies. Valid values: auto, hil, and disabled.', example='disabled'),
+    description?: string(name='description', description='The description of the extension. The value is an empty string if it is not set.', example='Internal Jira MCP service'),
+    displayName?: string(name='displayName', description='The display name. The value is an empty string if it is not set.', example='Jira'),
+    enabled?: boolean(name='enabled', description='Specifies whether the extension is enabled.', example='true'),
+    extensionName?: string(name='extensionName', description='The name of the extension.', example='jira'),
+    mcp?: {
+      auth?: {
+        keyInfo?: map[string]string(name='keyInfo', description='The authentication information. The saved credentials are returned as-is.', example='{"token":"example-token"}'),
+        type?: string(name='type', description='The authentication method. Valid values: bearer and basic.', example='bearer'),
+      }(name='auth', description='The authentication configuration for accessing the MCP server.'),
+      headers?: map[string]string(name='headers', description='The additional request headers added when connecting to the MCP server. The key is the request header name.', example='{"X-Custom-Header":"example-value"}'),
+      url?: string(name='url', description='The URL of the MCP server.', example='https://mcp.example.com/mcp'),
+    }(name='mcp', description='The connection configuration of the MCP server, including the saved authentication credentials.'),
+    state?: {
+      catalogAt?: string(name='catalogAt', description='The time when the tool catalog was last successfully read. The time is in ISO 8601 format (UTC) and accurate to seconds. The value is an empty string if the catalog has never been successfully read.', example='2026-10-13T08:04:58Z'),
+      errorCode?: string(name='errorCode', description='The error code. The value is an empty string if no error occurs.', example='STARTUP_TIMEOUT'),
+      errorMessage?: string(name='errorMessage', description='The error message. The message is in English, up to 2 KiB in size, and credentials are replaced with ***. Callers must not parse its content. The value is an empty string if no error occurs.', example='failed to connect to the MCP server: connection refused'),
+      mcp?: {
+        protocolVersion?: string(name='protocolVersion', description='The actual MCP protocol version used.', example='2025-06-18'),
+        serverInfo?: {
+          name?: string(name='name', description='The name of the MCP server.', example='jira-mcp'),
+          version?: string(name='version', description='The version of the MCP server.', example='1.2.0'),
+        }(name='serverInfo', description='The service information self-reported by the MCP server.'),
+        transport?: string(name='transport', description='The actual transport method used. Valid values: streamable-http and sse.', example='streamable-http'),
+      }(name='mcp', description='The connection information of the MCP server. This information is for display purposes only.'),
+      skippedTools?: [ 
+        {
+          name?: string(name='name', description='The name of the tool.', example='long_export'),
+          reason?: string(name='reason', description='The reason why the tool is not provided. Valid values: TASK_REQUIRED, INVALID_X_MCP_HEADER, DUPLICATE_NAME, INVALID_NAME, and TOO_LARGE.', example='TASK_REQUIRED'),
+        }
+      ](name='skippedTools', description='The tools that are not provided.'),
+      stage?: string(name='stage', description='The current stage. Valid values: CONFIG, START, INITIALIZE, and LIST_TOOLS. If status is STARTING, this field indicates the current stage. If status is ERROR, this field indicates the failed stage. In other states, the value is an empty string.', example='LIST_TOOLS'),
+      status?: string(name='status', description='The runtime status. Valid values:
+- STARTING: Connecting.
+- READY: Ready.
+- ERROR: An error occurred.
+- DISABLED: Disabled.
+- UNSUPPORTED_TYPE: The machine does not support the extension type.', example='READY'),
+      tools?: [ 
+        {
+          effectiveMode?: string(name='effectiveMode', description='The effective mode of the tool. Valid values: auto, hil, and disabled.', example='hil'),
+          name?: string(name='name', description='The name of the tool.', example='search_issues'),
+          toolJson?: string(name='toolJson', description='The tool definition, which is the JSON text of the MCP Tool object. Numbers must be preserved as-is during parsing.', example='{"name":"search_issues","description":"Search issues.","inputSchema":{"type":"object"}}'),
+        }
+      ](name='tools', description='The tool catalog last successfully read. If status is not READY, the catalog may be outdated. Refer to catalogAt for the actual time.'),
+    }(name='state', description='The runtime status of the extension. This status is asynchronously reported by the machine and may lag behind the current configuration. To determine whether the current configuration is applied, check appliedConfigRevision. The value is an empty object if the machine has not reported the extension.'),
+    toolPolicies?: [ 
+      {
+        mode?: string(name='mode', description='The target mode for the tool. Valid values: auto, hil, and disabled.', example='auto'),
+        toolName?: string(name='toolName', description='The name of the tool.', example='search_issues'),
+      }
+    ](name='toolPolicies', description='The mode settings for individual tools.'),
+    type?: string(name='type', description='The type of the extension. The current valid value is mcp.', example='mcp'),
+    updateTime?: string(name='updateTime', description='The last update time. The time is in ISO 8601 format (UTC) and accurate to seconds.', example='2026-10-13T08:00:00Z'),
+  }(name='extension', description='The configuration and runtime status of the extension.'),
+  machineId?: string(name='machineId', description='The ID of the currently bound machine. The value is an empty string if no machine is bound.', example='c-0123456789abcdef'),
+  machinePresence?: string(name='machinePresence', description='Indicates whether the currently bound machine is online. Valid values: ONLINE, OFFLINE, and UNKNOWN. The value is UNKNOWN if no machine is bound or the online status is temporarily unavailable. The machine may be offline even if syncStatus is SYNCED. Refer to this field as well.', example='ONLINE'),
+  reportedAt?: string(name='reportedAt', description='The time when the machine last reported the extension status. The time is in ISO 8601 format (UTC) and accurate to seconds. The value is an empty string if no report has been submitted.', example='2026-10-13T08:05:00Z'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  syncStatus?: string(name='syncStatus', description='The configuration synchronization status. Valid values:
+- SYNCED: The machine has applied the current configuration.
+- PENDING: Waiting for the machine to apply the configuration.
+- OFFLINE: The machine is offline.
+- NO_MACHINE: No machine is bound.', example='PENDING'),
+}
+
+model GetSatelliteExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetSatelliteExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Queries the configuration information, synchronization status, and the tool catalog reported during runtime for a specified Satellite extension.
+  * @param request  the request parameters of GetSatelliteExtension  GetSatelliteExtensionRequest
+  * @return GetSatelliteExtensionResponse
+ */
+async function getSatelliteExtension(request: GetSatelliteExtensionRequest): GetSatelliteExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GetSatelliteExtension', 'GET', '/digitalEmployee/{name}/satellites/{satelliteId}/extension/{extensionName}', 'json', false, 'json', request);
+}
+
 model GetThreadRequest {
   name: string(name='name', description='The name of the digital employee.
 
@@ -1345,27 +1734,27 @@ async function getThreadData(request: GetThreadDataRequest): GetThreadDataRespon
 }
 
 model ListArtifactsRequest {
-  name: string(name='name', description='The name of the digital employee.
+  name: string(name='name', description='The name of the digital worker.
 
 This parameter is required.', example='test', position='Path'),
-  artifactPath: string(name='artifactPath', description='The artifact path from which to list artifacts. If this parameter is not specified, artifacts are listed from the root directory.
+  artifactPath: string(name='artifactPath', description='The artifact path.
 
 This parameter is required.', example='missions/mission-xxx/artifacts/2026-05/05-01/', position='Query'),
-  maxResults?: int32(name='maxResults', description='The maximum number of results to return. If more results are available, the response includes a `nextToken` to retrieve the next page.', example='10', position='Query'),
-  nextToken?: string(name='nextToken', description='The token used to retrieve the next page of results. You can obtain this token from the `nextToken` parameter of a previous response.', example='xxx', position='Query'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results to return.', example='10', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token. Omit this parameter for the first query. To query the next page in the same directory, pass the `nextToken` value returned in the previous response as is.', example='agents/1234567890123456/test/home/starops/missions/mission-xxx/artifacts/2026-05/05-01/xxxx.md', position='Query'),
 }
 
 model ListArtifactsResponseBody = {
   artifacts?: [ 
     {
-      isDirectory?: boolean(name='isDirectory', description='Specifies whether the item is a directory. A value of `true` indicates a directory and `false` indicates a file.', example='false'),
-      lastModified?: string(name='lastModified', description='The time the artifact was last modified, in UTC.', example='2026-04-30T16:03:54Z'),
-      path?: string(name='path', description='The path of the artifact.', example='missions/mission-xxx/artifacts/2026-05/05-01/xxxx.md'),
-      size?: long(name='size', description='The size of the artifact in bytes.', example='21950'),
+      isDirectory?: boolean(name='isDirectory', description='Specifies whether the artifact is a directory.', example='false'),
+      lastModified?: string(name='lastModified', description='The last modified time.', example='2026-04-30T16:03:54Z'),
+      path?: string(name='path', description='The path.', example='missions/mission-xxx/artifacts/2026-05/05-01/xxxx.md'),
+      size?: long(name='size', description='The size.', example='21950'),
     }
   ](name='artifacts', description='The list of artifacts.', example='[{"path":"reports/summary.pdf","size":1024,"lastModified":"2026-05-25T08:00:00Z","isDirectory":false}]'),
-  maxResults?: int32(name='maxResults', description='The maximum number of results returned on the current page.', example='10'),
-  nextToken?: string(name='nextToken', description='The token for the next page of results. This parameter is returned only if more results are available. To retrieve the next page, use this token in the `nextToken` query parameter of your next request.', example='xxx'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results to return.', example='10'),
+  nextToken?: string(name='nextToken', description='The pagination token for the next page. An empty string indicates that no more results are available. To query the next page, pass this value as is in the request for the same directory.', example='agents/1234567890123456/test/home/starops/missions/mission-xxx/artifacts/2026-05/05-01/xxxx.md'),
   requestId?: string(name='requestId', description='The request ID.', example='8FDE2569-626B-5176-9844-28877A*****'),
 }
 
@@ -1376,7 +1765,7 @@ model ListArtifactsResponse = {
 }
 
 /**
-  * @description Lists the artifacts for a specified digital employee.
+  * @description Lists the artifacts.
   * @param request  the request parameters of ListArtifacts  ListArtifactsRequest
   * @return ListArtifactsResponse
  */
@@ -1483,10 +1872,10 @@ model ListDigitalEmployeesRequest {
   channel?: string(name='channel', description='The channel type.', example='default', position='Query'),
   displayName?: string(name='displayName', description='The display name of the digital employee.', example='test', position='Query'),
   employeeType?: string(name='employeeType', description='The type of the digital employee.', example='custom', position='Query'),
-  maxResults?: int32(name='maxResults', description='The number of entries to return per page. Default value: 20. Maximum value: 100.', example='10', minimum=0, maximum=100, position='Query'),
+  maxResults?: int32(name='maxResults', description='The number of entries per page. Default value: 20. Maximum value: 100.', example='10', minimum=0, maximum=100, position='Query'),
   name?: string(name='name', description='The name of the digital employee.', example='test', position='Query'),
-  nextToken?: string(name='nextToken', description='The token for the next query.', example='xxxxxx', position='Query'),
-  resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-ae******ey', position='Query'),
+  nextToken?: string(name='nextToken', description='The token for the next query.', example='OPqV5N0bjgAu****', position='Query'),
+  resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-ae******ey', position='Query'),
   tags?: [
     Tag
   ](name='tags', description='The tags.', shrink='json', position='Query'),
@@ -1497,7 +1886,7 @@ model ListDigitalEmployeesResponseBody = {
     {
       attributes?: map[string]string(name='attributes', description='The attributes of the digital employee.', example='{"key":"value"}'),
       channel?: string(name='channel', description='The channel type.', example='default'),
-      createTime?: string(name='createTime', description='The creation time in RFC 3339 format. The time zone is UTC.
+      createTime?: string(name='createTime', description='The creation time, in RFC 3339 format. The time zone is UTC.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-11-04T08:08:57Z'),
       defaultRule?: string(name='defaultRule', description='The default rule of the digital employee.', example='test'),
@@ -1508,27 +1897,27 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-11-04T08:08:57Z'),
         bailian?: [ 
           {
             attributes?: string(name='attributes', description='The attributes of the knowledge base.', example='test'),
-            indexId?: string(name='indexId', description='The Model Studio index ID.', example='index-xxxx'),
+            indexId?: string(name='indexId', description='The ID of the Model Studio index.', example='index-xxxx'),
             region?: string(name='region', description='The region of the knowledge base.', example='cn-beijing'),
-            workspaceId?: string(name='workspaceId', description='The Model Studio workspace ID.', example='llm-xxxx'),
+            workspaceId?: string(name='workspaceId', description='The ID of the Model Studio workspace.', example='llm-xxxx'),
           }
         ](name='bailian', description='The list of Model Studio knowledge bases.'),
         sop?: [  map[string]any ](name='sop', description='The list of SOP knowledge bases.'),
       }(name='knowledges', description='The list of knowledge bases.'),
       name?: string(name='name', description='The name of the digital employee.', example='test'),
-      resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-ae******ey'),
+      resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-ae******ey'),
       roleArn?: string(name='roleArn', description='The ARN of the RAM role.', example='acs:ram::12345678912:role/testrole'),
-      status?: int32(name='status', description='The status of the digital employee. Valid values: 0: Normal. 1: Disabled.', example='0'),
+      status?: int32(name='status', description='The status of the digital employee.', example='0'),
       tags?: [
         Tag
       ](name='tags', description='The tags.'),
-      updateTime?: string(name='updateTime', description='The update time in RFC 3339 format. The time zone is UTC.
+      updateTime?: string(name='updateTime', description='The update time, in RFC 3339 format. The time zone is UTC.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2025-05-07T02:26:01Z'),
     }
   ](name='digitalEmployees', description='The list of digital employees.'),
-  maxResults?: int32(name='maxResults', description='The maximum number of results returned.', example='10'),
-  nextToken?: string(name='nextToken', description='The token for the next query.', example='xxxxx'),
+  maxResults?: int32(name='maxResults', description='The maximum number of returned results.', example='10'),
+  nextToken?: string(name='nextToken', description='The token for the next query.', example='OPqV5N0bjgAu****'),
   requestId?: string(name='requestId', description='The request ID.', example='8FDE2569-626B-5176-9844-28877A*****'),
   total?: int32(name='total', description='The total number of records.', example='56'),
 }
@@ -1635,6 +2024,180 @@ async function listMcpServices(request: ListMcpServicesRequest): ListMcpServices
   return @handler.do('RESTFUL', 'ListMcpServices', 'GET', '/digitalEmployee/{name}/mcpServices', 'json', false, 'json', request);
 }
 
+model ListSatelliteExtensionsRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, contain only lowercase letters, digits, underscores (_), and hyphens (-), and be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+}
+
+model ListSatelliteExtensionsResponseBody = {
+  appliedConfigRevision?: long(name='appliedConfigRevision', description='The latest applied configuration version reported by the machine. The value is 0 if no report is received.', example='6'),
+  configRevision?: long(name='configRevision', description='The current extension configuration version of the environment agent. The version increases when any extension is created, updated, deleted, or rechecked.', example='7'),
+  extensions?: [ 
+    {
+      createTime?: string(name='createTime', description='The creation time. The time is in ISO 8601 format (UTC) and accurate to seconds.', example='2026-10-13T08:00:00Z'),
+      defaultToolMode?: string(name='defaultToolMode', description='The mode used by tools not listed in toolPolicies. Valid values: auto, hil, and disabled.', example='disabled'),
+      description?: string(name='description', description='The description of the extension. The value is an empty string if not set.', example='Internal Jira MCP service'),
+      displayName?: string(name='displayName', description='The display name. The value is an empty string if not set.', example='Jira'),
+      enabled?: boolean(name='enabled', description='Specifies whether the extension is enabled.', example='true'),
+      extensionName?: string(name='extensionName', description='The name of the extension.', example='jira'),
+      mcp?: {
+        auth?: {
+          keyInfo?: map[string]string(name='keyInfo', description='The authentication information. The saved credentials are returned as-is.', example='{"token":"example-token"}'),
+          type?: string(name='type', description='The authentication method. Valid values: bearer and basic.', example='bearer'),
+        }(name='auth', description='The authentication configuration for accessing the MCP server.'),
+        headers?: map[string]string(name='headers', description='The additional request headers used when connecting to the MCP server. The key is the header name.', example='{"X-Custom-Header":"example-value"}'),
+        url?: string(name='url', description='The URL of the MCP server.', example='https://mcp.example.com/mcp'),
+      }(name='mcp', description='The connection configuration of the MCP server, including the saved authentication credentials.'),
+      state?: {
+        catalogAt?: string(name='catalogAt', description='The time when the tool catalog was last successfully read. The time is in ISO 8601 format (UTC) and accurate to seconds. The value is an empty string if the catalog has never been successfully read.', example='2026-10-13T08:04:58Z'),
+        errorCode?: string(name='errorCode', description='The error code. The value is an empty string if no error occurs.', example='STARTUP_TIMEOUT'),
+        errorMessage?: string(name='errorMessage', description='The error message, which is a technical message in English and does not exceed 2 KiB. Credentials in the message are replaced with ***. Callers must not parse the content. The value is an empty string if no error occurs.', example='failed to connect to the MCP server: connection refused'),
+        mcp?: {
+          protocolVersion?: string(name='protocolVersion', description='The actual MCP protocol version used.', example='2025-06-18'),
+          serverInfo?: {
+            name?: string(name='name', description='The name of the MCP server.', example='jira-mcp'),
+            version?: string(name='version', description='The version of the MCP server.', example='1.2.0'),
+          }(name='serverInfo', description='The service information self-reported by the MCP server.'),
+          transport?: string(name='transport', description='The actual transport method used. Valid values: streamable-http and sse.', example='streamable-http'),
+        }(name='mcp', description='The connection information of the MCP server, which is for display purposes only.'),
+        skippedTools?: [ 
+          {
+            name?: string(name='name', description='The name of the tool.', example='long_export'),
+            reason?: string(name='reason', description='The reason why the tool is not provided. Valid values: TASK_REQUIRED, INVALID_X_MCP_HEADER, DUPLICATE_NAME, INVALID_NAME, and TOO_LARGE.', example='TASK_REQUIRED'),
+          }
+        ](name='skippedTools', description='The tools that are not provided.'),
+        stage?: string(name='stage', description='The current stage. Valid values: CONFIG, START, INITIALIZE, and LIST_TOOLS. If the status is STARTING, this field indicates the current stage. If the status is ERROR, this field indicates the failed stage. The value is an empty string in other statuses.', example='LIST_TOOLS'),
+        status?: string(name='status', description='The running status. Valid values: STARTING (connecting), READY (ready), ERROR (error occurred), DISABLED (disabled), and UNSUPPORTED_TYPE (the machine does not support the extension type).', example='READY'),
+        tools?: [ 
+          {
+            effectiveMode?: string(name='effectiveMode', description='The effective mode of the tool. Valid values: auto, hil, and disabled.', example='hil'),
+            name?: string(name='name', description='The name of the tool.', example='search_issues'),
+            toolJson?: string(name='toolJson', description='The tool definition, which is the JSON text of the MCP Tool object. Preserve the original numbers when parsing.', example='{"name":"search_issues","description":"Search issues.","inputSchema":{"type":"object"}}'),
+          }
+        ](name='tools', description='The tool catalog that was last successfully read. If the status is not READY, the catalog may be outdated. Refer to catalogAt for the actual time.'),
+      }(name='state', description='The running status of the extension, which is asynchronously reported by the machine and may lag behind the current configuration. To determine whether the current configuration is applied, check appliedConfigRevision. The value is an empty object if the machine has not reported the extension.'),
+      toolPolicies?: [ 
+        {
+          mode?: string(name='mode', description='The target mode of the tool. Valid values: auto, hil, and disabled.', example='auto'),
+          toolName?: string(name='toolName', description='The name of the tool.', example='search_issues'),
+        }
+      ](name='toolPolicies', description='The mode settings for individual tools.'),
+      type?: string(name='type', description='The extension type. The current valid value is mcp.', example='mcp'),
+      updateTime?: string(name='updateTime', description='The last update time. The time is in ISO 8601 format (UTC) and accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    }
+  ](name='extensions', description='All extensions under the environment agent, sorted by extensionName. Each environment agent supports up to 16 extensions.'),
+  machineId?: string(name='machineId', description='The ID of the currently bound machine. The value is an empty string if no machine is bound.', example='c-0123456789abcdef'),
+  machinePresence?: string(name='machinePresence', description='Indicates whether the currently bound machine is online. Valid values: ONLINE, OFFLINE, and UNKNOWN. The value is UNKNOWN if no machine is bound or the online status is temporarily unavailable. A machine may be offline even when the syncStatus is SYNCED. Refer to this field for confirmation.', example='ONLINE'),
+  reportedAt?: string(name='reportedAt', description='The time when the machine last reported the extension status. The time is in ISO 8601 format (UTC) and accurate to seconds. The value is an empty string if no report is received.', example='2026-10-13T08:05:00Z'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  syncStatus?: string(name='syncStatus', description='The configuration synchronization status. Valid values: SYNCED (the machine has applied the current configuration), PENDING (waiting for the machine to apply the configuration), OFFLINE (the machine is offline), and NO_MACHINE (no machine is bound).', example='PENDING'),
+}
+
+model ListSatelliteExtensionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListSatelliteExtensionsResponseBody(name='body'),
+}
+
+/**
+  * @description Queries the configurations, synchronization progress, and running statuses of all extensions under a specified environment agent.
+  * @param request  the request parameters of ListSatelliteExtensions  ListSatelliteExtensionsRequest
+  * @return ListSatelliteExtensionsResponse
+ */
+async function listSatelliteExtensions(request: ListSatelliteExtensionsRequest): ListSatelliteExtensionsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListSatelliteExtensions', 'GET', '/digitalEmployee/{name}/satellites/{satelliteId}/extensions', 'json', false, 'json', request);
+}
+
+model ListSatelliteMachinesRequest {
+  name: string(name='name', description='The name of the digital employee. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  maxResults?: int32(name='maxResults', description='The maximum number of entries to return on a single page. Valid values: 1 to 500. Default value: 20.', example='20', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token. Leave this parameter empty for the first request. To retrieve the next page, specify the nextToken value returned in the previous response.', example='example-next-token', position='Query'),
+}
+
+model ListSatelliteMachinesResponseBody = {
+  machines?: [ 
+    {
+      boundAt?: string(name='boundAt', description='The time when the machine was bound to the environment agent. The time is in ISO 8601 format (UTC) and accurate to seconds.', example='2026-10-13T08:00:00Z'),
+      capabilities?: [  map[string]any ](name='capabilities', description='The list of capabilities reported by the machine. This is an empty array if no capabilities are reported.'),
+      lastSeenTime?: string(name='lastSeenTime', description='The time when the machine was last online. The time is in ISO 8601 format (UTC) and accurate to seconds. This is an empty string if the machine has never reported status.', example='2026-10-13T08:05:00Z'),
+      machineId?: string(name='machineId', description='The machine ID.', example='c-0123456789abcdef'),
+      machineInfo?: map[string]string(name='machineInfo', description='The basic information reported by the machine, such as the hostname, IP address, and operating system. This is an empty object if the machine has not reported any information.', example='{"hostname":"prod-host-01","os":"linux","arch":"amd64"}'),
+      offlineReason?: string(name='offlineReason', description='The reason why the machine is offline. Valid values: NEVER_REPORTED (the machine has never reported status), DISCONNECTED (the connection is disconnected), and HEARTBEAT_TIMEOUT (the heartbeat timed out). This is an empty string when the machine is online.', example='HEARTBEAT_TIMEOUT'),
+      online?: boolean(name='online', description='Indicates whether the machine is currently online.', example='true'),
+    }
+  ](name='machines', description='The list of machines bound to the environment agent. Currently, an environment agent can be bound to at most one machine.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of entries per page used for this query.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token for the next page. An empty string indicates that no more results are available.', example='example-next-token'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  total?: long(name='total', description='The total number of bound machines.', example='1'),
+}
+
+model ListSatelliteMachinesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListSatelliteMachinesResponseBody(name='body'),
+}
+
+/**
+  * @description Queries the information, capabilities, and online status of the machines currently bound to a specified environment agent.
+  * @param request  the request parameters of ListSatelliteMachines  ListSatelliteMachinesRequest
+  * @return ListSatelliteMachinesResponse
+ */
+async function listSatelliteMachines(request: ListSatelliteMachinesRequest): ListSatelliteMachinesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListSatelliteMachines', 'GET', '/digitalEmployee/{name}/satellites/{satelliteId}/machines', 'json', false, 'json', request);
+}
+
+model ListSatellitesRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  maxResults?: int32(name='maxResults', description='The maximum number of entries to return per page. Valid values: 1 to 500. Default value: 20.', example='20', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token. Leave this parameter empty for the first request. To query the next page, specify the nextToken value returned in the previous response.', example='example-next-token', position='Query'),
+}
+
+model ListSatellitesResponseBody = {
+  maxResults?: int32(name='maxResults', description='The maximum number of entries per page used for this query.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token for the next page. An empty string indicates that no more results are available.', example='example-next-token'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  satellites?: [ 
+    {
+      createTime?: string(name='createTime', description='The creation time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+      description?: string(name='description', description='The description of the environment agent. If not set, the value is an empty string.', example='Environment agent in the production network'),
+      satelliteId?: string(name='satelliteId', description='The ID of the environment agent.', example='sat-0123456789abcdef'),
+      satelliteName?: string(name='satelliteName', description='The name of the environment agent.', example='prod-network'),
+      updateTime?: string(name='updateTime', description='The last update time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    }
+  ](name='satellites', description='The list of environment agents. Bound tokens are not included.'),
+  total?: long(name='total', description='The total number of environment agents.', example='1'),
+}
+
+model ListSatellitesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListSatellitesResponseBody(name='body'),
+}
+
+/**
+  * @description Performs a paging query to list the environment agents for a specified digital worker. The list response does not return attached tokens.
+  * @param request  the request parameters of ListSatellites  ListSatellitesRequest
+  * @return ListSatellitesResponse
+ */
+async function listSatellites(request: ListSatellitesRequest): ListSatellitesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListSatellites', 'GET', '/digitalEmployee/{name}/satellites', 'json', false, 'json', request);
+}
+
 model ListThreadsRequest {
   name: string(name='name', description='The name of the digital employee.
 
@@ -1644,40 +2207,40 @@ This parameter is required.', example='test', position='Path'),
       key: string(name='key', description='The filter key. Valid values: title, workspace, and project.
 
 This parameter is required.', example='title'),
-      value: string(name='value', description='The value to set.
+      value: string(name='value', description='The filter value.
 
 This parameter is required.', example='test'),
     }
-  ](name='filter', description='The filter conditions for the query. If this parameter is not specified, all topics under the instance are queried.', shrink='json', position='Query'),
-  includeMission?: boolean(name='includeMission', description='Specifies whether to include threads created by mission.', position='Query'),
+  ](name='filter', description='The filter conditions for the query. If you do not specify this parameter, all threads under the instance are queried.', shrink='json', position='Query'),
+  includeMission?: boolean(name='includeMission', description='Specifies whether to include threads created by missions.', position='Query'),
   maxResults?: long(name='maxResults', description='The maximum number of results to return. Maximum value: 200.', example='20', position='Query'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxx', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='OPqV5N0bjgAu****', position='Query'),
   status?: string(name='status', description='The session status.', example='active', position='Query'),
-  threadId?: string(name='threadId', description='The session ID.', example='thread-123123', position='Query'),
+  threadId?: string(name='threadId', description='The thread ID.', example='thread-123123', position='Query'),
 }
 
 model ListThreadsResponseBody = {
   maxResults?: long(name='maxResults', description='The maximum number of results to return. Maximum value: 200.', example='20'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx'),
-  requestId?: string(name='requestId', description='Id of the request', example='CD8BA7D6-995D-578D-9941-xxxx'),
-  threadId?: string(name='threadId', description='The session ID.', example='thread-123123'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='OPqV5N0bjgAuAaDs5yTUQ9XcQ0YC8o1Nj6An4XifSiTaGL2vv-GzKgQ74QQilG_q'),
+  requestId?: string(name='requestId', description='The request ID.', example='CD8BA7D6-995D-578D-9941-xxxx'),
+  threadId?: string(name='threadId', description='The thread ID.', example='thread-123123'),
   threads?: [ 
     {
       attributes?: map[string]string(name='attributes', description='The properties.'),
-      createTime?: string(name='createTime', description='The creation time in RFC 3339 format, including the time zone offset.', example='2025-12-19T15:19:55.040403272+08:00'),
+      createTime?: string(name='createTime', description='The creation time. The time follows the RFC 3339 standard and includes the time zone offset.', example='2025-12-19T15:19:55.040403272+08:00'),
       digitalEmployeeName?: string(name='digitalEmployeeName', description='The name of the digital employee.', example='test'),
       status?: string(name='status', description='The session status.', example='active'),
-      threadId?: string(name='threadId', description='The session ID.', example='thread-123123'),
+      threadId?: string(name='threadId', description='The thread ID.', example='thread-123123'),
       title?: string(name='title', description='The session title.', example='test'),
-      updateTime?: string(name='updateTime', description='The update time in RFC 3339 format, including the time zone offset.', example='2025-12-19T15:19:55.040403272+08:00'),
+      updateTime?: string(name='updateTime', description='The update time. The time follows the RFC 3339 standard and includes the time zone offset.', example='2025-12-19T15:19:55.040403272+08:00'),
       variables?: {
-        project?: string(name='project', description='SLS project。', example='project'),
+        project?: string(name='project', description='The SLS project.', example='project'),
         workspace?: string(name='workspace', description='The workspace.', example='workspace'),
-      }(name='variables', description='The session properties.'),
+      }(name='variables', description='The session variables.'),
       version?: long(name='version', description='The version number.', example='123123'),
     }
   ](name='threads', description='The sessions.'),
-  total?: long(name='total', description='The total number of sessions.', example='1'),
+  total?: long(name='total', description='The total number of entries.', example='1'),
 }
 
 model ListThreadsResponse = {
@@ -1694,6 +2257,71 @@ model ListThreadsResponse = {
 async function listThreads(request: ListThreadsRequest): ListThreadsResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RESTFUL', 'ListThreads', 'GET', '/digitalEmployee/{name}/threads', 'json', false, 'json', request);
+}
+
+model RecheckSatelliteExtensionRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, contain only lowercase letters, digits, underscores (_), and hyphens (-), and be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  extensionName: string(name='extensionName', description='The name of the extension to recheck. You cannot recheck an extension if it is disabled (enabled is set to false). The interval between two consecutive rechecks of the same extension must be at least 5 seconds.
+
+This parameter is required.', example='jira', minLength=1, position='Path'),
+}
+
+model RecheckSatelliteExtensionResponseBody = {
+  configRevision?: long(name='configRevision', description='The extension configuration version after the recheck request is written. You can poll GetSatelliteExtension to check the recheck result. When appliedConfigRevision is greater than or equal to this value and the state.status of the extension is no longer STARTING, the state indicates the result of this recheck. If syncStatus is OFFLINE or NO_MACHINE, the recheck is not executed, and you can stop polling.', example='10'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+}
+
+model RecheckSatelliteExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: RecheckSatelliteExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Notifies the machine to immediately reconnect to the specified environment agent extension, refresh the tool catalog, and report the latest status.
+  * @param request  the request parameters of RecheckSatelliteExtension  RecheckSatelliteExtensionRequest
+  * @return RecheckSatelliteExtensionResponse
+ */
+async function recheckSatelliteExtension(request: RecheckSatelliteExtensionRequest): RecheckSatelliteExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'RecheckSatelliteExtension', 'POST', '/digitalEmployee/{name}/satellites/{satelliteId}/extension/{extensionName}/recheck', 'json', false, 'json', request);
+}
+
+model UnbindSatelliteMachineRequest {
+  name: string(name='name', description='The name of the digital employee. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment proxy (Satellite). The ID is in the format of sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  machineId: string(name='machineId', description='The ID of the machine to be dissociated. The ID is in the format of c- followed by 16 lowercase hexadecimal characters. You can obtain the ID by calling the ListSatelliteMachines operation. After the machine is dissociated, you can use the same binding token to reassociate a machine.
+
+This parameter is required.', example='c-0123456789abcdef', minLength=1, position='Path'),
+}
+
+model UnbindSatelliteMachineResponseBody = {
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+}
+
+model UnbindSatelliteMachineResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UnbindSatelliteMachineResponseBody(name='body'),
+}
+
+/**
+  * @description Dissociates the specified machine from the environment proxy.
+  * @param request  the request parameters of UnbindSatelliteMachine  UnbindSatelliteMachineRequest
+  * @return UnbindSatelliteMachineResponse
+ */
+async function unbindSatelliteMachine(request: UnbindSatelliteMachineRequest): UnbindSatelliteMachineResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'UnbindSatelliteMachine', 'DELETE', '/digitalEmployee/{name}/satellites/{satelliteId}/machine/{machineId}', 'json', false, 'json', request);
 }
 
 model UpdateDigitalEmployeeRequest {
@@ -1941,6 +2569,125 @@ model UpdateMcpServiceResponse = {
 async function updateMcpService(request: UpdateMcpServiceRequest): UpdateMcpServiceResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RESTFUL', 'UpdateMcpService', 'PUT', '/digitalEmployee/{name}/mcpService/{mcpServiceName}', 'json', false, 'json', request);
+}
+
+model UpdateSatelliteRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). It cannot exceed 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  description?: string(name='description', description='The new description. If this parameter is not passed, the original value is retained. If an empty string is passed, the description is cleared. It cannot exceed 1,024 bytes in size and does not support 4-byte characters such as emojis.', example='Environment agent in the production network', position='Body'),
+  satelliteName?: string(name='satelliteName', description='The new name of the environment agent. If this parameter is not passed, the original value is retained. If this parameter is passed, it cannot be empty or contain only whitespace characters, cannot exceed 256 bytes in size, and does not support 4-byte characters such as emojis.', example='prod-network', minLength=1, position='Body'),
+}
+
+model UpdateSatelliteResponseBody = {
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+  satellite?: {
+    createTime?: string(name='createTime', description='The creation time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    description?: string(name='description', description='The description of the environment agent. If not set, it is an empty string.', example='Environment agent in the production network'),
+    satelliteId?: string(name='satelliteId', description='The ID of the environment agent (Satellite).', example='sat-0123456789abcdef'),
+    satelliteName?: string(name='satelliteName', description='The name of the environment agent.', example='prod-network'),
+    token?: string(name='token', description='The binding token. The format is st- followed by 32 lowercase hexadecimal characters. It is used to bind an environment agent to a machine. Holding this token allows you to bind a machine to this environment agent. Store it securely. After a machine is unbound, you can use the same token to rebind another machine.', example='st-0123456789abcdef0123456789abcdef'),
+    updateTime?: string(name='updateTime', description='The last update time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-14T09:30:00Z'),
+  }(name='satellite', description='The updated environment agent, including the binding token.'),
+}
+
+model UpdateSatelliteResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateSatelliteResponseBody(name='body'),
+}
+
+/**
+  * @description Modifies the name or description of a specified environment agent. Fields that are not passed remain unchanged.
+  * @param request  the request parameters of UpdateSatellite  UpdateSatelliteRequest
+  * @return UpdateSatelliteResponse
+ */
+async function updateSatellite(request: UpdateSatelliteRequest): UpdateSatelliteResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'UpdateSatellite', 'PUT', '/digitalEmployee/{name}/satellites/{satelliteId}', 'json', false, 'json', request);
+}
+
+model UpdateSatelliteExtensionRequest {
+  name: string(name='name', description='The name of the digital worker. It must start with a lowercase letter or a digit, and can contain only lowercase letters, digits, underscores (_), and hyphens (-). The name can be up to 64 characters in length.
+
+This parameter is required.', example='ops-bot', minLength=1, position='Path'),
+  satelliteId: string(name='satelliteId', description='The ID of the environment agent (Satellite). The format is sat- followed by 16 lowercase hexadecimal characters.
+
+This parameter is required.', example='sat-0123456789abcdef', minLength=1, position='Path'),
+  extensionName: string(name='extensionName', description='The name of the extension to update.
+
+This parameter is required.', example='jira', minLength=1, position='Path,Body'),
+  defaultToolMode?: string(name='defaultToolMode', description='The mode used for tools not listed in toolPolicies, including tools added later by the MCP server. Valid values: auto (automatic execution), hil (manual confirmation required before each execution), or disabled (unavailable). If not provided, it reverts to the default value disabled.', example='disabled', position='Body'),
+  description?: string(name='description', description='The description of the extension. It can be up to 1,024 bytes in length. If not provided, it reverts to the default value, which is an empty string.', example='Internal Jira MCP service', position='Body'),
+  displayName?: string(name='displayName', description='The display name. It can be up to 512 bytes in length. If not provided, it reverts to the default value, which is an empty string.', example='Jira', position='Body'),
+  enabled?: boolean(name='enabled', description='Specifies whether to enable the extension. If not provided, it reverts to the default value true. If set to false, the machine stops the extension.', example='true', position='Body'),
+  mcp?: {
+    auth?: {
+      keyInfo?: map[string]string(name='keyInfo', description='The authentication information. Keys cannot be repeated. If the type is bearer, it must include a token. The token cannot be empty, consist only of whitespace characters, or contain control characters, and can include or omit the Bearer prefix. If the type is basic, it must include a username and a password. The username cannot be empty and cannot contain colons (:) or control characters. The password cannot be empty or consist only of whitespace characters. Other keys do not participate in authentication and are saved and returned as-is.', example='{"token":"example-token"}'),
+      type?: string(name='type', description='The authentication method: bearer or basic, case-insensitive. If it is an empty string, no authentication is performed, and keyInfo must be empty.', example='bearer'),
+    }(name='auth', description='The authentication configuration for accessing the MCP server. If not provided or if type is an empty string, no authentication is performed. If configured simultaneously with Authorization in headers, the authentication information generated by this field takes precedence. If not provided, the original authentication configuration is cleared.'),
+    headers?: map[string]string(name='headers', description='The additional request headers added when connecting to the MCP server. The key is the header name and the value is the header value. The name must comply with the HTTP token syntax, is case-insensitive, and cannot be repeated. A maximum of 16 headers are allowed, excluding Authorization. A single name can be up to 64 bytes in length, and a single value can be up to 4 KiB. The total size of the name and value cannot exceed 8 KiB, including Authorization. You cannot set the Host, Content-Length, Content-Type, Accept, Connection, Transfer-Encoding, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name headers, or headers that start with Mcp-Param-. If not provided, the original request headers are cleared.', example='{"X-Custom-Header":"example-value"}'),
+    url?: string(name='url', description='The URL of the MCP server. This parameter is required when the extension type is mcp. It must be an absolute URL that starts with http:// or https:// in lowercase. It can be up to 2,048 bytes in length and cannot contain user information (user:pass@) or fragments (#). Credentials must be placed in auth or headers.', example='https://mcp.example.com/mcp'),
+  }(name='mcp', description='The connection configuration of the MCP server. This parameter is required when the extension type is mcp. Currently, only HTTP (Streamable HTTP or HTTP+SSE) connections are supported. The protocol version and transport method are automatically identified. Only the url, headers, and auth fields can be included.', position='Body'),
+  toolPolicies?: [ 
+    {
+      mode: string(name='mode', description='The mode of the tool. Valid values: auto (automatic execution), hil (manual confirmation required before each execution), or disabled (unavailable).
+
+This parameter is required.', example='auto', minLength=1),
+      toolName: string(name='toolName', description='The name of the tool, which is obtained from the tool catalog returned by FetchSatelliteExtensionTools. It cannot be empty, can be up to 256 bytes in length, cannot contain control characters, and cannot be repeated in the list.
+
+This parameter is required.', example='search_issues', minLength=1),
+    }
+  ](name='toolPolicies', description='The mode settings for individual tools. A maximum of 256 items are allowed, which completely replace the original list. It can include tools that are not in the current tool catalog. If not provided, the list is cleared.', position='Body'),
+  type?: string(name='type', description='The type of the extension. This parameter is optional. If provided, it must be the same as the type specified when the extension was created.', example='mcp', position='Body'),
+}
+
+model UpdateSatelliteExtensionResponseBody = {
+  configRevision?: long(name='configRevision', description='The updated version of the extension configuration. You can compare it with the appliedConfigRevision returned by GetSatelliteExtension to determine whether the machine has applied this configuration.', example='8'),
+  extension?: {
+    createTime?: string(name='createTime', description='The creation time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+    defaultToolMode?: string(name='defaultToolMode', description='The mode used for tools not listed in toolPolicies. Valid values: auto, hil, or disabled.', example='disabled'),
+    description?: string(name='description', description='The description of the extension. If not set, it is an empty string.', example='Internal Jira MCP service'),
+    displayName?: string(name='displayName', description='The display name. If not set, it is an empty string.', example='Jira'),
+    enabled?: boolean(name='enabled', description='Indicates whether the extension is enabled.', example='true'),
+    extensionName?: string(name='extensionName', description='The name of the extension.', example='jira'),
+    mcp?: {
+      auth?: {
+        keyInfo?: map[string]string(name='keyInfo', description='The authentication information. The saved credentials are returned as-is.', example='{"token":"example-token"}'),
+        type?: string(name='type', description='The authentication method: bearer or basic.', example='bearer'),
+      }(name='auth', description='The authentication configuration for accessing the MCP server.'),
+      headers?: map[string]string(name='headers', description='The additional request headers added when connecting to the MCP server. The key is the header name.', example='{"X-Custom-Header":"example-value"}'),
+      url?: string(name='url', description='The URL of the MCP server.', example='https://mcp.example.com/mcp'),
+    }(name='mcp', description='The connection configuration of the MCP server, including the saved authentication credentials.'),
+    toolPolicies?: [ 
+      {
+        mode?: string(name='mode', description='The target mode of the tool. Valid values: auto, hil, or disabled.', example='auto'),
+        toolName?: string(name='toolName', description='The name of the tool.', example='search_issues'),
+      }
+    ](name='toolPolicies', description='The mode settings for an individual tool.'),
+    type?: string(name='type', description='The type of the extension. Currently, the value is mcp.', example='mcp'),
+    updateTime?: string(name='updateTime', description='The last update time in ISO 8601 format (UTC), accurate to seconds.', example='2026-10-13T08:00:00Z'),
+  }(name='extension', description='The updated extension configuration, excluding the running status.'),
+  requestId?: string(name='requestId', description='The request ID.', example='0E5B3C2A-1D4F-4A6B-8C9D-7E1F2A3B4C5D'),
+}
+
+model UpdateSatelliteExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateSatelliteExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Replaces the entire configuration and tool policies of a specified environment agent extension. Optional fields that are not provided revert to their default values.
+  * @param request  the request parameters of UpdateSatelliteExtension  UpdateSatelliteExtensionRequest
+  * @return UpdateSatelliteExtensionResponse
+ */
+async function updateSatelliteExtension(request: UpdateSatelliteExtensionRequest): UpdateSatelliteExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'UpdateSatelliteExtension', 'PUT', '/digitalEmployee/{name}/satellites/{satelliteId}/extension/{extensionName}', 'json', false, 'json', request);
 }
 
 model UpdateThreadRequest {
