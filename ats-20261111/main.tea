@@ -1,0 +1,3428 @@
+/**
+ *
+ */
+import Util;
+import GatewayClient;
+import OpenApi;
+import OpenApiUtil;
+import EndpointUtil;
+
+extends OpenApi;
+
+
+init(config: OpenApi.Config){
+  super(config);
+  @productId = 'ATS';
+  var gatewayClient = new GatewayClient();
+  @spi = gatewayClient;
+  @endpointRule = '';
+  
+  checkConfig(config);
+  @endpoint = getEndpoint('ats', @regionId, @endpointRule, @network, @suffix, @endpointMap, @endpoint);
+}
+
+function getEndpoint(productId: string, regionId: string, endpointRule: string, network: string, suffix: string, endpointMap: map[string]string, endpoint: string) throws: string{
+  if (!Util.empty(endpoint)) {
+    return endpoint;
+  }
+  
+  if (!Util.isUnset(endpointMap) && !Util.empty(endpointMap[regionId])) {
+    return endpointMap[regionId];
+  }
+  return EndpointUtil.getEndpointRules(productId, regionId, endpointRule, network, suffix);
+}
+
+model CancelSessionRunRequest {
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。
+
+This parameter is required.', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model CancelSessionRunResponseBody = {
+  data?: {
+    runId?: string(name='RunId', description='运行 ID。
+
+This parameter is required.', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+    sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+    status?: string(name='Status', description='本次观察到的状态。cancel_requested 后可接回原轮事件流或查询 GetSession。
+
+This parameter is required.', example='accepted'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model CancelSessionRunResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CancelSessionRunResponseBody(name='body'),
+}
+
+/**
+ * @summary 按 WorkspaceId、SessionId、RunId 取消指定轮。
+ *
+ * @description 按 WorkspaceId、SessionId、RunId 取消指定轮。返回本次观察到的 Data.Status。重复取消可沿用原标识。cancel_requested 表示已经受理，可用 GetSession(W,S,RunId) 读取 RequestedRun.Status 或接回流观察终态。例：取消当前 ActiveRunId 后查询其最终状态。后台测试另用测试任务操作。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request CancelSessionRunRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CancelSessionRunResponse
+ */
+async function cancelSessionRunWithOptions(request: CancelSessionRunRequest, runtime: Util.RuntimeOptions): CancelSessionRunResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.runId)) {
+    query['RunId'] = request.runId;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CancelSessionRun',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 按 WorkspaceId、SessionId、RunId 取消指定轮。
+ *
+ * @description 按 WorkspaceId、SessionId、RunId 取消指定轮。返回本次观察到的 Data.Status。重复取消可沿用原标识。cancel_requested 表示已经受理，可用 GetSession(W,S,RunId) 读取 RequestedRun.Status 或接回流观察终态。例：取消当前 ActiveRunId 后查询其最终状态。后台测试另用测试任务操作。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request CancelSessionRunRequest
+ * @return CancelSessionRunResponse
+ */
+async function cancelSessionRun(request: CancelSessionRunRequest): CancelSessionRunResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return cancelSessionRunWithOptions(request, runtime);
+}
+
+model CompleteUploadRequest {
+  clientToken?: string(name='ClientToken', description='同一逻辑请求重试保持不变
+
+This parameter is required.', example='login-regression-001'),
+  uploadId?: string(name='UploadId', description='领域返回的不透明标识
+
+This parameter is required.', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model CompleteUploadResponseBody = {
+  data?: {
+    actualSizeBytes?: long(name='ActualSizeBytes', description='实际文件大小，单位为字节。', example='16'),
+    error?: {
+      code?: string(name='Code', description='代码。', example='ResourceNotFound'),
+      message?: string(name='Message', description='消息。', example='登录用例已完成'),
+    }(name='Error', description='错误。'),
+    expiresAt?: string(name='ExpiresAt', description='过期时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+    fileName?: string(name='FileName', description='文件名称。', example='login.md'),
+    materialRef?: {
+      sha256?: string(name='Sha256', description='文件内容的 SHA-256 摘要，使用十六进制字符串表示。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+      sizeBytes?: long(name='SizeBytes', description='内容大小，单位为字节。', example='128'),
+      uploadId?: string(name='UploadId', description='上传 ID。', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+    }(name='MaterialRef', description='材料引用。'),
+    parseStatus?: string(name='ParseStatus', description='上传文件解析任务的状态。', example='processing'),
+    purpose?: string(name='Purpose', description='用途。', example='CHAT_ATTACHMENT'),
+    status?: string(name='Status', description='当前资源或操作的处理状态。', example='RUNNING'),
+    uploadId?: string(name='UploadId', description='上传 ID。', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+    verifiedSha256?: string(name='VerifiedSha256', description='服务端核验得到的文件 SHA-256 摘要。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model CompleteUploadResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CompleteUploadResponseBody(name='body'),
+}
+
+/**
+ * @summary 确认已上传的文件并查询处理状态。
+ *
+ * @description 确认已上传的文件并查询处理状态。使用 CreateUpload 返回的 UploadId 标识本次上传。上传记录不存在时返回 ResourceNotFound（HTTP 404）。上传凭证过期时返回 ResourceNotFound（HTTP 410），请重新申请上传凭证。
+ *
+ * @param request CompleteUploadRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CompleteUploadResponse
+ */
+async function completeUploadWithOptions(request: CompleteUploadRequest, runtime: Util.RuntimeOptions): CompleteUploadResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.uploadId)) {
+    query['UploadId'] = request.uploadId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CompleteUpload',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 确认已上传的文件并查询处理状态。
+ *
+ * @description 确认已上传的文件并查询处理状态。使用 CreateUpload 返回的 UploadId 标识本次上传。上传记录不存在时返回 ResourceNotFound（HTTP 404）。上传凭证过期时返回 ResourceNotFound（HTTP 410），请重新申请上传凭证。
+ *
+ * @param request CompleteUploadRequest
+ * @return CompleteUploadResponse
+ */
+async function completeUpload(request: CompleteUploadRequest): CompleteUploadResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return completeUploadWithOptions(request, runtime);
+}
+
+model CreateKnowledgeFileRequest {
+  clientToken?: string(name='ClientToken', description='同一逻辑请求重试保持不变
+
+This parameter is required.', example='login-regression-001'),
+  knowledgeBaseId?: string(name='KnowledgeBaseId', description='领域返回的不透明标识
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+  relativePath?: string(name='RelativePath', description='库内相对路径
+
+This parameter is required.', example='regression/login.md'),
+  uploadId?: string(name='UploadId', description='领域返回的不透明标识
+
+This parameter is required.', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model CreateKnowledgeFileResponseBody = {
+  data?: {
+    digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    fileId?: string(name='FileId', description='文件 ID。', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+    knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+    name?: string(name='Name', description='名称。', example='登录回归'),
+    parseStatus?: string(name='ParseStatus', description='上传文件解析任务的状态。', example='processing'),
+    relativePath?: string(name='RelativePath', description='相对路径。', example='regression/login.md'),
+    sizeBytes?: long(name='SizeBytes', description='内容大小，单位为字节。', example='128'),
+    status?: string(name='Status', description='当前资源或操作的处理状态。', example='RUNNING'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model CreateKnowledgeFileResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateKnowledgeFileResponseBody(name='body'),
+}
+
+/**
+ * @summary 创建知识文件。
+ *
+ * @description 创建知识文件。
+ *
+ * @param request CreateKnowledgeFileRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateKnowledgeFileResponse
+ */
+async function createKnowledgeFileWithOptions(request: CreateKnowledgeFileRequest, runtime: Util.RuntimeOptions): CreateKnowledgeFileResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.knowledgeBaseId)) {
+    query['KnowledgeBaseId'] = request.knowledgeBaseId;
+  }
+  if (!Util.isUnset(request.relativePath)) {
+    query['RelativePath'] = request.relativePath;
+  }
+  if (!Util.isUnset(request.uploadId)) {
+    query['UploadId'] = request.uploadId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateKnowledgeFile',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 创建知识文件。
+ *
+ * @description 创建知识文件。
+ *
+ * @param request CreateKnowledgeFileRequest
+ * @return CreateKnowledgeFileResponse
+ */
+async function createKnowledgeFile(request: CreateKnowledgeFileRequest): CreateKnowledgeFileResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createKnowledgeFileWithOptions(request, runtime);
+}
+
+model CreateSessionRequest {
+  clientToken?: string(name='ClientToken', description='调用方为每次新建生成的幂等标识，1–128 个字符，禁止 U+0000–U+001F 和 U+007F。同一次创建重试须沿用。
+
+This parameter is required.', example='create-login-001'),
+  title?: string(name='Title', description='用户输入的非空白会话标题。创建时省略则采用默认标题。', example='登录测试'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model CreateSessionResponseBody = {
+  data?: {
+    archived?: boolean(name='Archived', description='是否归档。
+
+This parameter is required.'),
+    archivedAt?: string(name='ArchivedAt', description='会话归档时间。仅在已归档且有时间记录时返回。', example='2026-11-11T00:00:00Z'),
+    createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+    lifecycleETag?: string(name='LifecycleETag', description='当前生命周期版本标签。归档或删除前原样回传，保留标签内的引号。
+
+This parameter is required.', example='"lifecycle-1"'),
+    revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+    title?: string(name='Title', description='标题。
+
+This parameter is required.', example='登录回归'),
+    updatedAt?: string(name='UpdatedAt', description='更新时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model CreateSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateSessionResponseBody(name='body'),
+}
+
+/**
+ * @summary 创建空会话并返回 Data.SessionId。
+ *
+ * @description 创建空会话并返回 Data.SessionId。每次新建生成一个 ClientToken，响应丢失时沿用该 token 和原始标题重试。IdempotencyConflict 表示同一 token 的输入已改变，请核对原请求。示例：以 WorkspaceId 和 ClientToken="create-login-001" 创建，再调用 StartSessionRun。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request CreateSessionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateSessionResponse
+ */
+async function createSessionWithOptions(request: CreateSessionRequest, runtime: Util.RuntimeOptions): CreateSessionResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.title)) {
+    query['Title'] = request.title;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateSession',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 创建空会话并返回 Data.SessionId。
+ *
+ * @description 创建空会话并返回 Data.SessionId。每次新建生成一个 ClientToken，响应丢失时沿用该 token 和原始标题重试。IdempotencyConflict 表示同一 token 的输入已改变，请核对原请求。示例：以 WorkspaceId 和 ClientToken="create-login-001" 创建，再调用 StartSessionRun。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request CreateSessionRequest
+ * @return CreateSessionResponse
+ */
+async function createSession(request: CreateSessionRequest): CreateSessionResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createSessionWithOptions(request, runtime);
+}
+
+model CreateUploadRequest {
+  clientToken?: string(name='ClientToken', description='幂等标识，长度为 1 至 128 个字符，禁止 U+0000 至 U+001F 及 U+007F 控制字符，由 ATS 后端在业务执行前校验。
+
+This parameter is required.', example='login-regression-001'),
+  fileName?: string(name='FileName', description='文件名
+
+This parameter is required.', example='login.md'),
+  purpose?: string(name='Purpose', description='上传用途
+
+This parameter is required.', example='CHAT_ATTACHMENT'),
+  sha256?: string(name='Sha256', description='文件 SHA-256 摘要，必须为 64 位十六进制字符串，格式由 ATS 后端在业务执行前校验。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+  sizeBytes?: long(name='SizeBytes', description='文件字节数
+
+This parameter is required.', example='128'),
+  targetRef?: {
+    digest?: string(name='Digest', description='SHA256 十六进制摘要', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    id?: string(name='Id', description='领域返回的不透明标识
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+    objectType?: string(name='ObjectType', description='对象类型
+
+This parameter is required.', example='web_app'),
+    refType?: string(name='RefType', description='引用来源
+
+This parameter is required.', example='current_object'),
+    revision?: long(name='Revision', description='读取响应给出的当前修订', example='1'),
+  }(name='TargetRef', description='目标引用。'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model CreateUploadShrinkRequest {
+  clientToken?: string(name='ClientToken', description='幂等标识，长度为 1 至 128 个字符，禁止 U+0000 至 U+001F 及 U+007F 控制字符，由 ATS 后端在业务执行前校验。
+
+This parameter is required.', example='login-regression-001'),
+  fileName?: string(name='FileName', description='文件名
+
+This parameter is required.', example='login.md'),
+  purpose?: string(name='Purpose', description='上传用途
+
+This parameter is required.', example='CHAT_ATTACHMENT'),
+  sha256?: string(name='Sha256', description='文件 SHA-256 摘要，必须为 64 位十六进制字符串，格式由 ATS 后端在业务执行前校验。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+  sizeBytes?: long(name='SizeBytes', description='文件字节数
+
+This parameter is required.', example='128'),
+  targetRefShrink?: string(name='TargetRef', description='目标引用。'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model CreateUploadResponseBody = {
+  data?: {
+    expectedSha256?: string(name='ExpectedSha256', description='客户端期望的文件 SHA-256 摘要，用于上传校验。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    expiresAt?: string(name='ExpiresAt', description='过期时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+    formFields?: map[string]string(name='FormFields', description='表单字段。'),
+    headers?: map[string]string(name='Headers', description='业务响应的 HTTP 头，例如 Content-Type。'),
+    method?: string(name='Method', description='方式。', example='PUT'),
+    purpose?: string(name='Purpose', description='用途。', example='CHAT_ATTACHMENT'),
+    requiredSizeBytes?: long(name='RequiredSizeBytes', description='上传授权要求的文件大小，单位为字节。', example='128'),
+    uploadId?: string(name='UploadId', description='上传 ID。', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+    url?: string(name='Url', description='访问资源的 URL。', example='https://example.com/artifacts/report.json'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model CreateUploadResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateUploadResponseBody(name='body'),
+}
+
+/**
+ * @summary 申请文件上传授权。
+ *
+ * @description 申请文件上传授权。
+ *
+ * @param tmpReq CreateUploadRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateUploadResponse
+ */
+async function createUploadWithOptions(tmpReq: CreateUploadRequest, runtime: Util.RuntimeOptions): CreateUploadResponse {
+  Util.validateModel(tmpReq);
+  var request = new CreateUploadShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.targetRef)) {
+    request.targetRefShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.targetRef, 'TargetRef', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.fileName)) {
+    query['FileName'] = request.fileName;
+  }
+  if (!Util.isUnset(request.purpose)) {
+    query['Purpose'] = request.purpose;
+  }
+  if (!Util.isUnset(request.sha256)) {
+    query['Sha256'] = request.sha256;
+  }
+  if (!Util.isUnset(request.sizeBytes)) {
+    query['SizeBytes'] = request.sizeBytes;
+  }
+  if (!Util.isUnset(request.targetRefShrink)) {
+    query['TargetRef'] = request.targetRefShrink;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateUpload',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 申请文件上传授权。
+ *
+ * @description 申请文件上传授权。
+ *
+ * @param request CreateUploadRequest
+ * @return CreateUploadResponse
+ */
+async function createUpload(request: CreateUploadRequest): CreateUploadResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createUploadWithOptions(request, runtime);
+}
+
+model CreateWorkspaceRequest {
+  clientToken?: string(name='ClientToken', description='客户端生成的幂等标识。同一次操作重试时复用原值。
+
+This parameter is required.', example='login-regression-001'),
+  customerVSwitchIds?: [ string ](name='CustomerVSwitchIds', description='客户V交换机 ID 列表。'),
+  customerVpcId?: string(name='CustomerVpcId', description='客户VPC ID。', example='vpc-bp1example00000000001'),
+  customerVpcRegion?: string(name='CustomerVpcRegion', description='客户VPC地域。', example='cn-hangzhou'),
+  description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+  name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+  probeTargets?: [ 
+    {
+      address?: string(name='Address', description='地址。
+
+This parameter is required.', example='app.example.com'),
+      port?: long(name='Port', description='TCP 探测的目标端口。
+
+This parameter is required.', example='443'),
+    }
+  ](name='ProbeTargets', description='探测目标列表。'),
+  securityGroupHintIds?: [ string ](name='SecurityGroupHintIds', description='安全分组提示 ID 列表。'),
+  testSubnetMode?: string(name='TestSubnetMode', description='测试子网模式。', example='SELECTED'),
+}
+
+model CreateWorkspaceShrinkRequest {
+  clientToken?: string(name='ClientToken', description='客户端生成的幂等标识。同一次操作重试时复用原值。
+
+This parameter is required.', example='login-regression-001'),
+  customerVSwitchIdsShrink?: string(name='CustomerVSwitchIds', description='客户V交换机 ID 列表。'),
+  customerVpcId?: string(name='CustomerVpcId', description='客户VPC ID。', example='vpc-bp1example00000000001'),
+  customerVpcRegion?: string(name='CustomerVpcRegion', description='客户VPC地域。', example='cn-hangzhou'),
+  description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+  name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+  probeTargetsShrink?: string(name='ProbeTargets', description='探测目标列表。'),
+  securityGroupHintIdsShrink?: string(name='SecurityGroupHintIds', description='安全分组提示 ID 列表。'),
+  testSubnetMode?: string(name='TestSubnetMode', description='测试子网模式。', example='SELECTED'),
+}
+
+model CreateWorkspaceResponseBody = {
+  data?: {
+    customerVpcId?: string(name='CustomerVpcId', description='客户VPC ID。', example='vpc-bp1example00000000001'),
+    customerVpcRegion?: string(name='CustomerVpcRegion', description='客户VPC地域。', example='cn-hangzhou'),
+    description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+    name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+    regionId?: string(name='RegionId', description='地域 ID。
+
+This parameter is required.', example='cn-hangzhou'),
+    testNetwork?: {
+      affectedTasks?: [ 
+        {
+          name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+          taskId?: string(name='TaskId', description='任务 ID。
+
+This parameter is required.', example='f627f57a-8eda-5120-aa65-a5548a5e21f1'),
+        }
+      ](name='AffectedTasks', description='受影响的任务列表。'),
+      mode?: string(name='Mode', description='模式。
+
+This parameter is required.', example='SELECTED'),
+      probeTargets?: [ 
+        {
+          address?: string(name='Address', description='地址。
+
+This parameter is required.', example='app.example.com'),
+          latestAttempt?: {
+            code?: string(name='Code', description='代码。', example='ResourceNotFound'),
+            finishedAt?: string(name='FinishedAt', description='结束时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+            historical?: boolean(name='Historical', description='是否历史。
+
+This parameter is required.'),
+            operationId?: string(name='OperationId', description='操作 ID。
+
+This parameter is required.', example='b192404c-4acf-58b3-97d9-5012b0773661'),
+            startedAt?: string(name='StartedAt', description='开始时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+            status?: string(name='Status', description='当前资源或操作的处理状态。
+
+This parameter is required.', example='RUNNING'),
+          }(name='LatestAttempt', description='最新尝试。'),
+          port?: long(name='Port', description='TCP 探测的目标端口。
+
+This parameter is required.', example='443'),
+          targetId?: string(name='TargetId', description='目标 ID。
+
+This parameter is required.', example='a762c545-b02d-49e1-8ec7-5f820703b030'),
+        }
+      ](name='ProbeTargets', description='探测目标列表。'),
+      readySwitchIds?: [ string ](name='ReadySwitchIds', description='就绪交换机 ID 列表。
+
+This parameter is required.'),
+      revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+      routeError?: string(name='RouteError', description='路由错误。', example='目标路由尚未就绪'),
+      routeRevision?: long(name='RouteRevision', description='路由修订版本。
+
+This parameter is required.', example='1'),
+      routeState?: string(name='RouteState', description='路由状态。
+
+This parameter is required.', example='READY'),
+      securityGroupIds?: [ string ](name='SecurityGroupIds', description='安全分组 ID 列表。
+
+This parameter is required.'),
+      switches?: [ 
+        {
+          cidr?: string(name='Cidr', description='网段。
+
+This parameter is required.', example='192.0.2.0/24'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        }
+      ](name='Switches', description='交换机列表。
+
+This parameter is required.'),
+      verifiedRouteRevision?: long(name='VerifiedRouteRevision', description='已验证路由修订版本。
+
+This parameter is required.', example='1'),
+    }(name='TestNetwork', description='测试网络。'),
+    workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model CreateWorkspaceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateWorkspaceResponseBody(name='body'),
+}
+
+/**
+ * @summary 创建工作空间
+ *
+ * @description 创建归属已认证云主账号的 ATS 工作空间及默认知识库。同主体、地域和 ClientToken 重试返回相同结果；不同参数复用 token 返回冲突。
+ *
+ * @param tmpReq CreateWorkspaceRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateWorkspaceResponse
+ */
+async function createWorkspaceWithOptions(tmpReq: CreateWorkspaceRequest, runtime: Util.RuntimeOptions): CreateWorkspaceResponse {
+  Util.validateModel(tmpReq);
+  var request = new CreateWorkspaceShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.customerVSwitchIds)) {
+    request.customerVSwitchIdsShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.customerVSwitchIds, 'CustomerVSwitchIds', 'json');
+  }
+  if (!Util.isUnset(tmpReq.probeTargets)) {
+    request.probeTargetsShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.probeTargets, 'ProbeTargets', 'json');
+  }
+  if (!Util.isUnset(tmpReq.securityGroupHintIds)) {
+    request.securityGroupHintIdsShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.securityGroupHintIds, 'SecurityGroupHintIds', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.customerVSwitchIdsShrink)) {
+    query['CustomerVSwitchIds'] = request.customerVSwitchIdsShrink;
+  }
+  if (!Util.isUnset(request.customerVpcId)) {
+    query['CustomerVpcId'] = request.customerVpcId;
+  }
+  if (!Util.isUnset(request.customerVpcRegion)) {
+    query['CustomerVpcRegion'] = request.customerVpcRegion;
+  }
+  if (!Util.isUnset(request.description)) {
+    query['Description'] = request.description;
+  }
+  if (!Util.isUnset(request.name)) {
+    query['Name'] = request.name;
+  }
+  if (!Util.isUnset(request.probeTargetsShrink)) {
+    query['ProbeTargets'] = request.probeTargetsShrink;
+  }
+  if (!Util.isUnset(request.securityGroupHintIdsShrink)) {
+    query['SecurityGroupHintIds'] = request.securityGroupHintIdsShrink;
+  }
+  if (!Util.isUnset(request.testSubnetMode)) {
+    query['TestSubnetMode'] = request.testSubnetMode;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateWorkspace',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 创建工作空间
+ *
+ * @description 创建归属已认证云主账号的 ATS 工作空间及默认知识库。同主体、地域和 ClientToken 重试返回相同结果；不同参数复用 token 返回冲突。
+ *
+ * @param request CreateWorkspaceRequest
+ * @return CreateWorkspaceResponse
+ */
+async function createWorkspace(request: CreateWorkspaceRequest): CreateWorkspaceResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createWorkspaceWithOptions(request, runtime);
+}
+
+model DeleteSessionRequest {
+  expectedLifecycleETag?: string(name='ExpectedLifecycleETag', description='GetSession、ListSessions 或最近一次写入返回的 LifecycleETag（含双引号）。删除时必填。
+
+This parameter is required.', example='"lifecycle-1"'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model DeleteSessionResponseBody = {
+  data?: {
+    sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model DeleteSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteSessionResponseBody(name='body'),
+}
+
+/**
+ * @summary 删除已归档且空闲的会话，返回 Data.SessionId。
+ *
+ * @description 删除已归档且空闲的会话，返回 Data.SessionId。同一授权范围内可原样重试。示例：归档后把 UpdateSession 返回的 LifecycleETag 原样作为 ExpectedLifecycleETag。SessionNotArchived（409）时先归档。SessionBusy（409）时等待运行、任务或清理完成。SessionActivityUnknown（409）时检查关联任务。RevisionConflict（412）时刷新状态和 ETag。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request DeleteSessionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeleteSessionResponse
+ */
+async function deleteSessionWithOptions(request: DeleteSessionRequest, runtime: Util.RuntimeOptions): DeleteSessionResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.expectedLifecycleETag)) {
+    query['ExpectedLifecycleETag'] = request.expectedLifecycleETag;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DeleteSession',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 删除已归档且空闲的会话，返回 Data.SessionId。
+ *
+ * @description 删除已归档且空闲的会话，返回 Data.SessionId。同一授权范围内可原样重试。示例：归档后把 UpdateSession 返回的 LifecycleETag 原样作为 ExpectedLifecycleETag。SessionNotArchived（409）时先归档。SessionBusy（409）时等待运行、任务或清理完成。SessionActivityUnknown（409）时检查关联任务。RevisionConflict（412）时刷新状态和 ETag。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request DeleteSessionRequest
+ * @return DeleteSessionResponse
+ */
+async function deleteSession(request: DeleteSessionRequest): DeleteSessionResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return deleteSessionWithOptions(request, runtime);
+}
+
+model GetKnowledgeFileRequest {
+  fileId?: string(name='FileId', description='领域返回的不透明标识
+
+This parameter is required.', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetKnowledgeFileResponseBody = {
+  data?: {
+    digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    fileId?: string(name='FileId', description='文件 ID。
+
+This parameter is required.', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+    knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+    name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+    parseStatus?: string(name='ParseStatus', description='上传文件解析任务的状态。', example='processing'),
+    relativePath?: string(name='RelativePath', description='相对路径。
+
+This parameter is required.', example='regression/login.md'),
+    sizeBytes?: long(name='SizeBytes', description='内容大小，单位为字节。
+
+This parameter is required.', example='128'),
+    status?: string(name='Status', description='当前资源或操作的处理状态。
+
+This parameter is required.', example='RUNNING'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model GetKnowledgeFileResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetKnowledgeFileResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询知识文件。
+ *
+ * @description 查询知识文件。
+ *
+ * @param request GetKnowledgeFileRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetKnowledgeFileResponse
+ */
+async function getKnowledgeFileWithOptions(request: GetKnowledgeFileRequest, runtime: Util.RuntimeOptions): GetKnowledgeFileResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.fileId)) {
+    query['FileId'] = request.fileId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetKnowledgeFile',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询知识文件。
+ *
+ * @description 查询知识文件。
+ *
+ * @param request GetKnowledgeFileRequest
+ * @return GetKnowledgeFileResponse
+ */
+async function getKnowledgeFile(request: GetKnowledgeFileRequest): GetKnowledgeFileResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getKnowledgeFileWithOptions(request, runtime);
+}
+
+model GetReportRequest {
+  reportId?: string(name='ReportId', description='报告 ID。
+
+This parameter is required.', example='dd16db5f-5870-5714-ba84-04815d924c4b'),
+  revision?: long(name='Revision', description='修订版本。', example='1'),
+  taskRef?: {
+    businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+    conversationId?: string(name='ConversationId', description='对话 ID。', example='f82b63b0-3703-54e8-9fde-1b967ef09b8e'),
+    id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+    type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+  }(name='TaskRef', description='任务引用。
+
+This parameter is required.'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetReportShrinkRequest {
+  reportId?: string(name='ReportId', description='报告 ID。
+
+This parameter is required.', example='dd16db5f-5870-5714-ba84-04815d924c4b'),
+  revision?: long(name='Revision', description='修订版本。', example='1'),
+  taskRefShrink?: string(name='TaskRef', description='任务引用。
+
+This parameter is required.'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetReportResponseBody = {
+  data?: {
+    availability?: string(name='Availability', description='可用性。
+
+This parameter is required.', example='available'),
+    digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    payload?: map[string]any(name='Payload', description='查询报告使用的业务数据，按该操作的请求结构传入。'),
+    publishedAt?: string(name='PublishedAt', description='发布时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+    reasonCode?: string(name='ReasonCode', description='用于识别不可用或失败原因的代码。', example='ResourceNotFound'),
+    reportId?: string(name='ReportId', description='报告 ID。
+
+This parameter is required.', example='dd16db5f-5870-5714-ba84-04815d924c4b'),
+    reportType?: string(name='ReportType', description='报告类型。', example='execution'),
+    revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    schemaVersion?: long(name='SchemaVersion', description='结构版本。', example='1'),
+    taskRef?: {
+      businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+      conversationId?: string(name='ConversationId', description='对话 ID。', example='f82b63b0-3703-54e8-9fde-1b967ef09b8e'),
+      id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+      type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+    }(name='TaskRef', description='任务引用。
+
+This parameter is required.'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model GetReportResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetReportResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询报告。
+ *
+ * @description 查询报告。
+ *
+ * @param tmpReq GetReportRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetReportResponse
+ */
+async function getReportWithOptions(tmpReq: GetReportRequest, runtime: Util.RuntimeOptions): GetReportResponse {
+  Util.validateModel(tmpReq);
+  var request = new GetReportShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.taskRef)) {
+    request.taskRefShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.taskRef, 'TaskRef', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.reportId)) {
+    query['ReportId'] = request.reportId;
+  }
+  if (!Util.isUnset(request.revision)) {
+    query['Revision'] = request.revision;
+  }
+  if (!Util.isUnset(request.taskRefShrink)) {
+    query['TaskRef'] = request.taskRefShrink;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetReport',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询报告。
+ *
+ * @description 查询报告。
+ *
+ * @param request GetReportRequest
+ * @return GetReportResponse
+ */
+async function getReport(request: GetReportRequest): GetReportResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getReportWithOptions(request, runtime);
+}
+
+model GetSessionRequest {
+  messageLimit?: int32(name='MessageLimit', description='快照的近期消息条数，1–100，默认为 20。', example='20'),
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model GetSessionResponseBody = {
+  data?: {
+    activeRunId?: string(name='ActiveRunId', description='活跃运行 ID。', example='bdcda07b-ec15-5ca6-9326-4a5e61cdf194'),
+    archived?: boolean(name='Archived', description='是否归档。
+
+This parameter is required.'),
+    archivedAt?: string(name='ArchivedAt', description='会话归档时间。仅在已归档且有时间记录时返回。', example='2026-11-11T00:00:00Z'),
+    capabilities?: {
+      actions?: [ string ](name='Actions', description='操作列表。
+
+This parameter is required.'),
+      objectTypes?: [ 
+        {
+          objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+          supportsCaseGeneration?: boolean(name='SupportsCaseGeneration', description='是否支持基于该对象生成测试用例。
+
+This parameter is required.'),
+          supportsConversationTesting?: boolean(name='SupportsConversationTesting', description='是否支持通过对话发起测试。
+
+This parameter is required.'),
+          supportsStructuredTesting?: boolean(name='SupportsStructuredTesting', description='是否支持使用结构化测试任务。
+
+This parameter is required.'),
+        }
+      ](name='ObjectTypes', description='对象类型列表。'),
+      protocolVersion?: string(name='ProtocolVersion', description='协议版本。', example='1.0'),
+      runtimeInputVersion?: long(name='RuntimeInputVersion', description='运行时输入版本。
+
+This parameter is required.', example='1'),
+      supportsEventResume?: boolean(name='SupportsEventResume', description='是否支持事件恢复。
+
+This parameter is required.'),
+      uploadPurposes?: [ string ](name='UploadPurposes', description='上传用途列表。'),
+    }(name='Capabilities', description='当前对象或工作空间支持的操作能力。
+
+This parameter is required.'),
+    createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    lastSequence?: string(name='LastSequence', description='当前会话水位。重建指定轮快照后使用 RequestedRun.LastSequence 续流。
+
+This parameter is required.', example='1'),
+    latestRunId?: string(name='LatestRunId', description='最新运行 ID。', example='ae8679b3-1e19-5c9d-8a66-759a44e8e3c7'),
+    lifecycleETag?: string(name='LifecycleETag', description='当前生命周期版本标签。归档或删除前原样回传，保留标签内的引号。
+
+This parameter is required.', example='"lifecycle-1"'),
+    messages?: [ 
+      {
+        createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。', example='2026-11-11T00:00:00Z'),
+        messageId?: string(name='MessageId', description='不透明字符串。适用于用户及服务端分配的助手消息标识。
+
+This parameter is required.', example='7a048d11-7db9-51e0-ae5d-2014369051d6'),
+        role?: string(name='Role', description='角色。
+
+This parameter is required.', example='user'),
+        runId?: string(name='RunId', description='运行 ID。', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+        runtimeInput?: {
+          inputId?: string(name='InputId', description='调用方提交的补充输入标识。
+
+This parameter is required.', example='3be6bfba-66b0-524a-8e02-c5a88f5b71dc'),
+          ordinal?: long(name='Ordinal', description='该输入在目标轮内的受理顺序，从 1 开始。
+
+This parameter is required.', example='1'),
+          reply?: string(name='Reply', description='服务端提供的处理说明，有值时返回。', example='继续执行'),
+          status?: string(name='Status', description='这条补充输入的处理状态。
+
+This parameter is required.', example='accepted'),
+        }(name='RuntimeInput', description='仅补充输入消息携带，状态变化时按 InputId 更新对应消息。'),
+        text?: string(name='Text', description='文本。', example='验证登录是否成功'),
+      }
+    ](name='Messages', description='从旧到新排列的近期消息。空会话返回空数组。
+
+This parameter is required.'),
+    nextToken?: string(name='NextToken', description='HasMore 为 true 时返回。在同一会话或相同列表筛选条件下原样续页。', example='eyJwYWdlIjoyfQ'),
+    pendingInterrupt?: {
+      answerSchema?: map[string]any(name='AnswerSchema', description='AnswerSchema 为领域提供的 JSON Schema。原样读取自定义属性名和值，用于验证 resolved 时的 Payload。
+
+This parameter is required.'),
+      authorizationScope?: {
+        actions?: [ string ](name='Actions', description='本次请求执行的动作。
+
+This parameter is required.'),
+        environment?: string(name='Environment', description='执行所用环境。
+
+This parameter is required.', example='staging'),
+        modificationAssets?: [ string ](name='ModificationAssets', description='允许修改的资产标识，可为空数组。
+
+This parameter is required.'),
+        roundCount?: long(name='RoundCount', description='模板授权覆盖的轮数，有值时返回。', example='1'),
+        scopeTemplateDigest?: string(name='ScopeTemplateDigest', description='授权范围模板摘要，有值时返回。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        targetId?: string(name='TargetId', description='被授权的目标标识。
+
+This parameter is required.', example='a762c545-b02d-49e1-8ec7-5f820703b030'),
+      }(name='AuthorizationScope', description='本次执行确认需要核对的授权范围。'),
+      businessTaskRef?: {
+        id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        planRevision?: long(name='PlanRevision', description='该业务任务在本次绑定时的计划版本，有持久化版本时返回。', example='1'),
+        type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+      }(name='BusinessTaskRef', description='本次待办绑定的业务测试任务。使用 Id 读取 GetTestingTask。'),
+      decisionKind?: string(name='DecisionKind', description='决策类别。
+
+This parameter is required.', example='confirm'),
+      description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+      executionStrategy?: {
+        caseConcurrency?: long(name='CaseConcurrency', description='并行用例数。
+
+This parameter is required.', example='2'),
+        timeoutSeconds?: double(name='TimeoutSeconds', description='执行超时，单位为秒，可含小数且必须大于零。
+
+This parameter is required.', example='60'),
+      }(name='ExecutionStrategy', description='本次执行确认采用的默认策略。'),
+      expiresAt?: string(name='ExpiresAt', description='过期时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+      interruptId?: string(name='InterruptId', description='中断 ID。
+
+This parameter is required.', example='13d81395-d3b1-5966-828e-a579284fe723'),
+      planRevision?: long(name='PlanRevision', description='本次待办绑定的业务计划版本。可与报告引用的 PlanRevision 匹配。', example='1'),
+      scopeDigest?: string(name='ScopeDigest', description='范围摘要值。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+      scopeRevision?: long(name='ScopeRevision', description='范围修订版本。', example='1'),
+      targetTaskRef?: {
+        businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+        id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+        type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+      }(name='TargetTaskRef', description='目标任务引用。
+
+This parameter is required.'),
+    }(name='PendingInterrupt', description='待处理中断。'),
+    requestedRun?: {
+      businessTaskRefs?: [ 
+        {
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          planRevision?: long(name='PlanRevision', description='该业务任务在本次绑定时的计划版本，有持久化版本时返回。', example='1'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+        }
+      ](name='BusinessTaskRefs', description='本轮持久化绑定的业务测试任务。无已验证的绑定时返回空数组。
+
+This parameter is required.'),
+      lastSequence?: string(name='LastSequence', description='同一读视图中指定轮次的水位，替换本地快照后用作续读 AfterSequence。
+
+This parameter is required.', example='1'),
+      outcome?: string(name='Outcome', description='终态时提供。', example='success'),
+      runId?: string(name='RunId', description='运行 ID。
+
+This parameter is required.', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+      status?: string(name='Status', description='当前资源或操作的处理状态。
+
+This parameter is required.', example='accepted'),
+      taskRefs?: [ 
+        {
+          businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+        }
+      ](name='TaskRefs', description='任务引用列表。'),
+    }(name='RequestedRun', description='请求的运行。'),
+    resourceRefs?: {
+      attachments?: [ 
+        {
+          uploadId?: string(name='UploadId', description='上传 ID。
+
+This parameter is required.', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+          usage?: string(name='Usage', description='用量。
+
+This parameter is required.', example='test_input'),
+        }
+      ](name='Attachments', description='附件列表。'),
+      knowledgeRefs?: [ 
+        {
+          directoryPath?: string(name='DirectoryPath', description='相对于知识库根目录的路径。', example='regression/login'),
+          fileId?: string(name='FileId', description='文件 ID。', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+          knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+        }
+      ](name='KnowledgeRefs', description='会话历次运行累计引用的知识文件和目录。'),
+      testObjectRefs?: [ 
+        {
+          digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+          refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。
+
+This parameter is required.', example='current_object'),
+          revision?: long(name='Revision', description='修订版本。', example='1'),
+        }
+      ](name='TestObjectRefs', description='测试对象引用列表。'),
+    }(name='ResourceRefs', description='资源引用列表。
+
+This parameter is required.'),
+    revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+    tasks?: [ 
+      {
+        businessTaskRef?: {
+          businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+        }(name='BusinessTaskRef', description='业务任务引用。'),
+        name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+        revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+        stage?: string(name='Stage', description='处理阶段。
+
+This parameter is required.', example='running'),
+        taskRef?: {
+          businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+        }(name='TaskRef', description='任务引用。
+
+This parameter is required.'),
+      }
+    ](name='Tasks', description='任务列表。
+
+This parameter is required.'),
+    title?: string(name='Title', description='标题。
+
+This parameter is required.', example='登录回归'),
+    updatedAt?: string(name='UpdatedAt', description='更新时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model GetSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetSessionResponseBody(name='body'),
+}
+
+/**
+ * @summary 读取会话和最近消息。
+ *
+ * @description 读取会话和最近消息。传 RunId 取得指定轮的状态及与快照一致的 RequestedRun.LastSequence。顶层 LastSequence 是会话水位。空会话返回 Messages=[]，无值的活动轮、最近轮、指定轮、待确认项及分页游标省略。示例：用 WorkspaceId、SessionId、RunId 和 MessageLimit=10 核对首包丢失的轮次。仅在确认本会话且原轮尚未找到时原样重提。PayloadTooLarge 时减小 MessageLimit，最小页仍超限时报告错误及 RequestId。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request GetSessionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetSessionResponse
+ */
+async function getSessionWithOptions(request: GetSessionRequest, runtime: Util.RuntimeOptions): GetSessionResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.messageLimit)) {
+    query['MessageLimit'] = request.messageLimit;
+  }
+  if (!Util.isUnset(request.runId)) {
+    query['RunId'] = request.runId;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetSession',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 读取会话和最近消息。
+ *
+ * @description 读取会话和最近消息。传 RunId 取得指定轮的状态及与快照一致的 RequestedRun.LastSequence。顶层 LastSequence 是会话水位。空会话返回 Messages=[]，无值的活动轮、最近轮、指定轮、待确认项及分页游标省略。示例：用 WorkspaceId、SessionId、RunId 和 MessageLimit=10 核对首包丢失的轮次。仅在确认本会话且原轮尚未找到时原样重提。PayloadTooLarge 时减小 MessageLimit，最小页仍超限时报告错误及 RequestId。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request GetSessionRequest
+ * @return GetSessionResponse
+ */
+async function getSession(request: GetSessionRequest): GetSessionResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getSessionWithOptions(request, runtime);
+}
+
+model GetSessionRunEventStreamRequest {
+  afterSequence?: string(name='AfterSequence', description='最后成功消费的数据帧 Sequence。省略或 "-1" 表示从本轮开头读。仅接受 "-1" 或无前导零的非负十进制整数字符串，最大 9007199254740991。', example='42'),
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。
+
+This parameter is required.', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model GetSessionRunEventStreamResponseBody = {
+  event?: {
+    code?: string(name='code', description='RUN_ERROR 必填，本轮失败的错误码。', example='ResourceNotFound'),
+    delta?: string(name='delta', description='TEXT_MESSAGE_CONTENT 必填。按顺序把本段文本追加到相同 messageId。', example='开始执行'),
+    message?: string(name='message', description='RUN_ERROR 必填，给调用方展示的错误信息。', example='登录用例已完成'),
+    messageId?: string(name='messageId', description='TEXT_MESSAGE_START、TEXT_MESSAGE_CONTENT、TEXT_MESSAGE_END 必填。不透明字符串。', example='7a048d11-7db9-51e0-ae5d-2014369051d6'),
+    messages?: [ 
+      {
+        content?: string(name='content', description='内容。
+
+This parameter is required.', example='验证登录流程'),
+        id?: string(name='id', description='不透明消息标识。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        metadata?: {
+          runtimeInput?: {
+            inputId?: string(name='inputId', description='调用方提交的补充输入标识。
+
+This parameter is required.', example='3be6bfba-66b0-524a-8e02-c5a88f5b71dc'),
+            ordinal?: long(name='ordinal', description='该输入在目标轮内的受理顺序，从 1 开始。
+
+This parameter is required.', example='1'),
+            reply?: string(name='reply', description='服务端提供的处理说明，有值时返回。', example='继续执行'),
+            status?: string(name='status', description='这条补充输入的处理状态。
+
+This parameter is required.', example='accepted'),
+          }(name='runtimeInput', description='按 inputId 关联这条补充的处理状态。'),
+        }(name='metadata', description='补充输入的公开处理状态。'),
+        role?: string(name='role', description='角色。
+
+This parameter is required.', example='user'),
+      }
+    ](name='messages', description='MESSAGES_SNAPSHOT 必填，按顺序用以下消息替换本地消息。'),
+    name?: string(name='name', description='CUSTOM 必填。ats.snapshot_required 要求用指定 RunId 调 GetSession 重建快照后续读。', example='ats.snapshot_required'),
+    outcome?: {
+      type?: string(name='type', description='类型。
+
+This parameter is required.', example='success'),
+    }(name='outcome', description='RUN_FINISHED 必填，表示本轮已结束。'),
+    protocolVersion?: string(name='protocolVersion', description='RUN_STARTED 使用的 AG-UI 协议版本。', example='1.0'),
+    role?: string(name='role', description='TEXT_MESSAGE_START 必填，助手消息为 assistant。', example='assistant'),
+    runId?: string(name='runId', description='RUN_STARTED 和 RUN_FINISHED 必填，等于外层 RunId。', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+    snapshot?: {
+      pendingInterrupt?: {
+        answerSchema?: map[string]any(name='AnswerSchema', description='AnswerSchema 为领域提供的 JSON Schema。原样读取自定义属性名和值，用于验证 resolved 时的 Payload。
+
+This parameter is required.'),
+        authorizationScope?: {
+          actions?: [ string ](name='Actions', description='本次请求执行的动作。
+
+This parameter is required.'),
+          environment?: string(name='Environment', description='执行所用环境。
+
+This parameter is required.', example='staging'),
+          modificationAssets?: [ string ](name='ModificationAssets', description='允许修改的资产标识，可为空数组。
+
+This parameter is required.'),
+          roundCount?: long(name='RoundCount', description='模板授权覆盖的轮数，有值时返回。', example='1'),
+          scopeTemplateDigest?: string(name='ScopeTemplateDigest', description='授权范围模板摘要，有值时返回。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+          targetId?: string(name='TargetId', description='被授权的目标标识。
+
+This parameter is required.', example='a762c545-b02d-49e1-8ec7-5f820703b030'),
+        }(name='AuthorizationScope', description='本次执行确认需要核对的授权范围。'),
+        businessTaskRef?: {
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          planRevision?: long(name='PlanRevision', description='该业务任务在本次绑定时的计划版本，有持久化版本时返回。', example='1'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+        }(name='BusinessTaskRef', description='本次待办绑定的业务测试任务。使用 Id 读取 GetTestingTask。'),
+        decisionKind?: string(name='DecisionKind', description='决策类别。
+
+This parameter is required.', example='confirm'),
+        description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+        executionStrategy?: {
+          caseConcurrency?: long(name='CaseConcurrency', description='并行用例数。
+
+This parameter is required.', example='2'),
+          timeoutSeconds?: double(name='TimeoutSeconds', description='执行超时，单位为秒，可含小数且必须大于零。
+
+This parameter is required.', example='60'),
+        }(name='ExecutionStrategy', description='本次执行确认采用的默认策略。'),
+        expiresAt?: string(name='ExpiresAt', description='过期时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+        interruptId?: string(name='InterruptId', description='中断 ID。
+
+This parameter is required.', example='13d81395-d3b1-5966-828e-a579284fe723'),
+        planRevision?: long(name='PlanRevision', description='本次待办绑定的业务计划版本。可与报告引用的 PlanRevision 匹配。', example='1'),
+        scopeDigest?: string(name='ScopeDigest', description='范围摘要值。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        scopeRevision?: long(name='ScopeRevision', description='范围修订版本。', example='1'),
+        targetTaskRef?: {
+          businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+        }(name='TargetTaskRef', description='目标任务引用。
+
+This parameter is required.'),
+      }(name='PendingInterrupt', description='待处理中断。'),
+    }(name='snapshot', description='STATE_SNAPSHOT 必填。存在待确认事项时读取 PendingInterrupt。'),
+    stepName?: string(name='stepName', description='STEP_STARTED 和 STEP_FINISHED 必填，标识对应步骤。', example='验证登录'),
+    threadId?: string(name='threadId', description='RUN_STARTED 和 RUN_FINISHED 必填，等于外层 SessionId。', example='7922d0a1-17cc-581e-b11f-b4158aa5602e'),
+    type?: string(name='type', description='AG-UI 事件类型，区分大小写。下列字段按事件类型出现。
+
+This parameter is required.', example='RUN_STARTED'),
+    value?: {
+      action?: string(name='action', description='获取有界快照的 Action。', example='GetSession'),
+    }(name='value', description='CUSTOM 的可选恢复提示。'),
+  }(name='Event', description='按 type 读取条件字段。AG-UI 字段使用原生大小写。
+
+This parameter is required.'),
+  protocolVersion?: string(name='ProtocolVersion', description='协议版本。
+
+This parameter is required.', example='1.0'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+  runId?: string(name='RunId', description='运行 ID。
+
+This parameter is required.', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+  sequence?: string(name='Sequence', description='与 SSE id 相同的持久化会话事件序号（十进制字符串），过滤后允许跳号。心跳没有 Sequence。
+
+This parameter is required.', example='1'),
+  sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetSessionRunEventStreamResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetSessionRunEventStreamResponseBody(name='body'),
+}
+
+/**
+ * @summary 只读回放指定轮并接回活跃事件流。
+ *
+ * @description 只读回放指定轮并接回活跃事件流。已结束的轮回放至业务终态。示例：传 WorkspaceId、原 SessionId、原 RunId 和 AfterSequence="42"，只读大于 42 的帧。无已消费数据帧时省略 AfterSequence。 建流前的错误按 POP 业务错误返回。收到心跳仅保持连接。RUN_FINISHED 或 RUN_ERROR 才表示业务终态。此前 EOF 用最后处理的 Sequence 调 GetSessionRunEventStream。EventCursorExpired 或 CUSTOM/ats.snapshot_required 时用 GetSession 指定同一 RunId 替换快照。该轮仍活跃则传 RequestedRun.LastSequence 续读。快照仍返回 PayloadTooLarge 时减小 MessageLimit。最小页仍超限时向调用方报告并保留 RequestId。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request GetSessionRunEventStreamRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetSessionRunEventStreamResponse
+ */
+async function getSessionRunEventStreamWithOptions(request: GetSessionRunEventStreamRequest, runtime: Util.RuntimeOptions): GetSessionRunEventStreamResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.afterSequence)) {
+    query['AfterSequence'] = request.afterSequence;
+  }
+  if (!Util.isUnset(request.runId)) {
+    query['RunId'] = request.runId;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetSessionRunEventStream',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 只读回放指定轮并接回活跃事件流。
+ *
+ * @description 只读回放指定轮并接回活跃事件流。已结束的轮回放至业务终态。示例：传 WorkspaceId、原 SessionId、原 RunId 和 AfterSequence="42"，只读大于 42 的帧。无已消费数据帧时省略 AfterSequence。 建流前的错误按 POP 业务错误返回。收到心跳仅保持连接。RUN_FINISHED 或 RUN_ERROR 才表示业务终态。此前 EOF 用最后处理的 Sequence 调 GetSessionRunEventStream。EventCursorExpired 或 CUSTOM/ats.snapshot_required 时用 GetSession 指定同一 RunId 替换快照。该轮仍活跃则传 RequestedRun.LastSequence 续读。快照仍返回 PayloadTooLarge 时减小 MessageLimit。最小页仍超限时向调用方报告并保留 RequestId。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request GetSessionRunEventStreamRequest
+ * @return GetSessionRunEventStreamResponse
+ */
+async function getSessionRunEventStream(request: GetSessionRunEventStreamRequest): GetSessionRunEventStreamResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getSessionRunEventStreamWithOptions(request, runtime);
+}
+
+model GetTestObjectRequest {
+  testObjectRef?: {
+    digest?: string(name='Digest', description='固定智能体快照的 SHA-256 摘要，须与 Revision 匹配。引用当前对象时省略。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    id?: string(name='Id', description='目标对象的 ID，可从 ListTestObjects 返回的同一引用中取得。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+    objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='agent'),
+    refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。
+
+This parameter is required.', example='agent_snapshot'),
+    revision?: long(name='Revision', description='固定智能体快照的版本号。引用当前对象时省略。', example='1'),
+  }(name='TestObjectRef', description='测试对象引用。可从 ListTestObjects 获取。查询当前对象时使用类型和 ID，引用智能体快照时同时提供版本和摘要。
+
+This parameter is required.'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetTestObjectShrinkRequest {
+  testObjectRefShrink?: string(name='TestObjectRef', description='测试对象引用。可从 ListTestObjects 获取。查询当前对象时使用类型和 ID，引用智能体快照时同时提供版本和摘要。
+
+This parameter is required.'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetTestObjectResponseBody = {
+  data?: {
+    accessConfigs?: [ 
+      {
+        authType?: string(name='AuthType', description='认证类型。
+
+This parameter is required.', example='none'),
+        environment?: string(name='Environment', description='环境。
+
+This parameter is required.', example='staging'),
+        hasCredentialRefs?: boolean(name='HasCredentialRefs', description='是否配置了凭证引用。此字段仅返回布尔值。
+
+This parameter is required.'),
+        key?: string(name='Key', description='键。
+
+This parameter is required.', example='staging'),
+        method?: string(name='Method', description='方式。
+
+This parameter is required.', example='http'),
+        name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+      }
+    ](name='AccessConfigs', description='测试对象在不同环境下的接入配置。'),
+    capabilities?: {
+      objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+      supportsCaseGeneration?: boolean(name='SupportsCaseGeneration', description='是否支持基于该对象生成测试用例。
+
+This parameter is required.'),
+      supportsConversationTesting?: boolean(name='SupportsConversationTesting', description='是否支持通过对话发起测试。
+
+This parameter is required.'),
+      supportsStructuredTesting?: boolean(name='SupportsStructuredTesting', description='是否支持使用结构化测试任务。
+
+This parameter is required.'),
+    }(name='Capabilities', description='当前对象或工作空间支持的操作能力。
+
+This parameter is required.'),
+    description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+    digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+    executionTargetRef?: {
+      digest?: string(name='Digest', description='固定智能体快照的 SHA-256 摘要，须与 Revision 匹配。引用当前对象时省略。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+      id?: string(name='Id', description='目标对象的 ID，可从 ListTestObjects 返回的同一引用中取得。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+      objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='agent'),
+      refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。
+
+This parameter is required.', example='agent_snapshot'),
+      revision?: long(name='Revision', description='固定智能体快照的版本号。引用当前对象时省略。', example='1'),
+    }(name='ExecutionTargetRef', description='执行测试时使用的目标对象引用。'),
+    knowledgeRefs?: [ 
+      {
+        directoryPath?: string(name='DirectoryPath', description='相对于知识库根目录的路径。', example='regression/login'),
+        fileId?: string(name='FileId', description='文件 ID。', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+        knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+      }
+    ](name='KnowledgeRefs', description='关联知识库中的文件或目录引用。'),
+    name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+    revision?: string(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    testObjectRef?: {
+      digest?: string(name='Digest', description='固定智能体快照的 SHA-256 摘要，须与 Revision 匹配。引用当前对象时省略。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+      id?: string(name='Id', description='目标对象的 ID，可从 ListTestObjects 返回的同一引用中取得。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+      objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='agent'),
+      refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。
+
+This parameter is required.', example='agent_snapshot'),
+      revision?: long(name='Revision', description='固定智能体快照的版本号。引用当前对象时省略。', example='1'),
+    }(name='TestObjectRef', description='测试对象引用。可从 ListTestObjects 获取。查询当前对象时使用类型和 ID，引用智能体快照时同时提供版本和摘要。
+
+This parameter is required.'),
+    testScope?: map[string]any(name='TestScope', description='本次测试覆盖的功能或对象范围。'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model GetTestObjectResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetTestObjectResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询工作空间中当前测试对象或指定版本的智能体快照。
+ *
+ * @description 查询工作空间中当前测试对象或指定版本的智能体快照。先通过 ListTestObjects 取得 TestObjectRef，再原样传入。当前对象返回测试范围和接入配置摘要，智能体快照返回关联的知识引用。
+ *
+ * @param tmpReq GetTestObjectRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetTestObjectResponse
+ */
+async function getTestObjectWithOptions(tmpReq: GetTestObjectRequest, runtime: Util.RuntimeOptions): GetTestObjectResponse {
+  Util.validateModel(tmpReq);
+  var request = new GetTestObjectShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.testObjectRef)) {
+    request.testObjectRefShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.testObjectRef, 'TestObjectRef', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.testObjectRefShrink)) {
+    query['TestObjectRef'] = request.testObjectRefShrink;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetTestObject',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询工作空间中当前测试对象或指定版本的智能体快照。
+ *
+ * @description 查询工作空间中当前测试对象或指定版本的智能体快照。先通过 ListTestObjects 取得 TestObjectRef，再原样传入。当前对象返回测试范围和接入配置摘要，智能体快照返回关联的知识引用。
+ *
+ * @param request GetTestObjectRequest
+ * @return GetTestObjectResponse
+ */
+async function getTestObject(request: GetTestObjectRequest): GetTestObjectResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getTestObjectWithOptions(request, runtime);
+}
+
+model GetTestingTaskRequest {
+  taskId?: string(name='TaskId', description='任务 ID。
+
+This parameter is required.', example='f627f57a-8eda-5120-aa65-a5548a5e21f1'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetTestingTaskResponseBody = {
+  data?: {
+    cleanupStatus?: string(name='CleanupStatus', description='执行完成后清理阶段的状态。', example='PENDING'),
+    conversationId?: string(name='ConversationId', description='对话 ID。', example='f82b63b0-3703-54e8-9fde-1b967ef09b8e'),
+    createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+    evaluationStatus?: string(name='EvaluationStatus', description='执行结果评估阶段的状态。', example='PENDING'),
+    executionStatus?: string(name='ExecutionStatus', description='测试执行阶段的状态。', example='RUNNING'),
+    name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+    phase?: string(name='Phase', description='阶段。
+
+This parameter is required.', example='EXECUTE'),
+    preparationError?: map[string]any(name='PreparationError', description='准备错误。'),
+    preparationStatus?: string(name='PreparationStatus', description='准备状态。
+
+This parameter is required.', example='READY'),
+    readyScope?: {
+      roundId?: string(name='RoundId', description='轮 ID。
+
+This parameter is required.', example='cc072db3-afe0-5850-9dc4-b56223c28a20'),
+      scopeDigest?: string(name='ScopeDigest', description='范围摘要值。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+      scopeRevision?: long(name='ScopeRevision', description='范围修订版本。
+
+This parameter is required.', example='1'),
+    }(name='ReadyScope', description='就绪范围。'),
+    reportRefs?: [ 
+      {
+        digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        isPrimary?: boolean(name='IsPrimary', description='该报告是否为当前计划的任务级主报告。
+
+This parameter is required.'),
+        planRevision?: long(name='PlanRevision', description='报告所属的业务计划版本。
+
+This parameter is required.', example='1'),
+        reportId?: string(name='ReportId', description='报告 ID。
+
+This parameter is required.', example='dd16db5f-5870-5714-ba84-04815d924c4b'),
+        revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+        taskRef?: {
+          businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+          conversationId?: string(name='ConversationId', description='对话 ID。', example='f82b63b0-3703-54e8-9fde-1b967ef09b8e'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+        }(name='TaskRef', description='任务引用。
+
+This parameter is required.'),
+      }
+    ](name='ReportRefs', description='报告引用列表。
+
+This parameter is required.'),
+    requiredInputs?: [ map[string]any ](name='RequiredInputs', description='要求的输入列表。'),
+    revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    status?: string(name='Status', description='当前资源或操作的处理状态。
+
+This parameter is required.', example='RUNNING'),
+    targetId?: string(name='TargetId', description='目标 ID。', example='a762c545-b02d-49e1-8ec7-5f820703b030'),
+    taskId?: string(name='TaskId', description='任务 ID。
+
+This parameter is required.', example='f627f57a-8eda-5120-aa65-a5548a5e21f1'),
+    updatedAt?: string(name='UpdatedAt', description='更新时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+    verdict?: string(name='Verdict', description='判定。
+
+This parameter is required.', example='PASS'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model GetTestingTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetTestingTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询测试任务。
+ *
+ * @description 查询测试任务。
+ *
+ * @param request GetTestingTaskRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetTestingTaskResponse
+ */
+async function getTestingTaskWithOptions(request: GetTestingTaskRequest, runtime: Util.RuntimeOptions): GetTestingTaskResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.taskId)) {
+    query['TaskId'] = request.taskId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetTestingTask',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询测试任务。
+ *
+ * @description 查询测试任务。
+ *
+ * @param request GetTestingTaskRequest
+ * @return GetTestingTaskResponse
+ */
+async function getTestingTask(request: GetTestingTaskRequest): GetTestingTaskResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getTestingTaskWithOptions(request, runtime);
+}
+
+model GetWorkspaceRequest {
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model GetWorkspaceResponseBody = {
+  data?: {
+    capabilities?: {
+      actions?: [ string ](name='Actions', description='操作列表。
+
+This parameter is required.'),
+      objectTypes?: [ 
+        {
+          objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+          supportsCaseGeneration?: boolean(name='SupportsCaseGeneration', description='是否支持基于该对象生成测试用例。
+
+This parameter is required.'),
+          supportsConversationTesting?: boolean(name='SupportsConversationTesting', description='是否支持通过对话发起测试。
+
+This parameter is required.'),
+          supportsStructuredTesting?: boolean(name='SupportsStructuredTesting', description='是否支持使用结构化测试任务。
+
+This parameter is required.'),
+        }
+      ](name='ObjectTypes', description='对象类型列表。'),
+      protocolVersion?: string(name='ProtocolVersion', description='协议版本。', example='1.0'),
+      runtimeInputVersion?: long(name='RuntimeInputVersion', description='运行时输入版本。
+
+This parameter is required.', example='1'),
+      supportsEventResume?: boolean(name='SupportsEventResume', description='是否支持事件恢复。
+
+This parameter is required.'),
+      uploadPurposes?: [ string ](name='UploadPurposes', description='上传用途列表。'),
+    }(name='Capabilities', description='当前对象或工作空间支持的操作能力。
+
+This parameter is required.'),
+    customerVpcId?: string(name='CustomerVpcId', description='客户VPC ID。', example='vpc-bp1example00000000001'),
+    customerVpcRegion?: string(name='CustomerVpcRegion', description='客户VPC地域。', example='cn-hangzhou'),
+    description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+    limits?: {
+      maxInputCharacters?: long(name='MaxInputCharacters', description='最大输入字符数。
+
+This parameter is required.', example='1'),
+      maxResponseBytes?: long(name='MaxResponseBytes', description='最大响应字节数，单位为字节。
+
+This parameter is required.', example='1'),
+      maxResults?: long(name='MaxResults', description='单页最多返回的记录数。', example='100'),
+      streamMaxSeconds?: long(name='StreamMaxSeconds', description='流最大秒数，单位为秒。
+
+This parameter is required.', example='60'),
+    }(name='Limits', description='限制。
+
+This parameter is required.'),
+    name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+    privateNetworkSetup?: {
+      sourceCidrs?: [ string ](name='SourceCidrs', description='探测或业务流量使用的源地址网段，采用 CIDR 表示。'),
+      state?: string(name='State', description='状态。
+
+This parameter is required.', example='PREPARING'),
+    }(name='PrivateNetworkSetup', description='工作空间私网接入准备状态。'),
+    regionId?: string(name='RegionId', description='地域 ID。
+
+This parameter is required.', example='cn-hangzhou'),
+    revision?: string(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    testNetwork?: {
+      affectedTasks?: [ 
+        {
+          name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+          taskId?: string(name='TaskId', description='任务 ID。
+
+This parameter is required.', example='f627f57a-8eda-5120-aa65-a5548a5e21f1'),
+        }
+      ](name='AffectedTasks', description='受影响的任务列表。'),
+      mode?: string(name='Mode', description='模式。
+
+This parameter is required.', example='SELECTED'),
+      probeTargets?: [ 
+        {
+          address?: string(name='Address', description='地址。
+
+This parameter is required.', example='app.example.com'),
+          latestAttempt?: {
+            code?: string(name='Code', description='代码。', example='ResourceNotFound'),
+            finishedAt?: string(name='FinishedAt', description='结束时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+            historical?: boolean(name='Historical', description='是否历史。
+
+This parameter is required.'),
+            operationId?: string(name='OperationId', description='操作 ID。
+
+This parameter is required.', example='b192404c-4acf-58b3-97d9-5012b0773661'),
+            startedAt?: string(name='StartedAt', description='开始时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+            status?: string(name='Status', description='当前资源或操作的处理状态。
+
+This parameter is required.', example='RUNNING'),
+          }(name='LatestAttempt', description='最新尝试。'),
+          port?: long(name='Port', description='TCP 探测的目标端口。
+
+This parameter is required.', example='443'),
+          targetId?: string(name='TargetId', description='目标 ID。
+
+This parameter is required.', example='a762c545-b02d-49e1-8ec7-5f820703b030'),
+        }
+      ](name='ProbeTargets', description='探测目标列表。'),
+      readySwitchIds?: [ string ](name='ReadySwitchIds', description='就绪交换机 ID 列表。
+
+This parameter is required.'),
+      revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+      routeError?: string(name='RouteError', description='路由错误。', example='目标路由尚未就绪'),
+      routeRevision?: long(name='RouteRevision', description='路由修订版本。
+
+This parameter is required.', example='1'),
+      routeState?: string(name='RouteState', description='路由状态。
+
+This parameter is required.', example='READY'),
+      securityGroupIds?: [ string ](name='SecurityGroupIds', description='安全分组 ID 列表。
+
+This parameter is required.'),
+      switches?: [ 
+        {
+          cidr?: string(name='Cidr', description='网段。
+
+This parameter is required.', example='192.0.2.0/24'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        }
+      ](name='Switches', description='交换机列表。
+
+This parameter is required.'),
+      verifiedRouteRevision?: long(name='VerifiedRouteRevision', description='已验证路由修订版本。
+
+This parameter is required.', example='1'),
+    }(name='TestNetwork', description='测试网络。'),
+    workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model GetWorkspaceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetWorkspaceResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询工作空间。
+ *
+ * @description 查询工作空间。
+ *
+ * @param request GetWorkspaceRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetWorkspaceResponse
+ */
+async function getWorkspaceWithOptions(request: GetWorkspaceRequest, runtime: Util.RuntimeOptions): GetWorkspaceResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetWorkspace',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询工作空间。
+ *
+ * @description 查询工作空间。
+ *
+ * @param request GetWorkspaceRequest
+ * @return GetWorkspaceResponse
+ */
+async function getWorkspace(request: GetWorkspaceRequest): GetWorkspaceResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return getWorkspaceWithOptions(request, runtime);
+}
+
+model ListKnowledgeBasesRequest {
+  keyword?: string(name='Keyword', description='关键词', example='登录'),
+  maxResults?: int32(name='MaxResults', description='每页条数', example='20'),
+  nextToken?: string(name='NextToken', description='服务端生成的分页游标', example='eyJwYWdlIjoyfQ'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model ListKnowledgeBasesResponseBody = {
+  data?: {
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    items?: [ 
+      {
+        description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+        fileCount?: long(name='FileCount', description='文件数量。', example='1'),
+        knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+        name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+      }
+    ](name='Items', description='本页查询返回的记录列表。
+
+This parameter is required.'),
+    maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='NextToken', description='分页令牌。继续查询时沿用上一页返回的值，并保持筛选条件一致。', example='eyJwYWdlIjoyfQ'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model ListKnowledgeBasesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListKnowledgeBasesResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询知识库列表。
+ *
+ * @description 查询知识库列表。
+ *
+ * @param request ListKnowledgeBasesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListKnowledgeBasesResponse
+ */
+async function listKnowledgeBasesWithOptions(request: ListKnowledgeBasesRequest, runtime: Util.RuntimeOptions): ListKnowledgeBasesResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.keyword)) {
+    query['Keyword'] = request.keyword;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListKnowledgeBases',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询知识库列表。
+ *
+ * @description 查询知识库列表。
+ *
+ * @param request ListKnowledgeBasesRequest
+ * @return ListKnowledgeBasesResponse
+ */
+async function listKnowledgeBases(request: ListKnowledgeBasesRequest): ListKnowledgeBasesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listKnowledgeBasesWithOptions(request, runtime);
+}
+
+model ListKnowledgeFilesRequest {
+  directoryPath?: string(name='DirectoryPath', description='目录路径', example='regression/login'),
+  keyword?: string(name='Keyword', description='关键词', example='登录'),
+  knowledgeBaseId?: string(name='KnowledgeBaseId', description='领域返回的不透明标识
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+  maxResults?: int32(name='MaxResults', description='每页条数', example='20'),
+  nextToken?: string(name='NextToken', description='服务端生成的分页游标', example='eyJwYWdlIjoyfQ'),
+  workspaceId?: string(name='WorkspaceId', description='UUID 标识
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model ListKnowledgeFilesResponseBody = {
+  data?: {
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    items?: [ 
+      {
+        digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        fileId?: string(name='FileId', description='文件 ID。
+
+This parameter is required.', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+        knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+        name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+        parseStatus?: string(name='ParseStatus', description='上传文件解析任务的状态。', example='processing'),
+        relativePath?: string(name='RelativePath', description='相对路径。
+
+This parameter is required.', example='regression/login.md'),
+        sizeBytes?: long(name='SizeBytes', description='内容大小，单位为字节。
+
+This parameter is required.', example='128'),
+        status?: string(name='Status', description='当前资源或操作的处理状态。
+
+This parameter is required.', example='RUNNING'),
+      }
+    ](name='Items', description='本页查询返回的记录列表。
+
+This parameter is required.'),
+    maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='NextToken', description='分页令牌。继续查询时沿用上一页返回的值，并保持筛选条件一致。', example='eyJwYWdlIjoyfQ'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model ListKnowledgeFilesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListKnowledgeFilesResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询知识文件列表。
+ *
+ * @description 查询知识文件列表。
+ *
+ * @param request ListKnowledgeFilesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListKnowledgeFilesResponse
+ */
+async function listKnowledgeFilesWithOptions(request: ListKnowledgeFilesRequest, runtime: Util.RuntimeOptions): ListKnowledgeFilesResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.directoryPath)) {
+    query['DirectoryPath'] = request.directoryPath;
+  }
+  if (!Util.isUnset(request.keyword)) {
+    query['Keyword'] = request.keyword;
+  }
+  if (!Util.isUnset(request.knowledgeBaseId)) {
+    query['KnowledgeBaseId'] = request.knowledgeBaseId;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListKnowledgeFiles',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询知识文件列表。
+ *
+ * @description 查询知识文件列表。
+ *
+ * @param request ListKnowledgeFilesRequest
+ * @return ListKnowledgeFilesResponse
+ */
+async function listKnowledgeFiles(request: ListKnowledgeFilesRequest): ListKnowledgeFilesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listKnowledgeFilesWithOptions(request, runtime);
+}
+
+model ListSessionMessagesRequest {
+  maxResults?: int32(name='MaxResults', description='调用方希望读取的单页条数，1–100，默认为 20。', example='20'),
+  nextToken?: string(name='NextToken', description='首页省略。传当前会话的 GetSession 或 ListSessionMessages 返回的 NextToken 读取更早一页。', example='eyJwYWdlIjoyfQ'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model ListSessionMessagesResponseBody = {
+  data?: {
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    items?: [ 
+      {
+        createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。', example='2026-11-11T00:00:00Z'),
+        messageId?: string(name='MessageId', description='不透明字符串。适用于用户及服务端分配的助手消息标识。
+
+This parameter is required.', example='7a048d11-7db9-51e0-ae5d-2014369051d6'),
+        role?: string(name='Role', description='角色。
+
+This parameter is required.', example='user'),
+        runId?: string(name='RunId', description='运行 ID。', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+        runtimeInput?: {
+          inputId?: string(name='InputId', description='调用方提交的补充输入标识。
+
+This parameter is required.', example='3be6bfba-66b0-524a-8e02-c5a88f5b71dc'),
+          ordinal?: long(name='Ordinal', description='该输入在目标轮内的受理顺序，从 1 开始。
+
+This parameter is required.', example='1'),
+          reply?: string(name='Reply', description='服务端提供的处理说明，有值时返回。', example='继续执行'),
+          status?: string(name='Status', description='这条补充输入的处理状态。
+
+This parameter is required.', example='accepted'),
+        }(name='RuntimeInput', description='仅补充输入消息携带，状态变化时按 InputId 更新对应消息。'),
+        text?: string(name='Text', description='文本。', example='验证登录是否成功'),
+      }
+    ](name='Items', description='本页查询返回的记录列表。
+
+This parameter is required.'),
+    maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='NextToken', description='HasMore 为 true 时返回。在同一会话或相同列表筛选条件下原样续页。', example='eyJwYWdlIjoyfQ'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model ListSessionMessagesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListSessionMessagesResponseBody(name='body'),
+}
+
+/**
+ * @summary 省略 NextToken 从最近一页开始。
+ *
+ * @description 省略 NextToken 从最近一页开始。页内按时间顺序展示，下一页包含更早的消息。示例：传 WorkspaceId、SessionId、MaxResults=10，或从 GetSession.Data.NextToken 续页。InvalidParameter 时检查目标会话、游标及分页大小，失效后重新取首页。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request ListSessionMessagesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListSessionMessagesResponse
+ */
+async function listSessionMessagesWithOptions(request: ListSessionMessagesRequest, runtime: Util.RuntimeOptions): ListSessionMessagesResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListSessionMessages',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 省略 NextToken 从最近一页开始。
+ *
+ * @description 省略 NextToken 从最近一页开始。页内按时间顺序展示，下一页包含更早的消息。示例：传 WorkspaceId、SessionId、MaxResults=10，或从 GetSession.Data.NextToken 续页。InvalidParameter 时检查目标会话、游标及分页大小，失效后重新取首页。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request ListSessionMessagesRequest
+ * @return ListSessionMessagesResponse
+ */
+async function listSessionMessages(request: ListSessionMessagesRequest): ListSessionMessagesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listSessionMessagesWithOptions(request, runtime);
+}
+
+model ListSessionsRequest {
+  archived?: boolean(name='Archived', description='false 列出未归档会话。true 列出归档会话。后续页沿用原筛选条件。', example='true'),
+  keyword?: string(name='Keyword', description='按用户提供的标题关键字筛选，最多 255 个字符。', example='登录'),
+  maxResults?: int32(name='MaxResults', description='调用方希望读取的单页条数，1–100，默认为 20。', example='20'),
+  nextToken?: string(name='NextToken', description='上一页返回的不透明游标。首页省略，翻页时原样传回。', example='eyJwYWdlIjoyfQ'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model ListSessionsResponseBody = {
+  data?: {
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    items?: [ 
+      {
+        archived?: boolean(name='Archived', description='是否归档。
+
+This parameter is required.'),
+        archivedAt?: string(name='ArchivedAt', description='会话归档时间。仅在已归档且有时间记录时返回。', example='2026-11-11T00:00:00Z'),
+        createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+        lifecycleETag?: string(name='LifecycleETag', description='当前生命周期版本标签。归档或删除前原样回传，保留标签内的引号。
+
+This parameter is required.', example='"lifecycle-1"'),
+        revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+        sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+        title?: string(name='Title', description='标题。
+
+This parameter is required.', example='登录回归'),
+        updatedAt?: string(name='UpdatedAt', description='更新时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+      }
+    ](name='Items', description='本页查询返回的记录列表。
+
+This parameter is required.'),
+    maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='NextToken', description='HasMore 为 true 时返回。在同一会话或相同列表筛选条件下原样续页。', example='eyJwYWdlIjoyfQ'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model ListSessionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListSessionsResponseBody(name='body'),
+}
+
+/**
+ * @summary 按归档状态或标题关键字分页列出会话。
+ *
+ * @description 按归档状态或标题关键字分页列出会话。示例：用 WorkspaceId、Archived=true、MaxResults=10 获取归档首页。HasMore 为 true 时携带其 NextToken 和原筛选条件。游标无效或过期返回 InvalidParameter，请从相同筛选的首页重新开始。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request ListSessionsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListSessionsResponse
+ */
+async function listSessionsWithOptions(request: ListSessionsRequest, runtime: Util.RuntimeOptions): ListSessionsResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.archived)) {
+    query['Archived'] = request.archived;
+  }
+  if (!Util.isUnset(request.keyword)) {
+    query['Keyword'] = request.keyword;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListSessions',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 按归档状态或标题关键字分页列出会话。
+ *
+ * @description 按归档状态或标题关键字分页列出会话。示例：用 WorkspaceId、Archived=true、MaxResults=10 获取归档首页。HasMore 为 true 时携带其 NextToken 和原筛选条件。游标无效或过期返回 InvalidParameter，请从相同筛选的首页重新开始。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request ListSessionsRequest
+ * @return ListSessionsResponse
+ */
+async function listSessions(request: ListSessionsRequest): ListSessionsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listSessionsWithOptions(request, runtime);
+}
+
+model ListTestObjectsRequest {
+  keyword?: string(name='Keyword', description='关键词。', example='登录'),
+  maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。', example='20'),
+  nextToken?: string(name='NextToken', description='分页令牌。继续查询时沿用上一页返回的值，并保持筛选条件一致。', example='eyJwYWdlIjoyfQ'),
+  objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。', example='web_app'),
+  refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。', example='current_object'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model ListTestObjectsResponseBody = {
+  data?: {
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    items?: [ 
+      {
+        capabilities?: {
+          objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+          supportsCaseGeneration?: boolean(name='SupportsCaseGeneration', description='是否支持基于该对象生成测试用例。
+
+This parameter is required.'),
+          supportsConversationTesting?: boolean(name='SupportsConversationTesting', description='是否支持通过对话发起测试。
+
+This parameter is required.'),
+          supportsStructuredTesting?: boolean(name='SupportsStructuredTesting', description='是否支持使用结构化测试任务。
+
+This parameter is required.'),
+        }(name='Capabilities', description='当前对象或工作空间支持的操作能力。
+
+This parameter is required.'),
+        description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+        digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。
+
+This parameter is required.', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+        revision?: string(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+        testObjectRef?: {
+          digest?: string(name='Digest', description='固定智能体快照的 SHA-256 摘要，须与 Revision 匹配。引用当前对象时省略。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+          id?: string(name='Id', description='目标对象的 ID，可从 ListTestObjects 返回的同一引用中取得。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+          refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。
+
+This parameter is required.', example='current_object'),
+          revision?: long(name='Revision', description='固定智能体快照的版本号。引用当前对象时省略。', example='1'),
+        }(name='TestObjectRef', description='测试对象引用。可从 ListTestObjects 获取。查询当前对象时使用类型和 ID，引用智能体快照时同时提供版本和摘要。
+
+This parameter is required.'),
+      }
+    ](name='Items', description='本页查询返回的记录列表。
+
+This parameter is required.'),
+    maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='NextToken', description='分页令牌。继续查询时沿用上一页返回的值，并保持筛选条件一致。', example='eyJwYWdlIjoyfQ'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model ListTestObjectsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListTestObjectsResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询工作空间中的测试对象及智能体快照。
+ *
+ * @description 查询工作空间中的测试对象及智能体快照。可按引用类型、对象类型或关键词筛选，返回的 TestObjectRef 可直接传给 GetTestObject。
+ *
+ * @param request ListTestObjectsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListTestObjectsResponse
+ */
+async function listTestObjectsWithOptions(request: ListTestObjectsRequest, runtime: Util.RuntimeOptions): ListTestObjectsResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.keyword)) {
+    query['Keyword'] = request.keyword;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.objectType)) {
+    query['ObjectType'] = request.objectType;
+  }
+  if (!Util.isUnset(request.refType)) {
+    query['RefType'] = request.refType;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListTestObjects',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询工作空间中的测试对象及智能体快照。
+ *
+ * @description 查询工作空间中的测试对象及智能体快照。可按引用类型、对象类型或关键词筛选，返回的 TestObjectRef 可直接传给 GetTestObject。
+ *
+ * @param request ListTestObjectsRequest
+ * @return ListTestObjectsResponse
+ */
+async function listTestObjects(request: ListTestObjectsRequest): ListTestObjectsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listTestObjectsWithOptions(request, runtime);
+}
+
+model ListWorkspacesRequest {
+  maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。', example='20'),
+  nextToken?: string(name='NextToken', description='分页令牌。继续查询时沿用上一页返回的值，并保持筛选条件一致。', example='eyJwYWdlIjoyfQ'),
+}
+
+model ListWorkspacesResponseBody = {
+  data?: {
+    hasMore?: boolean(name='HasMore', description='是否还有下一页。为 true 时使用返回的 NextToken 继续查询。
+
+This parameter is required.'),
+    items?: [ 
+      {
+        customerVpcId?: string(name='CustomerVpcId', description='客户VPC ID。', example='vpc-bp1example00000000001'),
+        customerVpcRegion?: string(name='CustomerVpcRegion', description='客户VPC地域。', example='cn-hangzhou'),
+        description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+        name?: string(name='Name', description='名称。
+
+This parameter is required.', example='登录回归'),
+        regionId?: string(name='RegionId', description='地域 ID。
+
+This parameter is required.', example='cn-hangzhou'),
+        workspaceId?: string(name='WorkspaceId', description='工作空间的唯一标识，可用于查询该空间下的测试资源。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+      }
+    ](name='Items', description='本页查询返回的记录列表。
+
+This parameter is required.'),
+    maxResults?: int32(name='MaxResults', description='单页最多返回的记录数。
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='NextToken', description='分页令牌。继续查询时沿用上一页返回的值，并保持筛选条件一致。', example='eyJwYWdlIjoyfQ'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model ListWorkspacesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListWorkspacesResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询当前阿里云主账号可用的 ATS 工作空间
+ *
+ * @param request ListWorkspacesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListWorkspacesResponse
+ */
+async function listWorkspacesWithOptions(request: ListWorkspacesRequest, runtime: Util.RuntimeOptions): ListWorkspacesResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListWorkspaces',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询当前阿里云主账号可用的 ATS 工作空间
+ *
+ * @param request ListWorkspacesRequest
+ * @return ListWorkspacesResponse
+ */
+async function listWorkspaces(request: ListWorkspacesRequest): ListWorkspacesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listWorkspacesWithOptions(request, runtime);
+}
+
+model StartSessionRunRequest {
+  message?: {
+    messageId?: string(name='MessageId', description='可选用户消息 UUID。省略时根据 SessionId 和 RunId 稳定派生。原样重试时保留原选择。', example='7a048d11-7db9-51e0-ae5d-2014369051d6'),
+    text?: string(name='Text', description='用户的非空白问题，1–200000 个字符。
+
+This parameter is required.', example='验证登录是否成功'),
+  }(name='Message', description='与 Resume 恰选一项，携带用户本轮的新问题。'),
+  resources?: {
+    attachments?: [ 
+      {
+        uploadId?: string(name='UploadId', description='上传 ID。
+
+This parameter is required.', example='62911584-31ea-5300-a449-e1d87f2cb843'),
+        usage?: string(name='Usage', description='用量。
+
+This parameter is required.', example='test_input'),
+      }
+    ](name='Attachments', description='引用已完成上传的文件。临时测试输入使用 CHAT_ATTACHMENT 返回的 UploadId 和 Usage=test_input。'),
+    knowledgeRefs?: [ 
+      {
+        directoryPath?: string(name='DirectoryPath', description='相对于知识库根目录的路径。', example='regression/login'),
+        fileId?: string(name='FileId', description='文件 ID。', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+        knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+      }
+    ](name='KnowledgeRefs', description='最多 10 项。每项传 KnowledgeBaseId，另从 FileId 或 DirectoryPath 中恰选一项。'),
+    testObjectRefs?: [ 
+      {
+        digest?: string(name='Digest', description='引用内容的摘要，用于核对所引用的版本。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        objectType?: string(name='ObjectType', description='测试对象所属类型，用于区分 Web 应用、服务、智能体或技能。
+
+This parameter is required.', example='web_app'),
+        refType?: string(name='RefType', description='测试对象引用类型。current_object 表示当前对象，agent_snapshot 表示指定版本的智能体快照。
+
+This parameter is required.', example='current_object'),
+        revision?: long(name='Revision', description='修订版本。', example='1'),
+      }
+    ](name='TestObjectRefs', description='从测试对象查询取得。current_object 仅引用当前对象。agent_snapshot 使用 ObjectType=agent，并携带对应 Revision 和 Digest。'),
+  }(name='Resources', description='本轮使用的工作空间资源引用，可省略。已解析的文档或图片使用 KnowledgeRefs。'),
+  resume?: {
+    interruptId?: string(name='InterruptId', description='复制当前 PendingInterrupt.InterruptId。
+
+This parameter is required.', example='13d81395-d3b1-5966-828e-a579284fe723'),
+    payload?: map[string]any(name='Payload', description='用户按当前 AnswerSchema 提供的答案。保留任意 JSON 键和值。'),
+    status?: string(name='Status', description='resolved 时须传符合 AnswerSchema 的 Payload。cancelled 时省略 Payload。
+
+This parameter is required.', example='resolved'),
+    targetTaskRef?: {
+      businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+      id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+      sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+      type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+    }(name='TargetTaskRef', description='原样复制 PendingInterrupt.TargetTaskRef，包括其 SessionId（若有）。
+
+This parameter is required.'),
+  }(name='Resume', description='与 Message 恰选一项，依据 GetSession 或 STATE_SNAPSHOT 的 PendingInterrupt 回复，使用新的 RunId。'),
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。
+
+This parameter is required.', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model StartSessionRunShrinkRequest {
+  messageShrink?: string(name='Message', description='与 Resume 恰选一项，携带用户本轮的新问题。'),
+  resourcesShrink?: string(name='Resources', description='本轮使用的工作空间资源引用，可省略。已解析的文档或图片使用 KnowledgeRefs。'),
+  resumeShrink?: string(name='Resume', description='与 Message 恰选一项，依据 GetSession 或 STATE_SNAPSHOT 的 PendingInterrupt 回复，使用新的 RunId。'),
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。
+
+This parameter is required.', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model StartSessionRunResponseBody = {
+  event?: {
+    code?: string(name='code', description='RUN_ERROR 必填，本轮失败的错误码。', example='ResourceNotFound'),
+    delta?: string(name='delta', description='TEXT_MESSAGE_CONTENT 必填。按顺序把本段文本追加到相同 messageId。', example='开始执行'),
+    message?: string(name='message', description='RUN_ERROR 必填，给调用方展示的错误信息。', example='登录用例已完成'),
+    messageId?: string(name='messageId', description='TEXT_MESSAGE_START、TEXT_MESSAGE_CONTENT、TEXT_MESSAGE_END 必填。不透明字符串。', example='7a048d11-7db9-51e0-ae5d-2014369051d6'),
+    messages?: [ 
+      {
+        content?: string(name='content', description='内容。
+
+This parameter is required.', example='验证登录流程'),
+        id?: string(name='id', description='不透明消息标识。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+        metadata?: {
+          runtimeInput?: {
+            inputId?: string(name='inputId', description='调用方提交的补充输入标识。
+
+This parameter is required.', example='3be6bfba-66b0-524a-8e02-c5a88f5b71dc'),
+            ordinal?: long(name='ordinal', description='该输入在目标轮内的受理顺序，从 1 开始。
+
+This parameter is required.', example='1'),
+            reply?: string(name='reply', description='服务端提供的处理说明，有值时返回。', example='继续执行'),
+            status?: string(name='status', description='这条补充输入的处理状态。
+
+This parameter is required.', example='accepted'),
+          }(name='runtimeInput', description='按 inputId 关联这条补充的处理状态。'),
+        }(name='metadata', description='补充输入的公开处理状态。'),
+        role?: string(name='role', description='角色。
+
+This parameter is required.', example='user'),
+      }
+    ](name='messages', description='MESSAGES_SNAPSHOT 必填，按顺序用以下消息替换本地消息。'),
+    name?: string(name='name', description='CUSTOM 必填。ats.snapshot_required 要求用指定 RunId 调 GetSession 重建快照后续读。', example='ats.snapshot_required'),
+    outcome?: {
+      type?: string(name='type', description='类型。
+
+This parameter is required.', example='success'),
+    }(name='outcome', description='RUN_FINISHED 必填，表示本轮已结束。'),
+    protocolVersion?: string(name='protocolVersion', description='RUN_STARTED 使用的 AG-UI 协议版本。', example='1.0'),
+    role?: string(name='role', description='TEXT_MESSAGE_START 必填，助手消息为 assistant。', example='assistant'),
+    runId?: string(name='runId', description='RUN_STARTED 和 RUN_FINISHED 必填，等于外层 RunId。', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+    snapshot?: {
+      pendingInterrupt?: {
+        answerSchema?: map[string]any(name='AnswerSchema', description='AnswerSchema 为领域提供的 JSON Schema。原样读取自定义属性名和值，用于验证 resolved 时的 Payload。
+
+This parameter is required.'),
+        authorizationScope?: {
+          actions?: [ string ](name='Actions', description='本次请求执行的动作。
+
+This parameter is required.'),
+          environment?: string(name='Environment', description='执行所用环境。
+
+This parameter is required.', example='staging'),
+          modificationAssets?: [ string ](name='ModificationAssets', description='允许修改的资产标识，可为空数组。
+
+This parameter is required.'),
+          roundCount?: long(name='RoundCount', description='模板授权覆盖的轮数，有值时返回。', example='1'),
+          scopeTemplateDigest?: string(name='ScopeTemplateDigest', description='授权范围模板摘要，有值时返回。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+          targetId?: string(name='TargetId', description='被授权的目标标识。
+
+This parameter is required.', example='a762c545-b02d-49e1-8ec7-5f820703b030'),
+        }(name='AuthorizationScope', description='本次执行确认需要核对的授权范围。'),
+        businessTaskRef?: {
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          planRevision?: long(name='PlanRevision', description='该业务任务在本次绑定时的计划版本，有持久化版本时返回。', example='1'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='testing_task'),
+        }(name='BusinessTaskRef', description='本次待办绑定的业务测试任务。使用 Id 读取 GetTestingTask。'),
+        decisionKind?: string(name='DecisionKind', description='决策类别。
+
+This parameter is required.', example='confirm'),
+        description?: string(name='Description', description='对该条目内容或用途的说明。', example='验证测试环境中的登录功能'),
+        executionStrategy?: {
+          caseConcurrency?: long(name='CaseConcurrency', description='并行用例数。
+
+This parameter is required.', example='2'),
+          timeoutSeconds?: double(name='TimeoutSeconds', description='执行超时，单位为秒，可含小数且必须大于零。
+
+This parameter is required.', example='60'),
+        }(name='ExecutionStrategy', description='本次执行确认采用的默认策略。'),
+        expiresAt?: string(name='ExpiresAt', description='过期时刻，示例使用 ISO 8601 格式。', example='2026-11-12T00:00:00Z'),
+        interruptId?: string(name='InterruptId', description='中断 ID。
+
+This parameter is required.', example='13d81395-d3b1-5966-828e-a579284fe723'),
+        planRevision?: long(name='PlanRevision', description='本次待办绑定的业务计划版本。可与报告引用的 PlanRevision 匹配。', example='1'),
+        scopeDigest?: string(name='ScopeDigest', description='范围摘要值。', example='b852c87ce9332466257a5514f3955783ab51372e707a6da8026cd14e8c865d9c'),
+        scopeRevision?: long(name='ScopeRevision', description='范围修订版本。', example='1'),
+        targetTaskRef?: {
+          businessTaskId?: string(name='BusinessTaskId', description='业务任务 ID。', example='63921e09-38ec-515f-b50f-7c914f1f10e0'),
+          id?: string(name='Id', description='所引用资源的标识，须与引用类型匹配。
+
+This parameter is required.', example='124f1851-aa33-5046-9089-7cbf1149338e'),
+          sessionId?: string(name='SessionId', description='会话 ID。', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+          type?: string(name='Type', description='类型。
+
+This parameter is required.', example='conversation_task'),
+        }(name='TargetTaskRef', description='目标任务引用。
+
+This parameter is required.'),
+      }(name='PendingInterrupt', description='待处理中断。'),
+    }(name='snapshot', description='STATE_SNAPSHOT 必填。存在待确认事项时读取 PendingInterrupt。'),
+    stepName?: string(name='stepName', description='STEP_STARTED 和 STEP_FINISHED 必填，标识对应步骤。', example='验证登录'),
+    threadId?: string(name='threadId', description='RUN_STARTED 和 RUN_FINISHED 必填，等于外层 SessionId。', example='7922d0a1-17cc-581e-b11f-b4158aa5602e'),
+    type?: string(name='type', description='AG-UI 事件类型，区分大小写。下列字段按事件类型出现。
+
+This parameter is required.', example='RUN_STARTED'),
+    value?: {
+      action?: string(name='action', description='获取有界快照的 Action。', example='GetSession'),
+    }(name='value', description='CUSTOM 的可选恢复提示。'),
+  }(name='Event', description='按 type 读取条件字段。AG-UI 字段使用原生大小写。
+
+This parameter is required.'),
+  protocolVersion?: string(name='ProtocolVersion', description='协议版本。
+
+This parameter is required.', example='1.0'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+  runId?: string(name='RunId', description='运行 ID。
+
+This parameter is required.', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+  sequence?: string(name='Sequence', description='与 SSE id 相同的持久化会话事件序号（十进制字符串），过滤后允许跳号。心跳没有 Sequence。
+
+This parameter is required.', example='1'),
+  sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+  workspaceId?: string(name='WorkspaceId', description='工作空间 ID。使用目标工作空间的标识，可从 ListWorkspaces 的返回结果获取。
+
+This parameter is required.', example='de608ced-5ecb-5e84-bb6a-ce3147af80f9'),
+}
+
+model StartSessionRunResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: StartSessionRunResponseBody(name='body'),
+}
+
+/**
+ * @summary 在已有 SessionId 中提交一轮并接收 SSE。
+ *
+ * @description 在已有 SessionId 中提交一轮并接收 SSE。Message 和 Resume 恰选一项。每个新问题或中断回复先生成并保存新的 RunId。重试复用原 RunId 和完整输入。示例：传入 WorkspaceId、SessionId、RunId 和 Message={"Text":"生成登录测试用例"}。此权限涵盖已启用的资源准备、材料采用、用例生成和测试编排。IdempotencyConflict 时核对原请求。SessionBusy 时查询 ActiveRunId。SessionArchived 时按需取消归档。InterruptExpired 或 ScopeChanged 时重新读取 PendingInterrupt。 建流前的错误按 POP 业务错误返回。收到心跳仅保持连接。RUN_FINISHED 或 RUN_ERROR 才表示业务终态。此前 EOF 用最后处理的 Sequence 调 GetSessionRunEventStream。EventCursorExpired 或 CUSTOM/ats.snapshot_required 时用 GetSession 指定同一 RunId 替换快照。该轮仍活跃则传 RequestedRun.LastSequence 续读。快照仍返回 PayloadTooLarge 时减小 MessageLimit。最小页仍超限时向调用方报告并保留 RequestId。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param tmpReq StartSessionRunRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return StartSessionRunResponse
+ */
+async function startSessionRunWithOptions(tmpReq: StartSessionRunRequest, runtime: Util.RuntimeOptions): StartSessionRunResponse {
+  Util.validateModel(tmpReq);
+  var request = new StartSessionRunShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.message)) {
+    request.messageShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.message, 'Message', 'json');
+  }
+  if (!Util.isUnset(tmpReq.resources)) {
+    request.resourcesShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.resources, 'Resources', 'json');
+  }
+  if (!Util.isUnset(tmpReq.resume)) {
+    request.resumeShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.resume, 'Resume', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.messageShrink)) {
+    query['Message'] = request.messageShrink;
+  }
+  if (!Util.isUnset(request.resourcesShrink)) {
+    query['Resources'] = request.resourcesShrink;
+  }
+  if (!Util.isUnset(request.resumeShrink)) {
+    query['Resume'] = request.resumeShrink;
+  }
+  if (!Util.isUnset(request.runId)) {
+    query['RunId'] = request.runId;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'StartSessionRun',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 在已有 SessionId 中提交一轮并接收 SSE。
+ *
+ * @description 在已有 SessionId 中提交一轮并接收 SSE。Message 和 Resume 恰选一项。每个新问题或中断回复先生成并保存新的 RunId。重试复用原 RunId 和完整输入。示例：传入 WorkspaceId、SessionId、RunId 和 Message={"Text":"生成登录测试用例"}。此权限涵盖已启用的资源准备、材料采用、用例生成和测试编排。IdempotencyConflict 时核对原请求。SessionBusy 时查询 ActiveRunId。SessionArchived 时按需取消归档。InterruptExpired 或 ScopeChanged 时重新读取 PendingInterrupt。 建流前的错误按 POP 业务错误返回。收到心跳仅保持连接。RUN_FINISHED 或 RUN_ERROR 才表示业务终态。此前 EOF 用最后处理的 Sequence 调 GetSessionRunEventStream。EventCursorExpired 或 CUSTOM/ats.snapshot_required 时用 GetSession 指定同一 RunId 替换快照。该轮仍活跃则传 RequestedRun.LastSequence 续读。快照仍返回 PayloadTooLarge 时减小 MessageLimit。最小页仍超限时向调用方报告并保留 RequestId。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request StartSessionRunRequest
+ * @return StartSessionRunResponse
+ */
+async function startSessionRun(request: StartSessionRunRequest): StartSessionRunResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return startSessionRunWithOptions(request, runtime);
+}
+
+model SubmitSessionRunInputRequest {
+  inputId?: string(name='InputId', description='每条新补充使用新的不透明字符串，1–160 字符，首尾无空白。同一次补充重试时沿用原值，支持 msg-UUID。含 U+0000–U+001F、U+007F 控制字符或会触发脱敏的凭证内容时返回 InvalidParameter。
+
+This parameter is required.', example='msg-9f151528-79cc-48d6-9ea3-004fb2437235'),
+  knowledgeRefs?: [ 
+    {
+      directoryPath?: string(name='DirectoryPath', description='相对于知识库根目录的路径。', example='regression/login'),
+      fileId?: string(name='FileId', description='文件 ID。', example='e558484f-2726-5c7c-8d7f-917dec4c80eb'),
+      knowledgeBaseId?: string(name='KnowledgeBaseId', description='知识库 ID。
+
+This parameter is required.', example='bb8ffd40-5fad-5833-872b-13cd89778b3e'),
+    }
+  ](name='KnowledgeRefs', description='最多 10 项。每项传 KnowledgeBaseId，另从 FileId 或 DirectoryPath 中恰选一项。'),
+  message?: {
+    text?: string(name='Text', description='用户的非空白补充内容，最多 200000 个字符，并受当前部署输入上限约束。
+
+This parameter is required.', example='验证登录是否成功'),
+  }(name='Message', description='本次补充消息，只传用户输入的 Text。
+
+This parameter is required.'),
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。
+
+This parameter is required.', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model SubmitSessionRunInputShrinkRequest {
+  inputId?: string(name='InputId', description='每条新补充使用新的不透明字符串，1–160 字符，首尾无空白。同一次补充重试时沿用原值，支持 msg-UUID。含 U+0000–U+001F、U+007F 控制字符或会触发脱敏的凭证内容时返回 InvalidParameter。
+
+This parameter is required.', example='msg-9f151528-79cc-48d6-9ea3-004fb2437235'),
+  knowledgeRefsShrink?: string(name='KnowledgeRefs', description='最多 10 项。每项传 KnowledgeBaseId，另从 FileId 或 DirectoryPath 中恰选一项。'),
+  messageShrink?: string(name='Message', description='本次补充消息，只传用户输入的 Text。
+
+This parameter is required.'),
+  runId?: string(name='RunId', description='调用方为一轮生成并保存的 UUID。按该轮查询、取消或重试时复用。
+
+This parameter is required.', example='51c15571-98e4-432f-879a-b9a6dd7af590'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model SubmitSessionRunInputResponseBody = {
+  data?: {
+    inputId?: string(name='InputId', description='调用方提交的补充输入标识。
+
+This parameter is required.', example='3be6bfba-66b0-524a-8e02-c5a88f5b71dc'),
+    ordinal?: long(name='Ordinal', description='该输入在目标轮内的受理顺序，从 1 开始。
+
+This parameter is required.', example='1'),
+    runId?: string(name='RunId', description='运行 ID。
+
+This parameter is required.', example='1cf936e7-dad9-5e91-97aa-b50a6c958174'),
+    sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+    status?: string(name='Status', description='这条补充输入的处理状态。
+
+This parameter is required.', example='accepted'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model SubmitSessionRunInputResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SubmitSessionRunInputResponseBody(name='body'),
+}
+
+/**
+ * @summary 向当前仍接受补充的 RunId 提交用户消息和可选知识引用，返回 JSON 回执。
+ *
+ * @description 向当前仍接受补充的 RunId 提交用户消息和可选知识引用，返回 JSON 回执。每条补充由调用方分配 InputId，响应丢失时复用原 RunId、InputId 和全部输入原样重试。accepted 表示已受理。通过 GetSession、ListSessionMessages 或原轮 MESSAGES_SNAPSHOT 读取后续状态。IdempotencyConflict 时核对原始标识和内容。RunNotAcceptingInput 时刷新轮次并保留草稿。InputCapacityExceeded 时等待队列有空位再原样提交。CapabilityUnavailable 或 DependencyUnavailable 时查询当前能力。Forbidden 时核对此 Action 的 RAM 权限和工作空间授权。InvalidParameter 时核对字段、长度和知识引用。
+ *
+ * @param tmpReq SubmitSessionRunInputRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SubmitSessionRunInputResponse
+ */
+async function submitSessionRunInputWithOptions(tmpReq: SubmitSessionRunInputRequest, runtime: Util.RuntimeOptions): SubmitSessionRunInputResponse {
+  Util.validateModel(tmpReq);
+  var request = new SubmitSessionRunInputShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.knowledgeRefs)) {
+    request.knowledgeRefsShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.knowledgeRefs, 'KnowledgeRefs', 'json');
+  }
+  if (!Util.isUnset(tmpReq.message)) {
+    request.messageShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.message, 'Message', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.inputId)) {
+    query['InputId'] = request.inputId;
+  }
+  if (!Util.isUnset(request.knowledgeRefsShrink)) {
+    query['KnowledgeRefs'] = request.knowledgeRefsShrink;
+  }
+  if (!Util.isUnset(request.messageShrink)) {
+    query['Message'] = request.messageShrink;
+  }
+  if (!Util.isUnset(request.runId)) {
+    query['RunId'] = request.runId;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'SubmitSessionRunInput',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 向当前仍接受补充的 RunId 提交用户消息和可选知识引用，返回 JSON 回执。
+ *
+ * @description 向当前仍接受补充的 RunId 提交用户消息和可选知识引用，返回 JSON 回执。每条补充由调用方分配 InputId，响应丢失时复用原 RunId、InputId 和全部输入原样重试。accepted 表示已受理。通过 GetSession、ListSessionMessages 或原轮 MESSAGES_SNAPSHOT 读取后续状态。IdempotencyConflict 时核对原始标识和内容。RunNotAcceptingInput 时刷新轮次并保留草稿。InputCapacityExceeded 时等待队列有空位再原样提交。CapabilityUnavailable 或 DependencyUnavailable 时查询当前能力。Forbidden 时核对此 Action 的 RAM 权限和工作空间授权。InvalidParameter 时核对字段、长度和知识引用。
+ *
+ * @param request SubmitSessionRunInputRequest
+ * @return SubmitSessionRunInputResponse
+ */
+async function submitSessionRunInput(request: SubmitSessionRunInputRequest): SubmitSessionRunInputResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return submitSessionRunInputWithOptions(request, runtime);
+}
+
+model UpdateSessionRequest {
+  archived?: boolean(name='Archived', description='true 归档，false 取消归档。与 Title 恰选一项，须携带 ExpectedLifecycleETag。', example='true'),
+  expectedLifecycleETag?: string(name='ExpectedLifecycleETag', description='GetSession、ListSessions 或最近一次写入返回的 LifecycleETag（含双引号）。传 Archived 时必填，仅改 Title 时省略。', example='"lifecycle-1"'),
+  sessionId?: string(name='SessionId', description='CreateSession 返回的 Data.SessionId。
+
+This parameter is required.', example='65b027f1-b896-4ca8-aabb-0c97be3592df'),
+  title?: string(name='Title', description='新标题，1–40 个可读字符，与 Archived 恰选一项。', example='登录回归'),
+  workspaceId?: string(name='WorkspaceId', description='从授权工作空间配置或 ListWorkspaces 取得的 UUID。
+
+This parameter is required.', example='10508330-906a-4b02-94e8-665fe94085a1'),
+}
+
+model UpdateSessionResponseBody = {
+  data?: {
+    archived?: boolean(name='Archived', description='是否归档。
+
+This parameter is required.'),
+    archivedAt?: string(name='ArchivedAt', description='会话归档时间。仅在已归档且有时间记录时返回。', example='2026-11-11T00:00:00Z'),
+    createdAt?: string(name='CreatedAt', description='创建时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+    lifecycleETag?: string(name='LifecycleETag', description='当前生命周期版本标签。归档或删除前原样回传，保留标签内的引号。
+
+This parameter is required.', example='"lifecycle-1"'),
+    revision?: long(name='Revision', description='修订版本。
+
+This parameter is required.', example='1'),
+    sessionId?: string(name='SessionId', description='会话 ID。
+
+This parameter is required.', example='b2a5b118-684c-513f-80c0-5265081790a8'),
+    title?: string(name='Title', description='标题。
+
+This parameter is required.', example='登录回归'),
+    updatedAt?: string(name='UpdatedAt', description='更新时刻，示例使用 ISO 8601 格式。
+
+This parameter is required.', example='2026-11-11T00:00:00Z'),
+  }(name='Data', description='本次操作返回的业务数据，字段含义见下级参数。
+
+This parameter is required.'),
+  requestId?: string(name='RequestId', description='请求的唯一标识，可用于定位本次调用。
+
+This parameter is required.', example='072a44b4-39bf-52c5-8427-55e9e2636c18'),
+}
+
+model UpdateSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateSessionResponseBody(name='body'),
+}
+
+/**
+ * @summary 单次更新 Title 或 Archived，恰选一项。
+ *
+ * @description 单次更新 Title 或 Archived，恰选一项。归档与取消归档须同时提供当前 ExpectedLifecycleETag。返回更新后的元数据。示例：以 GetSession 的 LifecycleETag 和 Archived=true 归档。重命名仅传 Title 和资源标识。InvalidParameter 时检查互斥和条件字段。RevisionConflict（412）时刷新并核对状态后再提交。SessionBusy（409）时等待会话及关联任务空闲。SessionActivityUnknown（409）时刷新关联任务状态后重试。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request UpdateSessionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return UpdateSessionResponse
+ */
+async function updateSessionWithOptions(request: UpdateSessionRequest, runtime: Util.RuntimeOptions): UpdateSessionResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.archived)) {
+    query['Archived'] = request.archived;
+  }
+  if (!Util.isUnset(request.expectedLifecycleETag)) {
+    query['ExpectedLifecycleETag'] = request.expectedLifecycleETag;
+  }
+  if (!Util.isUnset(request.sessionId)) {
+    query['SessionId'] = request.sessionId;
+  }
+  if (!Util.isUnset(request.title)) {
+    query['Title'] = request.title;
+  }
+  if (!Util.isUnset(request.workspaceId)) {
+    query['WorkspaceId'] = request.workspaceId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'UpdateSession',
+    version = '2026-11-11',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 单次更新 Title 或 Archived，恰选一项。
+ *
+ * @description 单次更新 Title 或 Archived，恰选一项。归档与取消归档须同时提供当前 ExpectedLifecycleETag。返回更新后的元数据。示例：以 GetSession 的 LifecycleETag 和 Archived=true 归档。重命名仅传 Title 和资源标识。InvalidParameter 时检查互斥和条件字段。RevisionConflict（412）时刷新并核对状态后再提交。SessionBusy（409）时等待会话及关联任务空闲。SessionActivityUnknown（409）时刷新关联任务状态后重试。 凭证和 RAM 校验失败时检查签名和该 Action 的授权（Unauthenticated、Forbidden）。ResourceNotFound 时核对当前账号、空间和资源标识。 InvalidParameter 时核对必填项、类型和值域。
+ *
+ * @param request UpdateSessionRequest
+ * @return UpdateSessionResponse
+ */
+async function updateSession(request: UpdateSessionRequest): UpdateSessionResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return updateSessionWithOptions(request, runtime);
+}
+
