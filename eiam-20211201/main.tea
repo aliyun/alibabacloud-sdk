@@ -2599,6 +2599,7 @@ model CreateCloudPermissionTemplateRequest {
     scopeType?: string(name='ScopeType', description='The type of the applicable scope. Valid values: global and custom.', example='global'),
     userIds?: [ string ](name='UserIds', description='The list of user IDs.', example='["user_d6sbsuumeta4h66ec3il7yxxxx"]'),
   }(name='ApplicableScope', description='The applicable scope of the permission template, including the scope type and the specified users, groups, or organizational units.'),
+  approvalExemptStatus?: string(name='ApprovalExemptStatus', description='The approval exemption configuration of the template. Valid values: enabled and disabled. Default value: disabled. When this feature is enabled, confirmed high-risk policies are rejected.', example='disabled'),
   clientToken?: string(name='ClientToken', description='The client token that is used to ensure the idempotence of the request. You can use the client to generate the value, but you must ensure that the value is unique among different requests. The client token can contain only ASCII characters and cannot exceed 64 characters in length.', example='client-token-example'),
   cloudAccountId?: string(name='CloudAccountId', description='The cloud account ID.
 
@@ -2644,6 +2645,9 @@ async function createCloudPermissionTemplateWithOptions(request: CreateCloudPerm
   }
   if (!Util.isUnset(request.applicableScope)) {
     query['ApplicableScope'] = request.applicableScope;
+  }
+  if (!Util.isUnset(request.approvalExemptStatus)) {
+    query['ApprovalExemptStatus'] = request.approvalExemptStatus;
   }
   if (!Util.isUnset(request.clientToken)) {
     query['ClientToken'] = request.clientToken;
@@ -12724,6 +12728,9 @@ model GetCloudAccountResponseBody = {
     }(name='CloudAccountHealthCheckResult', description='The health check result of the cloud account.'),
     cloudAccountId?: string(name='CloudAccountId', description='The cloud account ID.', example='ca_01kmegjc11qa1txxxxx'),
     cloudAccountName?: string(name='CloudAccountName', description='The cloud account name.', example='cloud_accout_xxxx'),
+    cloudAccountOwner?: {
+      userIds?: [ string ](name='UserIds', description='The user IDs of the owners. If not configured, an empty array is returned.'),
+    }(name='CloudAccountOwner', description='The approval owner of the cloud account.'),
     cloudAccountProviderConfig?: {
       audience?: string(name='Audience', description='The audience identifier.', example='urn:cloud:idaas:sts:xxx:xxx'),
       authorizationServerId?: string(name='AuthorizationServerId', description='The authorization server ID.', example='iauths_system'),
@@ -13025,6 +13032,7 @@ model GetCloudPermissionTemplateResponseBody = {
       scopeType?: string(name='ScopeType', description='The type of the applicable scope. Valid values: global and custom.', example='global'),
       userIds?: [ string ](name='UserIds', description='The list of specified user IDs. This field has a value only when ScopeType is set to custom.'),
     }(name='ApplicableScope', description='The applicable scope of the permission template.'),
+    approvalExemptStatus?: string(name='ApprovalExemptStatus', description='The approval exemption switch for the template. Valid values: enabled and disabled. Default value: disabled.', example='disabled'),
     cloudAccountId?: string(name='CloudAccountId', description='The ID of the cloud account.', example='ca_01kq1us6frlbo3rr8m216vj3bkak2'),
     cloudPermissionTemplateCreator?: {
       creatorId?: string(name='CreatorId', description='The identity identifier of the creator.', example='8645321'),
@@ -14137,6 +14145,7 @@ model GetIdentityProviderResponseBody = {
     createTime?: long(name='CreateTime', description='The creation time. The value is a UNIX timestamp in milliseconds.', example='1726021079000'),
     description?: string(name='Description', description='The description of the identity provider.', example='for poc test'),
     dingtalkAppConfig?: {
+      agentId?: string(name='AgentId', description='The AgentId of the DingTalk first-party inbound application.', example='1289xxxxx'),
       appKey?: string(name='AppKey', description='The AppKey of the DingTalk first-party application.', example='41reopmwoy9s'),
       appSecret?: string(name='AppSecret', description='The AppSecret of the DingTalk first-party application.', example='REOQ6Cl55kriOd8NOBeqWYLKpHR4p6fdZxxxx'),
       corpId?: string(name='CorpId', description='The CorpId of the DingTalk first-party application.', example='3756043633237690761'),
@@ -19434,6 +19443,7 @@ model ListCloudPermissionTemplatesResponseBody = {
         scopeType?: string(name='ScopeType', description='The type of the applicable scope. Valid values: global and custom.', example='custom'),
         userIds?: [ string ](name='UserIds', description='The list of specified user IDs. This parameter has a value when ScopeType is set to custom.'),
       }(name='ApplicableScope', description='The applicable scope of the permission template.'),
+      approvalExemptStatus?: string(name='ApprovalExemptStatus', description='The approval exemption status of the saved template. Valid values: enabled and disabled. For existing templates that are not configured, disabled is returned to maintain consistency with the details.', example='disabled'),
       cloudAccountId?: string(name='CloudAccountId', description='The ID of the cloud account to which the template belongs.', example='ca_01kmegjc11qa1txxxxx'),
       cloudPermissionTemplateCreator?: {
         creatorId?: string(name='CreatorId', description='The identity identifier of the creator.', example='user_01kmek49aq4r8gxxxx'),
@@ -21420,6 +21430,7 @@ async function listGroupsForUser(request: ListGroupsForUserRequest): ListGroupsF
 
 model ListIdentityProvidersRequest {
   direction?: string(name='Direction', description='The direction of the identity provider.', example='pull'),
+  identityProviderType?: string(name='IdentityProviderType', description='Filters identity providers by an exact identity provider type URN. This parameter can be used with Direction. If this parameter is omitted, all visible types are queried.', example='urn:alibaba:idaas:idp:alibaba:dingtalk:orgapp:pull'),
   instanceId?: string(name='InstanceId', description='The instance ID.
 
 This parameter is required.', example='idaas_ue2jvisn35ea5lmthk267xxxxx'),
@@ -21530,6 +21541,9 @@ async function listIdentityProvidersWithOptions(request: ListIdentityProvidersRe
   var query = {};
   if (!Util.isUnset(request.direction)) {
     query['Direction'] = request.direction;
+  }
+  if (!Util.isUnset(request.identityProviderType)) {
+    query['IdentityProviderType'] = request.identityProviderType;
   }
   if (!Util.isUnset(request.instanceId)) {
     query['InstanceId'] = request.instanceId;
@@ -29225,9 +29239,10 @@ This parameter is required.', example='client-token-example'),
   cloudAccountId?: string(name='CloudAccountId', description='The cloud account ID.
 
 This parameter is required.', example='ca_01kmegjc11qa1txxxxx'),
-  cloudAccountName?: string(name='CloudAccountName', description='The cloud account name.
-
-This parameter is required.', example='cloud_account_xxx'),
+  cloudAccountName?: string(name='CloudAccountName', description='The cloud account name.', example='cloud_account_xxx'),
+  cloudAccountOwner?: {
+    userIds?: [ string ](name='UserIds', description='The list of owner user IDs.'),
+  }(name='CloudAccountOwner', description='The cloud account approval owner.'),
   instanceId?: string(name='InstanceId', description='The instance ID.
 
 This parameter is required.', example='idaas_ue2jvisn35ea5lmthk267xxxxx'),
@@ -29261,6 +29276,9 @@ async function updateCloudAccountWithOptions(request: UpdateCloudAccountRequest,
   }
   if (!Util.isUnset(request.cloudAccountName)) {
     query['CloudAccountName'] = request.cloudAccountName;
+  }
+  if (!Util.isUnset(request.cloudAccountOwner)) {
+    query['CloudAccountOwner'] = request.cloudAccountOwner;
   }
   if (!Util.isUnset(request.instanceId)) {
     query['InstanceId'] = request.instanceId;
@@ -29453,6 +29471,7 @@ model UpdateCloudPermissionTemplateRequest {
     scopeType?: string(name='ScopeType', description='The type of the application scope. Valid values: global and custom.', example='global'),
     userIds?: [ string ](name='UserIds', description='The list of account IDs.', example='["user_d6sbsuumeta4h66ec3il7yxxxx"]'),
   }(name='ApplicableScope', description='The applicable scope of the permission template, including the scope type and specified users, groups, or organizational units.'),
+  approvalExemptStatus?: string(name='ApprovalExemptStatus', description='The approval exemption switch for the template. Valid values: enabled and disabled. If this parameter is not specified, the original value is retained. Only templates created by administrators can have this feature enabled. Disabling this feature does not restrict the creator type. When you enable or maintain the approval exemption and replace policies, the target policies cannot contain confirmed high-risk policies.', example='disabled'),
   clientToken?: string(name='ClientToken', description='The client token that is used to ensure idempotence.', example='client-token-example'),
   cloudAccountId?: string(name='CloudAccountId', description='The cloud account ID.
 
@@ -29499,6 +29518,9 @@ async function updateCloudPermissionTemplateWithOptions(request: UpdateCloudPerm
   }
   if (!Util.isUnset(request.applicableScope)) {
     query['ApplicableScope'] = request.applicableScope;
+  }
+  if (!Util.isUnset(request.approvalExemptStatus)) {
+    query['ApprovalExemptStatus'] = request.approvalExemptStatus;
   }
   if (!Util.isUnset(request.clientToken)) {
     query['ClientToken'] = request.clientToken;
@@ -30667,6 +30689,7 @@ async function updateGroupDescription(request: UpdateGroupDescriptionRequest): U
 model UpdateIdentityProviderRequest {
   clientToken?: string(name='ClientToken', description='Ensures the idempotence of the request. The client generates this parameter value, which must be unique across different requests.', example='client-examplexxx'),
   dingtalkAppConfig?: {
+    agentId?: string(name='AgentId', description='The AgentId of the DingTalk first-party inbound application. This parameter is optional. If this parameter is not specified or is left empty, the original value is retained.', example='123456789'),
     appKey?: string(name='AppKey', description='The AppKey of the DingTalk first-party application.', example='49nyeaqumk7f'),
     appSecret?: string(name='AppSecret', description='The AppSecret of the DingTalk first-party application.', example='86nozWFL2CxgwnhKiXaG8dN4keLPkUNc5xxxx'),
     dingtalkLoginVersion?: string(name='DingtalkLoginVersion', description='The DingTalk QR code logon version.', example='new_version'),
