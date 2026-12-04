@@ -77,10 +77,10 @@ model MedicalAgentChatRequest {
   }(name='data', description='必填对象，仅接受 messages。'),
   params?: {
     deepthink?: string(name='deepthink', description='可选字符串。精确字符串 true 开启深度思考，字符串 false 或省略关闭。JSON 布尔值 true 不会开启深度思考。', example='false'),
-    directAgent?: string(name='directAgent', description='可选字符串，省略时默认使用 med_qa，显式传入时仅接受 med_qa。', example='med_qa'),
+    directAgent?: string(name='directAgent', description='必填字符串，区分大小写且首尾无空白。支持 med_qa（医疗问答）或已授权的 medical_report（体检报告解读）。', example='med_qa'),
     outputAudio?: boolean(name='outputAudio', description='可选 JSON 布尔值。业务已开通 HTTP 音频输出时，true 请求合成音频，false 或省略不主动请求。'),
     responseStreaming?: boolean(name='responseStreaming', description='必填 JSON 布尔值：false 返回一次完整 JSON，true 返回 SSE 流式响应。即使设置了 Accept 或 X-DashScope-SSE，也必须显式传入本字段。', example='false'),
-  }(name='params', description='必填对象，须显式包含布尔值 responseStreaming（false 返回完整 JSON，true 返回 SSE）；扩展参数按已开通服务约定填写。'),
+  }(name='params', description='必填对象，须显式包含 directAgent（med_qa 或已授权的 medical_report）与布尔值 responseStreaming（false 返回完整 JSON，true 返回 SSE）；扩展参数按已开通服务约定填写。'),
 }
 
 model MedicalAgentChatResponseBody = {
@@ -194,7 +194,7 @@ model MedicalAgentChatResponse = {
  *   // 非空消息数组。最后一条是本轮 user。
  *   data: { messages: Array<{ role: \\"user\\" | \\"assistant\\"; content: string | ContentBlock[] }> };
  *   // 选择器和本次响应格式见下表。
- *   params: { directAgent?: \\"med_qa\\"; deepthink?: \\"true\\" | \\"false\\"; responseStreaming: boolean; outputAudio?: boolean; [name: string]: unknown };
+ *   params: { directAgent: \\"med_qa\\" | \\"medical_report\\"; deepthink?: \\"true\\" | \\"false\\"; responseStreaming: boolean; outputAudio?: boolean; [name: string]: unknown };
  * }
  * ```
  * | 字段 | 类型 | 必填 | 默认值 | 说明 | 示例 |
@@ -214,12 +214,12 @@ model MedicalAgentChatResponse = {
  * | `data.messages` | array | 是 | — | 非空。`GATEWAY` 仅传本轮一条 user。`CLIENT` 按 user、assistant 成对提供历史，最后追加本轮 user。 | — |
  * | `data.messages[].role` | string | 是 | — | `user` 或 `assistant`。 | `"user"` |
  * | `data.messages[].content` | string 或 array | 是 | — | 文本或第 3 节所列内容块。 | `"体检报告中的血红蛋白这一项是什么意思？"` |
- * | `params` | object | 是 | 无 | 含必填字段 responseStreaming，其他 Agent 参数按需填写。 | — |
- * | `params.directAgent` | string | 否 | `med_qa` | 显式填写时只接受 `med_qa`。 | `"med_qa"` |
+ * | `params` | object | 是 | 无 | 含必填字段 `directAgent` 与 `responseStreaming`，其他 Agent 参数按需填写。 | — |
+ * | `params.directAgent` | string | 是 | 无 | 必填，选择目标医疗 Agent（区分大小写且首尾无空白）。支持 `med_qa`（医疗问答）或已授权的 `medical_report`（体检报告解读）。 | `"med_qa"` |
  * | `params.deepthink` | string | 否 | 不主动开启 | 显式使用字符串 `"true"` 开启，使用字符串 `"false"` 关闭。 | `"false"` |
  * | `params.outputAudio` | boolean | 否 | 不主动请求 | 可选 JSON 布尔值。业务已开通 HTTP 音频输出时，true 请求合成音频，false 或省略时不主动请求。按当前响应格式读取 audioFrames 或 SSE 音频帧。 | — |
  * | `params.responseStreaming` | boolean | 是 | 无 | 必须显式填写 JSON 布尔值。`false` 返回完整 JSON，`true` 返回 SSE。 | `false` |
- * 省略 directAgent 时使用 med_qa，显式传入时也只能填 med_qa。支持深思的授权场景传字符串 "true" 开启，传 "false" 或省略时不主动开启。 扩展字段以已开通服务公布的参数为准。 `GATEWAY` 每轮提供一条本轮 user。 `CLIENT` 可携带按 user/assistant 配对的历史，最后附本轮 user。历史 assistant 只传文本。续聊保持 sessionId、historyOwner 和同一业务身份，新一轮可使用新的 requestId。
+ * `params.directAgent` 为必填字段，不可省略，须显式传入已授权的目标医疗 Agent：`med_qa` 用于医疗问答（支持文本与图片），`medical_report` 用于体检报告解读（需单轮 `user` 消息携带非空文本问题与 PDF 的 `file_url` 引用）。支持深思的授权场景传字符串 "true" 开启，传 "false" 或省略时不主动开启。 扩展字段以已开通服务公布的参数为准。 `GATEWAY` 每轮提供一条本轮 user。 `CLIENT` 可携带按 user/assistant 配对的历史，最后附本轮 user。历史 assistant 只传文本。续聊保持 sessionId、historyOwner 和同一业务身份，新一轮可使用新的 requestId。
  * 正文顶层使用 `communication`、`data` 和 `params`，`data` 中使用 `messages`。消息对象包含 `role` 与 `content`，扩展业务参数放在 `params` 中。
  * ## 3. 文本和图片
  * ```ts
@@ -256,6 +256,7 @@ model MedicalAgentChatResponse = {
  *     ]
  *   },
  *   "params": {
+ *     "directAgent": "med_qa",
  *     "responseStreaming": false
  *   }
  * }
@@ -290,6 +291,7 @@ model MedicalAgentChatResponse = {
  *     ]
  *   },
  *   "params": {
+ *     "directAgent": "med_qa",
  *     "responseStreaming": false
  *   }
  * }
@@ -324,6 +326,7 @@ model MedicalAgentChatResponse = {
  *     ]
  *   },
  *   "params": {
+ *     "directAgent": "med_qa",
  *     "responseStreaming": false
  *   }
  * }
@@ -354,7 +357,7 @@ model MedicalAgentChatResponse = {
  * body = {
  *     "communication": communication,
  *     "data": {"messages": [{"role": "user", "content": "请解释报告中参考区间的含义。"}]},
- *     "params": {"responseStreaming": stream},
+ *     "params": {"directAgent": "med_qa", "responseStreaming": stream},
  * }
  * payload = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
  * payload_hash = sha(payload)
@@ -627,7 +630,7 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  *   // 非空消息数组。最后一条是本轮 user。
  *   data: { messages: Array<{ role: \\"user\\" | \\"assistant\\"; content: string | ContentBlock[] }> };
  *   // 选择器和本次响应格式见下表。
- *   params: { directAgent?: \\"med_qa\\"; deepthink?: \\"true\\" | \\"false\\"; responseStreaming: boolean; outputAudio?: boolean; [name: string]: unknown };
+ *   params: { directAgent: \\"med_qa\\" | \\"medical_report\\"; deepthink?: \\"true\\" | \\"false\\"; responseStreaming: boolean; outputAudio?: boolean; [name: string]: unknown };
  * }
  * ```
  * | 字段 | 类型 | 必填 | 默认值 | 说明 | 示例 |
@@ -647,12 +650,12 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  * | `data.messages` | array | 是 | — | 非空。`GATEWAY` 仅传本轮一条 user。`CLIENT` 按 user、assistant 成对提供历史，最后追加本轮 user。 | — |
  * | `data.messages[].role` | string | 是 | — | `user` 或 `assistant`。 | `"user"` |
  * | `data.messages[].content` | string 或 array | 是 | — | 文本或第 3 节所列内容块。 | `"体检报告中的血红蛋白这一项是什么意思？"` |
- * | `params` | object | 是 | 无 | 含必填字段 responseStreaming，其他 Agent 参数按需填写。 | — |
- * | `params.directAgent` | string | 否 | `med_qa` | 显式填写时只接受 `med_qa`。 | `"med_qa"` |
+ * | `params` | object | 是 | 无 | 含必填字段 `directAgent` 与 `responseStreaming`，其他 Agent 参数按需填写。 | — |
+ * | `params.directAgent` | string | 是 | 无 | 必填，选择目标医疗 Agent（区分大小写且首尾无空白）。支持 `med_qa`（医疗问答）或已授权的 `medical_report`（体检报告解读）。 | `"med_qa"` |
  * | `params.deepthink` | string | 否 | 不主动开启 | 显式使用字符串 `"true"` 开启，使用字符串 `"false"` 关闭。 | `"false"` |
  * | `params.outputAudio` | boolean | 否 | 不主动请求 | 可选 JSON 布尔值。业务已开通 HTTP 音频输出时，true 请求合成音频，false 或省略时不主动请求。按当前响应格式读取 audioFrames 或 SSE 音频帧。 | — |
  * | `params.responseStreaming` | boolean | 是 | 无 | 必须显式填写 JSON 布尔值。`false` 返回完整 JSON，`true` 返回 SSE。 | `false` |
- * 省略 directAgent 时使用 med_qa，显式传入时也只能填 med_qa。支持深思的授权场景传字符串 "true" 开启，传 "false" 或省略时不主动开启。 扩展字段以已开通服务公布的参数为准。 `GATEWAY` 每轮提供一条本轮 user。 `CLIENT` 可携带按 user/assistant 配对的历史，最后附本轮 user。历史 assistant 只传文本。续聊保持 sessionId、historyOwner 和同一业务身份，新一轮可使用新的 requestId。
+ * `params.directAgent` 为必填字段，不可省略，须显式传入已授权的目标医疗 Agent：`med_qa` 用于医疗问答（支持文本与图片），`medical_report` 用于体检报告解读（需单轮 `user` 消息携带非空文本问题与 PDF 的 `file_url` 引用）。支持深思的授权场景传字符串 "true" 开启，传 "false" 或省略时不主动开启。 扩展字段以已开通服务公布的参数为准。 `GATEWAY` 每轮提供一条本轮 user。 `CLIENT` 可携带按 user/assistant 配对的历史，最后附本轮 user。历史 assistant 只传文本。续聊保持 sessionId、historyOwner 和同一业务身份，新一轮可使用新的 requestId。
  * 正文顶层使用 `communication`、`data` 和 `params`，`data` 中使用 `messages`。消息对象包含 `role` 与 `content`，扩展业务参数放在 `params` 中。
  * ## 3. 文本和图片
  * ```ts
@@ -689,6 +692,7 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  *     ]
  *   },
  *   "params": {
+ *     "directAgent": "med_qa",
  *     "responseStreaming": false
  *   }
  * }
@@ -723,6 +727,7 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  *     ]
  *   },
  *   "params": {
+ *     "directAgent": "med_qa",
  *     "responseStreaming": false
  *   }
  * }
@@ -757,6 +762,7 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  *     ]
  *   },
  *   "params": {
+ *     "directAgent": "med_qa",
  *     "responseStreaming": false
  *   }
  * }
@@ -787,7 +793,7 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  * body = {
  *     "communication": communication,
  *     "data": {"messages": [{"role": "user", "content": "请解释报告中参考区间的含义。"}]},
- *     "params": {"responseStreaming": stream},
+ *     "params": {"directAgent": "med_qa", "responseStreaming": stream},
  * }
  * payload = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
  * payload_hash = sha(payload)
@@ -1910,6 +1916,7 @@ model OpenServiceRequest {
   openBenefits?: boolean(name='openBenefits', description='必填 JSON 布尔值。false 只验证本次调用，成功返回 TEST_OK；true 提交服务开通申请。
 
 This parameter is required.', example='false'),
+  tenantName?: string(name='tenantName', description='仅无 X-GW 请求头的阿里云主账号自助开通和探测可传。须为非空白字符串，原始长度最多 128 个 UTF-16 代码单元，不能包含控制字符；保存时去除首尾普通空格。医疗首次建户省略时使用“医疗 Agent ”加主账号 UID。已有自助租户或重复开通沿用已有名称；探测仅校验。携带 X-GW 签名的旧版请求传此字段会返回 HTTP 400。', example='示例医疗'),
 }
 
 model OpenServiceResponseBody = {
@@ -1941,6 +1948,9 @@ async function openServiceWithOptions(request: OpenServiceRequest, headers: Open
   var body : map[string]any = {};
   if (!Util.isUnset(request.openBenefits)) {
     body['openBenefits'] = request.openBenefits;
+  }
+  if (!Util.isUnset(request.tenantName)) {
+    body['tenantName'] = request.tenantName;
   }
 
   var realHeaders : map[string]string = {};
