@@ -103,23 +103,23 @@ model AIAgentCallInfo {
 
 model AIAgentConfig {
   ambientSoundConfig?: {
-    resourceId?: string(name='ResourceId', description='The ID of the ambient sound for calls. You can obtain this ID in the advanced settings of the agent configuration in the console.', example='f67901c595834************'),
-    volume?: int32(name='Volume', description='The volume of the background sound for calls. Valid values: 0 to 100. A value of 0 indicates that the background sound is turned off.', example='50'),
+    resourceId?: string(name='ResourceId', description='The ID of the ambient sound resource. You can obtain the ID from the advanced settings of the agent configuration in the console.', example='f67901c595834************'),
+    volume?: int32(name='Volume', description='The volume of the background sound during the call. Valid values: 0 to 100. A value of 0 indicates that the background sound is disabled.', example='50'),
   }(name='AmbientSoundConfig', description='The ambient sound configuration for calls.'),
   asrConfig?: {
     asrContext?: string(name='AsrContext', description='The ASR context enhancement.', example='[{"role":"user","content":[{"type":"input_text","text":"Alibaba Cloud, Qwen, Qwen-Audio"}]},{"role":"assistant","content":[{"type":"text","text":"Okay, I will incorporate these terms into our conversation."}]}]'),
     asrHotWords?: [ string ](name='AsrHotWords', description='The ASR hot word list. The list supports a maximum of 128 hot words.'),
     asrLanguageId?: string(name='AsrLanguageId', description='The ASR language ID. Valid values:
 
-- zh_mandarin: Chinese
+- zh_mandarin: Chinese.
 
-- en: English
+- en: English.
 
-- zh_en: mixed Chinese and English
+- zh_en: Mixed Chinese and English.
 
-- es: Spanish
+- es: Spanish.
 
-- jp: Japanese', example='zh_mandarin'),
+- jp: Japanese.', example='zh_mandarin'),
     asrMaxSilence?: int32(name='AsrMaxSilence', description='The silence duration threshold for speech segmentation. Silence exceeding this threshold is considered a pause. Valid values: 200 to 1200. Unit: milliseconds. Default value: 400.', example='400'),
     asrVocabulary?: string(name='AsrVocabulary', description='The instance-level real-time hot words and their weights for ASR.', example='{"Qwen":4,"Qwen-Audio":5,"Alibaba Cloud Speech Lab":50}'),
     customParams?: string(name='CustomParams', description='The pass-through parameters for the proprietary ASR integration.', example='mode=fast&sample=16000&format=wav'),
@@ -128,8 +128,10 @@ model AIAgentConfig {
 
 - 0: Disables the voice activity detection (VAD) feature.
 - 1 to 10: A higher value indicates that it is more difficult to interrupt the agent.
-- 11: Significantly different from previous values, providing lower speech distortion during pre-processing and stronger anti-interference capability.', example='11'),
-    vadModel?: string(name='VadModel'),
+- 11: Significantly different from previous values, providing lower voice damage during pre-processing and stronger anti-interference capability.', example='11'),
+    vadModel?: string(name='VadModel', description='The near-field or far-field VAD model for speech recognition. If not specified, the default value `far_field_meeting_16k` is used. The value is case-sensitive and cannot contain leading or trailing spaces.
+* near_meeting_16k
+* far_field_meeting_16k', example='far_field_meeting_16k'),
   }(name='AsrConfig', description='The automatic speech recognition (ASR) configuration.'),
   autoSpeechConfig?: {
     llmPending?: {
@@ -139,75 +141,75 @@ model AIAgentConfig {
           text?: string(name='Text', description='The text of the inquiry prompt. Maximum length: 100 characters.', example='Just a moment'),
         }
       ](name='Messages', description='The collection of inquiry prompts. A maximum of 10 prompts are supported. Each prompt can be up to 100 characters in length. The sum of probabilities must be 100%.'),
-      mode?: string(name='Mode', description='The mode for selecting the soothing message (LlmPending.Messages) to broadcast while waiting for the agent to reply. Valid values:
-* ai_select (default): The AI selects the most appropriate message from Messages based on the current conversation. This mode does not check whether the sum of Probability values equals 1, but WaitTime must not be less than 800 milliseconds.
-* probability: A message is randomly selected based on the Probability weight of each message. The sum of all Probability values must equal 1.0.', example='ai_select'),
-      waitTime?: int32(name='WaitTime', description='The wait time threshold for LLM responses. A broadcast prompt is triggered when the wait time exceeds this threshold. This parameter is required. Unit: milliseconds. Valid values: 500 to 10000. Configure this parameter based on the actual usage of the large language model.', example='3000'),
+      mode?: string(name='Mode', description='The mode for selecting a soothing message from LlmPending.Messages to broadcast while waiting for the agent to reply. Valid values:
+- ai_select: The AI selects the most appropriate message from Messages based on the current conversation. This mode does not check whether the sum of Probability values is 1, but WaitTime must not be less than 800 milliseconds. This is the default value.
+- probability: A message is randomly selected based on the Probability weight of each message. The sum of all Probability values must be exactly 1.0.', example='ai_select'),
+      waitTime?: int32(name='WaitTime', description='The wait time threshold for LLM responses. A broadcast prompt is triggered when the wait time exceeds this threshold. This parameter is required. Unit: milliseconds. Valid values: 500 to 10000. Set this parameter based on the actual usage of the LLM.', example='3000'),
     }(name='LlmPending', description='The broadcast configuration for LLM response delays.'),
     userIdle?: {
-      hangupEndWord?: string(name='HangupEndWord', description='The hang-up closing remark. This remark is broadcast before hanging up after a long period of user unresponsiveness. Maximum length: 200 characters.', example='I\\"m hanging up, bye'),
-      maxRepeats?: int32(name='MaxRepeats', description='The maximum number of inquiries. Valid values: 0 to 10. This parameter is required. If this limit is exceeded, no more inquiries are triggered and the call is closed directly.', example='5'),
+      hangupEndWord?: string(name='HangupEndWord', description='The closing remark played before hanging up due to prolonged user unresponsiveness. Maximum length: 200 characters.', example='I\\"m hanging up, bye'),
+      maxRepeats?: int32(name='MaxRepeats', description='The maximum number of inquiries. Valid values: 0 to 10. This parameter is required. If the number of inquiries exceeds this value, no more inquiries are triggered and the call is disconnected.', example='5'),
       messages?: [ 
         {
           probability?: double(name='Probability', description='The selection probability of the prompt. Valid values: 0 to 1, which corresponds to 0% to 100%.', example='0.5'),
           text?: string(name='Text', description='The text of the inquiry prompt. Maximum length: 100 characters.', example='Are you still there?'),
         }
       ](name='Messages', description='The collection of inquiry prompts. A maximum of 10 prompts are supported. Each prompt can be up to 100 characters in length. The sum of probabilities must be 100%.'),
-      waitTime?: int32(name='WaitTime', description='The silence duration threshold. Unit: milliseconds. This parameter is required. An inquiry is triggered when the silence exceeds this duration. Valid values: 5000 to 600000.', example='5000'),
-    }(name='UserIdle', description='The inquiry broadcast configuration for long user silence.'),
-  }(name='AutoSpeechConfig', description='The automatic speech configuration module for the agent, including LLM wait prompts and user long-silence inquiries.'),
+      waitTime?: int32(name='WaitTime', description='The silence duration threshold. Unit: milliseconds. This parameter is required. An inquiry is triggered when the silence duration exceeds this threshold. Valid values: 5000 to 600000.', example='5000'),
+    }(name='UserIdle', description='The inquiry broadcast configuration for prolonged user silence.'),
+  }(name='AutoSpeechConfig', description='The automatic speech configuration module for the agent, including LLM wait prompts and user idle inquiries.'),
   avatarConfig?: {
     avatarId?: string(name='AvatarId', description='The model ID of the digital human.', example='5257'),
-    resolution?: string(name='Resolution', description='The resolution of the digital human video stream. The value must be strictly in lowercase and must be passed together with AvatarId. Valid values:
+    resolution?: string(name='Resolution', description='The resolution of the digital human video stream. The value must be strictly lowercase and must be passed together with `AvatarId`. Valid values:
 * 360p
 * 480p
 * 720p
 * 1080p', example='1080p'),
-    templateId?: string(name='TemplateId', description='The digital human template ID, used to specify which template to use when the digital human starts. The template is provided by the digital human service provider, and the validity of the value is also verified by the provider.', example='tpl-9527'),
+    templateId?: string(name='TemplateId', description='The digital human template ID, used to specify the template used when the digital human starts. The template is provided by the digital human service provider, and the validity of the value is also verified by the provider.', example='tpl-9527'),
   }(name='AvatarConfig', description='The digital human configuration. This configuration takes effect only when the workflow includes a digital human node.'),
   avatarUrl?: string(name='AvatarUrl', description='The avatar URL of the agent for voice calls. Default value: none.', example='http://example.com/a.jpg'),
   avatarUrlType?: string(name='AvatarUrlType', description='The type of the agent avatar URL. Default value: none.', example='USER'),
   backChannelingConfig?: [ 
     {
-      enabled?: boolean(name='Enabled', description='Specifies whether the backchanneling feature is enabled. This parameter is required. Valid values: true and false.', example='true'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable the backchanneling feature. This parameter is required. Valid values: true and false.', example='true'),
       probability?: double(name='Probability', description='The trigger probability of the feature. Valid values: 0.0 to 1.0. This parameter is required.', example='0.5'),
-      triggerStage?: string(name='TriggerStage', description='The trigger moment for backchanneling. Valid values:
-* pause_detected: A short pause in speech is detected.', example='pause_detected'),
+      triggerStage?: string(name='TriggerStage', description='The trigger point for backchanneling. Valid values:
+- pause_detected: A short pause in speech is detected.', example='pause_detected'),
       words?: [ 
         {
-          probability?: double(name='Probability', description='The trigger probability of this phrase. Valid values: 0.0 to 1.0. This parameter is required.', example='0.3'),
+          probability?: double(name='Probability', description='The trigger probability of the phrase. Valid values: 0.0 to 1.0. This parameter is required.', example='0.3'),
           text?: string(name='Text', description='The text of the phrase. Maximum length: 20 characters. Multiple languages are supported. This parameter is required.', example='ok'),
         }
       ](name='Words', description='The collection of backchanneling phrases. A maximum of 10 phrases are supported. Each phrase can be up to 20 characters in length. The sum of probabilities must be 1.0.'),
     }
-  ](name='BackChannelingConfig', description='**[Deprecated]** Use BackChannelingConfigs instead.', deprecated=true),
+  ](name='BackChannelingConfig', description='>Notice: **[Deprecated]** Use BackChannelingConfigs instead.</notice>', deprecated=true),
   backChannelingConfigs?: [ 
     {
-      enabled?: boolean(name='Enabled', description='Specifies whether the backchanneling feature is enabled. This parameter is required. Valid values: true and false.', example='true'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable the backchanneling feature. This parameter is required. Valid values: true and false.', example='true'),
       probability?: double(name='Probability', description='The trigger probability of the feature. Valid values: 0.0 to 1.0. This parameter is required.', example='0.5'),
-      triggerStage?: string(name='TriggerStage', description='The trigger moment for backchanneling. Valid values:
-* pause_detected: A short pause in speech is detected.', example='pause_detected'),
+      triggerStage?: string(name='TriggerStage', description='The trigger point for backchanneling. Valid values:
+- pause_detected: A short pause in speech is detected.', example='pause_detected'),
       words?: [ 
         {
-          probability?: double(name='Probability', description='The trigger probability of this phrase. Valid values: 0.0 to 1.0. This parameter is required.', example='0.3'),
+          probability?: double(name='Probability', description='The trigger probability of the phrase. Valid values: 0.0 to 1.0. This parameter is required.', example='0.3'),
           text?: string(name='Text', description='The text of the phrase. Maximum length: 20 characters. Multiple languages are supported. This parameter is required.', example='ok'),
         }
       ](name='Words', description='The collection of backchanneling phrases. A maximum of 10 phrases are supported. Each phrase can be up to 20 characters in length. The sum of probabilities must be 1.0.'),
     }
-  ](name='BackChannelingConfigs', description='The backchanneling feature configuration module. When enabled, the system randomly broadcasts short backchanneling phrases at specific trigger moments.'),
-  enableIntelligentSegment?: boolean(name='EnableIntelligentSegment', description='Specifies whether to enable intelligent segmentation. When enabled, fragmented speech from the user is intelligently merged into a single sentence. Default value: true.', example='true'),
+  ](name='BackChannelingConfigs', description='The backchanneling configuration module. When enabled, the system randomly broadcasts short backchanneling phrases at specific trigger points.'),
+  enableIntelligentSegment?: boolean(name='EnableIntelligentSegment', description='Specifies whether to enable intelligent segmentation. When enabled, fragmented sentences spoken by the user are intelligently merged into a single sentence. Default value: true.', example='true'),
   enablePushToTalk?: boolean(name='EnablePushToTalk', description='Specifies whether to enable the push-to-talk mode. Default value: false.', example='false'),
   experimentalConfig?: string(name='ExperimentalConfig', description='The experimental feature parameters. Contact technical support if you have any requirements.', example='""'),
   gracefulShutdown?: boolean(name='GracefulShutdown', description='Specifies whether to enable graceful shutdown. Default value: false.
 
-Graceful shutdown: When the agent is stopped, it finishes speaking the current sentence before stopping, with a maximum speaking duration of 10 seconds.', example='false'),
+Graceful shutdown: When the agent is stopped, it finishes speaking the current sentence before shutting down, with a maximum speaking time of 10 seconds.', example='false'),
   greeting?: string(name='Greeting', description='The greeting message. Changes take effect in the next session. Default value: none.', example='hello'),
   interruptConfig?: {
     enableVoiceInterrupt?: boolean(name='EnableVoiceInterrupt', description='Specifies whether to support voice interruption. Default value: true.', example='true'),
     interruptWords?: [ string ](name='InterruptWords', description='The list of specific words or phrases that trigger conversation interruption.'),
     keepInterruptWordsForLLM?: boolean(name='KeepInterruptWordsForLLM', description='Specifies whether to retain the interruption words and send them to the LLM. Default value: discard.
 
-> Example: If the interruption word is "wait", the phrase "wait how is the weather today" becomes "how is the weather today" after the interruption word is discarded and sent to the LLM.', example='true'),
+> Example: If the interruption word is "wait", the sentence "wait how is the weather today" becomes "how is the weather today" after the interruption word is discarded and sent to the LLM.', example='true'),
     noInterruptMode?: string(name='NoInterruptMode', description='The ASR processing policy in <No Interrupting> mode.
 
 - cache: Caches the ASR text. After the current turn ends, the cached ASR text is processed together in the next turn.
@@ -218,74 +220,74 @@ Default value: cache.', example='cache'),
   }(name='InterruptConfig', description='The voice interruption policy configuration.'),
   llmConfig?: {
     bailianAppParams?: string(name='BailianAppParams', description='The parameters for Alibaba Cloud Model Studio Application Center. The type is a JSON string. For the parameter format, refer to:
-[Alibaba Cloud Model Studio Application Center parameters](https://help.aliyun.com/document_detail/2858132.html).', example='"{\\"biz_params\\":{\\"user_defined_params\\":{\\"your_plugin_id\\":{\\"article_index\\":2}}},\\"memory_id\\":\\"your_memory_id\\",\\"image_list\\":[\\"https://your_image_url\\"],\\"rag_options\\":{\\"pipeline_ids\\":[\\"your_id\\"],\\"file_ids\\":[\\"DocumentID1\\",\\"DocumentID2\\"],\\"metadata_filter\\":{\\"name\\":\\"ZhangSan\\"},\\"structured_filter\\":{\\"key1\\":\\"value1\\",\\"key2\\":\\"value2\\"},\\"tags\\":[\\"Tag1\\",\\"Tag2\\"]}}"'),
+[Alibaba Cloud Model Studio Application Center parameters](https://help.aliyun.com/document_detail/2858132.html)', example='"{\\"biz_params\\":{\\"user_defined_params\\":{\\"your_plugin_id\\":{\\"article_index\\":2}}},\\"memory_id\\":\\"your_memory_id\\",\\"image_list\\":[\\"https://your_image_url\\"],\\"rag_options\\":{\\"pipeline_ids\\":[\\"your_id\\"],\\"file_ids\\":[\\"DocumentID1\\",\\"DocumentID2\\"],\\"metadata_filter\\":{\\"name\\":\\"ZhangSan\\"},\\"structured_filter\\":{\\"key1\\":\\"value1\\",\\"key2\\":\\"value2\\"},\\"tags\\":[\\"Tag1\\",\\"Tag2\\"]}}"'),
     functionMap?: [ 
       {
-        function?: string(name='Function', description='The name of the built-in feature provided by the Alibaba Cloud agent system. Currently, only hangup (hang up) is supported.', example='hangup'),
-        matchFunction?: string(name='MatchFunction', description='The name of the LLM function that corresponds to this feature. This name is customized by the user and used to call the corresponding feature in the LLM. For the user-defined LLM protocol, refer to [LLM standard API](https://help.aliyun.com/document_detail/2839094.html).', example='hangup'),
+        function?: string(name='Function', description='The name of the built-in feature provided by the Alibaba Cloud agent system. Currently, only hangup (hang up the call) is supported.', example='hangup'),
+        matchFunction?: string(name='MatchFunction', description='The name of the LLM function that corresponds to this feature. This name is user-defined and used to call the corresponding feature in the LLM. For user-defined LLM protocols, refer to [LLM standard API](https://help.aliyun.com/document_detail/2839094.html).', example='hangup'),
       }
     ](name='FunctionMap', description='The function mapping list, used to map agent capabilities to LLM functions. Currently, only function calling with user-defined OpenAI-compatible LLMs is supported.'),
-    historySyncWithTTS?: boolean(name='HistorySyncWithTTS', description='Specifies whether to keep the LLM message history consistent with the TTS playback content. Default value: false. When enabled, the saved LLM messages remain consistent with the TTS playback content.
+    historySyncWithTTS?: boolean(name='HistorySyncWithTTS', description='Specifies whether to keep the LLM message history consistent with the TTS playback content. Default value: false. When enabled, the saved LLM messages match the TTS playback content.
 
-> In the LLM message history, when the user interrupts the agent, the next message sent to the LLM will include the <ims_agent_interrupted> tag inserted at the interruption point. Example:
+> In the LLM message history, when the user interrupts the agent, the next message sent to the LLM will include the `<ims_agent_interrupted>` tag inserted at the interruption point. Example:
 
 ```
 [
   {"role": "user", "content": "Tell me a story."},
-  {"role": "assistant", "content": "Sure, let me tell you a story about Romance of the Three Kingdoms. Do you<ims_agent_interrupted> want to listen?"},
+  {"role": "assistant", "content": "Sure, let me tell you a story about the Romance of the Three Kingdoms. Do<ims_agent_interrupted> you want to listen?"},
   {"role": "user", "content": "Tell me another one."}
 ]
 ```', example='false'),
-    llmCompleteReply?: boolean(name='LlmCompleteReply', description='Specifies whether to send the complete LLM result to the client after the LLM generates the full response. When enabled, the agent sends the complete result. This switch does not affect the streaming generation of subtitles.', example='true'),
+    llmCompleteReply?: boolean(name='LlmCompleteReply', description='Specifies whether to send the complete LLM response to the client after the LLM finishes generating the response. Enabling this feature does not affect the streaming generation of subtitles.', example='true'),
     llmHistory?: [ 
       {
         content?: string(name='Content', description='The actual text content of the conversation, which records the specific expression or response of the role in the conversation.', example='hello'),
         role?: string(name='Role', description='The role of the conversation participant. Valid values:
 
-- user: user
+- user: User
 
-- assistant: assistant
+- assistant: Assistant
 
-- system: system
+- system: System
 
-- function: function
+- function: Function
 
-- plugin: plugin
+- plugin: Plugin
 
-- tool: tool', example='user'),
+- tool: Tool', example='user'),
       }
-    ](name='LlmHistory', description='The LLM or multimodal LLM (MLLM) historical conversation context.'),
+    ](name='LlmHistory', description='The LLM or MLLM historical conversation context.'),
     llmHistoryLimit?: int32(name='LlmHistoryLimit', description='The maximum number of retained turns for the LLM or MLLM historical conversation context. Default value: 10.', example='10'),
     llmSystemPrompt?: string(name='LlmSystemPrompt', description='The system prompt for the LLM after the call starts.', example='You are the 1 friendly and helpful assistant, focused on providing accurate information and advice to users.'),
     openAIExtraQuery?: string(name='OpenAIExtraQuery', description='The additional query parameters for the OpenAI-compatible LLM. Parameters must be in the key=value format. Multiple parameters are connected with an ampersand (&). All values must be of the string type.', example='api-version=2024-02-01&api-key=sk-xxx'),
     outputMaxDelay?: int32(name='OutputMaxDelay', description='The maximum delay time for text output in milliseconds. If this time is exceeded, the cached text is forcibly output. Valid values: 1000 to 10000. A value of 0 or empty indicates no limit. Default value: empty.', example='2000'),
-    outputMinLength?: int32(name='OutputMinLength', description='The minimum length of text output in characters. Text shorter than this length is cached and waiting to be concatenated. Valid values: 0 to 100. A value of 0 or empty indicates no limit. Default value: empty.', example='5'),
+    outputMinLength?: int32(name='OutputMinLength', description='The minimum length of text output in characters. Text shorter than this length is cached and waiting for concatenation. Valid values: 0 to 100. A value of 0 or empty indicates no limit. Default value: empty.', example='5'),
   }(name='LlmConfig', description='The large language model (LLM) configuration.'),
-  maxIdleTime?: int32(name='MaxIdleTime', description='The maximum idle time without interaction with the agent. The agent goes offline upon timeout. Unit: seconds. Default value: 600.', example='600'),
+  maxIdleTime?: int32(name='MaxIdleTime', description='The maximum idle time without interaction with the agent. The agent goes offline when this time expires. Unit: seconds. Default value: 600.', example='600'),
   transferCallConfig?: {
-    calledNumber?: string(name='CalledNumber', description='The default transfer number. This is a backup number. You must still explicitly pass the called number when calling the transfer API.', example='0571xxxxxxx'),
-    callerNumber?: string(name='CallerNumber', description='The caller number used for call transfers. Configuring this field enables the RTC call transfer capability. If this field is not configured, the behavior remains exactly the same as before the change.', example='0571xxxxxxx'),
-    forwardTranscriptionEnabled?: boolean(name='ForwardTranscriptionEnabled', description='Specifies whether to perform real-time speech recognition for both parties (the RTC user and the transferred phone party) after the transfer is connected. When enabled, the recognition results are pushed to the client as subtitles through the RTC message channel and written to the call record. Valid values:
-* true (default): Enabled.
-* false: Disabled. No subtitles or call records are generated during the transfer.', example='false'),
+    calledNumber?: string(name='CalledNumber', description='The default callee number. This is a backup number. You must still explicitly specify the callee number when you call the transfer operation.', example='0571xxxxxxx'),
+    callerNumber?: string(name='CallerNumber', description='The caller number used for call transfers. Configuring this parameter enables the RTC call transfer capability. If this parameter is not configured, the behavior remains the same as before the modification.', example='0571xxxxxxx'),
+    forwardTranscriptionEnabled?: boolean(name='ForwardTranscriptionEnabled', description='Specifies whether to perform real-time speech recognition for both parties (the RTC user and the transferred phone user) after the transfer is connected. When enabled, the recognition results are pushed to the client as subtitles through the RTC message channel and written to the call record. Valid values:
+- true: Enabled. This is the default value.
+- false: Disabled. Subtitles and call records are not generated during the transfer.', example='false'),
     sipDomain?: string(name='SipDomain', description='The custom SIP egress gateway address. This parameter is required only when Type is set to 1.', example='sip.example.com:5060'),
-    type?: int32(name='Type', description='Valid values:
-* 0 (default): Alibaba Cloud communication line.
-* 1: Custom SIP line.', example='1'),
-  }(name='TransferCallConfig', description='The RTC call transfer configuration. When you call ForwardAIAgentCall to transfer an RTC call (CallMode=0) to a regular phone call, this configuration specifies the line and the caller number. The transfer requires CallerNumber to be configured. If CallerNumber is not configured, calling the transfer API returns a 400 error. This configuration is read only once when the instance starts. Modifications during a call do not take effect. This configuration does not apply to inbound or outbound call transfers. For inbound and outbound calls, use InboundCallConfig and OutboundCallConfig respectively.'),
+    type?: int32(name='Type', description='The line type. Valid values:
+- 0: Alibaba Cloud communication line. This is the default value.
+- 1: Custom SIP line.', example='1'),
+  }(name='TransferCallConfig', description='The RTC call transfer configuration. When you call the ForwardAIAgentCall operation to transfer an RTC call (CallMode=0) to a regular phone call, this configuration specifies the line and the caller number. The transfer is allowed only if CallerNumber is configured. If CallerNumber is not configured, calling the transfer operation returns a 400 error. This configuration is read only once when the instance starts. Modifications during a call do not take effect. This configuration does not apply to inbound or outbound call transfers. For inbound and outbound call transfers, use InboundCallConfig and OutboundCallConfig respectively.'),
   ttsConfig?: {
     emotion?: string(name='Emotion', description='The emotion. Currently, only minimax is supported. minimax supports the following 7 emotions:
 
-- happy: happy
-- sad: sad
-- angry: angry
-- fearful: fearful
-- disgusted: disgusted
-- surprised: surprised
-- calm: neutral', example='happy'),
-    hotFix?: string(name='HotFix', description='The TTS pronunciation correction and text replacement.', example='{"pronunciation":[{"weather":"tian1 qi4"}],"replace":[{"today":"jin tian"}]}'),
+- happy: Happy
+- sad: Sad
+- angry: Angry
+- fearful: Fearful
+- disgusted: Disgusted
+- surprised: Surprised
+- calm: Neutral', example='happy'),
+    hotFix?: string(name='HotFix', description='The TTS pronunciation correction and text replacement.', example='{"pronunciation":[{"weather":"wea-ther"}],"replace":[{"today":"toda"}]}'),
     instruction?: string(name='Instruction', description='The TTS natural language instruction control.', example='Please use a gentle and friendly female voice, and speak at a slightly slower pace'),
-    languageId?: string(name='LanguageId', description='The language ID. Currently, only minimax is supported. Default value: empty. This parameter enhances the recognition capability for specified minority languages and dialects, improving speech performance in those scenarios. If the specific minority language is unknown, you can set this parameter to "auto", and the model will automatically determine the language type. Valid values:
+    languageId?: string(name='LanguageId', description='The language ID. Currently, only minimax is supported. Default value: empty. This parameter enhances the recognition capability for specified minority languages and dialects, improving voice performance in those scenarios. If the specific minority language is unknown, you can set this parameter to "auto", and the model will automatically determine the language. Valid values:
 <details>
 <summary>Supported languages</summary>
 
@@ -313,9 +315,9 @@ Default value: cache.', example='cache'),
 - Czech: Czech
 - Finnish: Finnish
 - Hindi: Hindi
-- auto: auto-detect
+- auto: Automatic detection
 </details>', example='Chinese'),
-    modelId?: string(name='ModelId', description='The model ID. Currently, only minimax is supported. Valid values:
+    modelId?: string(name='ModelId', description='The TTS model ID. Currently, only minimax is supported. Valid values:
 speech-01-turbo and speech-02-turbo.', example='speech-01-turbo'),
     pronunciationRules?: [ 
       {
@@ -323,7 +325,7 @@ speech-01-turbo and speech-02-turbo.', example='speech-01-turbo'),
         type?: string(name='Type', description='The specific pronunciation rule type.
 Valid values:
 
-- replacement: directly replaces the Word with the Pronunciation.', example='replacement'),
+- replacement: Directly replaces the Word with the Pronunciation.', example='replacement'),
         word?: string(name='Word', description='The word to be replaced. The length must be less than 10 characters. It must consist of Chinese characters and cannot contain spaces.', example='110'),
       }
     ](name='PronunciationRules', description='The TTS pronunciation rules. The array length cannot exceed 20. The rules are executed in sequence.'),
@@ -335,21 +337,21 @@ For minimax, the default value is 1.0, and the valid range is 0.5 to 2.0.', exam
   }(name='TtsConfig', description='The speech synthesis configuration.'),
   turnDetectionConfig?: {
     eagerness?: string(name='Eagerness', description='The eagerness level. This parameter takes effect only in Semantic mode. It controls how quickly the AI starts responding after detecting a pause:
-- "Low": Patient waiting. The maximum waiting time is 6 seconds, which reduces the risk of being interrupted.
-- "Medium": Balanced waiting. The maximum waiting time is 4 seconds, which is suitable for most scenarios.
-- "High": Fast response. The maximum waiting time is 2 seconds, which improves speed but may increase the risk of false cuts.
+- "Low": Patient waiting, with a maximum waiting time of 6 seconds, reducing the risk of being interrupted.
+- "Medium": Balanced waiting, with a maximum waiting time of 4 seconds, suitable for most scenarios.
+- "High": Fast response, with a maximum waiting time of 2 seconds, improving speed but potentially increasing the risk of false cuts.
 
 Default value: empty.', example='High'),
     mode?: string(name='Mode', description='The turn detection mode.
 
-- Normal (default): Normal mode. AI is not used to determine semantics.
+- Normal (default): Normal mode, which does not use AI to determine semantics.
 
-- Semantic: Semantic mode. AI is used to determine whether the user has finished speaking based on the context semantics.', example='Semantic'),
+- Semantic: Semantic mode, which uses AI to determine whether the user has finished speaking based on the context semantics.', example='Semantic'),
     semanticWaitDuration?: int32(name='SemanticWaitDuration', description='The pause determination time in AI mode. Unit: milliseconds. Default value: -1.
 
 - -1: AI automatically determines the appropriate waiting time.
 
-- 0 to 10000: Custom waiting time. Recommended range: 0 to 1500 milliseconds.
+- 0 to 10000: Custom waiting time. We recommend setting it to 0 to 1500 milliseconds.
 
 > This parameter is invalid in Normal mode.', example='-1'),
     turnEndWords?: [ string ](name='TurnEndWords', description='The list of keywords used to determine the end of a user\\"s turn.'),
@@ -358,41 +360,41 @@ Default value: empty.', example='High'),
   userOnlineTimeout?: int32(name='UserOnlineTimeout', description='The timeout period for the agent to close the task if the user does not join the session. Unit: seconds. Default value: 60.', example='60'),
   vcrConfig?: {
     equipment?: {
-      enabled?: boolean(name='Enabled', description='Specifies whether prohibited device detection is enabled. Default value: false.', example='false'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable prohibited device detection. Default value: false.', example='false'),
     }(name='Equipment', description='The device recognition configuration.'),
     headMotion?: {
-      enabled?: boolean(name='Enabled', description='Specifies whether head motion recognition is enabled. Default value: false.', example='false'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable head motion recognition. Default value: false.', example='false'),
     }(name='HeadMotion', description='The head motion recognition configuration.'),
     invalidFrameMotion?: {
-      callbackDelay?: int32(name='CallbackDelay', description='The delay for invalid frame detection notifications. If specified, the notification is triggered only after the invalid frame persists for the specified duration. Unit: milliseconds. Default value: null. If left empty, the configuration in the console is used during the call. Valid values: 200 to 5000.', example='3000'),
-      enabled?: boolean(name='Enabled', description='Specifies whether invalid frame detection is enabled.', example='false'),
+      callbackDelay?: int32(name='CallbackDelay', description='The delay for sending an invalid frame detection notification. After this parameter is set, the notification is triggered only after an invalid frame lasts for the specified duration. Unit: milliseconds. Default value: null. If this parameter is left empty, the configuration in the console is used during the call. Valid values: 200 to 5000.', example='3000'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable invalid frame detection.', example='false'),
     }(name='InvalidFrameMotion', description='The invalid frame detection parameter settings.'),
     lookAway?: {
-      enabled?: boolean(name='Enabled', description='Specifies whether look-away detection is enabled. Default value: false.', example='true'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable look-away detection. Default value: false.', example='true'),
     }(name='LookAway', description='The look-away detection configuration.'),
     peopleCount?: {
-      enabled?: boolean(name='Enabled', description='Specifies whether people counting is enabled. Default value: false.', example='false'),
-    }(name='PeopleCount', description='The people counting feature configuration.'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable people counting. Default value: false.', example='false'),
+    }(name='PeopleCount', description='The people counting configuration.'),
     stillFrameMotion?: {
-      callbackDelay?: int32(name='CallbackDelay', description='The delay for still frame detection notifications. If specified, the notification is triggered only after the still frame persists for the specified duration. Unit: milliseconds. Default value: null. If left empty, the configuration in the console is used during the call. Valid values: 200 to 5000.', example='3000'),
-      enabled?: boolean(name='Enabled', description='Specifies whether still frame detection is enabled. Default value: false.', example='false'),
+      callbackDelay?: int32(name='CallbackDelay', description='The delay for sending a still frame detection notification. After this parameter is set, the notification is triggered only after a still frame lasts for the specified duration. Unit: milliseconds. Default value: null. If this parameter is left empty, the configuration in the console is used during the call. Valid values: 200 to 5000.', example='3000'),
+      enabled?: boolean(name='Enabled', description='Specifies whether to enable still frame detection. Default value: false.', example='false'),
     }(name='StillFrameMotion', description='The still frame detection configuration.'),
-  }(name='VcrConfig', description='The video content recognition feature configuration. This configuration supports calling back the content recognized by the algorithm in the video to the client.'),
+  }(name='VcrConfig', description='The video content recognition configuration, which supports sending callbacks to the client with the content recognized by the algorithm in the video.'),
   voiceprintConfig?: {
     registrationMode?: string(name='RegistrationMode', description='The voiceprint registration mode. Default value: Explicit.
 
   | Value | Description |
   |-------|-------------|
-  | Explicit | Explicit registration mode. The user must upload audio through the voiceprint registration API in advance to complete the registration. |
-  | Implicit | Implicit registration mode. The user\\"s voice is automatically collected during the conversation to generate voiceprint features. |', example='Explicit'),
-    useVoiceprint?: boolean(name='UseVoiceprint', description='Specifies whether to enable voiceprint recognition. Default value: false. When voiceprint recognition is enabled, a valid voiceprint ID must be passed.', example='false'),
-    voiceprintId?: string(name='VoiceprintId', description='The unique identity ID for voiceprint recognition. Default value: empty. The passed voiceprint ID must have been registered through the voiceprint registration API. For the API documentation, refer to [Register voiceprint](https://help.aliyun.com/document_detail/2964738.html).', example='zhixiaoxia'),
+  | Explicit | Explicit registration mode. Users must upload audio through the voiceprint registration API in advance to complete the registration. |
+  | Implicit | Implicit registration mode. User voice is automatically collected and voiceprint features are generated during the conversation. |', example='Explicit'),
+    useVoiceprint?: boolean(name='UseVoiceprint', description='Specifies whether to enable voiceprint recognition. Default value: false. When voiceprint recognition is enabled, a valid voiceprint ID must be provided.', example='false'),
+    voiceprintId?: string(name='VoiceprintId', description='The unique identity ID for voiceprint recognition. Default value: empty. The provided voiceprint ID must be registered through the voiceprint registration API. For API documentation, refer to [Register voiceprint](https://help.aliyun.com/document_detail/2964738.html).', example='zhixiaoxia'),
   }(name='VoiceprintConfig', description='The voiceprint configuration.'),
-  volume?: long(name='Volume', description='The volume of the agent\\"s speech.
+  volume?: long(name='Volume', description='The volume of the agent\\"s voice.
 
-- If not specified: The adaptive volume mode recommended by Alibaba Cloud is used by default.
+- If left empty: The adaptive volume mode recommended by Alibaba Cloud is used by default.
 
-- If specified: The valid range is 0 to 400. Output volume = Speech output volume in the workflow × volume / 100. Examples:
+- If specified: The valid range is 0 to 400. Output volume = Voice output volume in the workflow × volume/100. Examples:
 1. If volume=0, the output volume is 0.
 
 2. If volume=100, the output volume is the original volume.
@@ -919,27 +921,27 @@ model Channel {
 }
 
 model ChannelAssemblyChannel {
-  accessPolicy?: boolean(name='AccessPolicy', description='Specifies whether to enable access control.', example='true'),
-  accessToken?: string(name='AccessToken', description='The token for accessing the channel.', example='xxxxx'),
-  arn?: string(name='Arn', description='The ARN of the channel.', example='acs:ims:mediaweaver:<regionId>:<userId>:channel/myChannel'),
+  accessPolicy?: boolean(name='AccessPolicy', description='Specifies whether access control is enabled.', example='true'),
+  accessToken?: string(name='AccessToken', description='The playback token of the channel.', example='exampleAccessToken001'),
+  arn?: string(name='Arn', description='The ARN of the resource.', example='acs:ims:mediaweaver:<regionId>:<userId>:channel/myChannel'),
   channelName?: string(name='ChannelName', description='The name of the channel.', example='MyChannel'),
-  channelTier?: string(name='ChannelTier', description='The tier of the channel. Valid values: basic and standard.', example='basic'),
-  fillerSourceLocationName?: string(name='FillerSourceLocationName', description='The source location of the filler slate.', example='MySourceLocation'),
-  fillerSourceName?: string(name='FillerSourceName', description='The source name of the filler slate.', example='MySource'),
-  gmtCreate?: string(name='GmtCreate', description='The time when the channel was created.', example='2024-01-15T03:44:16Z'),
-  gmtModified?: string(name='GmtModified', description='The time when the channel was last modified.', example='2024-09-01T10:09Z'),
+  channelTier?: string(name='ChannelTier', description='The tier of the channel.', example='basic'),
+  fillerSourceLocationName?: string(name='FillerSourceLocationName', description='The name of the filler source location.', example='MySourceLocation'),
+  fillerSourceName?: string(name='FillerSourceName', description='The name of the filler source.', example='MySource'),
+  gmtCreate?: string(name='GmtCreate', description='The creation time.', example='2024-01-15T03:44:16Z'),
+  gmtModified?: string(name='GmtModified', description='The modification time.', example='2024-09-01T10:09Z'),
   outPutConfigList?: [ 
     {
       channelName?: string(name='ChannelName', description='The name of the channel.', example='MyChannel'),
-      format?: string(name='Format', description='The streaming protocol. Only HTTP Live Streaming (HLS) is supported.', example='hls'),
-      manifestName?: string(name='ManifestName', description='The name of the manifest file.', example='index1'),
+      format?: string(name='Format', description='The output format.', example='hls'),
+      manifestName?: string(name='ManifestName', description='The name of the manifest.', example='index1'),
       manifestSettings?: string(name='ManifestSettings', description='The manifest settings.', example='{"WindowDuration": 60,"AdMarkType":"Daterange"}'),
       playbackUrl?: string(name='PlaybackUrl', description='The playback URL.', example='https://xxxxx.com/xxx.m3u8'),
       sourceGroupName?: string(name='SourceGroupName', description='The name of the source group.', example='group1'),
     }
-  ](name='OutPutConfigList', description='The channel output configurations.'),
-  playbackMode?: string(name='PlaybackMode', description='The playback mode. Valid values: loop and linear.', example='loop'),
-  state?: int32(name='State', description='The channel status. A value of 0 specifies stopped. A value of 1 specifies running.', example='0'),
+  ](name='OutPutConfigList', description='The output configurations of the channel.'),
+  playbackMode?: string(name='PlaybackMode', description='The playback mode.', example='loop'),
+  state?: int32(name='State', description='The status of the channel.', example='0'),
 }
 
 model ChannelAssemblyProgram {
@@ -1895,14 +1897,14 @@ model TranspositionResult {
 }
 
 model VodPackagingAsset {
-  assetName?: string(name='AssetName', description='The asset name. It must be unique per user, up to 128 characters in length, and match the format [A-Za-z0-9_-]+.', example='example-asset'),
-  contentId?: string(name='ContentId', description='The content ID in the DRM system. The format is [A-Za-z0-9_-]+, and the maximum length is 256 characters.', example='example-content'),
+  assetName?: string(name='AssetName', description='The asset name. It must be unique per user, have a maximum length of 128 characters, and match the format [A-Za-z0-9_-]+.', example='example-asset'),
+  contentId?: string(name='ContentId', description='The content ID in the digital rights management (DRM) system. The format is [A-Za-z0-9_-]+, and the maximum length is 256 characters.', example='example-content'),
   createTime?: string(name='CreateTime', description='The creation time. The format is 2024-11-21T06:45:32Z, which indicates 2024-11-21 14:45:32 in UTC+8.', example='2024-11-21T06:45:32Z'),
-  groupName?: string(name='GroupName', description='The name of the packaging group.'),
+  groupName?: string(name='GroupName', description='The name of the packaging group to which the VOD packaging asset belongs, which is used to associate the packaging configurations and playback domain names of the group.', example='example-group'),
   input?: {
     media?: string(name='Media', description='The input media asset. Currently, only OSS paths are supported, such as OSS://test-bucket/video/202208/test.m3u8. Only inputs with the .m3u8 extension are supported.', example='OSS://test-bucket/video/202208/test.m3u8'),
-    type?: string(name='Type', description='The input type. Currently, only OSS is supported.', example='OSS'),
-  }(name='Input', description='The input configuration of the asset.'),
+    type?: string(name='Type', description='The input type. Currently, only Object Storage Service (OSS) is supported.', example='OSS'),
+  }(name='Input', description='The asset input configuration.'),
 }
 
 model VodPackagingConfig {
@@ -1910,38 +1912,38 @@ model VodPackagingConfig {
     encryptionMethod?: string(name='EncryptionMethod', description='The encryption algorithm. Valid values:
 - AES_128
 - SAMPLE_AES', example='AES_128'),
-    IV?: string(name='IV', description='The optional 128-bit (16-byte) hexadecimal value represented by a 32-character string, which is used with the key for encrypted data blocks. If you do not specify this value, MediaPackage creates a constant initialization vector (IV). Default value: empty. If specified, the value is passed through to the provider as a constant initialization vector.', example='0123456789abcdef0123456789abcdef'),
-    systemIds?: [ string ](name='SystemIds', description='The DRM system IDs. The number of system IDs depends on the protocol type used:
-- DASH: up to two
-- HLS: one
-- HLS_CMAF: up to two
-Only the following three DRM systems are supported: Apple FairPlay, Google Widevine, and Microsoft PlayReady. The corresponding system IDs are:
+    IV?: string(name='IV', description='The optional 128-bit (16-byte) hexadecimal value, represented by a 32-character string, used with the key for encrypted data blocks. If you do not specify this value, MediaPackage creates a constant initialization vector (IV). Default value: empty. If specified, the value is passed through to the provider as a constant initialization vector.', example='0123456789abcdef0123456789abcdef'),
+    systemIds?: [ string ](name='SystemIds', description='The DRM system IDs. The number of system IDs is determined by the protocol type used:
+- DASH: up to two.
+- HLS: one.
+- HLS_CMAF: up to two.
+Only Apple FairPlay, Google Widevine, and Microsoft PlayReady DRM systems are supported. The corresponding SystemIds are:
 Apple FairPlay:
 94ce86fb-07ff-4f43-adb8-93d2fa968ca2
 Google Widevine:
 edef8ba9-79d6-4ace-a3c8-27dcd51d21ed
 Microsoft PlayReady:
 9a04f079-9840-4286-ab92-e65be0885f95.'),
-    url?: string(name='Url', description='The URL of the DRM key provider.'),
+    url?: string(name='Url', description='The service URL of the DRM key provider. Specify this parameter based on the provider\\"s integration plan when configuring DRM encryption.', example='https://drm.example.com/getcontent'),
   }(name='DrmProvider', description='The DRM encryption provider configuration.'),
-  manifestName?: string(name='ManifestName', description='The manifest name. The value must match the regular expression [A-Za-z0-9_]+ and cannot exceed 128 characters in length.', example='index'),
-  segmentDuration?: long(name='SegmentDuration', description='The duration of each segment in seconds. The actual segment duration is rounded to the nearest multiple of the source segment duration. Valid values: 1 to 30.', example='6'),
+  manifestName?: string(name='ManifestName', description='The manifest name. The value must match the regular expression [A-Za-z0-9_]+ and be up to 128 characters in length.', example='index'),
+  segmentDuration?: long(name='SegmentDuration', description='The duration of each segment, in seconds. The actual segment duration is rounded to the nearest multiple of the source segment duration. Valid values: 1 to 30.', example='6'),
   streamSelection?: {
-    maxVideoBitsPerSecond?: long(name='MaxVideoBitsPerSecond', description='The maximum video stream bitrate in bps.', example='1000000000'),
-    minVideoBitsPerSecond?: long(name='MinVideoBitsPerSecond', description='The minimum video stream bitrate in bps.', example='100000'),
-    streamOrder?: string(name='StreamOrder', description='The stream sorting rule. Valid values:
-- ORIGINAL: Keeps the input sequence number.
-- VIDEO_BITRATE_ASCENDING: Sorts streams by video bitrate in ascending order.
-- VIDEO_BITRATE_DESCENDING: Sorts streams by video bitrate in descending order.', example='ORIGINAL'),
-  }(name='StreamSelection', description='The stream selection configuration for packaging output.'),
+    maxVideoBitsPerSecond?: long(name='MaxVideoBitsPerSecond', description='The maximum video stream bitrate, in bps.', example='1000000000'),
+    minVideoBitsPerSecond?: long(name='MinVideoBitsPerSecond', description='The minimum video stream bitrate, in bps.', example='100000'),
+    streamOrder?: string(name='StreamOrder', description='The stream sorting rules. Valid values:
+- ORIGINAL: Keeps the input ordinal numbers.
+- VIDEO_BITRATE_ASCENDING: Sorts by video stream bitrate in ascending order.
+- VIDEO_BITRATE_DESCENDING: Sorts by video stream bitrate in descending order.', example='ORIGINAL'),
+  }(name='StreamSelection', description='The packaging output stream selection configuration.'),
 }
 
 model VodPackagingConfiguration {
-  configurationName?: string(name='ConfigurationName', description='The name of the packaging configuration. The name can be up to 128 characters in length, must match the [A-Za-z0-9_-]+ format, and must be unique per user.', example='example-config'),
-  createTime?: string(name='CreateTime', description='The creation time.'),
-  description?: string(name='Description', description='The description of the packaging configuration.'),
-  groupName?: string(name='GroupName', description='The name of the packaging group. The name can be up to 128 characters in length and must match the [A-Za-z0-9_-]+ format.', example='example-group'),
-  packageConfig?: VodPackagingConfig(name='PackageConfig'),
+  configurationName?: string(name='ConfigurationName', description='The name of the packaging configuration. The name must be unique per user, can be up to 128 characters in length, and must be in the `[A-Za-z0-9_-]+` format.', example='example-config'),
+  createTime?: string(name='CreateTime', description='The time when the configuration was created. This value is returned by the service.', example='2024-11-21T06:46:00Z'),
+  description?: string(name='Description', description='The description of the packaging configuration, which specifies the protocol, segment, or business purpose.', example='HLS 6-second segment course video configuration'),
+  groupName?: string(name='GroupName', description='The name of the packaging group to which the configuration belongs. It can be up to 128 characters in length and must be in the `[A-Za-z0-9_-]+` format.', example='example-group'),
+  packageConfig?: VodPackagingConfig(name='PackageConfig', description='The specific packaging parameters of the `VodPackagingConfig` type.'),
   protocol?: string(name='Protocol', description='The packaging type. Valid values:
 - HLS: HLS protocol playback format.
 - HLS_CMAF: CMAF playback format for the HLS protocol.
@@ -4165,26 +4167,26 @@ async function createAudit(request: CreateAuditRequest): CreateAuditResponse {
 }
 
 model CreateAvatarTrainingJobRequest {
-  avatarDescription?: string(name='AvatarDescription', description='The description of the digital human. The description can be up to 1000 characters in length.', example='This is a digital human used for a specific scenario.'),
+  avatarDescription?: string(name='AvatarDescription', description='The description of the digital human. The description can be up to 1,000 characters in length.', example='This is a digital human used for a specific scenario'),
   avatarName?: string(name='AvatarName', description='The name of the digital human. The name can be up to 7 characters in length.
 
-This parameter is required.', example='Decimal'),
+This parameter is required.', example='Xiaoshu'),
   avatarType?: string(name='AvatarType', description='The type of the digital human.', example='2DAvatar'),
-  portrait?: string(name='Portrait', description='- The media asset ID of the avatar image. The ID is 32 characters in length.
-- If you subsequently call SubmitAvatarTrainingJob to submit the training, this field is required.
-- The image must have equal width and height.', example='****571c704445f9a0ee011406c2****'),
-  thumbnail?: string(name='Thumbnail', description='The thumbnail URL.
-- After training succeeds, the thumbnail is uploaded to this address.
-- The URL must be a valid public OSS URL under the current user.
-- The URL can be up to 512 characters in length.', example='https://your-bucket.oss-cn-hangzhou.aliyuncs.com/thumbnail.png'),
-  transparent?: boolean(name='Transparent', description='Specifies whether the training video supports a transparent channel.
->Notice: Make sure that this setting is consistent with the submitted training video. Otherwise, the synthesized digital human may be abnormal.</notice>', example='True'),
+  portrait?: string(name='Portrait', description='- The media asset ID of the profile picture, which is 32 characters in length.
+- This parameter is required if you subsequently call the SubmitAvatarTrainingJob operation to submit the training task.
+- The width and height of the image must be the same.', example='****571c704445f9a0ee011406c2****'),
+  thumbnail?: string(name='Thumbnail', description='The URL of the thumbnail.
+- After the training succeeds, the thumbnail is uploaded to this URL.
+- The URL must be a valid public OSS URL under your account.
+- The URL cannot exceed 512 characters in length.', example='https://your-bucket.oss-cn-hangzhou.aliyuncs.com/thumbnail.png'),
+  transparent?: boolean(name='Transparent', description='Specifies whether the training video supports an alpha channel.
+>Notice: Make sure that the current setting is consistent with the submitted training video. Otherwise, the synthesized digital human may be abnormal.', example='True'),
   video?: string(name='Video', description='The media asset ID of the training video.
 - The ID is 32 characters in length.
-- Supported formats: mp4, mov, and webm.
-- The duration of the material must be between 5 minutes and 15 minutes.
+- The MP4, MOV, and WebM formats are supported.
+- The duration of the material must be between 5 and 15 minutes.
 - The resolution of the material must be 1920 × 1080 or 1080 × 1920.
-- If you subsequently call SubmitAvatarTrainingJob to submit the training, this field is required.', example='****571c704445f9a0ee011406c2****'),
+- This parameter is required if you subsequently call the SubmitAvatarTrainingJob operation to submit the training task.', example='****571c704445f9a0ee011406c2****'),
 }
 
 model CreateAvatarTrainingJobResponseBody = {
@@ -4192,7 +4194,7 @@ model CreateAvatarTrainingJobResponseBody = {
     jobId?: string(name='JobId', description='The ID of the digital human training task.', example='****d718e2ff4f018ccf419a7b71****'),
   }(name='Data', description='The response data.'),
   requestId?: string(name='RequestId', description='The request ID.', example='******11-DB8D-4A9A-875B-275798******'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model CreateAvatarTrainingJobResponse = {
@@ -4202,9 +4204,9 @@ model CreateAvatarTrainingJobResponse = {
 }
 
 /**
- * @summary Creates a digital human training task and configures the basic information and training material information for the digital human.
+ * @summary Creates a digital human training task and configures the basic information and training materials for the digital human.
  *
- * @description This operation only initializes the training task information and does not submit the training. To formally submit the training, call the [SubmitAvatarTrainingJob](https://help.aliyun.com/document_detail/2526196.html) operation.
+ * @description This operation initializes the training task information but does not submit the training job.
  *
  * @param request CreateAvatarTrainingJobRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -4253,9 +4255,9 @@ async function createAvatarTrainingJobWithOptions(request: CreateAvatarTrainingJ
 }
 
 /**
- * @summary Creates a digital human training task and configures the basic information and training material information for the digital human.
+ * @summary Creates a digital human training task and configures the basic information and training materials for the digital human.
  *
- * @description This operation only initializes the training task information and does not submit the training. To formally submit the training, call the [SubmitAvatarTrainingJob](https://help.aliyun.com/document_detail/2526196.html) operation.
+ * @description This operation initializes the training task information but does not submit the training job.
  *
  * @param request CreateAvatarTrainingJobRequest
  * @return CreateAvatarTrainingJobResponse
@@ -4267,16 +4269,16 @@ async function createAvatarTrainingJob(request: CreateAvatarTrainingJobRequest):
 
 model CreateChannelRequest {
   accessPolicy?: boolean(name='AccessPolicy', description='Specifies whether to enable access control.', example='false'),
-  accessToken?: string(name='AccessToken', description='The token for accessing the channel.', example='xxxxx'),
+  accessToken?: string(name='AccessToken', description='The access token for the channel.', example='****12e8864746a0a398****'),
   channelName?: string(name='ChannelName', description='The name of the channel.
 
 This parameter is required.', example='MyChannel'),
-  channelTier?: string(name='ChannelTier', description='The tier of the channel. Valid values: basic and standard.
+  channelTier?: string(name='ChannelTier', description='The tier of the channel.
 
 This parameter is required.', example='basic'),
-  fillerSourceLocationName?: string(name='FillerSourceLocationName', description='The source location of the filler slate.', example='MySourceLocation'),
-  fillerSourceName?: string(name='FillerSourceName', description='The name of the filler slate.', example='FillerSource'),
-  outPutConfigList?: string(name='OutPutConfigList', description='The channel output configurations.
+  fillerSourceLocationName?: string(name='FillerSourceLocationName', description='The name of the filler source location.', example='MySourceLocation'),
+  fillerSourceName?: string(name='FillerSourceName', description='The name of the filler source.', example='FillerSource'),
+  outPutConfigList?: string(name='OutPutConfigList', description='The output configurations of the channel.
 
 This parameter is required.', example='[{
 	"ManifestName": "manifest-1",
@@ -4287,14 +4289,14 @@ This parameter is required.', example='[{
 		"AdMarkType": "Daterange"
 	}
 }]'),
-  playbackMode?: string(name='PlaybackMode', description='The playback mode. Valid values: loop and linear.
+  playbackMode?: string(name='PlaybackMode', description='The playback mode.
 
 This parameter is required.', example='loop'),
 }
 
 model CreateChannelResponseBody = {
   channel?: ChannelAssemblyChannel(name='Channel', description='The channel information.'),
-  requestId?: string(name='RequestId', description='**Request ID**', example='xxx-xxxx-xxxxx-xxxx'),
+  requestId?: string(name='RequestId', description='**The request ID.**', example='xxx-xxxx-xxxxx-xxxx'),
 }
 
 model CreateChannelResponse = {
@@ -4304,7 +4306,9 @@ model CreateChannelResponse = {
 }
 
 /**
- * @summary Creates a channel in MediaWeaver.
+ * @summary Creates a channel.
+ *
+ * @description Calls the CreateChannel operation to create a channel.
  *
  * @param request CreateChannelRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -4356,7 +4360,9 @@ async function createChannelWithOptions(request: CreateChannelRequest, runtime: 
 }
 
 /**
- * @summary Creates a channel in MediaWeaver.
+ * @summary Creates a channel.
+ *
+ * @description Calls the CreateChannel operation to create a channel.
  *
  * @param request CreateChannelRequest
  * @return CreateChannelResponse
@@ -7884,22 +7890,20 @@ async function createYikeProduction(request: CreateYikeProductionRequest): Creat
 }
 
 model CreateYikeUserRequest {
-  nickname?: string(name='Nickname', description='The user\\"s nickname.
+  nickname?: string(name='Nickname', description='The nickname of the sub-user.
 
 This parameter is required.', example='nick'),
-  password?: string(name='Password', description='The user\\"s password.
+  password?: string(name='Password', description='The password of the sub-user.
 
-This parameter is required.', example='***'),
-  productionIds?: string(name='ProductionIds', description='The IDs of productions to add the user to. You can specify multiple IDs separated by commas.
-
-> - A user can be added to multiple productions.
+This parameter is required.', example='****12e8864746a0a398****'),
+  productionIds?: string(name='ProductionIds', description='The associated projects. Separate multiple project IDs with commas.
+> 
+> - A single user can be added to multiple projects.
 
 This parameter is required.', example='id1,id2'),
-  userNamePrefix?: string(name='UserNamePrefix', description='The user name prefix for the sub-account. The prefix must meet the following requirements:
-
-- The prefix can be up to 50 characters long and must be unique within the workspace.
-
-- The system automatically generates a user login name in the format: {UserNamePrefix}.{WorkspaceCode}@{AlibabaCloudUID}.yikeai.
+  userNamePrefix?: string(name='UserNamePrefix', description='The username prefix of the sub-user. Rules:
+- The prefix can be up to 50 characters in length and must be unique within the workspace.
+- The system automatically generates a logon name for the user in the following format: {UserNamePrefix}.{WorkspaceCode}@{AlibabaCloudUID}.yikeai.
 
 This parameter is required.', example='test.xxx@xxx.yikeai'),
   workspaceId?: string(name='WorkspaceId', description='The workspace ID.
@@ -7910,9 +7914,9 @@ This parameter is required.', example='llm-az2gglkjauwnnhpq'),
 model CreateYikeUserResponseBody = {
   requestId?: string(name='RequestId', description='The request ID.', example='****63E8B7C7-4812-46AD-0FA56029AC86****'),
   userInfo?: {
-    nickname?: string(name='Nickname', description='The user\\"s nickname.', example='nick'),
+    nickname?: string(name='Nickname', description='The nickname of the user.', example='nick'),
     userId?: string(name='UserId', description='The user ID.', example='id'),
-    userName?: string(name='UserName', description='The user name.', example='name'),
+    userName?: string(name='UserName', description='The username.', example='name'),
     workspaceId?: string(name='WorkspaceId', description='The workspace ID.', example='spaceId'),
   }(name='UserInfo', description='The user information.'),
 }
@@ -7924,7 +7928,7 @@ model CreateYikeUserResponse = {
 }
 
 /**
- * @summary Creates a Yike user.
+ * @summary Creates a Yike sub-user.
  *
  * @param request CreateYikeUserRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -7967,7 +7971,7 @@ async function createYikeUserWithOptions(request: CreateYikeUserRequest, runtime
 }
 
 /**
- * @summary Creates a Yike user.
+ * @summary Creates a Yike sub-user.
  *
  * @param request CreateYikeUserRequest
  * @return CreateYikeUserResponse
@@ -11816,21 +11820,19 @@ model DescribeRtcRobotInstanceRequest {
 }
 
 model DescribeRtcRobotInstanceResponseBody = {
-  authToken?: string(name='AuthToken', description='The authentication token for joining the RTC channel.', example='**********'),
+  authToken?: string(name='AuthToken', description='The token for joining the RTC channel.', example='abc***123'),
   channelId?: string(name='ChannelId', description='The channel ID.', example='testId'),
   config?: {
     enableVoiceInterrupt?: boolean(name='EnableVoiceInterrupt', description='Specifies whether voice interruption is allowed.', example='true'),
     greeting?: string(name='Greeting', description='The greeting message.', example='Hello'),
     voiceId?: string(name='VoiceId', description='The voice ID.', example='zhixiaoxia'),
-  }(name='Config', description='The advanced configuration of the AI agent.'),
+  }(name='Config', description='The advanced configuration of the agent.'),
   requestId?: string(name='RequestId', description='The request ID.', example='20B3A1B6-4BD2-5DE6-BCBC-098C9B4F4E91'),
   status?: string(name='Status', description='The instance status. Valid values:
-
 - Executing: Running.
-
 - Finished: Finished.', example='Executing'),
-  userData?: string(name='UserData', description='The custom user information.', example='{}'),
-  userId?: string(name='UserId', description='The ID of the AI agent in the channel.', example='my-robot'),
+  userData?: string(name='UserData', description='The custom user data.', example='{}'),
+  userId?: string(name='UserId', description='The ID of the agent in the channel.', example='my-robot'),
 }
 
 model DescribeRtcRobotInstanceResponse = {
@@ -11840,7 +11842,7 @@ model DescribeRtcRobotInstanceResponse = {
 }
 
 /**
- * @summary Queries the information of a Real-Time Communication (RTC) Real-time Conversational AI agent instance.
+ * @summary Queries the details of a Real-time Conversational AI agent instance.
  *
  * @param request DescribeRtcRobotInstanceRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -11871,7 +11873,7 @@ async function describeRtcRobotInstanceWithOptions(request: DescribeRtcRobotInst
 }
 
 /**
- * @summary Queries the information of a Real-Time Communication (RTC) Real-time Conversational AI agent instance.
+ * @summary Queries the details of a Real-time Conversational AI agent instance.
  *
  * @param request DescribeRtcRobotInstanceRequest
  * @return DescribeRtcRobotInstanceResponse
@@ -13677,17 +13679,19 @@ model GetCustomizedVoiceRequest {
 model GetCustomizedVoiceResponseBody = {
   data?: {
     customizedVoice?: {
-      demoAudioMediaId?: string(name='DemoAudioMediaId', description='The ID of the sample audio media asset.', example='****42d3c312402982be65975f5b****'),
+      demoAudioMediaId?: string(name='DemoAudioMediaId', description='The ID of the demo audio media asset.', example='****42d3c312402982be65975f5b****'),
       gender?: string(name='Gender', description='The gender. Valid values:
 
 - female: Female.
 
 - male: Male.', example='female'),
-      scenario?: string(name='Scenario', description='The demonstration scenario. Valid values:
+      modelId?: string(name='ModelId', description='The ID of the voice cloning model.', example='cosyvoice-v3.5-flash'),
+      scenario?: string(name='Scenario', description='The demo scenario. Valid values:
 
 - **story**: Story.
 - **interaction**: Interaction.
 - **navigation**: Navigation.', example='interaction'),
+      type?: string(name='Type', description='The voice cloning timbre type.', example='CosyVoice'),
       voiceDesc?: string(name='VoiceDesc', description='The voice description.', example='It\\"s a personalized vocal'),
       voiceId?: string(name='VoiceId', description='The voice ID.', example='xiaozhuan'),
       voiceName?: string(name='VoiceName', description='The voice name.', example='The voice name.'),
@@ -14071,41 +14075,41 @@ model GetEditingProjectRequest {
 
 This parameter is required.', example='****fb2101bf24b2754cb318787dc****'),
   requestSource?: string(name='RequestSource', description='The identifier of the request source. Valid values:
-- OpenAPI: Default. No timeline conversion is performed.
-- WebSDK: If this field is passed, the project timeline is automatically converted to the frontend style, and the associated media assets in the timeline are bound to the project for preview in the frontend WebSDK.', example='WebSDK'),
+- OpenAPI: Default value. No timeline conversion is performed.
+- WebSDK: If this value is specified, the project timeline is automatically converted to the frontend style, and the associated media assets in the timeline are bound to the project for preview in the frontend WebSDK.', example='WebSDK'),
 }
 
 model GetEditingProjectResponseBody = {
   project?: {
-    businessConfig?: string(name='BusinessConfig', description='The business configuration of the project. This can be ignored for standard editing projects.', example='{ "OutputMediaConfig" : { "StorageLocation": "test-bucket.oss-cn-shanghai.aliyuncs.com", "Path": "test-path" }, "OutputMediaTarget": "oss-object", "ReservationTime": "2021-06-21T08:05:00Z" }'),
-    businessStatus?: string(name='BusinessStatus', description='The business status of the project. This can be ignored for standard editing projects. Valid values:
-- Reserving: Reserving.
-- ReservationCanceled: Reservation canceled.
-- BroadCasting: Broadcasting.
+    businessConfig?: string(name='BusinessConfig', description='The business configuration of the project. You can ignore this parameter for regular editing projects.', example='{ "OutputMediaConfig" : { "StorageLocation": "test-bucket.oss-cn-shanghai.aliyuncs.com", "Path": "test-path" }, "OutputMediaTarget": "oss-object", "ReservationTime": "2021-06-21T08:05:00Z" }'),
+    businessStatus?: string(name='BusinessStatus', description='The business status of the project. You can ignore this parameter for regular editing projects. Valid values:
+- Reserving: The reservation is in progress.
+- ReservationCanceled: The reservation is canceled.
+- BroadCasting: The live streaming is in progress.
 - LoadingFailed: Loading failed.
-- LiveFinished: Live streaming finished.', example='Reserving'),
-    clipsParam?: string(name='ClipsParam', description='The media asset parameters corresponding to the template, in JSON format. When TemplateId is not empty, ClipsParam cannot be empty. For the specific format, see [Create and use standard templates](https://help.aliyun.com/document_detail/445399.html) and [Create and use advanced templates](https://help.aliyun.com/document_detail/445389.html).', example='See the template usage documentation'),
+- LiveFinished: The live streaming is finished.', example='Reserving'),
+    clipsParam?: string(name='ClipsParam', description='The media asset parameters corresponding to the template, in JSON format. If TemplateId is not empty, ClipsParam cannot be empty. For more information about the specific format, see [Create and use basic templates](https://help.aliyun.com/document_detail/445399.html) and [Create and use advanced templates](https://help.aliyun.com/document_detail/445389.html).', example='See the template usage documentation'),
     coverURL?: string(name='CoverURL', description='The cover of the cloud editing project.', example='http://aaa.bbb/your-cover.jpg'),
-    createSource?: string(name='CreateSource', description='The creation method of the cloud editing project. Valid values:
+    createSource?: string(name='CreateSource', description='The method used to create the cloud editing project. Valid values:
 - OpenAPI
 - AliyunConsole
 - WebSDK
 - LiveEditingOpenAPI
 - LiveEditingConsole', example='OpenAPI'),
-    createTime?: string(name='CreateTime', description='The creation time of the cloud editing project. The time follows the ISO 8601 standard and is displayed in UTC (ending with Z).', example='2020-12-20T12:00:00Z'),
+    createTime?: string(name='CreateTime', description='The time when the cloud editing project was created. The time follows the ISO 8601 standard in UTC (ending with Z).', example='2020-12-20T12:00:00Z'),
     description?: string(name='Description', description='The description of the cloud editing project.', example='Sample description'),
-    duration?: long(name='Duration', description='The total duration of the cloud editing project.', example='24.120000'),
-    modifiedSource?: string(name='ModifiedSource', description='The editing method of the cloud editing project. Valid values:
+    duration?: long(name='Duration', description='The total duration of the cloud editing project.', example='24'),
+    modifiedSource?: string(name='ModifiedSource', description='The method used to edit the cloud editing project. Valid values:
 - OpenAPI
 - AliyunConsole
 - WebSDK
 - LiveEditingOpenAPI
 - LiveEditingConsole', example='OpenAPI'),
-    modifiedTime?: string(name='ModifiedTime', description='The last modified time of the cloud editing project. The time follows the ISO 8601 standard and is displayed in UTC (ending with Z).', example='2020-12-20T13:00:00Z'),
+    modifiedTime?: string(name='ModifiedTime', description='The time when the cloud editing project was last modified. The time follows the ISO 8601 standard in UTC (ending with Z).', example='2020-12-20T13:00:00Z'),
     projectId?: string(name='ProjectId', description='The ID of the cloud editing project.', example='****fb2101bf24b2754cb318787dc****'),
     projectType?: string(name='ProjectType', description='The type of the editing project. Default value: EditingProject. Valid values:
-- EditingProject: Standard editing project.
-- LiveEditingProject: Live editing project.', example='EditingProject'),
+- EditingProject: A regular editing project.
+- LiveEditingProject: A live editing project.', example='EditingProject'),
     status?: string(name='Status', description='The status of the cloud editing project. Valid values:
 - Draft
 - Editing
@@ -14118,11 +14122,11 @@ model GetEditingProjectResponseBody = {
 - Timeline
 - VETemplate', example='Timeline'),
     timeline?: string(name='Timeline', description='The timeline of the cloud editing project.', example='{"VideoTracks":[{"VideoTrackClips":[{"MediaId":"****9b4d7cf14dc7b83b0e801cbe****"},{"MediaId":"****9b4d7cf14dc7b83b0e801cbe****"},{"MediaId":"****1656bca4474999c961a6d2a2****"}]}]}'),
-    timelineConvertErrorMessage?: string(name='TimelineConvertErrorMessage', description='The error message for project conversion failure. This is returned only when TimelineConvertStatus is ConvertFailed and contains detailed information about the conversion failure.', example='The StorageLocation must be in the same division(apiRegion) as ICE service access point.'),
-    timelineConvertStatus?: string(name='TimelineConvertStatus', description='The timeline conversion status of the project. Converting an API-style timeline to a frontend-style timeline is an asynchronous process and takes effect only when RequestSource is set to WebSDK. Valid values:
+    timelineConvertErrorMessage?: string(name='TimelineConvertErrorMessage', description='The error message for project conversion failure. This parameter is returned only when TimelineConvertStatus is ConvertFailed. It contains the detailed failure information of the project conversion.', example='The StorageLocation must be in the same division(apiRegion) as ICE service access point.'),
+    timelineConvertStatus?: string(name='TimelineConvertStatus', description='The timeline conversion status of the project. Converting an API-style timeline to a frontend-style timeline is an asynchronous process. This parameter takes effect only when RequestSource is set to WebSDK. Valid values:
 - Unconverted: The timeline is not converted.
 - Converting: The project is being converted.
-- Converted: The project conversion is completed.
+- Converted: The project is converted.
 - ConvertFailed: The project conversion failed.', example='Converted'),
     title?: string(name='Title', description='The title of the cloud editing project.', example='Sample title'),
   }(name='Project', description='The cloud editing project.'),
@@ -16080,14 +16084,10 @@ model GetMediaInfoJobRequest {
 
 model GetMediaInfoJobResponseBody = {
   mediaInfoJob?: {
-    async?: boolean(name='Async', description='Indicates whether the job is processed asynchronously.', example='true'),
-    finishTime?: string(name='FinishTime', description='The job completion time in ISO 8601 format, in UTC.', example='2022-01-12T08:49:41Z'),
+    async?: boolean(name='Async', description='Specifies whether asynchronous processing is enabled.', example='true'),
+    finishTime?: string(name='FinishTime', description='The time when the job was completed. The time is in ISO 8601 format and displayed in UTC (ending with Z).', example='2022-01-12T08:49:41Z'),
     input?: {
-      media?: string(name='Media', description='The media value:
-      
-- If the type is OSS, the value is a URL that supports the OSS and HTTP protocols.
-     
-- If the type is Media, the value is a media asset ID.', example='oss://bucket/path/to/video.mp4'),
+      media?: string(name='Media', description='The media value. If Type is set to OSS, this parameter is a URL that supports the OSS and HTTP protocols. If Type is set to Media, this parameter is a media asset ID.', example='oss://bucket/path/to/video.mp4'),
       type?: string(name='Type', description='The media object type. Valid values: 
 - OSS: OSS file.
 - Media: Media asset ID.', example='OSS'),
@@ -16104,20 +16104,20 @@ model GetMediaInfoJobResponseBody = {
           codecTag?: string(name='CodecTag', description='The codec tag.', example='0x000f'),
           codecTagString?: string(name='CodecTagString', description='The codec tag string.', example='[15][0][0][0]'),
           codecTimeBase?: string(name='CodecTimeBase', description='The codec time base.', example='1/44100'),
-          duration?: string(name='Duration', description='The duration, in seconds.', example='403.039989'),
+          duration?: string(name='Duration', description='The duration. Unit: seconds.', example='403.039989'),
           index?: string(name='Index', description='The stream index.', example='1'),
           lang?: string(name='Lang', description='The language.', example='us'),
           sampleFmt?: string(name='SampleFmt', description='The sample format.', example='fltp'),
-          sampleRate?: string(name='SampleRate', description='The sample rate in Hz.', example='44100'),
-          startTime?: string(name='StartTime', description='The start time, in seconds.', example='1.473556'),
-          timebase?: string(name='Timebase', description='The time base.', example='1/90000'),
+          sampleRate?: string(name='SampleRate', description='The sample rate. Unit: Hz.', example='44100'),
+          startTime?: string(name='StartTime', description='The start time. Unit: seconds.', example='1.473556'),
+          timebase?: string(name='Timebase', description='The time base. It is a fractional string in the format of numerator/denominator, which represents the time scale unit of the audio stream. Time values such as StartTime and Duration are expressed in this time base and must be converted to actual time accordingly. This is not a date and time field.', example='1/90000'),
         }
       ](name='AudioStreamInfoList', description='The audio stream information.'),
       fileBasicInfo?: {
         bitrate?: string(name='Bitrate', description='The video bitrate.', example='888.563'),
-        duration?: string(name='Duration', description='The video duration in seconds.', example='403.039999'),
+        duration?: string(name='Duration', description='The video duration. Unit: seconds.', example='403.039999'),
         fileName?: string(name='FileName', description='The file name.', example='file.m3u8'),
-        fileSize?: string(name='FileSize', description='The file size.', example='31737'),
+        fileSize?: string(name='FileSize', description='The file size. Unit: bytes.', example='31737'),
         fileStatus?: string(name='FileStatus', description='The file status.', example='Normal'),
         fileType?: string(name='FileType', description='The file type.', example='source_file'),
         fileUrl?: string(name='FileUrl', description='The file URL.', example='http://bucket.oss-cn-shanghai.aliyuncs.com/path/to/file.m3u8'),
@@ -16139,7 +16139,7 @@ model GetMediaInfoJobResponseBody = {
           dar?: string(name='Dar', description='The display aspect ratio.', example='16:9'),
           duration?: string(name='Duration', description='The duration.', example='403.039989'),
           fps?: string(name='Fps', description='The frame rate.', example='25.0'),
-          hasBFrames?: string(name='Has_b_frames', description='Indicates whether B-frames exist. Valid values:
+          hasBFrames?: string(name='Has_b_frames', description='Specifies whether B-frames are present. Valid values:
 - 0: No B-frames.
 - 1: One B-frame.
 - 2: Multiple consecutive B-frames.', example='2'),
@@ -16150,9 +16150,9 @@ model GetMediaInfoJobResponseBody = {
           numFrames?: string(name='NumFrames', description='The total number of frames.', example='10040'),
           pixFmt?: string(name='PixFmt', description='The pixel format.', example='yuv420p'),
           profile?: string(name='Profile', description='The encoder profile.', example='High'),
-          rotate?: string(name='Rotate', description='The video rotation angle.', example='0'),
+          rotate?: string(name='Rotate', description='The rotation angle of the video.', example='0'),
           sar?: string(name='Sar', description='The sample aspect ratio.', example='478:477'),
-          startTime?: string(name='Start_time', description='The start time, in seconds.', example='1.473556'),
+          startTime?: string(name='Start_time', description='The start time. Unit: seconds.', example='1.473556'),
           timeBase?: string(name='Time_base', description='The time base.', example='1/90000'),
           width?: string(name='Width', description='The width.', example='848'),
         }
@@ -16170,8 +16170,8 @@ model GetMediaInfoJobResponseBody = {
 - Success: Succeeded.
 
 - Fail: Failed.', example='Init'),
-    submitResultJson?: map[string]any(name='SubmitResultJson', description='The job submission information.'),
-    submitTime?: string(name='SubmitTime', description='The job submission time in ISO 8601 format, in UTC.', example='2022-01-12T08:49:41Z'),
+    submitResultJson?: map[string]any(name='SubmitResultJson', description='The job submission information.', example='{}'),
+    submitTime?: string(name='SubmitTime', description='The time when the job was submitted. The time is in ISO 8601 format and displayed in UTC (ending with Z).', example='2022-01-12T08:49:41Z'),
     triggerSource?: string(name='TriggerSource', description='The job source. Valid values: 
 
 - API: API.
@@ -16180,7 +16180,7 @@ model GetMediaInfoJobResponseBody = {
 
 - Console: Console.', example='API'),
     userData?: string(name='UserData', description='The user data.', example='user-data'),
-  }(name='MediaInfoJob', description='MediaInfoJobDTO'),
+  }(name='MediaInfoJob', description='The media information job details.'),
   requestId?: string(name='RequestId', description='The request ID.', example='31E30781-9495-5E2D-A84D-759B0A01E262'),
 }
 
@@ -20533,38 +20533,38 @@ async function listAdInsertions(request: ListAdInsertionsRequest): ListAdInserti
 }
 
 model ListAlertsRequest {
-  category?: string(name='Category', description='The alert type. Valid values:
-- Scheduling Error: An error occurred while building the schedule.
-- PlayBack Warning: An exception occurred while pulling the address when adding a source.
-- info: Information.', example='Scheduling Error'),
+  category?: string(name='Category', description='Filters alerts by category. Pass the category identifier numbers, separated by commas. Valid values:
+- 0: Scheduling error (SchedulingError).
+- 1: Playback alert (PlayBackWarning).
+- 2: Information (Info).', example='1'),
   gmtEnd?: string(name='GmtEnd', description='The end time.', example='2024-11-22T16:10:45Z'),
   gmtStart?: string(name='GmtStart', description='The start time.', example='2024-11-21T16:10:45Z'),
   pageNo?: int32(name='PageNo', description='The current page number. Default value: 1.', example='1'),
   pageSize?: int32(name='PageSize', description='The page size.', example='20'),
-  resourceArn?: string(name='ResourceArn', description='The resource ARN of the source or program.
+  resourceArn?: string(name='ResourceArn', description='The ARN of the resource to which the alert belongs. The server performs an exact match query based on the entire string. A source resource ARN is in the format of acs:ims:mediaWeaver:<regionId>:<userId>:vodSource/<sourceLocationName>/<sourceName> (use liveSource for live sources). A program resource ARN is in the format of acs:ims:mediaWeaver:<regionId>:<userId>:program/<channelName>/<programName>. Image quality consistency alerts between a source and a program are recorded under the program resource. To query alerts by channel, use ListChannelAlerts.
 
-This parameter is required.', example='acs:ims:mediaweaver:<regionId>:<userId>:vodSource/mySourceLocation/MySource'),
-  sortBy?: string(name='SortBy', description='The sorting parameter. By default, items are sorted in descending order of creation time.', example='asc'),
-  sortByModifiedTime?: string(name='SortByModifiedTime', description='Sorts items by modification time.', example='asc'),
+This parameter is required.', example='acs:ims:mediaWeaver:<regionId>:<userId>:program/<channelName>/<programName>'),
+  sortBy?: string(name='SortBy', description='The sorting parameter. By default, alerts are sorted in descending order of creation time.', example='asc'),
+  sortByModifiedTime?: string(name='SortByModifiedTime', description='Sorts the results by modification time.', example='asc'),
 }
 
 model ListAlertsResponseBody = {
   alerts?: [ 
     {
-      category?: string(name='Category', description='The category. Valid values:
-- Scheduling Error: An error occurred while building the schedule.
-- PlayBack Warning: An exception occurred while pulling the address when adding a source.
-- info: Information.', example='Scheduling Error'),
-      code?: string(name='Code', description='The error code.', example='ScheduleError'),
+      category?: string(name='Category', description='The alert category identifier, returned as a number by the server. Valid values:
+- 0: Scheduling error (SchedulingError).
+- 1: Playback alert (PlayBackWarning).
+- 2: Information (Info).', example='1'),
+      code?: string(name='Code', description='The error code.', example='SourceCodecNotMatch'),
       gmtCreate?: string(name='GmtCreate', description='The creation time.', example='2024-07-16T10:03Z'),
       gmtModified?: string(name='GmtModified', description='The modification time.', example='2024-07-16T10:03Z'),
-      message?: string(name='Message', description='The error message.', example='xxxxx'),
-      relatedResourceArns?: string(name='RelatedResourceArns', description='The ARNs of related resources.', example='acs:ims:mediaweaver:<regionId>:<userId>:vodSource/mySourceLocation/MySource'),
-      resourceArn?: string(name='ResourceArn', description='The resource ARN.', example='acs:ims:mediaweaver:<regionId>:<userId>:vodSource/mySourceLocation/MySource'),
+      message?: string(name='Message', description='The error message.', example='At least two source\\"s codec does not match which may affect the playback effect. Info: SourceGroup: group1, Source:MySource,Codec:[mp4a.40.2, avc1.64001f] and Source:MySource2,Codec:[mp4a.40.2, hev1.1.6.L120.90]'),
+      relatedResourceArns?: string(name='RelatedResourceArns', description='The ARNs of related resources.', example='acs:ims:mediaWeaver:<regionId>:<userId>:vodSource/mySourceLocation/MySource'),
+      resourceArn?: string(name='ResourceArn', description='The ARN of the resource.', example='acs:ims:mediaWeaver:<regionId>:<userId>:program/<channelName>/<programName>'),
     }
-  ](name='Alerts', description='The alert list.'),
+  ](name='Alerts', description='The list of alerts.'),
   pageNo?: int32(name='PageNo', description='The current page number. Default value: 1.', example='1'),
-  pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 10. Maximum value: 100.', example='10'),
+  pageSize?: int32(name='PageSize', description='The page size, which is the number of entries per page. Default value: 10. Maximum value: 100.', example='10'),
   requestId?: string(name='RequestId', description='**The request ID.**', example='xxx-xxxx-xxxxx-xxxx'),
   totalCount?: int32(name='TotalCount', description='The total number of entries that meet the conditions.', example='100'),
 }
@@ -21375,14 +21375,15 @@ model ListCustomizedVoiceJobsRequest {
 - Basic: Basic Edition.
 - Standard: Standard Edition.
 
->Notice: If you do not specify this parameter, Basic Edition tasks are queried by default.', example='Standard'),
+>Notice: If you leave this parameter empty, Basic Edition tasks are queried by default.', example='Standard'),
 }
 
 model ListCustomizedVoiceJobsResponseBody = {
   data?: {
     customizedVoiceJobList?: [ 
       {
-        createTime?: string(name='CreateTime', description='The time when the task was created. The time is in UTC.', example='2023-04-01T06:23:59Z'),
+        createTime?: string(name='CreateTime', description='The time when the task was created.
+- The time is in UTC.', example='2023-04-01T06:23:59Z'),
         gender?: string(name='Gender', description='The gender. Valid values:
 - female: Female.
 - male: Male.', example='female'),
@@ -21393,7 +21394,7 @@ model ListCustomizedVoiceJobsResponseBody = {
 - story: Story.
 - interaction: Interaction.
 - navigation: Navigation.', example='story'),
-        status?: string(name='Status', description='The status of the task. Valid values:
+        status?: string(name='Status', description='The task status. Valid values:
 - Initialization: Initialized.
 - AudioDetecting: Audio detection in progress.
 - PreTraining: Submitted and pending training.
@@ -21401,8 +21402,8 @@ model ListCustomizedVoiceJobsResponseBody = {
 - Success: Training succeeded.
 - Fail: Training failed.', example='Success'),
         type?: string(name='Type', description='The voice type. Valid values:
-- Basic: Basic edition.
-- Standard: Standard edition.', example='Standard'),
+  - Basic: Basic Edition.
+  - Standard: Standard Edition.', example='Standard'),
         voiceDesc?: string(name='VoiceDesc', description='The description of the voice.
 - The description cannot exceed 256 characters in length.', example='This is the description of this voice'),
         voiceId?: string(name='VoiceId', description='The ID of the voice.', example='xiaozhuan'),
@@ -21410,12 +21411,10 @@ model ListCustomizedVoiceJobsResponseBody = {
 - The name cannot exceed 32 characters in length.', example='Small Special'),
       }
     ](name='CustomizedVoiceJobList', description='The list of voice cloning tasks.'),
-    totalCount?: int32(name='TotalCount', description='The total number of entries.', example='271'),
+    totalCount?: int32(name='TotalCount', description='The total number of records.', example='271'),
   }(name='Data', description='The response data.'),
   requestId?: string(name='RequestId', description='The request ID.', example='******3B-0E1A-586A-AC29-742247******'),
-  success?: boolean(name='Success', description='Indicates whether the operation was successful. Valid values:
-- true: Successful.
-- false: Failed.', example='true'),
+  success?: boolean(name='Success', description='Indicates whether the operation is successful. Valid values: true: Successful. false: Failed.', example='true'),
 }
 
 model ListCustomizedVoiceJobsResponse = {
@@ -21476,33 +21475,34 @@ model ListCustomizedVoicesRequest {
   pageNo?: int32(name='PageNo', description='The page number. Default value: 1.', example='1'),
   pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 10. Maximum value: 100.', example='10'),
   type?: string(name='Type', description='The voice type. Valid values:
-- Basic: Basic edition.
-- Standard: Standard edition.
-If you do not specify this parameter, the default value Basic is used.', example='Standard'),
+  - Basic: Basic edition.
+  - Standard: Standard edition.
+Default value: Basic. If you do not specify this parameter, voices of the basic edition are queried.', example='Standard'),
 }
 
 model ListCustomizedVoicesResponseBody = {
   data?: {
     customizedVoiceList?: [ 
       {
-        demoAudioMediaId?: string(name='DemoAudioMediaId', description='The media asset ID of the demo audio.', example='****4d5e829d498aaf966b119348****'),
+        demoAudioMediaId?: string(name='DemoAudioMediaId', description='The ID of the demo audio media asset.', example='****4d5e829d498aaf966b119348****'),
         gender?: string(name='Gender', description='The gender. Valid values:
 - female: Female.
 - male: Male.', example='male'),
+        modelId?: string(name='ModelId', description='The ID of the voice cloning model.', example='cosyvoice-v3.5-flash'),
         scenario?: string(name='Scenario', description='The scenario. Valid values:
 - story: Story.
 - interaction: Interaction.
 - navigation: Navigation.', example='story'),
         type?: string(name='Type', description='The voice type. Valid values:
-- Basic: Basic edition.
-- Standard: Standard edition.', example='Standard'),
+  - Basic: Basic edition.
+  - Standard: Standard edition.', example='Standard'),
         voiceDesc?: string(name='VoiceDesc', description='The voice description.', example='This is a personalized vocal small special'),
         voiceId?: string(name='VoiceId', description='The voice ID.', example='xiaozhuan'),
         voiceName?: string(name='VoiceName', description='The voice name, which is typically in Chinese.', example='The voice name.'),
       }
     ](name='CustomizedVoiceList', description='The list of personalized voices.'),
     totalCount?: int32(name='TotalCount', description='The total number of entries.', example='41'),
-  }(name='Data', description='The returned data.'),
+  }(name='Data', description='The returned result.'),
   requestId?: string(name='RequestId', description='The request ID.', example='******11-DB8D-4A9A-875B-275798******'),
   success?: boolean(name='Success', description='Indicates whether the request is successful. Valid values:
 - true: The request is successful.
@@ -21516,7 +21516,7 @@ model ListCustomizedVoicesResponse = {
 }
 
 /**
- * @summary Lists all personalized voices of the current user.
+ * @summary Lists all personalized voices for the current user.
  *
  * @param request ListCustomizedVoicesRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -21553,7 +21553,7 @@ async function listCustomizedVoicesWithOptions(request: ListCustomizedVoicesRequ
 }
 
 /**
- * @summary Lists all personalized voices of the current user.
+ * @summary Lists all personalized voices for the current user.
  *
  * @param request ListCustomizedVoicesRequest
  * @return ListCustomizedVoicesResponse
@@ -23474,16 +23474,16 @@ async function listMediaConvertJobs(request: ListMediaConvertJobsRequest): ListM
 
 model ListMediaInfoJobsRequest {
   endOfCreateTime?: string(name='EndOfCreateTime', description='The end time of the job creation time filter. Format: yyyy-MM-ddTHH:mm:ssZ.', example='2022-07-15T00:00:00Z'),
-  jobId?: string(name='JobId', description='The job ID used to filter results.', example='7b38a5d86f1e47838927b6e7ccb1****'),
-  nextPageToken?: string(name='NextPageToken', description='The mark for the next page during consecutive paging. This parameter is not required for the first paged query.', example='ab4802364a2e49208c99efab82df****'),
+  jobId?: string(name='JobId', description='The job ID.', example='7b38a5d86f1e47838927b6e7ccb1****'),
+  nextPageToken?: string(name='NextPageToken', description='The mark for the next page in a paged query. This parameter is not required for the first paging request.', example='ab4802364a2e49208c99efab82df****'),
   orderBy?: string(name='OrderBy', description='The sort order. Valid values:
 - CreateTimeDesc: Sorts by creation time in descending order.
 - CreateTimeAsc: Sorts by creation time in ascending order.', example='CreateTimeDesc'),
-  pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 10.', example='10'),
+  pageSize?: int32(name='PageSize', description='The page size. Default value: 10.', example='10'),
   startOfCreateTime?: string(name='StartOfCreateTime', description='The start time of the job creation time filter. Format: yyyy-MM-ddTHH:mm:ssZ.', example='2022-07-01T00:00:00Z'),
   status?: string(name='Status', description='The job status. Valid values:
 - Init: Submitted.
-- Success: Succeeded.
+- Success: Successful.
 - Fail: Failed.', example='Success'),
 }
 
@@ -23494,11 +23494,11 @@ model ListMediaInfoJobsResponseBody = {
       finishTime?: string(name='FinishTime', description='The job completion time. Format: yyyy-MM-ddTHH:mm:ssZ.', example='2022-01-12T08:49:41Z'),
       input?: {
         media?: string(name='Media', description='The media value.
-- If the type is OSS, the value is a URL that supports the OSS and HTTP protocols.
-- If the type is Media, the value is a media asset ID.', example='oss://bucket/path/to/video.mp4'),
+- If Type is set to OSS, the value is a URL that supports the OSS and HTTP protocols.
+- If Type is set to Media, the value is a media asset ID.', example='oss://bucket/path/to/video.mp4'),
         type?: string(name='Type', description='The media object type. Valid values:
 - OSS: OSS file.
-- Media: media asset ID.', example='OSS'),
+- Media: Media asset ID.', example='OSS'),
       }(name='Input', description='The job input.'),
       jobId?: string(name='JobId', description='The job ID.', example='ab4802364a2e49208c99efab82df****'),
       mediaInfoProperty?: {
@@ -23507,18 +23507,18 @@ model ListMediaInfoJobsResponseBody = {
             bitrate?: string(name='Bitrate', description='The bitrate.', example='0.f'),
             channelLayout?: string(name='ChannelLayout', description='The channel layout.', example='stereo'),
             channels?: string(name='Channels', description='The number of channels.', example='2'),
-            codecLongName?: string(name='CodecLongName', description='The full codec name.', example='AAC (Advanced Audio Coding)'),
-            codecName?: string(name='CodecName', description='The codec format.', example='aac'),
+            codecLongName?: string(name='CodecLongName', description='The codec long name.', example='AAC (Advanced Audio Coding)'),
+            codecName?: string(name='CodecName', description='The codec name.', example='aac'),
             codecTag?: string(name='CodecTag', description='The codec tag.', example='0x000f'),
             codecTagString?: string(name='CodecTagString', description='The codec tag string.', example='[15][0][0][0]'),
             codecTimeBase?: string(name='CodecTimeBase', description='The codec time base.', example='1/44100'),
-            duration?: string(name='Duration', description='The duration, in seconds.', example='403.039989'),
+            duration?: string(name='Duration', description='The duration. Unit: seconds.', example='403.039989'),
             index?: string(name='Index', description='The stream index.', example='1'),
             lang?: string(name='Lang', description='The language.', example='cn'),
             sampleFmt?: string(name='SampleFmt', description='The sample format.', example='fltp'),
             sampleRate?: string(name='SampleRate', description='The sample rate. Unit: Hz.', example='44100'),
-            startTime?: string(name='StartTime', description='The start time, in seconds.', example='1.473556'),
-            timebase?: string(name='Timebase', description='The time base.', example='1/90000'),
+            startTime?: string(name='StartTime', description='The start time. Unit: seconds.', example='1.473556'),
+            timebase?: string(name='Timebase', description='The time base. It is a fractional string in the format of numerator/denominator, which represents the time scale unit of the audio stream. Time values such as StartTime and Duration are expressed in this time base and must be converted to actual time accordingly. This is not a date and time field.', example='1/90000'),
           }
         ](name='AudioStreamInfoList', description='The audio stream information.'),
         fileBasicInfo?: {
@@ -23528,8 +23528,8 @@ model ListMediaInfoJobsResponseBody = {
           fileSize?: string(name='FileSize', description='The file size. Unit: bytes.', example='31737'),
           fileStatus?: string(name='FileStatus', description='The file status.', example='Normal'),
           fileType?: string(name='FileType', description='The file type. Valid values:
-- source_file: source file.
-- transcode_file: transcoded file.', example='source_file'),
+- source_file: Source file.
+- transcode_file: Transcoded file.', example='source_file'),
           fileUrl?: string(name='FileUrl', description='The file URL.', example='http://bucket.oss-cn-shanghai.aliyuncs.com/path/to/file.m3u8'),
           formatName?: string(name='FormatName', description='The video format name.', example='hls,applehttp'),
           height?: string(name='Height', description='The height.', example='478'),
@@ -23541,17 +23541,17 @@ model ListMediaInfoJobsResponseBody = {
           {
             avgFps?: string(name='Avg_fps', description='The average frame rate.', example='25.0'),
             bitRate?: string(name='Bit_rate', description='The bitrate.', example='888.563'),
-            codecLongName?: string(name='Codec_long_name', description='The full codec name.', example='H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10'),
-            codecName?: string(name='Codec_name', description='The codec format.', example='h264'),
+            codecLongName?: string(name='Codec_long_name', description='The codec long name.', example='H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10'),
+            codecName?: string(name='Codec_name', description='The codec name.', example='h264'),
             codecTag?: string(name='Codec_tag', description='The codec tag.', example='0x001b'),
             codecTagString?: string(name='Codec_tag_string', description='The codec tag string.', example='[27][0][0][0]'),
             codecTimeBase?: string(name='Codec_time_base', description='The codec time base.', example='1/50'),
             dar?: string(name='Dar', description='The display aspect ratio.', example='16:9'),
-            duration?: string(name='Duration', description='The duration, in seconds.', example='403.039989'),
+            duration?: string(name='Duration', description='The duration. Unit: seconds.', example='403.039989'),
             fps?: string(name='Fps', description='The frame rate.', example='25.0'),
-            hasBFrames?: string(name='Has_b_frames', description='Indicates whether B-frames are present. Valid values:
-- 0: No B-frames.
-- 1: One B-frame.
+            hasBFrames?: string(name='Has_b_frames', description='Specifies whether B-frames are included. Valid values:
+- 0: No B-frames. 
+- 1: One B-frame. 
 - 2: Multiple consecutive B-frames.', example='2'),
             height?: string(name='Height', description='The height.', example='478'),
             index?: string(name='Index', description='The stream index.', example='0'),
@@ -23565,7 +23565,7 @@ model ListMediaInfoJobsResponseBody = {
 - Valid values: 0, 90, 180, and 270.
 - Default value: 0.', example='0'),
             sar?: string(name='Sar', description='The sample aspect ratio.', example='478:477'),
-            startTime?: string(name='Start_time', description='The start time, in seconds.', example='1.473556'),
+            startTime?: string(name='Start_time', description='The start time. Unit: seconds.', example='1.473556'),
             timeBase?: string(name='Time_base', description='The time base.', example='1/90000'),
             width?: string(name='Width', description='The width.', example='848'),
           }
@@ -23579,14 +23579,14 @@ model ListMediaInfoJobsResponseBody = {
       }(name='ScheduleConfig', description='The scheduling information.'),
       status?: string(name='Status', description='The job status. Valid values:
 - Init: Submitted.
-- Success: Succeeded.
+- Success: Successful.
 - Fail: Failed.', example='Init'),
-      submitResultJson?: map[string]any(name='SubmitResultJson', description='The job submission information.'),
+      submitResultJson?: map[string]any(name='SubmitResultJson', description='The job submission information.', example='{}'),
       submitTime?: string(name='SubmitTime', description='The job submission time. Format: yyyy-MM-ddTHH:mm:ssZ.', example='2022-01-12T08:49:41Z'),
-      triggerSource?: string(name='TriggerSource', description='The job source. Valid values:
+      triggerSource?: string(name='TriggerSource', description='The source of the job. Valid values:
 - API: API.
-- WorkFlow: workflow.
-- Console: console.', example='API'),
+- WorkFlow: Workflow.
+- Console: Console.', example='API'),
       userData?: string(name='UserData', description='The user data.', example='user-data'),
     }
   ](name='Jobs', description='The list of media information jobs.'),
@@ -31991,23 +31991,26 @@ async function startMediaLiveChannel(request: StartMediaLiveChannelRequest): Sta
 }
 
 model StartRtcRobotInstanceRequest {
-  authToken?: string(name='AuthToken', description='The RTC join token. You must generate this token by using the RTC AppKey.
+  authToken?: string(name='AuthToken', description='The RTC access token, which you must generate by using the RTC AppKey.
 
-This parameter is required.', example='**********'),
+This parameter is required.', example='abc***123'),
   channelId?: string(name='ChannelId', description='The RTC channel ID.
 
 This parameter is required.', example='testId'),
   config?: {
-    asrMaxSilence?: int32(name='AsrMaxSilence'),
+    asrMaxSilence?: int32(name='AsrMaxSilence', description='The maximum silence threshold at the end of an Automatic Speech Recognition (ASR) sentence, in milliseconds. When the user stops speaking and the silence duration reaches this threshold, the speech recognition service determines that the current sentence has ended. A smaller value enables faster responses, while a larger value helps preserve pauses within a sentence. This is not the timeout for hanging up due to user unresponsiveness. The default value for standard engines is `400`. The actual behavior may vary based on the specific ASR model and sentence segmentation strategy.', example='400'),
     enableVoiceInterrupt?: boolean(name='EnableVoiceInterrupt', description='Specifies whether voice interruption is allowed.', example='true'),
-    greeting?: string(name='Greeting', description='The greeting message that the AI agent proactively speaks after the user joins the call.', example='Hello, how can I help you?'),
-    useVoiceprint?: boolean(name='UseVoiceprint'),
-    userOfflineTimeout?: int32(name='UserOfflineTimeout'),
-    userOnlineTimeout?: int32(name='UserOnlineTimeout'),
+    greeting?: string(name='Greeting', description='The greeting message, which is the first sentence the AI agent proactively speaks after the user joins the call.', example='Hello, how can I help you?'),
+    useVoiceprint?: boolean(name='UseVoiceprint', description='Specifies whether to enable voiceprint recognition and primary speaker identification to help distinguish the primary speaker from other speakers and reduce interference from non-primary speakers. Valid values:
+- true: Enabled.
+- false: Disabled.
+Default value: false. The effectiveness depends on the voiceprint registration status and the recognition results of the engine. This parameter does not act as an authentication switch.', example='true'),
+    userOfflineTimeout?: int32(name='UserOfflineTimeout', description='The tolerance duration after a remote user leaves the call, in seconds. If the user does not reconnect within this duration, the agent instance automatically stops. This parameter can be used to tolerate brief disconnections. The default value for standard engines is `5`.', example='5'),
+    userOnlineTimeout?: int32(name='UserOnlineTimeout', description='The timeout duration for waiting for the remote user to be ready after the agent successfully joins the call, in seconds. If the user does not become ready within this duration, the instance automatically stops. The default value for standard engines is `60`. This applies only to the initial wait for the user to be ready and does not represent the maximum duration of the entire call.', example='60'),
     voiceId?: string(name='VoiceId', description='The voice ID.', example='zhixiaoxia'),
-    voiceprintId?: string(name='VoiceprintId'),
-    volume?: long(name='Volume'),
-  }(name='Config', description='The advanced call configuration. If specified, this configuration overwrites the default configurations that were set when the AI agent was created. If not specified, the default configurations are used.'),
+    voiceprintId?: string(name='VoiceprintId', description='The voiceprint profile identifier, used to locate voiceprint storage within the same account and support subsequent read or update operations. This parameter is typically used with `UseVoiceprint=true`. It is not a text-to-speech (TTS) voice ID or voiceprint vector content. There is no fixed default ID. Use a stable business identifier that does not contain sensitive plaintext information.', example='vp-user-001'),
+    volume?: long(name='Volume', description='The audio volume parameter for the audio published by the agent to the RTC channel. This parameter adjusts the volume of the agent\\"s voice heard by remote users. It does not control the microphone capture volume or the device system volume. The default value for the RTC transmission node is `100`, but the actual value depends on the workflow configuration. Use `100` as the recommended example value. Do not interpret `0` as the default value.', example='100'),
+  }(name='Config', description='The advanced call configurations. If specified, these configurations override the default configurations set when the AI agent was created. Otherwise, the default configurations are used.'),
   robotId?: string(name='RobotId', description='The AI agent ID.
 
 This parameter is required.', example='ca28b08ad3464ebcb42e5c0f7c6d2e89'),
@@ -32018,13 +32021,13 @@ This parameter is required.', example='my-robot'),
 }
 
 model StartRtcRobotInstanceShrinkRequest {
-  authToken?: string(name='AuthToken', description='The RTC join token. You must generate this token by using the RTC AppKey.
+  authToken?: string(name='AuthToken', description='The RTC access token, which you must generate by using the RTC AppKey.
 
-This parameter is required.', example='**********'),
+This parameter is required.', example='abc***123'),
   channelId?: string(name='ChannelId', description='The RTC channel ID.
 
 This parameter is required.', example='testId'),
-  configShrink?: string(name='Config', description='The advanced call configuration. If specified, this configuration overwrites the default configurations that were set when the AI agent was created. If not specified, the default configurations are used.'),
+  configShrink?: string(name='Config', description='The advanced call configurations. If specified, these configurations override the default configurations set when the AI agent was created. Otherwise, the default configurations are used.'),
   robotId?: string(name='RobotId', description='The AI agent ID.
 
 This parameter is required.', example='ca28b08ad3464ebcb42e5c0f7c6d2e89'),
@@ -32046,7 +32049,7 @@ model StartRtcRobotInstanceResponse = {
 }
 
 /**
- * @summary Starts a Real-time Conversational AI agent instance and joins an RTC call.
+ * @summary Starts an RTC interactive AI agent instance and joins an RTC call.
  *
  * @param tmpReq StartRtcRobotInstanceRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -32097,7 +32100,7 @@ async function startRtcRobotInstanceWithOptions(tmpReq: StartRtcRobotInstanceReq
 }
 
 /**
- * @summary Starts a Real-time Conversational AI agent instance and joins an RTC call.
+ * @summary Starts an RTC interactive AI agent instance and joins an RTC call.
  *
  * @param request StartRtcRobotInstanceRequest
  * @return StartRtcRobotInstanceResponse
@@ -39773,13 +39776,13 @@ async function updateCategory(request: UpdateCategoryRequest): UpdateCategoryRes
 }
 
 model UpdateChannelRequest {
-  accessPolicy?: boolean(name='AccessPolicy', description='Specifies whether to enable access control.', example='true'),
-  accessToken?: string(name='AccessToken', description='The token for accessing the channel.', example='xxxxx'),
-  channelName?: string(name='ChannelName', description='The name of the channel.
+  accessPolicy?: boolean(name='AccessPolicy', description='Specifies whether access control is enabled.', example='true'),
+  accessToken?: string(name='AccessToken', description='The access token for channel playback.', example='exampleAccessToken001'),
+  channelName?: string(name='ChannelName', description='The channel name.
 
 This parameter is required.', example='MyChannel'),
-  fillerSourceLocationName?: string(name='FillerSourceLocationName', description='The source location of the filler slate.', example='MySourceLocation'),
-  fillerSourceName?: string(name='FillerSourceName', description='The name of the filler slate.', example='MySource'),
+  fillerSourceLocationName?: string(name='FillerSourceLocationName', description='The filler source location.', example='MySourceLocation'),
+  fillerSourceName?: string(name='FillerSourceName', description='The filler source name.', example='MySource'),
   outPutConfigList?: string(name='OutPutConfigList', description='The channel output configurations.
 
 This parameter is required.', example='[{
@@ -39795,7 +39798,7 @@ This parameter is required.', example='[{
 
 model UpdateChannelResponseBody = {
   channel?: ChannelAssemblyChannel(name='Channel', description='The channel information.'),
-  requestId?: string(name='RequestId', description='**Request ID**', example='xxx-xxxx-xxxxx-xxxx'),
+  requestId?: string(name='RequestId', description='**The request ID.**', example='xxx-xxxx-xxxxx-xxxx'),
 }
 
 model UpdateChannelResponse = {
@@ -39805,7 +39808,9 @@ model UpdateChannelResponse = {
 }
 
 /**
- * @summary Modifies a MediaWeaver channel.
+ * @summary Updates a channel.
+ *
+ * @description Calls the UpdateChannel operation to update a channel.
  *
  * @param request UpdateChannelRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -39851,7 +39856,9 @@ async function updateChannelWithOptions(request: UpdateChannelRequest, runtime: 
 }
 
 /**
- * @summary Modifies a MediaWeaver channel.
+ * @summary Updates a channel.
+ *
+ * @description Calls the UpdateChannel operation to update a channel.
  *
  * @param request UpdateChannelRequest
  * @return UpdateChannelResponse
