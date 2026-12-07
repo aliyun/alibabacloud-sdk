@@ -111,9 +111,265 @@ async function cancelRun(sessionId: string, runId: string, request: CancelRunReq
   return cancelRunWithOptions(sessionId, runId, request, headers, runtime);
 }
 
+model CreateAttachmentsUploadTaskRequest {
+  fileExtension?: string(name='fileExtension', description='The lowercase file name extension without a leading dot. Supported image formats include jpg, jpeg, png, bmp, and webp. Supported document and compressed archive formats include md, markdown, pdf, doc, docx, dot, dotx, docm, dotm, rtf, odt, xls, xlsx, xlsm, csv, tsv, ppt, pptx, potx, pptm, potm, ppsm, zip, tar, gz, tgz, bz2, and xz. The actual supported formats are subject to the server-side limits. If the format is not allowed, HTTP 400 (InvalidParameter.FileExtensionNotAllowed) is returned.
+
+This parameter is required.', example='md'),
+  sourceName?: string(name='sourceName', description='The original file name. We recommend that you include the file extension.
+
+This parameter is required.', example='report.md'),
+}
+
+model CreateAttachmentsUploadTaskResponseBody = {
+  data?: {
+    expiresAt?: string(name='expiresAt', description='The expiration time of the credential or download URL, in ISO 8601 format (UTC).
+
+This parameter is required.', example='2026-01-01T00:15:00Z'),
+    fileId?: string(name='fileId', description='The attachment file ID, which is returned by the upload task creation API.
+
+This parameter is required.', example='att_12345678'),
+    formFields?: map[string]string(name='formFields', description='The set of signature fields required for form-based direct upload. When uploading the file, you must submit all key-value pairs as form fields exactly as they are.
+
+This parameter is required.', example='exampleKey'),
+    uploadUrl?: string(name='uploadUrl', description='The destination HTTPS URL for form-based direct upload of the file (HTTP POST multipart/form-data).
+
+This parameter is required.', example='https://example-bucket.oss-cn-hangzhou.aliyuncs.com'),
+    workspacePath?: string(name='workspacePath', description='The relative path of the file in the session workspace, which is consistent with the workspacePath returned when the upload task is created.
+
+This parameter is required.', example='source/att_12345678.md'),
+  }(name='data', description='The session attachment upload task and direct upload credential information.
+
+This parameter is required.'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.
+
+This parameter is required.'),
+}
+
+model CreateAttachmentsUploadTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateAttachmentsUploadTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a session attachment upload task.
+ *
+ * @description Creates an upload task for a single attachment in a specified session and returns the Object Storage Service (OSS) form-based direct upload URL and signature parameters. To send a file to a session, you must sequentially perform OSS form-based direct upload, call FinishAttachmentsUploadTask, and then call SendMessage.
+ * ### Attachment upload limits
+ * The default configurations for session attachment upload limits are as follows. The actual limits are subject to the server-side configuration.
+ * - **Supported image formats (lowercase extensions without a leading dot)**: `jpg`, `jpeg`, `png`, `bmp`, and `webp`.
+ * - **Supported document and compressed archive formats (lowercase extensions without a leading dot)**:
+ *   - Text documents (this topic): `md`, `markdown`, `pdf`, `doc`, `docx`, `dot`, `dotx`, `docm`, `dotm`, `rtf`, and `odt`.
+ *   - Spreadsheet data: `xls`, `xlsx`, `xlsm`, `csv`, and `tsv`.
+ *   - Demo presentations: `ppt`, `pptx`, `potx`, `pptm`, `potm`, and `ppsm`.
+ *   - Compressed archives: `zip`, `tar`, `gz`, `tgz`, `bz2`, and `xz`.
+ * - **Maximum size of a single file**: `100 MB` (`104,857,600` bytes).
+ * - **Maximum number of attachments per session message**: A single message can contain up to **5 images** and **3 documents or compressed archive files**.
+ * ### Orchestration process for session file upload and sending
+ * To send a local file to a session and trigger processing, follow these four steps in order. Perform Steps 1 to 3 for each file to be sent. If you want to send multiple files in a single message, you can include all of them in the attachments array in Step 4 after all files are confirmed.
+ * 1. **Create an upload task (CreateAttachmentsUploadTask)**: Pass the sessionId, the original file name sourceName, and the lowercase file extension without a leading dot fileExtension to obtain the fileId, workspacePath, uploadUrl, formFields, and expiresAt. If the file extension is not allowed, the API directly returns HTTP 400 (InvalidParameter.FileExtensionNotAllowed).
+ * 2. **Upload the file directly to OSS (HTTP POST uploadUrl)**: Before expiresAt expires, send a multipart/form-data form upload request to uploadUrl. You must submit all signature key-value pairs in formFields as form fields exactly as they are, and place them before the binary file field file. This request is sent directly to OSS and does not carry Alibaba Cloud OpenAPI signature headers. A successful upload returns HTTP 200 or 204. If the file size exceeds the limit, OSS returns HTTP 400.
+ * 3. **Confirm upload completion (FinishAttachmentsUploadTask)**: Pass the sessionId, fileId, and the sourceName, fileExtension, and workspacePath that are consistent with Step 1 to confirm that the file has been written to the session workspace. You cannot reference the attachment in a message before this step is completed.
+ * 4. **Send a message with attachments (SendMessage)**: Pass the fileId, sourceName, fileExtension, workspacePath, and message text content in the attachments list, and consume the execution progress and results through the Server-Sent Events (SSE) event stream. If the number of attachments in a single message exceeds the limit, HTTP 429 QuotaExceeded.AttachmentCount is returned.
+ * ```python
+ * from pathlib import Path
+ * import requests
+ * def send_file_to_session(openapi_client, session_id: str, local_file_path: str, prompt: str) -> None:
+ *     path = Path(local_file_path)
+ *     source_name = path.name                        # For example, "report.md"
+ *     file_ext = path.suffix.lstrip(".").lower()     # For example, "md" (lowercase, without a leading dot)
+ *     # 1. Create a session attachment upload task (POST /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks)
+ *     create_resp = openapi_client.create_attachments_upload_task(
+ *         session_id=session_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *         },
+ *     )
+ *     upload_task = create_resp["data"]
+ *     file_id = upload_task["fileId"]
+ *     workspace_path = upload_task["workspacePath"]
+ *     # 2. Upload the file directly to OSS via multipart/form-data before expiresAt (no OpenAPI signature headers required)
+ *     # Note: All fields in formFields must be submitted exactly as they are and placed before the file field (the default data + files order in requests meets this requirement)
+ *     with path.open("rb") as file_obj:
+ *         oss_resp = requests.post(
+ *             upload_task["uploadUrl"],
+ *             data=upload_task["formFields"],
+ *             files={"file": (source_name, file_obj, "application/octet-stream")},
+ *             timeout=60,
+ *         )
+ *     if oss_resp.status_code not in (200, 204):
+ *         raise RuntimeError(f"OSS form upload failed: HTTP {oss_resp.status_code}, {oss_resp.text}")
+ *     # 3. Confirm attachment upload completion and write to the session workspace (PUT /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks/{fileId}/finish)
+ *     openapi_client.finish_attachments_upload_task(
+ *         session_id=session_id,
+ *         file_id=file_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *             "workspacePath": workspace_path,
+ *         },
+ *     )
+ *     # 4. Send a message with attachments and consume the SSE event stream (POST /openapi/v1/agent/sessions/{sessionId}/messages)
+ *     sse_events = openapi_client.send_message(
+ *         session_id=session_id,
+ *         body={
+ *             "type": "MESSAGE",
+ *             "content": prompt,
+ *             "attachments": [
+ *                 {
+ *                     "fileId": file_id,
+ *                     "sourceName": source_name,
+ *                     "fileExtension": file_ext,
+ *                     "workspacePath": workspace_path,
+ *                 }
+ *             ],
+ *         },
+ *     )
+ *     for event in sse_events:
+ *         if event["type"] in ("TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_CHUNK"):
+ *             print(event.get("delta", ""), end="", flush=True)
+ *         elif event["type"] == "RUN_ERROR":
+ *             raise RuntimeError(f"Execution error: {event.get(\\"code\\")} - {event.get(\\"message\\")}")
+ *         elif event["type"] == "RUN_FINISHED":
+ *             # If outcome.type is "success", it indicates completion. If it is "interrupt", continue replying according to the interrupt protocol.
+ *             break
+ * ```
+ *
+ * @param request CreateAttachmentsUploadTaskRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateAttachmentsUploadTaskResponse
+ */
+@context("createAttachmentsUploadTaskWithContext")
+async function createAttachmentsUploadTaskWithOptions(sessionId: string, request: CreateAttachmentsUploadTaskRequest, headers: map[string]string, runtime: $RuntimeOptions): CreateAttachmentsUploadTaskResponse {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.fileExtension)) {
+    body['fileExtension'] = request.fileExtension;
+  }
+  if (!$isNull(request.sourceName)) {
+    body['sourceName'] = request.sourceName;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'CreateAttachmentsUploadTask',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/agent/sessions/${$URL.percentEncode(sessionId)}/attachments/upload-tasks`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a session attachment upload task.
+ *
+ * @description Creates an upload task for a single attachment in a specified session and returns the Object Storage Service (OSS) form-based direct upload URL and signature parameters. To send a file to a session, you must sequentially perform OSS form-based direct upload, call FinishAttachmentsUploadTask, and then call SendMessage.
+ * ### Attachment upload limits
+ * The default configurations for session attachment upload limits are as follows. The actual limits are subject to the server-side configuration.
+ * - **Supported image formats (lowercase extensions without a leading dot)**: `jpg`, `jpeg`, `png`, `bmp`, and `webp`.
+ * - **Supported document and compressed archive formats (lowercase extensions without a leading dot)**:
+ *   - Text documents (this topic): `md`, `markdown`, `pdf`, `doc`, `docx`, `dot`, `dotx`, `docm`, `dotm`, `rtf`, and `odt`.
+ *   - Spreadsheet data: `xls`, `xlsx`, `xlsm`, `csv`, and `tsv`.
+ *   - Demo presentations: `ppt`, `pptx`, `potx`, `pptm`, `potm`, and `ppsm`.
+ *   - Compressed archives: `zip`, `tar`, `gz`, `tgz`, `bz2`, and `xz`.
+ * - **Maximum size of a single file**: `100 MB` (`104,857,600` bytes).
+ * - **Maximum number of attachments per session message**: A single message can contain up to **5 images** and **3 documents or compressed archive files**.
+ * ### Orchestration process for session file upload and sending
+ * To send a local file to a session and trigger processing, follow these four steps in order. Perform Steps 1 to 3 for each file to be sent. If you want to send multiple files in a single message, you can include all of them in the attachments array in Step 4 after all files are confirmed.
+ * 1. **Create an upload task (CreateAttachmentsUploadTask)**: Pass the sessionId, the original file name sourceName, and the lowercase file extension without a leading dot fileExtension to obtain the fileId, workspacePath, uploadUrl, formFields, and expiresAt. If the file extension is not allowed, the API directly returns HTTP 400 (InvalidParameter.FileExtensionNotAllowed).
+ * 2. **Upload the file directly to OSS (HTTP POST uploadUrl)**: Before expiresAt expires, send a multipart/form-data form upload request to uploadUrl. You must submit all signature key-value pairs in formFields as form fields exactly as they are, and place them before the binary file field file. This request is sent directly to OSS and does not carry Alibaba Cloud OpenAPI signature headers. A successful upload returns HTTP 200 or 204. If the file size exceeds the limit, OSS returns HTTP 400.
+ * 3. **Confirm upload completion (FinishAttachmentsUploadTask)**: Pass the sessionId, fileId, and the sourceName, fileExtension, and workspacePath that are consistent with Step 1 to confirm that the file has been written to the session workspace. You cannot reference the attachment in a message before this step is completed.
+ * 4. **Send a message with attachments (SendMessage)**: Pass the fileId, sourceName, fileExtension, workspacePath, and message text content in the attachments list, and consume the execution progress and results through the Server-Sent Events (SSE) event stream. If the number of attachments in a single message exceeds the limit, HTTP 429 QuotaExceeded.AttachmentCount is returned.
+ * ```python
+ * from pathlib import Path
+ * import requests
+ * def send_file_to_session(openapi_client, session_id: str, local_file_path: str, prompt: str) -> None:
+ *     path = Path(local_file_path)
+ *     source_name = path.name                        # For example, "report.md"
+ *     file_ext = path.suffix.lstrip(".").lower()     # For example, "md" (lowercase, without a leading dot)
+ *     # 1. Create a session attachment upload task (POST /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks)
+ *     create_resp = openapi_client.create_attachments_upload_task(
+ *         session_id=session_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *         },
+ *     )
+ *     upload_task = create_resp["data"]
+ *     file_id = upload_task["fileId"]
+ *     workspace_path = upload_task["workspacePath"]
+ *     # 2. Upload the file directly to OSS via multipart/form-data before expiresAt (no OpenAPI signature headers required)
+ *     # Note: All fields in formFields must be submitted exactly as they are and placed before the file field (the default data + files order in requests meets this requirement)
+ *     with path.open("rb") as file_obj:
+ *         oss_resp = requests.post(
+ *             upload_task["uploadUrl"],
+ *             data=upload_task["formFields"],
+ *             files={"file": (source_name, file_obj, "application/octet-stream")},
+ *             timeout=60,
+ *         )
+ *     if oss_resp.status_code not in (200, 204):
+ *         raise RuntimeError(f"OSS form upload failed: HTTP {oss_resp.status_code}, {oss_resp.text}")
+ *     # 3. Confirm attachment upload completion and write to the session workspace (PUT /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks/{fileId}/finish)
+ *     openapi_client.finish_attachments_upload_task(
+ *         session_id=session_id,
+ *         file_id=file_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *             "workspacePath": workspace_path,
+ *         },
+ *     )
+ *     # 4. Send a message with attachments and consume the SSE event stream (POST /openapi/v1/agent/sessions/{sessionId}/messages)
+ *     sse_events = openapi_client.send_message(
+ *         session_id=session_id,
+ *         body={
+ *             "type": "MESSAGE",
+ *             "content": prompt,
+ *             "attachments": [
+ *                 {
+ *                     "fileId": file_id,
+ *                     "sourceName": source_name,
+ *                     "fileExtension": file_ext,
+ *                     "workspacePath": workspace_path,
+ *                 }
+ *             ],
+ *         },
+ *     )
+ *     for event in sse_events:
+ *         if event["type"] in ("TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_CHUNK"):
+ *             print(event.get("delta", ""), end="", flush=True)
+ *         elif event["type"] == "RUN_ERROR":
+ *             raise RuntimeError(f"Execution error: {event.get(\\"code\\")} - {event.get(\\"message\\")}")
+ *         elif event["type"] == "RUN_FINISHED":
+ *             # If outcome.type is "success", it indicates completion. If it is "interrupt", continue replying according to the interrupt protocol.
+ *             break
+ * ```
+ *
+ * @param request CreateAttachmentsUploadTaskRequest
+ * @return CreateAttachmentsUploadTaskResponse
+ */
+async function createAttachmentsUploadTask(sessionId: string, request: CreateAttachmentsUploadTaskRequest): CreateAttachmentsUploadTaskResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return createAttachmentsUploadTaskWithOptions(sessionId, request, headers, runtime);
+}
+
 model CreateSessionHeaders {
   commonHeaders?: map[string]string,
-  xOpenAgentIdempotencyKey?: string(name='X-OpenAgent-Idempotency-Key', description='The request idempotency key. Use the same value and business parameters when you retry the same request.', example='create-session-example-001'),
+  xOpenAgentIdempotencyKey?: string(name='X-OpenAgent-Idempotency-Key', description='The idempotency key for the request. Use the same value and business parameters when retrying the same request.', example='create-session-example-001'),
 }
 
 model CreateSessionRequest {
@@ -122,7 +378,7 @@ model CreateSessionRequest {
 
 model CreateSessionResponseBody = {
   data?: {
-    createdAt?: string(name='createdAt', description='The time when the session was created, in ISO 8601 format.', example='2026-01-01T00:00:00Z'),
+    createdAt?: string(name='createdAt', description='The session creation time in ISO 8601 format.', example='2026-01-01T00:00:00Z'),
     pinned?: boolean(name='pinned', description='Indicates whether the session is pinned.', example='false'),
     sessionId?: string(name='sessionId', description='The session ID.', example='session_example_001'),
     status?: string(name='status', description='The session status. The value is fixed to `IDLE` upon successful creation.', example='IDLE'),
@@ -141,7 +397,7 @@ model CreateSessionResponse = {
 /**
  * @summary Creates a session.
  *
- * @description Creates a session and returns the session information. Use the returned sessionId to send messages, query records, and update the session in subsequent operations.
+ * @description Creates a session and returns the session information. Use the returned sessionId when sending messages, querying records, and updating the session.
  *
  * @param request CreateSessionRequest
  * @param headers CreateSessionHeaders
@@ -184,7 +440,7 @@ async function createSessionWithOptions(request: CreateSessionRequest, headers: 
 /**
  * @summary Creates a session.
  *
- * @description Creates a session and returns the session information. Use the returned sessionId to send messages, query records, and update the session in subsequent operations.
+ * @description Creates a session and returns the session information. Use the returned sessionId when sending messages, querying records, and updating the session.
  *
  * @param request CreateSessionRequest
  * @return CreateSessionResponse
@@ -197,7 +453,7 @@ async function createSession(request: CreateSessionRequest): CreateSessionRespon
 
 model DeleteSessionHeaders {
   commonHeaders?: map[string]string,
-  xOpenAgentIdempotencyKey?: string(name='X-OpenAgent-Idempotency-Key', description='The idempotency key of the request. Subsequent calls after deletion, including those using the same key, return 404 Session.NotFound.', example='delete-session-example-001'),
+  xOpenAgentIdempotencyKey?: string(name='X-OpenAgent-Idempotency-Key', description='The idempotency key for the request. Subsequent calls after the session is deleted, including those using the same key, return a 404 Session.NotFound error.', example='delete-session-example-001'),
 }
 
 model DeleteSessionRequest {
@@ -219,7 +475,7 @@ model DeleteSessionResponse = {
 /**
  * @summary Deletes a session.
  *
- * @description Deletes a specified session. Returns 404 Session.NotFound if the session does not exist or has been deleted.
+ * @description Deletes a specified session. Returns a 404 Session.NotFound error if the session does not exist or has already been deleted.
  *
  * @param request DeleteSessionRequest
  * @param headers DeleteSessionHeaders
@@ -256,7 +512,7 @@ async function deleteSessionWithOptions(sessionId: string, request: DeleteSessio
 /**
  * @summary Deletes a session.
  *
- * @description Deletes a specified session. Returns 404 Session.NotFound if the session does not exist or has been deleted.
+ * @description Deletes a specified session. Returns a 404 Session.NotFound error if the session does not exist or has already been deleted.
  *
  * @param request DeleteSessionRequest
  * @return DeleteSessionResponse
@@ -265,6 +521,253 @@ async function deleteSession(sessionId: string, request: DeleteSessionRequest): 
   var runtime = new $RuntimeOptions{};
   var headers = new DeleteSessionHeaders{};
   return deleteSessionWithOptions(sessionId, request, headers, runtime);
+}
+
+model FinishAttachmentsUploadTaskRequest {
+  fileExtension?: string(name='fileExtension', description='The lowercase file name extension without a leading dot. This value must be the same as the one specified when the upload task is created.
+
+This parameter is required.', example='md'),
+  sourceName?: string(name='sourceName', description='The original file name. Include the file extension.
+
+This parameter is required.', example='report.md'),
+  workspacePath?: string(name='workspacePath', description='The relative path of the file in the session workspace. This value must be the same as the workspacePath returned when the upload task is created.
+
+This parameter is required.', example='source/att_12345678.md'),
+}
+
+model FinishAttachmentsUploadTaskResponseBody = {
+  data?: {
+  }(name='data', description='The upload confirmation result object.
+
+This parameter is required.', example='{}'),
+  requestId?: string(name='requestId', description='The request ID. You can use this ID to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request was successful. A value of true indicates success.
+
+This parameter is required.', example='true'),
+}
+
+model FinishAttachmentsUploadTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: FinishAttachmentsUploadTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary Completes the upload task for a session attachment.
+ *
+ * @description Confirms that a single attachment for a specified session has been uploaded to Object Storage Service (OSS) and written to the session workspace. To send a file to a session, sequentially call CreateAttachmentsUploadTask, perform a direct form upload to OSS, and call SendMessage.
+ * ### Attachment upload limits
+ * The default configurations and limits for session attachment uploads are as follows (actual limits are subject to the effective server-side configuration):
+ * - **Supported image formats (lowercase extensions without a leading dot)**: `jpg`, `jpeg`, `png`, `bmp`, and `webp`.
+ * - **Supported document and compressed archive formats (lowercase extensions without a leading dot)**:
+ *   - Text documents: `md`, `markdown`, `pdf`, `doc`, `docx`, `dot`, `dotx`, `docm`, `dotm`, `rtf`, and `odt`.
+ *   - Spreadsheet data: `xls`, `xlsx`, `xlsm`, `csv`, and `tsv`.
+ *   - Presentations: `ppt`, `pptx`, `potx`, `pptm`, `potm`, and `ppsm`.
+ *   - Compressed archives: `zip`, `tar`, `gz`, `tgz`, `bz2`, and `xz`.
+ * - **Maximum size of a single file**: 100 MB (104,857,600 bytes).
+ * - **Maximum number of attachments per session message**: A single message can contain up to **5 images** and **3 documents or compressed archive files**.
+ * ### Orchestration flow for session file upload and sending
+ * To send a local file to a session and trigger processing, follow these four steps in strict order. Execute steps 1 to 3 for each file to be sent. To send multiple files in a single message, include them all in the attachments array in step 4 after all confirmations are complete.
+ * 1. **Create an upload task (CreateAttachmentsUploadTask)**: Pass the sessionId, the original file name sourceName, and the lowercase file extension without a leading dot fileExtension to obtain the fileId, workspacePath, uploadUrl, formFields, and expiresAt. If the file extension is not allowed, the API returns HTTP 400 (InvalidParameter.FileExtensionNotAllowed).
+ * 2. **Upload the file directly to OSS (HTTP POST uploadUrl)**: Before expiresAt expires, send a multipart/form-data form upload request to uploadUrl. Submit all signed key-value pairs in formFields as form fields exactly as they are, and place them before the binary file field file. This request is sent directly to OSS and does not carry Alibaba Cloud OpenAPI signature headers. A successful upload returns HTTP 200 or 204. If the single file size limit is exceeded, OSS returns HTTP 400.
+ * 3. **Confirm upload completion (FinishAttachmentsUploadTask)**: Pass the sessionId, fileId, and the same sourceName, fileExtension, and workspacePath as in step 1 to confirm that the file has been written to the session workspace. You cannot reference the attachment in a message before completing this step.
+ * 4. **Send a message with attachments (SendMessage)**: Pass the fileId, sourceName, fileExtension, workspacePath, and message text content in the attachments list, and consume the execution progress and results through the Server-Sent Events (SSE) event stream. If the number of attachments in a single message exceeds the limit, HTTP 429 QuotaExceeded.AttachmentCount is returned.
+ * ```python
+ * from pathlib import Path
+ * import requests
+ * def send_file_to_session(openapi_client, session_id: str, local_file_path: str, prompt: str) -> None:
+ *     path = Path(local_file_path)
+ *     source_name = path.name                        # For example, "report.md"
+ *     file_ext = path.suffix.lstrip(".").lower()     # For example, "md" (lowercase, without a leading dot)
+ *     # 1. Create a session attachment upload task (POST /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks)
+ *     create_resp = openapi_client.create_attachments_upload_task(
+ *         session_id=session_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *         },
+ *     )
+ *     upload_task = create_resp["data"]
+ *     file_id = upload_task["fileId"]
+ *     workspace_path = upload_task["workspacePath"]
+ *     # 2. Upload the file directly to OSS via multipart/form-data before expiresAt (no OpenAPI signature headers required)
+ *     # Note: All fields in formFields must be submitted exactly as they are and placed before the file field (the default data + files order in requests satisfies this)
+ *     with path.open("rb") as file_obj:
+ *         oss_resp = requests.post(
+ *             upload_task["uploadUrl"],
+ *             data=upload_task["formFields"],
+ *             files={"file": (source_name, file_obj, "application/octet-stream")},
+ *             timeout=60,
+ *         )
+ *     if oss_resp.status_code not in (200, 204):
+ *         raise RuntimeError(f"OSS form upload failed: HTTP {oss_resp.status_code}, {oss_resp.text}")
+ *     # 3. Confirm that the attachment upload is complete and written to the session workspace (PUT /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks/{fileId}/finish)
+ *     openapi_client.finish_attachments_upload_task(
+ *         session_id=session_id,
+ *         file_id=file_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *             "workspacePath": workspace_path,
+ *         },
+ *     )
+ *     # 4. Send a message with attachments and consume the SSE event stream (POST /openapi/v1/agent/sessions/{sessionId}/messages)
+ *     sse_events = openapi_client.send_message(
+ *         session_id=session_id,
+ *         body={
+ *             "type": "MESSAGE",
+ *             "content": prompt,
+ *             "attachments": [
+ *                 {
+ *                     "fileId": file_id,
+ *                     "sourceName": source_name,
+ *                     "fileExtension": file_ext,
+ *                     "workspacePath": workspace_path,
+ *                 }
+ *             ],
+ *         },
+ *     )
+ *     for event in sse_events:
+ *         if event["type"] in ("TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_CHUNK"):
+ *             print(event.get("delta", ""), end="", flush=True)
+ *         elif event["type"] == "RUN_ERROR":
+ *             raise RuntimeError(f"Run error: {event.get(\\"code\\")} - {event.get(\\"message\\")}")
+ *         elif event["type"] == "RUN_FINISHED":
+ *             # If outcome.type is "success", it indicates completion. If it is "interrupt", continue replying according to the interrupt protocol.
+ *             break
+ * ```
+ *
+ * @param request FinishAttachmentsUploadTaskRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return FinishAttachmentsUploadTaskResponse
+ */
+@context("finishAttachmentsUploadTaskWithContext")
+async function finishAttachmentsUploadTaskWithOptions(sessionId: string, fileId: string, request: FinishAttachmentsUploadTaskRequest, headers: map[string]string, runtime: $RuntimeOptions): FinishAttachmentsUploadTaskResponse {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.fileExtension)) {
+    body['fileExtension'] = request.fileExtension;
+  }
+  if (!$isNull(request.sourceName)) {
+    body['sourceName'] = request.sourceName;
+  }
+  if (!$isNull(request.workspacePath)) {
+    body['workspacePath'] = request.workspacePath;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'FinishAttachmentsUploadTask',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/agent/sessions/${$URL.percentEncode(sessionId)}/attachments/upload-tasks/${$URL.percentEncode(fileId)}/finish`,
+    method = 'PUT',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Completes the upload task for a session attachment.
+ *
+ * @description Confirms that a single attachment for a specified session has been uploaded to Object Storage Service (OSS) and written to the session workspace. To send a file to a session, sequentially call CreateAttachmentsUploadTask, perform a direct form upload to OSS, and call SendMessage.
+ * ### Attachment upload limits
+ * The default configurations and limits for session attachment uploads are as follows (actual limits are subject to the effective server-side configuration):
+ * - **Supported image formats (lowercase extensions without a leading dot)**: `jpg`, `jpeg`, `png`, `bmp`, and `webp`.
+ * - **Supported document and compressed archive formats (lowercase extensions without a leading dot)**:
+ *   - Text documents: `md`, `markdown`, `pdf`, `doc`, `docx`, `dot`, `dotx`, `docm`, `dotm`, `rtf`, and `odt`.
+ *   - Spreadsheet data: `xls`, `xlsx`, `xlsm`, `csv`, and `tsv`.
+ *   - Presentations: `ppt`, `pptx`, `potx`, `pptm`, `potm`, and `ppsm`.
+ *   - Compressed archives: `zip`, `tar`, `gz`, `tgz`, `bz2`, and `xz`.
+ * - **Maximum size of a single file**: 100 MB (104,857,600 bytes).
+ * - **Maximum number of attachments per session message**: A single message can contain up to **5 images** and **3 documents or compressed archive files**.
+ * ### Orchestration flow for session file upload and sending
+ * To send a local file to a session and trigger processing, follow these four steps in strict order. Execute steps 1 to 3 for each file to be sent. To send multiple files in a single message, include them all in the attachments array in step 4 after all confirmations are complete.
+ * 1. **Create an upload task (CreateAttachmentsUploadTask)**: Pass the sessionId, the original file name sourceName, and the lowercase file extension without a leading dot fileExtension to obtain the fileId, workspacePath, uploadUrl, formFields, and expiresAt. If the file extension is not allowed, the API returns HTTP 400 (InvalidParameter.FileExtensionNotAllowed).
+ * 2. **Upload the file directly to OSS (HTTP POST uploadUrl)**: Before expiresAt expires, send a multipart/form-data form upload request to uploadUrl. Submit all signed key-value pairs in formFields as form fields exactly as they are, and place them before the binary file field file. This request is sent directly to OSS and does not carry Alibaba Cloud OpenAPI signature headers. A successful upload returns HTTP 200 or 204. If the single file size limit is exceeded, OSS returns HTTP 400.
+ * 3. **Confirm upload completion (FinishAttachmentsUploadTask)**: Pass the sessionId, fileId, and the same sourceName, fileExtension, and workspacePath as in step 1 to confirm that the file has been written to the session workspace. You cannot reference the attachment in a message before completing this step.
+ * 4. **Send a message with attachments (SendMessage)**: Pass the fileId, sourceName, fileExtension, workspacePath, and message text content in the attachments list, and consume the execution progress and results through the Server-Sent Events (SSE) event stream. If the number of attachments in a single message exceeds the limit, HTTP 429 QuotaExceeded.AttachmentCount is returned.
+ * ```python
+ * from pathlib import Path
+ * import requests
+ * def send_file_to_session(openapi_client, session_id: str, local_file_path: str, prompt: str) -> None:
+ *     path = Path(local_file_path)
+ *     source_name = path.name                        # For example, "report.md"
+ *     file_ext = path.suffix.lstrip(".").lower()     # For example, "md" (lowercase, without a leading dot)
+ *     # 1. Create a session attachment upload task (POST /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks)
+ *     create_resp = openapi_client.create_attachments_upload_task(
+ *         session_id=session_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *         },
+ *     )
+ *     upload_task = create_resp["data"]
+ *     file_id = upload_task["fileId"]
+ *     workspace_path = upload_task["workspacePath"]
+ *     # 2. Upload the file directly to OSS via multipart/form-data before expiresAt (no OpenAPI signature headers required)
+ *     # Note: All fields in formFields must be submitted exactly as they are and placed before the file field (the default data + files order in requests satisfies this)
+ *     with path.open("rb") as file_obj:
+ *         oss_resp = requests.post(
+ *             upload_task["uploadUrl"],
+ *             data=upload_task["formFields"],
+ *             files={"file": (source_name, file_obj, "application/octet-stream")},
+ *             timeout=60,
+ *         )
+ *     if oss_resp.status_code not in (200, 204):
+ *         raise RuntimeError(f"OSS form upload failed: HTTP {oss_resp.status_code}, {oss_resp.text}")
+ *     # 3. Confirm that the attachment upload is complete and written to the session workspace (PUT /openapi/v1/agent/sessions/{sessionId}/attachments/upload-tasks/{fileId}/finish)
+ *     openapi_client.finish_attachments_upload_task(
+ *         session_id=session_id,
+ *         file_id=file_id,
+ *         body={
+ *             "sourceName": source_name,
+ *             "fileExtension": file_ext,
+ *             "workspacePath": workspace_path,
+ *         },
+ *     )
+ *     # 4. Send a message with attachments and consume the SSE event stream (POST /openapi/v1/agent/sessions/{sessionId}/messages)
+ *     sse_events = openapi_client.send_message(
+ *         session_id=session_id,
+ *         body={
+ *             "type": "MESSAGE",
+ *             "content": prompt,
+ *             "attachments": [
+ *                 {
+ *                     "fileId": file_id,
+ *                     "sourceName": source_name,
+ *                     "fileExtension": file_ext,
+ *                     "workspacePath": workspace_path,
+ *                 }
+ *             ],
+ *         },
+ *     )
+ *     for event in sse_events:
+ *         if event["type"] in ("TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_CHUNK"):
+ *             print(event.get("delta", ""), end="", flush=True)
+ *         elif event["type"] == "RUN_ERROR":
+ *             raise RuntimeError(f"Run error: {event.get(\\"code\\")} - {event.get(\\"message\\")}")
+ *         elif event["type"] == "RUN_FINISHED":
+ *             # If outcome.type is "success", it indicates completion. If it is "interrupt", continue replying according to the interrupt protocol.
+ *             break
+ * ```
+ *
+ * @param request FinishAttachmentsUploadTaskRequest
+ * @return FinishAttachmentsUploadTaskResponse
+ */
+async function finishAttachmentsUploadTask(sessionId: string, fileId: string, request: FinishAttachmentsUploadTaskRequest): FinishAttachmentsUploadTaskResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return finishAttachmentsUploadTaskWithOptions(sessionId, fileId, request, headers, runtime);
 }
 
 model GetReadonlyModeRequest {
@@ -337,7 +840,7 @@ model GetRunRequest {
 
 model GetRunResponseBody = {
   data?: {
-    createdAt?: string(name='createdAt', description='The time when the run was created, in ISO 8601 format.', example='2026-01-01T00:00:00Z'),
+    createdAt?: string(name='createdAt', description='The creation time of the run, in ISO 8601 format.', example='2026-01-01T00:00:00Z'),
     outcome?: {
       interrupts?: [ 
         {
@@ -351,7 +854,7 @@ model GetRunResponseBody = {
             ](name='apiCalls', description='The list of APIs pending approval.'),
             approvalId?: string(name='approvalId', description='The approval ID.', example='approval_example_001'),
             approvalUrl?: string(name='approvalUrl', description='The approval URL.', example='https://example.com/approvals/approval_example_001'),
-            cancellable?: boolean(name='cancellable', description='Indicates whether it can be cancelled.', example='true'),
+            cancellable?: boolean(name='cancellable', description='Indicates whether the interrupt can be canceled.', example='true'),
             changeDigest?: string(name='changeDigest', description='The change summary.', example='example-change-digest'),
             title?: string(name='title', description='The approval title.', example='Sample change approval'),
           }(name='data', description='The interrupt data.'),
@@ -359,17 +862,30 @@ model GetRunResponseBody = {
           id?: string(name='id', description='The interrupt ID.', example='interrupt_example_001'),
           message?: string(name='message', description='The interrupt message.', example='Specify the region of the target resource'),
           metadata?: map[string]any(name='metadata', description='The extended information.', example='{}'),
-          reason?: string(name='reason', description='The interrupt reason. Valid values: `tool_call` (tool invocation requires handling), `input_required` (user input is required), `confirmation` (confirmation is required), and `out_of_band_approval` (waiting for out-of-band approval).', example='input_required'),
-          responseSchema?: map[string]any(name='responseSchema', description='The JSON schema that the payload must conform to when resuming the interrupt.', example='{"type":"object","properties":{"region":{"type":"string"}},"required":["region"]}'),
-          toolCallId?: string(name='toolCallId', description='The tool invocation ID.', example='tool_call_example_001'),
+          reason?: string(name='reason', description='The interrupt reason. Valid values:
+- `tool_call`: tool invoke processing required
+- `input_required`: user input required
+- `confirmation`: confirmation required
+- `out_of_band_approval`: out-of-band approval pending', example='input_required'),
+          responseSchema?: map[string]any(name='responseSchema', description='The JSON Schema that the payload must conform to when resuming the interrupt.', example='{"type":"object","properties":{"region":{"type":"string"}},"required":["region"]}'),
+          toolCallId?: string(name='toolCallId', description='The tool invoke ID.', example='tool_call_example_001'),
         }
       ](name='interrupts', description='The list of interrupts.'),
-      type?: string(name='type', description='The outcome type. Valid values: `success` (successfully completed) and `interrupt` (waiting for interrupt handling).', example='interrupt'),
+      type?: string(name='type', description='The outcome type. Valid values:
+- `success`: successfully completed
+- `interrupt`: waiting for interrupt processing', example='interrupt'),
     }(name='outcome', description='The run outcome.'),
     runId?: string(name='runId', description='The run ID.', example='run_example_001'),
     sessionId?: string(name='sessionId', description='The session ID.', example='session_example_001'),
-    status?: string(name='status', description='The run status. Valid values: `PENDING` (pending execution), `RUNNING` (running), `WAITING_USER` (waiting for interrupt handling), `COMPLETED` (completed), `FAILED` (failed), `CANCELLED` (cancelled), and `REJECTED` (rejected).', example='COMPLETED'),
-    updatedAt?: string(name='updatedAt', description='The time when the run was last updated, in ISO 8601 format.', example='2026-01-01T00:01:00Z'),
+    status?: string(name='status', description='The run status. Valid values:
+- `PENDING`: pending execution
+- `RUNNING`: running
+- `WAITING_USER`: waiting for interrupt processing
+- `COMPLETED`: completed
+- `FAILED`: failed
+- `CANCELLED`: canceled
+- `REJECTED`: rejected', example='COMPLETED'),
+    updatedAt?: string(name='updatedAt', description='The last update time of the run, in ISO 8601 format.', example='2026-01-01T00:01:00Z'),
   }(name='data', description='The returned data.'),
   requestId?: string(name='requestId', description='The request ID.', example='00000000-0000-4000-8000-000000000001'),
   success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
@@ -432,24 +948,11 @@ model GetSessionResponseBody = {
   data?: {
     createdAt?: string(name='createdAt', description='The time when the session was created, in ISO 8601 format.', example='2026-01-01T00:00:00Z'),
     lastRunId?: string(name='lastRunId', description='The ID of the most recent run.', example='run_example_001'),
-    lastRunStatus?: string(name='lastRunStatus', description='The status of the most recent run. Valid values:
-- `PENDING`: Pending.
-- `RUNNING`: Running.
-- `WAITING_USER`: Waiting for interrupt handling.
-- `COMPLETED`: Completed.
-- `FAILED`: Failed.
-- `CANCELLED`: Cancelled.
-- `REJECTED`: Rejected.', example='COMPLETED'),
-    modelId?: string(name='modelId', description='The ID of the model most recently selected for the session. This parameter is not returned if no model has been selected.', example='qwen4-max', nullable=false),
+    lastRunStatus?: string(name='lastRunStatus', description='The status of the most recent run. Valid values: `PENDING` (Pending), `RUNNING` (Running), `WAITING_USER` (Waiting for interrupt handling), `COMPLETED` (Completed), `FAILED` (Failed), `CANCELLED` (Cancelled), and `REJECTED` (Rejected).', example='COMPLETED'),
+    modelId?: string(name='modelId', description='The ID of the model most recently selected for the session. This parameter is not returned if no model is selected.', example='qwen4-max', nullable=false),
     pinned?: boolean(name='pinned', description='Indicates whether the session is pinned.', example='false'),
     sessionId?: string(name='sessionId', description='The session ID.', example='session_example_001'),
-    status?: string(name='status', description='The session status. Valid values:
-- `IDLE`: Idle.
-- `ACTIVE`: Running.
-- `WAITING_USER_INPUT`: Waiting for user input.
-- `WAITING_APPROVAL`: Waiting for user confirmation.
-- `WAITING_OUT_OF_BAND_APPROVAL`: Waiting for out-of-band approval.
-- `CLOSED`: Closed.', example='IDLE'),
+    status?: string(name='status', description='The session status. Valid values: `IDLE` (Idle), `ACTIVE` (Running), `WAITING_USER_INPUT` (Waiting for user input), `WAITING_APPROVAL` (Waiting for approval), `WAITING_OUT_OF_BAND_APPROVAL` (Waiting for out-of-band approval), and `CLOSED` (Closed).', example='IDLE'),
     title?: string(name='title', description='The session title.', example='Cloud resource inspection example'),
     updatedAt?: string(name='updatedAt', description='The time when the session was last updated, in ISO 8601 format.', example='2026-01-01T00:01:00Z'),
   }(name='data', description='The response data.'),
@@ -466,7 +969,7 @@ model GetSessionResponse = {
 /**
  * @summary Queries a session.
  *
- * @description Queries the title, status, and pinned status of a specified session, as well as the ID and status of its most recent run.
+ * @description Queries the title, status, pinning information, and the ID and status of the most recent run of a specified session.
  *
  * @param request GetSessionRequest
  * @param headers map
@@ -496,7 +999,7 @@ async function getSessionWithOptions(sessionId: string, request: GetSessionReque
 /**
  * @summary Queries a session.
  *
- * @description Queries the title, status, and pinned status of a specified session, as well as the ID and status of its most recent run.
+ * @description Queries the title, status, pinning information, and the ID and status of the most recent run of a specified session.
  *
  * @param request GetSessionRequest
  * @return GetSessionResponse
@@ -505,6 +1008,466 @@ async function getSession(sessionId: string, request: GetSessionRequest): GetSes
   var runtime = new $RuntimeOptions{};
   var headers : map[string]string = {};
   return getSessionWithOptions(sessionId, request, headers, runtime);
+}
+
+model GetWorkspaceFileUrlRequest {
+  path?: string(name='path', description='The relative path of the file to be downloaded in the workspace, which is obtained from the files[].path field returned by the file list operation.
+
+This parameter is required.', example='output/report.md'),
+}
+
+model GetWorkspaceFileUrlResponseBody = {
+  data?: {
+    downloadUrl?: string(name='downloadUrl', description='The temporary HTTPS download URL of the file. You can use an HTTP GET request to download the file content.
+
+This parameter is required.', example='https://example-bucket.oss-cn-hangzhou.aliyuncs.com/output/report.md?OSSAccessKeyId=TMP.example&Expires=1767226500&Signature=exampleSig'),
+    expiresAt?: string(name='expiresAt', description='The expiration time of the credential or download link in ISO 8601 format (UTC).
+
+This parameter is required.', example='2026-01-01T00:15:00Z'),
+    path?: string(name='path', description='The relative path of the file in the workspace.
+
+This parameter is required.', example='output/report.md'),
+  }(name='data', description='The download link information for the session workspace file.
+
+This parameter is required.'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.
+
+This parameter is required.'),
+}
+
+model GetWorkspaceFileUrlResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetWorkspaceFileUrlResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves the download link for a file in a session workspace.
+ *
+ * @description Retrieves a temporary HTTPS download link for a specified file in a session workspace. The path is obtained from the file paths returned by ListWorkspaceFiles, and the link is valid until the time specified by expiresAt.
+ *
+ * @param request GetWorkspaceFileUrlRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetWorkspaceFileUrlResponse
+ */
+@context("getWorkspaceFileUrlWithContext")
+async function getWorkspaceFileUrlWithOptions(sessionId: string, request: GetWorkspaceFileUrlRequest, headers: map[string]string, runtime: $RuntimeOptions): GetWorkspaceFileUrlResponse {
+  request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.path)) {
+    query['path'] = request.path;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'GetWorkspaceFileUrl',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/agent/sessions/${$URL.percentEncode(sessionId)}/workspace/files/download-url`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves the download link for a file in a session workspace.
+ *
+ * @description Retrieves a temporary HTTPS download link for a specified file in a session workspace. The path is obtained from the file paths returned by ListWorkspaceFiles, and the link is valid until the time specified by expiresAt.
+ *
+ * @param request GetWorkspaceFileUrlRequest
+ * @return GetWorkspaceFileUrlResponse
+ */
+async function getWorkspaceFileUrl(sessionId: string, request: GetWorkspaceFileUrlRequest): GetWorkspaceFileUrlResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getWorkspaceFileUrlWithOptions(sessionId, request, headers, runtime);
+}
+
+model ListArtifactsRequest {
+  fileTypes?: string(name='fileTypes', description='Filters artifact files by type. Separate multiple types with commas. Valid values: image, document, spreadsheet, ppt, html, code, and other. If you do not specify this parameter or leave it empty, files are not filtered by type.', example='document,spreadsheet'),
+  keyword?: string(name='keyword', description='Filters by a literal substring of the actual file name. Does not match the path or source name. Maximum length: 1024 characters. If you do not specify this parameter or pass an empty string, files are not filtered by file name.', example='report'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return per page. Valid values: 1 to 100. Default value: 20.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination cursor. Maximum length: 2048 characters. Do not specify this parameter for the first query. For subsequent queries, keep the filter conditions unchanged and pass the non-empty nextToken returned in the previous response as is.', example='eyJ2IjoyLCJpZCI6MTIzNDV9'),
+}
+
+model ListArtifactsResponseBody = {
+  data?: {
+    items?: [ 
+      {
+        fileType?: string(name='fileType', description='The file type of the artifact. Valid values: image, document, spreadsheet, ppt, html, code, and other.
+
+This parameter is required.', example='document'),
+        id?: string(name='id', description='The unique identifier of the artifact record, which is a decimal numeric string.
+
+This parameter is required.', example='12345'),
+        jobExecutionId?: string(name='jobExecutionId', description='The ID of the associated scheduled task execution instance. This value is always null for artifacts from regular sessions.
+
+This parameter is required.', example='ste_0123456789abcdef0123456789abcdef', nullable=true),
+        jobScheduleId?: string(name='jobScheduleId', description='The ID of the associated scheduled task. This value is always null for artifacts from regular sessions.
+
+This parameter is required.', example='st_0123456789abcdef0123456789abcdef', nullable=true),
+        modifiedAt?: string(name='modifiedAt', description='The last modification time of the artifact file, in ISO 8601 format with millisecond precision (UTC).
+
+This parameter is required.', example='2026-01-01T02:10:00.000Z'),
+        name?: string(name='name', description='The actual file name of the artifact.
+
+This parameter is required.', example='report.pdf'),
+        path?: string(name='path', description='The relative path of the artifact file in the workspace. The original case is preserved.
+
+This parameter is required.', example='outputs/report.pdf'),
+        sessionId?: string(name='sessionId', description='The ID of the session to which the artifact belongs. You can use this ID together with the path to call GetWorkspaceFileUrl and obtain a temporary download URL.
+
+This parameter is required.', example='session_example_001'),
+        sourceName?: string(name='sourceName', description='The current title of the session to which the artifact belongs. Returns null if the session is unnamed or if the title retrieval times out or is unreachable.
+
+This parameter is required.', example='Monthly resource inspection and analysis', nullable=true),
+        sourceType?: string(name='sourceType', description='The source type of the artifact. Valid values: CONVERSATION (regular session) and SCHEDULED_TASK (scheduled task). This operation always returns CONVERSATION.
+
+This parameter is required.', example='CONVERSATION'),
+      }
+    ](name='items', description='The list of artifact file records, sorted in descending order by file modification time and record ID.
+
+This parameter is required.'),
+    maxResults?: int32(name='maxResults', description='The maximum number of records per page that takes effect for this query.
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='nextToken', description='The pagination cursor for the next page. Returns null if the last page is reached or the result is empty.
+
+This parameter is required.', example='eyJ2IjoyLCJpZCI6MTIzNDV9', nullable=true),
+    total?: long(name='total', description='The total number of artifacts that meet the current filter conditions.
+
+This parameter is required.', example='42'),
+  }(name='data', description='The paging list and statistics information of artifacts in regular sessions.
+
+This parameter is required.'),
+  errorCode?: string(name='errorCode', description='The business error code. This field is not returned when the request is successful.', example='InvalidParameter'),
+  httpStatusCode?: integer(name='httpStatusCode', description='The HTTP status code. This field is not returned when the request is successful.', example='400'),
+  message?: string(name='message', description='The error message. This field is not returned when the request is successful.', example='The request parameters are invalid'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.
+
+This parameter is required.'),
+}
+
+model ListArtifactsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListArtifactsResponseBody(name='body'),
+}
+
+/**
+ * @summary Lists session artifacts.
+ *
+ * @description Performs a paging query for the list of artifact files generated in regular sessions associated with the current identity. Supports filtering by file type and file name substring. Results are sorted in descending order by file modification time. After obtaining the sessionId and path of the returned entries, you can call GetWorkspaceFileUrl to obtain a temporary download URL.
+ *
+ * @param request ListArtifactsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListArtifactsResponse
+ */
+@context("listArtifactsWithContext")
+async function listArtifactsWithOptions(request: ListArtifactsRequest, headers: map[string]string, runtime: $RuntimeOptions): ListArtifactsResponse {
+  request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.fileTypes)) {
+    query['fileTypes'] = request.fileTypes;
+  }
+  if (!$isNull(request.keyword)) {
+    query['keyword'] = request.keyword;
+  }
+  if (!$isNull(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!$isNull(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'ListArtifacts',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/artifacts`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Lists session artifacts.
+ *
+ * @description Performs a paging query for the list of artifact files generated in regular sessions associated with the current identity. Supports filtering by file type and file name substring. Results are sorted in descending order by file modification time. After obtaining the sessionId and path of the returned entries, you can call GetWorkspaceFileUrl to obtain a temporary download URL.
+ *
+ * @param request ListArtifactsRequest
+ * @return ListArtifactsResponse
+ */
+async function listArtifacts(request: ListArtifactsRequest): ListArtifactsResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listArtifactsWithOptions(request, headers, runtime);
+}
+
+model ListAuthorizedJobSchedulesRequest {
+  maxResults?: int32(name='maxResults', description='The maximum number of entries to return on a single page. Valid values: 1 to 100. Default value: 20.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination cursor, which can be up to 2,048 characters in length. Do not specify this parameter for the first query. For subsequent queries, keep the filter conditions unchanged and pass the non-null nextToken returned in the response of the previous page.', example='eyJ2IjoyLCJpZCI6MTIzNDV9'),
+}
+
+model ListAuthorizedJobSchedulesResponseBody = {
+  data?: {
+    jobSchedules?: [ 
+      {
+        jobScheduleId?: string(name='jobScheduleId', description='The ID of the scheduled task. You can pass this ID to ListJobScheduleArtifacts to query the list of artifacts under this task.
+
+This parameter is required.', example='st_0123456789abcdef0123456789abcdef'),
+        jobScheduleName?: string(name='jobScheduleName', description='The current name of the scheduled task.
+
+This parameter is required.', example='Daily cloud resource inspection'),
+        scheduleExpression?: string(name='scheduleExpression', description='The current scheduling expression of the scheduled task, such as a Cron expression, rate(...), or at(...).
+
+This parameter is required.', example='0 0 9 * * ?'),
+        scheduleType?: string(name='scheduleType', description='The scheduling type. Valid values: CRON (Cron expression scheduling), RATE (fixed-interval scheduling), and AT (one-time trigger scheduling).
+
+This parameter is required.', example='CRON'),
+        startTime?: string(name='startTime', description='The start time when the schedule takes effect, in ISO 8601 format with a time zone. If no start time is configured, null is returned.
+
+This parameter is required.', example='2026-01-01T09:00:00+08:00', nullable=true),
+        status?: string(name='status', description='The enablement status of the scheduled task. Valid values:
+- Enabled: The task is enabled.
+- Disabled: The task is disabled.
+Enabled and disabled tasks are returned as long as they have valid artifacts.
+
+This parameter is required.', example='Enabled'),
+      }
+    ](name='jobSchedules', description='The list of scheduled tasks for which you have artifact viewing permissions and that have valid artifacts.
+
+This parameter is required.'),
+    maxResults?: int32(name='maxResults', description='The maximum number of entries per page that takes effect for this query.
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='nextToken', description='The pagination cursor for the next page. If the last page is reached or the result is empty, null is returned.
+
+This parameter is required.', example='eyJ2IjoyLCJpZCI6MTIzNDV9', nullable=true),
+  }(name='data', description='The paginated list of scheduled tasks for which you have artifact viewing permissions.
+
+This parameter is required.'),
+  errorCode?: string(name='errorCode', description='The business error code. This field is not returned when the request is successful.', example='InvalidParameter'),
+  httpStatusCode?: integer(name='httpStatusCode', description='The HTTP status code. This field is not returned when the request is successful.', example='400'),
+  message?: string(name='message', description='The error message. This field is not returned when the request is successful.', example='The request parameters are invalid'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.
+
+This parameter is required.'),
+}
+
+model ListAuthorizedJobSchedulesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListAuthorizedJobSchedulesResponseBody(name='body'),
+}
+
+/**
+ * @summary Lists the scheduled tasks for which you have permissions to view artifacts.
+ *
+ * @description Performs a paging query for the list of scheduled tasks for which the current identity has artifact viewing permissions (openagent:ListJobScheduleArtifacts) and that have at least one valid artifact record. The list includes both enabled and disabled tasks. After obtaining the jobScheduleId, you can call ListJobScheduleArtifacts to query the list of artifact files under the scheduled task.
+ *
+ * @param request ListAuthorizedJobSchedulesRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListAuthorizedJobSchedulesResponse
+ */
+@context("listAuthorizedJobSchedulesWithContext")
+async function listAuthorizedJobSchedulesWithOptions(request: ListAuthorizedJobSchedulesRequest, headers: map[string]string, runtime: $RuntimeOptions): ListAuthorizedJobSchedulesResponse {
+  request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!$isNull(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'ListAuthorizedJobSchedules',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/authorized-job-schedules`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Lists the scheduled tasks for which you have permissions to view artifacts.
+ *
+ * @description Performs a paging query for the list of scheduled tasks for which the current identity has artifact viewing permissions (openagent:ListJobScheduleArtifacts) and that have at least one valid artifact record. The list includes both enabled and disabled tasks. After obtaining the jobScheduleId, you can call ListJobScheduleArtifacts to query the list of artifact files under the scheduled task.
+ *
+ * @param request ListAuthorizedJobSchedulesRequest
+ * @return ListAuthorizedJobSchedulesResponse
+ */
+async function listAuthorizedJobSchedules(request: ListAuthorizedJobSchedulesRequest): ListAuthorizedJobSchedulesResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listAuthorizedJobSchedulesWithOptions(request, headers, runtime);
+}
+
+model ListJobScheduleArtifactsRequest {
+  fileTypes?: string(name='fileTypes', description='Filters artifacts by file type. Separate multiple types with commas. Valid values: image, document, spreadsheet, ppt, html, code, and other. If you do not specify this parameter or leave it empty, artifacts are not filtered by type.', example='document,spreadsheet'),
+  keyword?: string(name='keyword', description='Filters artifacts by a literal substring of the actual file name. The path and source name are not matched. Maximum length: 1024 characters. If you do not specify this parameter or specify an empty string, artifacts are not filtered by file name.', example='report'),
+  maxResults?: int32(name='maxResults', description='The maximum number of entries to return on a single page. Valid values: 1 to 100. Default value: 20.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination cursor. Maximum length: 2048 characters. Do not specify this parameter for the first query. For subsequent queries, keep the filter conditions unchanged and pass the non-empty nextToken returned in the response of the previous page.', example='eyJ2IjoyLCJpZCI6MTIzNDV9'),
+}
+
+model ListJobScheduleArtifactsResponseBody = {
+  data?: {
+    items?: [ 
+      {
+        fileType?: string(name='fileType', description='The file type of the artifact. Valid values: image, document, spreadsheet, ppt, html, code, and other.
+
+This parameter is required.', example='document'),
+        id?: string(name='id', description='The unique identifier of the artifact record, which is a decimal numeric string.
+
+This parameter is required.', example='12345'),
+        jobExecutionId?: string(name='jobExecutionId', description='The ID of the scheduled task execution instance that generated the artifact.
+
+This parameter is required.', example='ste_0123456789abcdef0123456789abcdef', nullable=true),
+        jobScheduleId?: string(name='jobScheduleId', description='The ID of the scheduled task to which the artifact belongs.
+
+This parameter is required.', example='st_0123456789abcdef0123456789abcdef', nullable=true),
+        modifiedAt?: string(name='modifiedAt', description='The last modification time of the artifact file, in ISO 8601 format with millisecond precision in UTC.
+
+This parameter is required.', example='2026-01-01T02:10:00.000Z'),
+        name?: string(name='name', description='The actual file name of the artifact.
+
+This parameter is required.', example='report.pdf'),
+        path?: string(name='path', description='The relative path of the artifact file in the workspace. The original case is preserved.
+
+This parameter is required.', example='outputs/report.pdf'),
+        sourceName?: string(name='sourceName', description='The current name of the scheduled task to which the artifact belongs. If the name is empty, null is returned.
+
+This parameter is required.', example='Daily cloud resource inspection', nullable=true),
+        sourceType?: string(name='sourceType', description='The source type of the artifact. Valid values: CONVERSATION and SCHEDULED_TASK. This operation always returns SCHEDULED_TASK.
+
+This parameter is required.', example='SCHEDULED_TASK'),
+      }
+    ](name='items', description='The list of artifact file records, sorted in descending order by file modification time and record ID.
+
+This parameter is required.'),
+    maxResults?: int32(name='maxResults', description='The maximum number of entries per page that takes effect for this query.
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='nextToken', description='The pagination cursor for the next page. If the last page is reached or the result is empty, null is returned.
+
+This parameter is required.', example='eyJ2IjoyLCJpZCI6MTIzNDV9', nullable=true),
+    total?: long(name='total', description='The total number of artifacts that meet the current filter conditions.
+
+This parameter is required.', example='42'),
+  }(name='data', description='The paging list and statistics information of artifacts for the specified scheduled node.
+
+This parameter is required.'),
+  errorCode?: string(name='errorCode', description='The business error code. This field is not returned when the request is successful.', example='InvalidParameter'),
+  httpStatusCode?: integer(name='httpStatusCode', description='The HTTP status code. This field is not returned when the request is successful.', example='400'),
+  message?: string(name='message', description='The error message. This field is not returned when the request is successful.', example='The request parameters are invalid'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.
+
+This parameter is required.'),
+}
+
+model ListJobScheduleArtifactsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListJobScheduleArtifactsResponseBody(name='body'),
+}
+
+/**
+ * @summary Lists the artifacts of a scheduled task.
+ *
+ * @description Performs a paged query to retrieve the paging list of artifact files generated across all executes of a specified scheduled node. You can filter the results by file type and file name substring. The results are sorted in descending order by file modification time. You can first invoke ListAuthorizedJobSchedules to obtain a jobScheduleId for which you have artifact viewing permissions, and then pass the ID to this operation to query the artifact details of the node.
+ *
+ * @param request ListJobScheduleArtifactsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListJobScheduleArtifactsResponse
+ */
+@context("listJobScheduleArtifactsWithContext")
+async function listJobScheduleArtifactsWithOptions(jobScheduleId: string, request: ListJobScheduleArtifactsRequest, headers: map[string]string, runtime: $RuntimeOptions): ListJobScheduleArtifactsResponse {
+  request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.fileTypes)) {
+    query['fileTypes'] = request.fileTypes;
+  }
+  if (!$isNull(request.keyword)) {
+    query['keyword'] = request.keyword;
+  }
+  if (!$isNull(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!$isNull(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'ListJobScheduleArtifacts',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/job-schedules/${$URL.percentEncode(jobScheduleId)}/artifacts`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Lists the artifacts of a scheduled task.
+ *
+ * @description Performs a paged query to retrieve the paging list of artifact files generated across all executes of a specified scheduled node. You can filter the results by file type and file name substring. The results are sorted in descending order by file modification time. You can first invoke ListAuthorizedJobSchedules to obtain a jobScheduleId for which you have artifact viewing permissions, and then pass the ID to this operation to query the artifact details of the node.
+ *
+ * @param request ListJobScheduleArtifactsRequest
+ * @return ListJobScheduleArtifactsResponse
+ */
+async function listJobScheduleArtifacts(jobScheduleId: string, request: ListJobScheduleArtifactsRequest): ListJobScheduleArtifactsResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listJobScheduleArtifactsWithOptions(jobScheduleId, request, headers, runtime);
 }
 
 model ListMessagesRequest {
@@ -750,9 +1713,110 @@ async function listSessions(request: ListSessionsRequest): ListSessionsResponse 
   return listSessionsWithOptions(request, headers, runtime);
 }
 
+model ListWorkspaceFilesRequest {
+  maxResults?: string(name='maxResults', description='The maximum number of entries to return on a single page. Valid values: positive integers. Default value: 20. Maximum value: 100.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination cursor. Do not specify this parameter for the first query. For subsequent queries, pass the nextToken value returned in the response of the previous page.', example='eyJjdXJzb3IiOiJleGFtcGxlIn0='),
+  prefix?: string(name='prefix', description='Filters files by the relative path prefix in the workspace. If you do not specify this parameter, files in all paths are returned.', example='output/'),
+  type?: string(name='type', description='Filters files by category: source for uploaded input files, and artifact for generated artifact files. If you do not specify this parameter, all files are returned.', example='artifact'),
+}
+
+model ListWorkspaceFilesResponseBody = {
+  data?: {
+    files?: [ 
+      {
+        path?: string(name='path', description='The relative path of the file in the workspace.
+
+This parameter is required.', example='output/report.md'),
+        sizeBytes?: long(name='sizeBytes', description='The size of the file, in bytes.', example='2048'),
+        updatedAt?: string(name='updatedAt', description='The last update time of the file, in ISO 8601 format (UTC).', example='2026-01-01T00:00:00Z'),
+      }
+    ](name='files', description='The list of workspace file entries.'),
+    maxResults?: int32(name='maxResults', description='The maximum number of entries returned on a single page for this query.
+
+This parameter is required.', example='20'),
+    nextToken?: string(name='nextToken', description='The pagination cursor for the next page. If this value is empty or not returned, the last page has been reached.', example='eyJjdXJzb3IiOiJleGFtcGxlIn0='),
+    sessionId?: string(name='sessionId', description='The session ID. You can obtain the session ID by calling CreateSession or ListSessions.
+
+This parameter is required.', example='session_example_001'),
+  }(name='data', description='The list of files in the session workspace and pagination information.
+
+This parameter is required.'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.
+
+This parameter is required.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.
+
+This parameter is required.'),
+}
+
+model ListWorkspaceFilesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListWorkspaceFilesResponseBody(name='body'),
+}
+
+/**
+ * @summary Lists the files in a session workspace.
+ *
+ * @description Performs a paging query to retrieve the list of files in a specified session workspace. You can filter files by path prefix or file type. After you obtain the file path, you can call GetWorkspaceFileUrl to obtain a temporary download URL.
+ *
+ * @param request ListWorkspaceFilesRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListWorkspaceFilesResponse
+ */
+@context("listWorkspaceFilesWithContext")
+async function listWorkspaceFilesWithOptions(sessionId: string, request: ListWorkspaceFilesRequest, headers: map[string]string, runtime: $RuntimeOptions): ListWorkspaceFilesResponse {
+  request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!$isNull(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!$isNull(request.prefix)) {
+    query['prefix'] = request.prefix;
+  }
+  if (!$isNull(request.type)) {
+    query['type'] = request.type;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'ListWorkspaceFiles',
+    version = '2026-08-01',
+    protocol = 'HTTPS',
+    pathname = `/openapi/v1/agent/sessions/${$URL.percentEncode(sessionId)}/workspace/files`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Lists the files in a session workspace.
+ *
+ * @description Performs a paging query to retrieve the list of files in a specified session workspace. You can filter files by path prefix or file type. After you obtain the file path, you can call GetWorkspaceFileUrl to obtain a temporary download URL.
+ *
+ * @param request ListWorkspaceFilesRequest
+ * @return ListWorkspaceFilesResponse
+ */
+async function listWorkspaceFiles(sessionId: string, request: ListWorkspaceFilesRequest): ListWorkspaceFilesResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listWorkspaceFilesWithOptions(sessionId, request, headers, runtime);
+}
+
 model SendMessageHeaders {
   commonHeaders?: map[string]string,
-  xOpenAgentIdempotencyKey?: string(name='X-OpenAgent-Idempotency-Key', description='The idempotency key for the request. Use the same key and the same business parameters when retrying the same request.', example='send-message-example-001'),
+  xOpenAgentIdempotencyKey?: string(name='X-OpenAgent-Idempotency-Key', description='The idempotency key for the request. To retry the same request, use the same key and the same business parameters.', example='send-message-example-001'),
 }
 
 model SendMessageRequest {
@@ -769,21 +1833,37 @@ model SendMessageRequest {
       payload?: {
         name?: string(name='name', description='The skill name snapshot.', example='Intelligent analysis'),
         skillId?: string(name='skillId', description='The skill ID.', example='agentcore_example'),
-      }(name='payload', description='The parameter object corresponding to the command type. A skill command must specify the skill to execute through skillId. The name parameter is optional and only saves a snapshot of the display name. It does not participate in execution or authorization checks. Omit this object for a compact command.'),
+      }(name='payload', description='The parameter object corresponding to the command type. A skill command must specify the skill to be executed by using `skillId`. The `name` parameter is optional and only saves a snapshot of the display name. It is not involved in execution or authorization judgment. A compact command omits this object.'),
       type?: string(name='type', description='The command type.', example='skill'),
     }
-  ](name='commands', description='The MESSAGE commands. A skill command must include payload.skillId. A compact command must be sent separately without a body or attachments.'),
+  ](name='commands', description='The MESSAGE commands. A skill command must include `payload.skillId`. A compact command must be sent separately without a body or attachments.'),
   content?: string(name='content', description='The message text in MESSAGE mode. This parameter cannot be empty. The type parameter can be omitted in this mode.', example='Query the status of the sample resource without making changes'),
-  modelId?: string(name='modelId', description='The fixed model ID used for the message. If omitted when sending a new message, the session model is inherited. If omitted when resuming, the model of the original run is used first. The model specified during reconnection is used for subsequent messages.', example='qwen4-max', nullable=false),
+  modelId?: string(name='modelId', description='The optional fixed model ID.
+
+**Model determination logic when sending a new message**
+
+When sending a new message (`MESSAGE`, the default method), SendMessage determines the model to use in the following order:
+
+1. **`modelId` is specified**. The specified fixed model is used. You can call `ListAvailableModels` to query available models. If you use your own API key, the key must have the selected model enabled.
+2. **`modelId` is omitted, and the current session has a saved model**. The model saved in the session is used. If the model is taken offline, the call fails. You can explicitly specify another available `modelId`.
+3. **`modelId` is omitted, no model is selected for the session, and the default model of the account is a specific model**. The fixed model is used. If the model is taken offline, the call fails. You can change the default model of the account or explicitly specify an available `modelId`.
+4. **`modelId` is omitted, no model is selected for the session, and the default model of the account is Auto or not set**. The model currently recommended by the system is used. If the recommended model is upgraded and your own API key used for this call does not have the new model enabled, the call fails.
+
+**Compatibility note**. To maintain compatibility with existing integrations, `modelId` remains optional. To determine the model used for the current message, you can explicitly specify `modelId`. To specify a fixed default model for a session that does not have a selected model, you can set the default model of the account to a specific model.
+
+**Resume and reconnect**
+
+- **Resume a run (`RESUME`)**. If `modelId` is specified, the run is resumed by using the specified model. If `modelId` is omitted, the model of the original run is used first.
+- **Reconnect to a run (`RECONNECT`)**. After a successful reconnection, the specified model is saved to the session for subsequent messages. The original run continues to use the original model. If `modelId` is omitted, the event stream of the original run is resumed, and the current settings of the session are retained.', example='qwen4-max', nullable=false),
   resume?: [ 
     {
-      interruptId?: string(name='interruptId', description='The ID of the interrupt to be replied to. Obtain this value from data.outcome.interrupts[].id in the SSE RUN_FINISHED event or the GetRun response.', example='interrupt_example_001'),
-      payload?: any(name='payload', description='The interrupt handling result. This parameter is required when status is resolved and must conform to the responseSchema of the corresponding interrupt. Do not pass this parameter when status is cancelled.', example='{"region":"cn-hangzhou"}'),
-      status?: string(name='status', description='The reply method for the interrupt. Valid values: resolved (submits the answer, confirmation, or tool result required by the interrupt, and must include payload) and cancelled (cancels the interrupt without passing payload).', example='resolved'),
+      interruptId?: string(name='interruptId', description='The ID of the interrupt to be replied to. Obtain this value from `data.outcome.interrupts[].id` in the SSE `RUN_FINISHED` event or the `GetRun` response.', example='interrupt_example_001'),
+      payload?: any(name='payload', description='The interrupt handling result. This parameter is required when `status` is set to `resolved` and must conform to the `responseSchema` of the corresponding interrupt. This parameter is not passed when `status` is set to `cancelled`.', example='{"region":"cn-hangzhou"}'),
+      status?: string(name='status', description='The reply method for the current interrupt. A value of `resolved` indicates that the answer, confirmation, or tool result required by the interrupt is submitted, and the `payload` parameter must be specified. A value of `cancelled` indicates that the interrupt is canceled, and the `payload` parameter is not passed.', example='resolved'),
     }
-  ](name='resume', description='The list of interrupt replies. This parameter is required when type is RESUME. You must reply to all pending interrupts at once. Each interruptId can appear only once.'),
+  ](name='resume', description='The list of interrupt replies. This parameter is required when `type` is set to `RESUME`. You must reply to all pending interrupts at once. Each `interruptId` can appear only once.'),
   runId?: string(name='runId', description='The ID of the active run to resubscribe to. This parameter is required in RECONNECT mode.', example='run_example_001'),
-  type?: string(name='type', description='The request type. Valid values: MESSAGE (sends a message), RESUME (resumes a run), and RECONNECT (reconnects to a run). Default value: MESSAGE.', example='MESSAGE'),
+  type?: string(name='type', description='The request type. Valid values: `MESSAGE` (sends a message), `RESUME` (resumes a run), and `RECONNECT` (reconnects to a run). Default value: `MESSAGE`.', example='MESSAGE'),
 }
 
 model SendMessageResponse = {
@@ -943,19 +2023,19 @@ async function sendMessage(sessionId: string, request: SendMessageRequest): Send
 }
 
 model UpdateReadonlyModeRequest {
-  value?: string(name='value', description='Required. Set this parameter to the string true to enable read-only mode, or false to disable it. The value is case-insensitive.', example='true'),
+  value?: string(name='value', description='Required. Pass the string true to enable read-only mode, or false to disable it. The value is case-insensitive.', example='true'),
 }
 
 model UpdateReadonlyModeResponseBody = {
   data?: {
-    configName?: string(name='configName', description='The configuration name. The value is fixed as readonly.', example='readonly'),
-    exists?: boolean(name='exists', description='Indicates whether a configuration record already exists.', example='true'),
+    configName?: string(name='configName', description='The configuration name. The value is fixed to readonly.', example='readonly'),
+    exists?: boolean(name='exists', description='Indicates whether a configuration record exists.', example='true'),
     gmtUpdate?: string(name='gmtUpdate', description='The last update time in ISO 8601 format.', example='2026-01-01T00:00:00Z'),
-    value?: string(name='value', description='The current effective configuration value. The value is returned as a string, either true or false.', example='true'),
-    valueType?: string(name='valueType', description='The type of the configuration value. For this operation, the value is BOOL.', example='BOOL'),
+    value?: string(name='value', description='The current effective configuration value, returned as a string of true or false.', example='true'),
+    valueType?: string(name='valueType', description='The type of the configuration value. The value is BOOL for this operation.', example='BOOL'),
   }(name='data', description='The current effective configuration information.'),
-  requestId?: string(name='requestId', description='The request ID used to locate and troubleshoot issues.', example='00000000-0000-4000-8000-000000000001'),
-  success?: boolean(name='success', description='Indicates whether the request is successful. A value of true indicates success.', example='true'),
+  requestId?: string(name='requestId', description='The request ID, which is used to locate and troubleshoot issues.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='success', description='Indicates whether the request was successful. A value of true indicates success.', example='true'),
 }
 
 model UpdateReadonlyModeResponse = {
