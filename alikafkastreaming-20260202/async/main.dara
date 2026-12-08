@@ -276,12 +276,13 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2027-09-02T16:00:00Z'),
     instanceName?: string(name='InstanceName', description='The name of the compute instance.', example='streaming-prod'),
     regionId?: string(name='RegionId', description='The region ID.', example='cn-hangzhou'),
     resourceGroupId?: string(name='ResourceGroupId', description='The resource group ID.', example='rg-aek53bg4tl6fgma'),
+    securityGroupId?: string(name='SecurityGroupId', description='The ID of the security group configured during the deployment of the stream compute instance.', example='sg-bp1a2b3c4d5e6f7g8h9i'),
     serviceStatus?: string(name='ServiceStatus', description='The service status of the instance.', example='RUNNING'),
     totalJobs?: long(name='TotalJobs', description='The total number of jobs.', example='3'),
     totalRunningJobs?: long(name='TotalRunningJobs', description='The number of running jobs.', example='2'),
     vSwitchIds?: [ string ](name='VSwitchIds', description='The list of vSwitch IDs.'),
     vpcId?: string(name='VpcId', description='VPC ID', example='vpc-bp1abcdefg'),
-  }(name='Data', description='The returned data.'),
+  }(name='Data', description='The response data.'),
   requestId?: string(name='RequestId', description='The request ID.', example='019F5939-507B-57C1-B82C-E55821456FA6'),
   success?: boolean(name='Success', description='Indicates whether the request is successful.', example='true'),
 }
@@ -327,7 +328,7 @@ Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-09-02T16:00:00Z'),
 - 1: Yes.', example='0'),
     deployedSql?: string(name='DeployedSql', description='The currently deployed SQL.', example='INSERT INTO sink_table SELECT * FROM source_table;'),
     draftSql?: string(name='DraftSql', description='The Flink SQL draft.', example='INSERT INTO sink_table SELECT * FROM source_table;'),
-    errorMsg?: string(name='ErrorMsg', description='The error message.', example='SQL validation or compilation failed: Column \\\\"xxx\\\\" not found'),
+    errorMsg?: string(name='ErrorMsg', description='The error message.', example='SQL validation or compilation failed: Column \\"xxx\\" not found'),
     expirationTime?: string(name='ExpirationTime', description='The expiration time.
 
 Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-09-11T04:33:03Z'),
@@ -674,13 +675,14 @@ async function restartComputeJob(request: RestartComputeJobRequest): RestartComp
 }
 
 model StartComputeInstanceRequest {
-  instanceId: string(name='InstanceId', description='The ID of the instance.
+  instanceId: string(name='InstanceId', description='The instance ID.
 
 This parameter is required.', example='alikafka_streaming-cn-pe333xxxxxx', position='Query'),
   instanceName?: string(name='InstanceName', description='The name of the compute instance.', example='streaming-prod', position='Query'),
   regionId: string(name='RegionId', description='The region ID.
 
 This parameter is required.', example='cn-hangzhou', position='Query'),
+  securityGroup?: string(name='SecurityGroup', description='The ID of the existing security group for the stream compute instance. The security group must belong to the selected VPC. If this parameter is not specified, the system creates a default security group for the instance.', example='sg-bp1a2b3c4d5e6f7g8h9i', position='Query'),
   vSwitchIds: [ string ](name='VSwitchIds', description='The list of vSwitch IDs.
 
 This parameter is required.', shrink='json', position='Query'),
@@ -703,7 +705,7 @@ model StartComputeInstanceResponse = {
 }
 
 /**
-  * @description Configures the network and deploys a compute instance in the pending deployment state.
+  * @description Configures the network and initiates deployment for a compute instance in the pending deployment state.
   * - API version: 2026-02-02
   * - Action: StartComputeInstance
   * @param request  the request parameters of StartComputeInstance  StartComputeInstanceRequest
@@ -719,7 +721,7 @@ model StartComputeJobRequest {
   cuReserved?: double(name='CuReserved', description='The number of reserved CUs for the job. Integers and decimals are supported.
 
 > The number of reserved CUs cannot exceed the CU limit.', example='2.0', position='Query'),
-  draftSql?: string(name='DraftSql', description='**The Flink SQL draft, which must be a self-contained and complete DDL and DML statement.**', example='CREATE TEMPORARY TABLE src (id BIGINT) WITH (\\\\"connector\\\\" = \\\\"datagen\\\\"); CREATE TEMPORARY TABLE sink (id BIGINT) WITH (\\\\"connector\\\\" = \\\\"print\\\\"); INSERT INTO sink SELECT id FROM src;', position='Query'),
+  draftSql?: string(name='DraftSql', description='**The Flink SQL draft, which must be a self-contained and complete DDL and DML statement.**', example='CREATE TEMPORARY TABLE src (id BIGINT) WITH (\\"connector\\" = \\"datagen\\"); CREATE TEMPORARY TABLE sink (id BIGINT) WITH (\\"connector\\" = \\"print\\"); INSERT INTO sink SELECT id FROM src;', position='Query'),
   instanceId: string(name='InstanceId', description='**The compute instance ID.**
 
 This parameter is required.', example='alikafka_streaming-cn-pe333xxxxxx', position='Query'),
@@ -793,15 +795,22 @@ async function stopComputeInstance(request: StopComputeInstanceRequest): StopCom
 }
 
 model StopComputeJobRequest {
-  instanceId: string(name='InstanceId', description='The ID of the compute instance, excluding the region name.
+  instanceId: string(name='InstanceId', description='The ID of the computing instance, excluding the region name.
 
 This parameter is required.', example='alikafka_streaming-cn-pe333xxxxxx', position='Query'),
-  jobName: string(name='JobName', description='The name of the compute job.
+  jobName: string(name='JobName', description='The name of the computing job.
 
 This parameter is required.', example='order_enrichment', position='Query'),
   regionId: string(name='RegionId', description='The region ID.
 
 This parameter is required.', example='cn-hangzhou', position='Query'),
+  stopStrategy?: string(name='StopStrategy', description='The job stop strategy. Default value: `CANCEL` if omitted.
+
+- `CANCEL`: Stops the job directly and skips the current savepoint.
+- `STOP_WITH_SAVEPOINT`: Creates a savepoint and then stops the job.
+- `STOP_WITH_DRAIN`: Stops the job in drain mode and creates a savepoint, triggering the output of event time windows.
+
+Strategies with savepoints apply only to running production jobs.', example='STOP_WITH_SAVEPOINT', position='Query'),
 }
 
 model StopComputeJobResponseBody = {
@@ -819,7 +828,7 @@ model StopComputeJobResponse = {
 
 /**
   * @description ## Request description
-  * - This operation stops the production or debug runtime instance of a specified compute job.
+  * - This operation stops the production or debug running instance of a specified computing job.
   * - A successful response indicates that the stop request has been accepted, but it does not mean that the job stops immediately.
   * @param request  the request parameters of StopComputeJob  StopComputeJobRequest
   * @return StopComputeJobResponse
@@ -906,18 +915,18 @@ async function updateComputeJob(request: UpdateComputeJobRequest): UpdateCompute
 }
 
 model UpdateComputeJobCuRequest {
-  cuLimit: double(name='CuLimit', description='**The CU limit for the job.**
+  cuLimit: double(name='CuLimit', description='**The CU limit of the job.**
 
 This parameter is required.', example='2.0', position='Query'),
-  cuReserved: double(name='CuReserved', description='**The reserved CUs for the job.**
+  cuReserved: double(name='CuReserved', description='**The reserved CUs of the job.**
 
-> The number of reserved CUs must not exceed the CU limit.
+> The reserved CUs must not exceed the CU limit.
 
 This parameter is required.', example='2.0', position='Query'),
-  instanceId: string(name='InstanceId', description='**The compute instance ID.**
+  instanceId: string(name='InstanceId', description='**The computing instance ID.**
 
 This parameter is required.', example='alikafka_streaming-cn-a1b2c3d4', position='Query'),
-  jobName: string(name='JobName', description='**The name of the compute job.**
+  jobName: string(name='JobName', description='**The name of the computing job.**
 
 This parameter is required.', example='order_enrichment', position='Query'),
   regionId: string(name='RegionId', description='**The region ID.**
@@ -940,7 +949,7 @@ model UpdateComputeJobCuResponse = {
 
 /**
   * @description ## Request description
-  * This operation allows you to modify the compute unit (CU) limit and the number of reserved CUs for a specific compute job. Before calling this operation, ensure that the specified `InstanceId` and `JobName` are correct and that the instance is in the running state. Additionally, verify the validity and reasonableness of the `CuLimit` and `CuReserved` parameters to prevent request failures caused by exceeding limits or violating business logic.
+  * This API operation allows you to modify the compute unit (CU) limit and the number of reserved CUs for a specific computing job. Before calling this operation, ensure that the provided `InstanceId` and `JobName` are correct and that the instance is in the running state. Additionally, verify the validity and reasonableness of the `CuLimit` and `CuReserved` parameters to avoid request failures caused by exceeding limits or violating business logic.
   * @param request  the request parameters of UpdateComputeJobCu  UpdateComputeJobCuRequest
   * @return UpdateComputeJobCuResponse
  */
