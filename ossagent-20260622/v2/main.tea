@@ -1,6 +1,7 @@
 /**
  *
  */
+import GatewayClient;
 import OpenApi;
 import OpenApi.OpenApiUtil;
 
@@ -9,6 +10,9 @@ extends OpenApi;
 
 init(config: OpenApiUtil.Config){
   super(config);
+  @productId = 'OssAgent';
+  var gatewayClient = new GatewayClient();
+  @spi = gatewayClient;
   @endpointRule = 'regional';
   
   checkConfig(config);
@@ -29,11 +33,12 @@ function getEndpoint(productId: string, regionId: string, endpointRule: string, 
 model ChatRequest {
   messages?: [ 
     {
-      content?: string(name='content', description='The conversation text content.', example='Hello'),
+      content?: string(name='content', description='The text content of the conversation.', example='Hello'),
       role?: string(name='role', description='The role of the message.', example='user'),
     }
   ](name='messages', description='The messages.'),
   sessionId?: string(name='sessionId', description='The ID of the Q&A session.', example='UUID'),
+  env?: string(name='env', description='The name of the dedicated environment for the agent.', example='poc'),
 }
 
 model ChatResponse = {
@@ -45,7 +50,7 @@ model ChatResponse = {
 }
 
 /**
- * @summary Initiates a streaming chat session.
+ * @summary Streams chat messages.
  *
  * @param request ChatRequest
  * @param headers map
@@ -56,6 +61,11 @@ model ChatResponse = {
 @context("chatWithSSECtx")
 async function chatWithSSE(request: ChatRequest, headers: map[string]string, runtime: $RuntimeOptions): asyncIterator[ChatResponse] {
   request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.env)) {
+    query['env'] = request.env;
+  }
+
   var body : map[string]any = {};
   if (!$isNull(request.messages)) {
     body['messages'] = request.messages;
@@ -66,6 +76,7 @@ async function chatWithSSE(request: ChatRequest, headers: map[string]string, run
 
   var req = new OpenApiUtil.OpenApiRequest{ 
     headers = headers,
+    query = OpenApiUtil.query(query),
     body = OpenApiUtil.parseToMap(body),
   };
   var params = new OpenApiUtil.Params{
@@ -94,7 +105,7 @@ async function chatWithSSE(request: ChatRequest, headers: map[string]string, run
   }
 }
 /**
- * @summary Initiates a streaming chat session.
+ * @summary Streams chat messages.
  *
  * @param request ChatRequest
  * @param headers map
@@ -104,6 +115,11 @@ async function chatWithSSE(request: ChatRequest, headers: map[string]string, run
 @context("chatWithContext")
 async function chatWithOptions(request: ChatRequest, headers: map[string]string, runtime: $RuntimeOptions): ChatResponse {
   request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.env)) {
+    query['env'] = request.env;
+  }
+
   var body : map[string]any = {};
   if (!$isNull(request.messages)) {
     body['messages'] = request.messages;
@@ -114,6 +130,7 @@ async function chatWithOptions(request: ChatRequest, headers: map[string]string,
 
   var req = new OpenApiUtil.OpenApiRequest{ 
     headers = headers,
+    query = OpenApiUtil.query(query),
     body = OpenApiUtil.parseToMap(body),
   };
   var params = new OpenApiUtil.Params{
@@ -131,7 +148,7 @@ async function chatWithOptions(request: ChatRequest, headers: map[string]string,
 }
 
 /**
- * @summary Initiates a streaming chat session.
+ * @summary Streams chat messages.
  *
  * @param request ChatRequest
  * @return ChatResponse
@@ -143,20 +160,28 @@ async function chat(request: ChatRequest): ChatResponse {
 }
 
 model ConfirmRequest {
-  confirmed?: boolean(name='confirmed', description='Specifies whether to approve the tool execution.', example='true'),
+  confirmed?: boolean(name='confirmed', description='Specifies whether the tool execution is approved.', example='true'),
   phase?: string(name='phase', description='The current execution phase.', example='PARAM_INPUT'),
-  reason?: string(name='reason', description='The reason for whether to call the tool.', example='null'),
-  sessionId?: string(name='sessionId', description='The Q&A session ID.', example='UUID'),
+  reason?: string(name='reason', description='The reason for the tool call decision.', example='null'),
+  sessionId?: string(name='sessionId', description='The ID of the Q&A session.', example='UUID'),
   toolCalls?: [ 
     {
-      id?: string(name='id', description='The tool ID, returned by the Chat operation.', example='call_662cc029b3444d8d923a7ea6'),
-      modifiedInput?: map[string]any(name='modifiedInput', description='The command to execute for the tool calling operation, returned by the Chat operation.', example='{
+      id?: string(name='id', description='The tool ID returned by the Chat operation.', example='call_662cc029b3444d8d923a7ea6'),
+      input?: map[string]any(name='input', description='The parameters for the tool invocation, returned by the Chat operation.', example='{
+    "region": "cn-beijing",
+     "command": "api put-bucket-acl --bucket xxx --acl private"
+}'),
+      inputType?: string(name='inputType', description='The type of the tool invocation, returned by the Chat operation.', example='create_bucket'),
+      modifiedInput?: map[string]any(name='modifiedInput', description='The command executed during the tool invocation, returned by the Chat operation.', example='{
     "command": "api put-bucket-acl --bucket xxx --acl private",
     "region": "cn-hangzhou"
 }'),
       name?: string(name='name', description='The consumer name.', example='ossutil_safe'),
+      requiresConfirmation?: boolean(name='requiresConfirmation', description='Specifies whether the user needs to provide the confirmed field. This value is returned by the Chat operation.', example='true'),
+      requiresParamInput?: boolean(name='requiresParamInput', description='Specifies whether the user needs to provide modified parameters. This value is returned by the Chat operation.', example='true'),
     }
   ](name='toolCalls', description='The tool invocations.'),
+  env?: string(name='env', description='The dedicated environment name of the agent.', example='poc'),
 }
 
 model ConfirmResponse = {
@@ -168,7 +193,7 @@ model ConfirmResponse = {
 }
 
 /**
- * @summary Confirms a tool calling operation.
+ * @summary Confirms a tool call.
  *
  * @param request ConfirmRequest
  * @param headers map
@@ -179,6 +204,11 @@ model ConfirmResponse = {
 @context("confirmWithSSECtx")
 async function confirmWithSSE(request: ConfirmRequest, headers: map[string]string, runtime: $RuntimeOptions): asyncIterator[ConfirmResponse] {
   request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.env)) {
+    query['env'] = request.env;
+  }
+
   var body : map[string]any = {};
   if (!$isNull(request.confirmed)) {
     body['confirmed'] = request.confirmed;
@@ -198,6 +228,7 @@ async function confirmWithSSE(request: ConfirmRequest, headers: map[string]strin
 
   var req = new OpenApiUtil.OpenApiRequest{ 
     headers = headers,
+    query = OpenApiUtil.query(query),
     body = OpenApiUtil.parseToMap(body),
   };
   var params = new OpenApiUtil.Params{
@@ -226,7 +257,7 @@ async function confirmWithSSE(request: ConfirmRequest, headers: map[string]strin
   }
 }
 /**
- * @summary Confirms a tool calling operation.
+ * @summary Confirms a tool call.
  *
  * @param request ConfirmRequest
  * @param headers map
@@ -236,6 +267,11 @@ async function confirmWithSSE(request: ConfirmRequest, headers: map[string]strin
 @context("confirmWithContext")
 async function confirmWithOptions(request: ConfirmRequest, headers: map[string]string, runtime: $RuntimeOptions): ConfirmResponse {
   request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.env)) {
+    query['env'] = request.env;
+  }
+
   var body : map[string]any = {};
   if (!$isNull(request.confirmed)) {
     body['confirmed'] = request.confirmed;
@@ -255,6 +291,7 @@ async function confirmWithOptions(request: ConfirmRequest, headers: map[string]s
 
   var req = new OpenApiUtil.OpenApiRequest{ 
     headers = headers,
+    query = OpenApiUtil.query(query),
     body = OpenApiUtil.parseToMap(body),
   };
   var params = new OpenApiUtil.Params{
@@ -272,7 +309,7 @@ async function confirmWithOptions(request: ConfirmRequest, headers: map[string]s
 }
 
 /**
- * @summary Confirms a tool calling operation.
+ * @summary Confirms a tool call.
  *
  * @param request ConfirmRequest
  * @return ConfirmResponse
@@ -283,7 +320,116 @@ async function confirm(request: ConfirmRequest): ConfirmResponse {
   return confirmWithOptions(request, headers, runtime);
 }
 
+model GetCreditsQuotaRequest {
+}
+
+model GetCreditsQuotaResponseBody = {
+  quota?: long(name='quota', description='The monthly Credits usage quota configuration for the OSS Agent Alibaba Cloud account.', example='1500'),
+  requestId?: string(name='requestId', description='Id of the request', example='UUID'),
+}
+
+model GetCreditsQuotaResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetCreditsQuotaResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves the monthly Credits usage quota configuration for the Alibaba Cloud account.
+ *
+ * @param request GetCreditsQuotaRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetCreditsQuotaResponse
+ */
+@context("getCreditsQuotaWithContext")
+async function getCreditsQuotaWithOptions(request: GetCreditsQuotaRequest, headers: map[string]string, runtime: $RuntimeOptions): GetCreditsQuotaResponse {
+  request.validate();
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'GetCreditsQuota',
+    version = '2026-06-22',
+    protocol = 'HTTPS',
+    pathname = `/api/oss/agent/get_credits_quota.json`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves the monthly Credits usage quota configuration for the Alibaba Cloud account.
+ *
+ * @param request GetCreditsQuotaRequest
+ * @return GetCreditsQuotaResponse
+ */
+async function getCreditsQuota(request: GetCreditsQuotaRequest): GetCreditsQuotaResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getCreditsQuotaWithOptions(request, headers, runtime);
+}
+
+model GetCreditsUsageRequest {
+}
+
+model GetCreditsUsageResponseBody = {
+  credits?: double(name='credits', description='The monthly cumulative credits usage.', example='13721.15'),
+  requestId?: string(name='requestId', description='Id of the request', example='UUID'),
+}
+
+model GetCreditsUsageResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetCreditsUsageResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves the monthly credits usage of OSS Agent.
+ *
+ * @param request GetCreditsUsageRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetCreditsUsageResponse
+ */
+@context("getCreditsUsageWithContext")
+async function getCreditsUsageWithOptions(request: GetCreditsUsageRequest, headers: map[string]string, runtime: $RuntimeOptions): GetCreditsUsageResponse {
+  request.validate();
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'GetCreditsUsage',
+    version = '2026-06-22',
+    protocol = 'HTTPS',
+    pathname = `/api/oss/agent/get_credits_usage.json`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves the monthly credits usage of OSS Agent.
+ *
+ * @param request GetCreditsUsageRequest
+ * @return GetCreditsUsageResponse
+ */
+async function getCreditsUsage(request: GetCreditsUsageRequest): GetCreditsUsageResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getCreditsUsageWithOptions(request, headers, runtime);
+}
+
 model GetSessionContentRequest {
+  env?: string(name='env', description='The name of the dedicated environment for the agent.', example='poc'),
   sessionId?: string(name='sessionId', description='The session ID.', example='UUID'),
 }
 
@@ -292,17 +438,19 @@ model GetSessionContentResponseBody = {
     {
       agentContents?: [ 
         {
-          agentContent?: string(name='agentContent', description='The detailed conversation chunk content. All chunks compose the complete response.', example='{\\\\"id\\\\":\\\\"16aa7737-9e6a-4500-abd2-96c5f17d1188\\\\",\\\\"object\\\\":\\\\"chat.completion.chunk\\\\",\\\\"created\\\\":1788408524,\\\\"model\\\\":\\\\"oss-agent\\\\",\\\\"choices\\\\":[{\\\\"index\\\\":0,\\\\"delta\\\\":{\\\\"role\\\\":\\\\"assistant\\\\",\\\\"content\\\\":\\\\"，Hello， I am OSS Agent\\\\"}}]}'),
+          agentContent?: string(name='agentContent', description='The detailed conversation chunk content. All chunks form the complete response.', example='{\\"id\\":\\"16aa7737-9e6a-4500-abd2-96c5f17d1188\\",\\"object\\":\\"chat.completion.chunk\\",\\"created\\":1788408524,\\"model\\":\\"oss-agent\\",\\"choices\\":[{\\"index\\":0,\\"delta\\":{\\"role\\":\\"assistant\\",\\"content\\":\\"，Hello， I am OSS Agent\\"}}]}'),
           timestamp?: string(name='timestamp', description='The time when the content was generated, in the yyyy-MM-dd HH:mm:ss,SSS format.', example='1774577589'),
         }
       ](name='agentContents', description='The detailed conversation content.'),
       timestamp?: string(name='timestamp', description='The time when the session occurred, in the yyyy-MM-dd HH:mm:ss,SSS format.', example='2026-09-03 04:08:30,637'),
       toolConfirm?: boolean(name='toolConfirm', description='Indicates whether tool confirmation is required.', example='false'),
-      userContent?: string(name='userContent', description='The user content of the first message in the session.', example='[{\\\\"role\\\\":\\\\"user\\\\",\\\\"content\\\\":\\\\"Hi OSS\\\\"}]'),
+      userContent?: string(name='userContent', description='The user content of the first message in the session.', example='[{\\"role\\":\\"user\\",\\"content\\":\\"Hi OSS\\"}]'),
     }
-  ](name='content', description='The conversation text content.'),
+  ](name='content', description='The text content of the conversation.'),
+  contentSync?: string(name='contentSync', description='The synchronization status of the session content. Use this status to determine whether the content returned in the next round of the session is complete.', example='pending/ready/timed_out/unknow'),
   requestId?: string(name='requestId', description='Id of the request', example='UUID'),
   sessionId?: string(name='sessionId', description='The session ID.', example='UUID'),
+  status?: string(name='status', description='The session status. Note that the idle status does not indicate that the session content has been completely returned.', example='generating/waiting_confirm/idle/interrupted/error'),
 }
 
 model GetSessionContentResponse = {
@@ -312,7 +460,7 @@ model GetSessionContentResponse = {
 }
 
 /**
- * @summary Retrieves the details of a session. You can only query sessions generated by your own account.
+ * @summary Retrieves the detailed content of a session. Only sessions generated by the current account can be queried.
  *
  * @param request GetSessionContentRequest
  * @param headers map
@@ -323,6 +471,9 @@ model GetSessionContentResponse = {
 async function getSessionContentWithOptions(request: GetSessionContentRequest, headers: map[string]string, runtime: $RuntimeOptions): GetSessionContentResponse {
   request.validate();
   var query : map[string]any = {};
+  if (!$isNull(request.env)) {
+    query['env'] = request.env;
+  }
   if (!$isNull(request.sessionId)) {
     query['sessionId'] = request.sessionId;
   }
@@ -346,7 +497,7 @@ async function getSessionContentWithOptions(request: GetSessionContentRequest, h
 }
 
 /**
- * @summary Retrieves the details of a session. You can only query sessions generated by your own account.
+ * @summary Retrieves the detailed content of a session. Only sessions generated by the current account can be queried.
  *
  * @param request GetSessionContentRequest
  * @return GetSessionContentResponse
@@ -358,6 +509,7 @@ async function getSessionContent(request: GetSessionContentRequest): GetSessionC
 }
 
 model InterruptRequest {
+  env?: string(name='env', description='The name of the dedicated environment for the agent.', example='poc'),
 }
 
 model InterruptResponse = {
@@ -377,8 +529,14 @@ model InterruptResponse = {
 @context("interruptWithContext")
 async function interruptWithOptions(sessionId: string, request: InterruptRequest, headers: map[string]string, runtime: $RuntimeOptions): InterruptResponse {
   request.validate();
+  var query : map[string]any = {};
+  if (!$isNull(request.env)) {
+    query['env'] = request.env;
+  }
+
   var req = new OpenApiUtil.OpenApiRequest{ 
     headers = headers,
+    query = OpenApiUtil.query(query),
   };
   var params = new OpenApiUtil.Params{
     action = 'Interrupt',
@@ -404,5 +562,66 @@ async function interrupt(sessionId: string, request: InterruptRequest): Interrup
   var runtime = new $RuntimeOptions{};
   var headers : map[string]string = {};
   return interruptWithOptions(sessionId, request, headers, runtime);
+}
+
+model SetCreditsQuotaRequest {
+  quota?: long(name='quota', description='The monthly OSS Agent Credits usage quota configuration for the Alibaba Cloud account.', example='1500'),
+}
+
+model SetCreditsQuotaResponseBody = {
+  quota?: long(name='quota', description='The monthly OSS Agent Credits usage quota configuration for the Alibaba Cloud account.', example='1500'),
+  requestId?: string(name='requestId', description='Id of the request', example='UUID'),
+}
+
+model SetCreditsQuotaResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SetCreditsQuotaResponseBody(name='body'),
+}
+
+/**
+ * @summary Sets the monthly Credits usage quota for the Alibaba Cloud account.
+ *
+ * @param request SetCreditsQuotaRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SetCreditsQuotaResponse
+ */
+@context("setCreditsQuotaWithContext")
+async function setCreditsQuotaWithOptions(request: SetCreditsQuotaRequest, headers: map[string]string, runtime: $RuntimeOptions): SetCreditsQuotaResponse {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.quota)) {
+    body['quota'] = request.quota;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SetCreditsQuota',
+    version = '2026-06-22',
+    protocol = 'HTTPS',
+    pathname = `/api/oss/agent/set_credits_quota.json`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Sets the monthly Credits usage quota for the Alibaba Cloud account.
+ *
+ * @param request SetCreditsQuotaRequest
+ * @return SetCreditsQuotaResponse
+ */
+async function setCreditsQuota(request: SetCreditsQuotaRequest): SetCreditsQuotaResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return setCreditsQuotaWithOptions(request, headers, runtime);
 }
 

@@ -33,11 +33,12 @@ function close(): void {
 model ChatRequest {
   messages?: [ 
     {
-      content?: string(name='content', description='The conversation text content.', example='Hello'),
+      content?: string(name='content', description='The text content of the conversation.', example='Hello'),
       role?: string(name='role', description='The role of the message.', example='user'),
     }
   ](name='messages', description='The messages.', position='Body'),
   sessionId?: string(name='sessionId', description='The ID of the Q&A session.', example='UUID', position='Body'),
+  env?: string(name='env', description='The name of the dedicated environment for the agent.', example='poc', position='Query'),
 }
 
 model ChatResponse = {
@@ -66,20 +67,28 @@ function chatWithResponseIterable(request: ChatRequest): iterator[string] {
 }
 
 model ConfirmRequest {
-  confirmed?: boolean(name='confirmed', description='Specifies whether to approve the tool execution.', example='true', position='Body'),
+  confirmed?: boolean(name='confirmed', description='Specifies whether the tool execution is approved.', example='true', position='Body'),
   phase?: string(name='phase', description='The current execution phase.', example='PARAM_INPUT', position='Body'),
-  reason?: string(name='reason', description='The reason for whether to call the tool.', example='null', position='Body'),
-  sessionId?: string(name='sessionId', description='The Q&A session ID.', example='UUID', position='Body'),
+  reason?: string(name='reason', description='The reason for the tool call decision.', example='null', position='Body'),
+  sessionId?: string(name='sessionId', description='The ID of the Q&A session.', example='UUID', position='Body'),
   toolCalls?: [ 
     {
-      id?: string(name='id', description='The tool ID, returned by the Chat operation.', example='call_662cc029b3444d8d923a7ea6'),
-      modifiedInput?: map[string]any(name='modifiedInput', description='The command to execute for the tool calling operation, returned by the Chat operation.', example='{
+      id?: string(name='id', description='The tool ID returned by the Chat operation.', example='call_662cc029b3444d8d923a7ea6'),
+      input?: map[string]any(name='input', description='The parameters for the tool invocation, returned by the Chat operation.', example='{
+    "region": "cn-beijing",
+     "command": "api put-bucket-acl --bucket xxx --acl private"
+}'),
+      inputType?: string(name='inputType', description='The type of the tool invocation, returned by the Chat operation.', example='create_bucket'),
+      modifiedInput?: map[string]any(name='modifiedInput', description='The command executed during the tool invocation, returned by the Chat operation.', example='{
     "command": "api put-bucket-acl --bucket xxx --acl private",
     "region": "cn-hangzhou"
 }'),
       name?: string(name='name', description='The consumer name.', example='ossutil_safe'),
+      requiresConfirmation?: boolean(name='requiresConfirmation', description='Specifies whether the user needs to provide the confirmed field. This value is returned by the Chat operation.', example='true'),
+      requiresParamInput?: boolean(name='requiresParamInput', description='Specifies whether the user needs to provide modified parameters. This value is returned by the Chat operation.', example='true'),
     }
   ](name='toolCalls', description='The tool invocations.', position='Body'),
+  env?: string(name='env', description='The dedicated environment name of the agent.', example='poc', position='Query'),
 }
 
 model ConfirmResponse = {
@@ -107,7 +116,54 @@ function confirmWithResponseIterable(request: ConfirmRequest): iterator[string] 
   yield @handler.doSSERequestReturnString('SSE', 'Confirm', 'POST', '/api/chat/confirm', 'string', false, 'json', request);
 }
 
+model GetCreditsQuotaRequest {
+}
+
+model GetCreditsQuotaResponseBody = {
+  quota?: long(name='quota', description='The monthly Credits usage quota configuration for the OSS Agent Alibaba Cloud account.', example='1500'),
+  requestId?: string(name='requestId', description='Id of the request', example='UUID'),
+}
+
+model GetCreditsQuotaResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetCreditsQuotaResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of GetCreditsQuota  GetCreditsQuotaRequest
+  * @return GetCreditsQuotaResponse
+ */
+async function getCreditsQuota(request: GetCreditsQuotaRequest): GetCreditsQuotaResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GetCreditsQuota', 'GET', '/api/oss/agent/get_credits_quota.json', 'json', false, 'json', request);
+}
+
+model GetCreditsUsageRequest {
+}
+
+model GetCreditsUsageResponseBody = {
+  credits?: double(name='credits', description='The monthly cumulative credits usage.', example='13721.15'),
+  requestId?: string(name='requestId', description='Id of the request', example='UUID'),
+}
+
+model GetCreditsUsageResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetCreditsUsageResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of GetCreditsUsage  GetCreditsUsageRequest
+  * @return GetCreditsUsageResponse
+ */
+async function getCreditsUsage(request: GetCreditsUsageRequest): GetCreditsUsageResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GetCreditsUsage', 'GET', '/api/oss/agent/get_credits_usage.json', 'json', false, 'json', request);
+}
+
 model GetSessionContentRequest {
+  env?: string(name='env', description='The name of the dedicated environment for the agent.', example='poc', position='Query'),
   sessionId?: string(name='sessionId', description='The session ID.', example='UUID', position='Query'),
 }
 
@@ -116,17 +172,19 @@ model GetSessionContentResponseBody = {
     {
       agentContents?: [ 
         {
-          agentContent?: string(name='agentContent', description='The detailed conversation chunk content. All chunks compose the complete response.', example='{\\\\"id\\\\":\\\\"16aa7737-9e6a-4500-abd2-96c5f17d1188\\\\",\\\\"object\\\\":\\\\"chat.completion.chunk\\\\",\\\\"created\\\\":1788408524,\\\\"model\\\\":\\\\"oss-agent\\\\",\\\\"choices\\\\":[{\\\\"index\\\\":0,\\\\"delta\\\\":{\\\\"role\\\\":\\\\"assistant\\\\",\\\\"content\\\\":\\\\"，Hello， I am OSS Agent\\\\"}}]}'),
+          agentContent?: string(name='agentContent', description='The detailed conversation chunk content. All chunks form the complete response.', example='{\\"id\\":\\"16aa7737-9e6a-4500-abd2-96c5f17d1188\\",\\"object\\":\\"chat.completion.chunk\\",\\"created\\":1788408524,\\"model\\":\\"oss-agent\\",\\"choices\\":[{\\"index\\":0,\\"delta\\":{\\"role\\":\\"assistant\\",\\"content\\":\\"，Hello， I am OSS Agent\\"}}]}'),
           timestamp?: string(name='timestamp', description='The time when the content was generated, in the yyyy-MM-dd HH:mm:ss,SSS format.', example='1774577589'),
         }
       ](name='agentContents', description='The detailed conversation content.'),
       timestamp?: string(name='timestamp', description='The time when the session occurred, in the yyyy-MM-dd HH:mm:ss,SSS format.', example='2026-09-03 04:08:30,637'),
       toolConfirm?: boolean(name='toolConfirm', description='Indicates whether tool confirmation is required.', example='false'),
-      userContent?: string(name='userContent', description='The user content of the first message in the session.', example='[{\\\\"role\\\\":\\\\"user\\\\",\\\\"content\\\\":\\\\"Hi OSS\\\\"}]'),
+      userContent?: string(name='userContent', description='The user content of the first message in the session.', example='[{\\"role\\":\\"user\\",\\"content\\":\\"Hi OSS\\"}]'),
     }
-  ](name='content', description='The conversation text content.'),
+  ](name='content', description='The text content of the conversation.'),
+  contentSync?: string(name='contentSync', description='The synchronization status of the session content. Use this status to determine whether the content returned in the next round of the session is complete.', example='pending/ready/timed_out/unknow'),
   requestId?: string(name='requestId', description='Id of the request', example='UUID'),
   sessionId?: string(name='sessionId', description='The session ID.', example='UUID'),
+  status?: string(name='status', description='The session status. Note that the idle status does not indicate that the session content has been completely returned.', example='generating/waiting_confirm/idle/interrupted/error'),
 }
 
 model GetSessionContentResponse = {
@@ -146,6 +204,7 @@ async function getSessionContent(request: GetSessionContentRequest): GetSessionC
 
 model InterruptRequest {
   sessionId?: string(name='sessionId', description='The session ID.', example='UUID', position='Path'),
+  env?: string(name='env', description='The name of the dedicated environment for the agent.', example='poc', position='Query'),
 }
 
 model InterruptResponse = {
@@ -161,5 +220,29 @@ model InterruptResponse = {
 async function interrupt(request: InterruptRequest): InterruptResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RESTFUL', 'Interrupt', 'POST', '/api/chat/interrupt/{sessionId}', 'string', false, 'json', request);
+}
+
+model SetCreditsQuotaRequest {
+  quota?: long(name='quota', description='The monthly OSS Agent Credits usage quota configuration for the Alibaba Cloud account.', example='1500', position='Body'),
+}
+
+model SetCreditsQuotaResponseBody = {
+  quota?: long(name='quota', description='The monthly OSS Agent Credits usage quota configuration for the Alibaba Cloud account.', example='1500'),
+  requestId?: string(name='requestId', description='Id of the request', example='UUID'),
+}
+
+model SetCreditsQuotaResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SetCreditsQuotaResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of SetCreditsQuota  SetCreditsQuotaRequest
+  * @return SetCreditsQuotaResponse
+ */
+async function setCreditsQuota(request: SetCreditsQuotaRequest): SetCreditsQuotaResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'SetCreditsQuota', 'POST', '/api/oss/agent/set_credits_quota.json', 'json', false, 'json', request);
 }
 
