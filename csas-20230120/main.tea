@@ -663,17 +663,17 @@ MIIE...****
 model AddDeviceBelongIdentifiersRequest {
   identifiers?: [ 
     {
-      identifierType?: string(name='IdentifierType', description='The identifier type. MAC indicates a network interface controller (NIC) MAC address, SystemSN indicates a system serial number, and BIOSSN indicates a BIOS serial number.', example='MAC'),
-      identifierValue?: string(name='IdentifierValue', description='The identifier value. A MAC address must be a 6-byte address. A system serial number accepts 1 to 64 characters, and a BIOS serial number accepts 1 to 128 characters. MAC addresses are converted to the lowercase colon-separated format when stored, while system serial numbers and BIOS serial numbers retain their original values.', example='02:00:00:00:00:01'),
+      identifierType?: string(name='IdentifierType', description='The identifier type. MAC indicates a MAC address, SystemSN indicates a system serial number, and BIOSSN indicates a BIOS serial number.', example='MAC'),
+      identifierValue?: string(name='IdentifierValue', description='The identifier value. A MAC address must be a 6-byte address. A system SN must be 1 to 64 characters in length, and a BIOS SN must be 1 to 128 characters in length. MAC addresses are uniformly converted to lowercase colon-separated format when stored, while system SNs and BIOS SNs retain their original values.', example='02:00:00:00:00:01'),
     }
-  ](name='Identifiers', description='The list of device ownership identifiers to add. Each batch supports 1 to 1,000 items. Each item must include IdentifierType and IdentifierValue.
+  ](name='Identifiers', description='The list of device ownership identifiers to be added. Each batch can contain 1 to 1,000 items. Each item must include IdentifierType and IdentifierValue.
 
 This parameter is required.'),
 }
 
 model AddDeviceBelongIdentifiersResponseBody = {
-  identifierIds?: [ string ](name='IdentifierIds', description='The IDs of the records actually added in the batch, returned in the input order of the added items. Skipped duplicates are not included in the array. An empty list is returned if no records are added in the batch.'),
-  requestId?: string(name='RequestId', description='The request ID. You can use this ID to locate the API call.', example='7A92B549-EC82-5F79-8301-63711AFC9DCE'),
+  identifierIds?: [ string ](name='IdentifierIds', description='The IDs of the records actually added in the current batch, returned in the input order of the added items. Skipped duplicates are not included in the array. An empty list is returned if no records are added in the current batch.'),
+  requestId?: string(name='RequestId', description='The request ID, which can be used to trace the call.', example='7A92B549-EC82-5F79-8301-63711AFC9DCE'),
 }
 
 model AddDeviceBelongIdentifiersResponse = {
@@ -683,7 +683,7 @@ model AddDeviceBelongIdentifiersResponse = {
 }
 
 /**
- * @summary Adds MAC addresses, system serial numbers, and BIOS serial numbers to the device ownership list of the current tenant in batches. Returns the record IDs in the input order of the added items after the transaction commit. Existing identities and duplicates within the batch are skipped. Returns an empty list if no records are added in the batch. The added IDs can be used to query or remove the records.
+ * @summary Adds MAC addresses, system serial numbers, and BIOS serial numbers to the device ownership list of the current tenant in batches. Returns the record IDs in the input order of the added items after the transaction is committed. Existing identities and duplicates within the batch are skipped. Returns an empty list if no records are added in the batch. The added IDs can be used to query or remove records.
  *
  * @param request AddDeviceBelongIdentifiersRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -719,7 +719,7 @@ async function addDeviceBelongIdentifiersWithOptions(request: AddDeviceBelongIde
 }
 
 /**
- * @summary Adds MAC addresses, system serial numbers, and BIOS serial numbers to the device ownership list of the current tenant in batches. Returns the record IDs in the input order of the added items after the transaction commit. Existing identities and duplicates within the batch are skipped. Returns an empty list if no records are added in the batch. The added IDs can be used to query or remove the records.
+ * @summary Adds MAC addresses, system serial numbers, and BIOS serial numbers to the device ownership list of the current tenant in batches. Returns the record IDs in the input order of the added items after the transaction is committed. Existing identities and duplicates within the batch are skipped. Returns an empty list if no records are added in the batch. The added IDs can be used to query or remove records.
  *
  * @param request AddDeviceBelongIdentifiersRequest
  * @return AddDeviceBelongIdentifiersResponse
@@ -1667,70 +1667,71 @@ async function createApprovalProcess(request: CreateApprovalProcessRequest): Cre
 }
 
 model CreateBackendReportRequest {
-  endTimestamp?: long(name='EndTimestamp', description='The expiration time of the report, which is a UNIX timestamp in seconds. This parameter is required when ValidityType is set to FixedTime or is not specified, and the value must be later than the current time. When ValidityType is set to Permanent, do not specify this parameter or set it to 0.', example='1788192000'),
-  policyType?: string(name='PolicyType', description='The policy type. Valid values:
+  endTimestamp?: long(name='EndTimestamp', description='The report expiration time. It is a UNIX timestamp in seconds. Required when ValidityType is set to FixedTime or not specified, and must be later than the current time. Do not specify this parameter or set it to 0 when ValidityType is set to Permanent.', example='1788192000'),
+  policyType?: string(name='PolicyType', description='The report policy type. Valid values:
 * PrivateAccessBlock: private network access
 * DomainWhitelist: domain name whitelist
 * DomainBlacklist: domain name blacklist
 * SoftwareBlock: software blocking
 * DlpSend: outbound file transfer
-* PeripheralBlock: peripheral control
+* PeripheralBlock: peripheral device control
 
 This parameter is required.', example='PrivateAccessBlock'),
   reason?: string(name='Reason', description='The reason for the report. The value must be 1 to 1,024 characters in length.
 
-This parameter is required.', example='Temporary access for a project'),
+This parameter is required.', example='Temporary project access'),
   reportObjects?: [ 
     {
-      applicationId?: string(name='ApplicationId', description='The ID of the private access application. This parameter is required when PolicyType is set to PrivateAccessBlock. You can call ListPrivateAccessApplications to query the application ID.', example='pa-app-****************1234'),
-      devType?: string(name='DevType', description='The operating system of the endpoint. This parameter is required when PolicyType is set to PeripheralBlock. Valid values:
+      applicationId?: string(name='ApplicationId', description='The private network application ID. Required when PolicyType is set to PrivateAccessBlock. You can call ListPrivateAccessApplications to query the ID.', example='pa-app-****************1234'),
+      channelId?: string(name='ChannelId', description='The full outbound file transfer channel ID. Required when PolicyType is set to DlpSend and Scope is set to FileChannel or Channel. Retain the full built-in or custom channel ID.', example='1.1'),
+      devType?: string(name='DevType', description='The endpoint operating system. Required when PolicyType is set to PeripheralBlock. Valid values:
 * windows: Windows
 * macOS: macOS', example='windows'),
-      deviceType?: string(name='DeviceType', description='The peripheral channel. This parameter is required when PolicyType is set to PeripheralBlock. Windows supports usbStorage, printer, mobile, cardReader, cdrom, and bluetooth. macOS supports usbStorage, airDrop, mobile, and bluetooth.', example='usbStorage'),
-      fileMd5?: string(name='FileMd5', description='The MD5 hash of the file. This parameter is required when PolicyType is set to DlpSend. The value must be a 32-character hexadecimal string and is not case-sensitive.', example='c936226c4745125b5786527d205a****'),
-      reportDomain?: string(name='ReportDomain', description='The domain name to be reported. This parameter is required when PolicyType is set to DomainWhitelist or DomainBlacklist. Regular domain names and wildcard domain names starting with *. are supported. Protocols, ports, and paths are not supported.', example='*.example.com'),
-      scope?: string(name='Scope', description='The reporting granularity for peripherals. This parameter is required when PolicyType is set to PeripheralBlock. Only Channel is supported, which indicates reporting by peripheral channel.', example='Channel'),
-      softwareId?: string(name='SoftwareId', description='The ID of the blocked software. This parameter is required when PolicyType is set to SoftwareBlock.', example='swb-c717ee516145****'),
+      deviceType?: string(name='DeviceType', description='The peripheral channel. Required when PolicyType is set to PeripheralBlock. Windows supports usbStorage, printer, mobile, cardReader, cdrom, and bluetooth. macOS supports usbStorage, airDrop, mobile, and bluetooth.', example='usbStorage'),
+      fileMd5?: string(name='FileMd5', description='The MD5 hash of the file. Required when PolicyType is set to DlpSend. The value must be a 32-character hexadecimal string and is case-insensitive.', example='c936226c4745125b5786527d205a****'),
+      reportDomain?: string(name='ReportDomain', description='The report domain name. Required when PolicyType is set to DomainWhitelist or DomainBlacklist. Supports regular domain names or wildcard domain names starting with *. Protocols, ports, and paths are not supported.', example='*.example.com'),
+      scope?: string(name='Scope', description='The report granularity for peripheral devices. Required when PolicyType is set to PeripheralBlock. Currently, only Channel is supported, which indicates reporting by peripheral channel.', example='Channel'),
+      softwareId?: string(name='SoftwareId', description='The blocked software ID. Required when PolicyType is set to SoftwareBlock.', example='swb-c717ee516145****'),
     }
-  ](name='ReportObjects', description='The list of report objects in flat serialization format. You can specify 1 to 100 report objects of the same policy type. The object fields must match the policy type.
+  ](name='ReportObjects', description='The list of report objects in flat serialization format. Supports 1 to 100 report objects of the same policy type. The object fields must match the PolicyType.
 
 This parameter is required.'),
   targets?: [ 
     {
-      userId?: string(name='UserId', description='The SASE user ID. You can call ListUsers to query the user ID.
+      userId?: string(name='UserId', description='The SASE user ID. You can call ListUsers to query the ID.
 
 This parameter is required.', example='su_8548af20c3b30e931e75cd847a4c****'),
     }
-  ](name='Targets', description='The list of target users in flat serialization format. You can specify 1 to 100 users. Only specific SASE users under the current Alibaba Cloud account are supported. The product of the number of deduplicated users and the number of report objects cannot exceed 100.
+  ](name='Targets', description='The list of reported users in flat serialization format. Supports 1 to 100 users. Only specific SASE users under the current Alibaba Cloud account are supported. The product of the number of deduplicated users and the number of report objects cannot exceed 100.
 
 This parameter is required.'),
-  validityType?: string(name='ValidityType', description='The validity type. If you do not specify this parameter, the default value is FixedTime. Valid values:
-* FixedTime: The exemption expires at the specified time.
-* Permanent: The exemption is permanently valid.', example='FixedTime'),
+  validityType?: string(name='ValidityType', description='The validity duration type. If not specified, the default value is FixedTime. Valid values:
+* FixedTime: expires at a specified time
+* Permanent: valid permanently', example='FixedTime'),
 }
 
 model CreateBackendReportResponseBody = {
   failedCount?: int32(name='FailedCount', description='The number of failed combinations.', example='0'),
   items?: [ 
     {
-      approvalId?: string(name='ApprovalId', description='The ID of the approval instance generated after the combination is successfully created. This parameter is not returned if the creation fails.', example='approval-6b5188a28634****'),
-      code?: string(name='Code', description='The error code returned when the current combination fails to be created. This parameter is not returned if the creation is successful.', example='TargetNotFound'),
-      effectStatus?: string(name='EffectStatus', description='The effective status of the report. If the creation is successful, Enabled is returned, which indicates that the report is valid.', example='Enabled'),
-      message?: string(name='Message', description='The error message returned when the current combination fails to be created. This parameter is not returned if the creation is successful.', example='target user is not found'),
-      reportObject?: any(name='ReportObject', description='The report object corresponding to the current combination. The fields vary based on the policy type.', example='[{"ApplicationId":"pa-application-92b60359213a****"}]'),
-      reportType?: string(name='ReportType', description='The report type. If the creation is successful, BackendReport is returned, which indicates a backend report.', example='BackendReport'),
-      status?: string(name='Status', description='The approval status. If the creation is successful, Approved is returned, which indicates that the request is approved.', example='Approved'),
+      approvalId?: string(name='ApprovalId', description='The approval instance ID generated after successful creation. Not returned if the creation fails.', example='approval-6b5188a28634****'),
+      code?: string(name='Code', description='The error code returned when the creation of the current combination fails. Not returned if the creation is successful.', example='TargetNotFound'),
+      effectStatus?: string(name='EffectStatus', description='The effective status of the report. Returns Enabled when the creation is successful, indicating that the report is valid.', example='Enabled'),
+      message?: string(name='Message', description='The error message returned when the creation of the current combination fails. Not returned if the creation is successful.', example='target user is not found'),
+      reportObject?: any(name='ReportObject', description='The report object corresponding to the current combination. The fields vary based on the PolicyType.', example='[{"ApplicationId":"pa-application-92b60359213a****"}]'),
+      reportType?: string(name='ReportType', description='The report type. Fixed to BackendReport when the creation is successful, indicating a backend report.', example='BackendReport'),
+      status?: string(name='Status', description='The approval status. Returns Approved when the creation is successful, indicating that the request is approved.', example='Approved'),
       success?: boolean(name='Success', description='Indicates whether the current combination is successfully created.', example='true'),
       target?: {
         userId?: string(name='UserId', description='The SASE user ID.', example='su_1b91e674235a25e4117faf5c36a8ad4e69a14303247fb7d9f2046ce8b372****'),
-      }(name='Target', description='The target user corresponding to the current combination.'),
+      }(name='Target', description='The reported user corresponding to the current combination.'),
     }
-  ](name='Items', description='The processing results of each combination of user and report object. If some combinations fail, the operation still returns the results of all combinations.'),
+  ](name='Items', description='The processing results of each user × report object combination. If some combinations fail, the operation still returns the results of all combinations.'),
   objectCount?: int32(name='ObjectCount', description='The number of deduplicated report objects.', example='1'),
   requestId?: string(name='RequestId', description='Id of the request', example='D6707286-A50E-57B1-B2CF-EFAC59E8****'),
   successCount?: int32(name='SuccessCount', description='The number of successfully created combinations.', example='1'),
-  targetCount?: int32(name='TargetCount', description='The number of deduplicated target users.', example='1'),
-  totalCount?: int32(name='TotalCount', description='The total number of combinations of users and report objects after expansion.', example='1'),
+  targetCount?: int32(name='TargetCount', description='The number of deduplicated reported users.', example='1'),
+  totalCount?: int32(name='TotalCount', description='The total number of expanded user × report object combinations.', example='1'),
 }
 
 model CreateBackendReportResponse = {
@@ -2776,20 +2777,20 @@ async function createPADiagnosisTask(request: CreatePADiagnosisTaskRequest): Cre
 model CreatePrivateAccessApplicationRequest {
   addressGroups?: [
     AddressGroup
-  ](name='AddressGroups', description='The application address groups. This parameter is required when ConfigMode is set to Precise, and cannot be specified when ConfigMode is an empty string.'),
+  ](name='AddressGroups', description='The application address groups. This parameter is required when ConfigMode is set to Precise. This parameter cannot be specified when ConfigMode is set to an empty string.'),
   addresses?: [ string ](name='Addresses', description='The collection of private access application addresses. You can enter up to 1,000 private access application addresses.'),
-  browserAccessStatus?: string(name='BrowserAccessStatus', description='The browser access status of the private access application. After you enable this feature, you can access private access applications in clientless mode. Default value: **Disabled**. Valid values:
+  browserAccessStatus?: string(name='BrowserAccessStatus', description='The browser access status of the private access application. After you enable this feature, you can access the private access application without a client. Default value: **Disabled**. Valid values:
 - **Enabled**: enabled.
 - **Disabled**: disabled.', example='Disabled'),
   configMode?: string(name='ConfigMode', description='The configuration mode. Valid values:
-* Empty string: default mode.
-* Precise: precise mode.', example='Precise'),
+* Empty string: the default mode.
+* Precise: the precise mode.', example='Precise'),
   description?: string(name='Description', description='The description of the private access application. The description must be 1 to 128 characters in length, and can contain Chinese characters, uppercase and lowercase letters, digits, periods (.), underscores (_), hyphens (-), and spaces.', example='This is a private access application'),
-  healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter is required when HealthCheckMode is set to Continuous, and cannot be specified when HealthCheckMode is set to OnAccess.'),
+  healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter is required when HealthCheckMode is set to Continuous. This parameter cannot be specified when HealthCheckMode is set to OnAccess.'),
   healthCheckMode?: string(name='HealthCheckMode', description='The health check mode. Valid values:
-* OnAccess: checks upon access without proactive probing.
-* Continuous: performs continuous checks and proactive probing based on the configurations in HealthCheckConfig.
-If this parameter is not specified, the default value is OnAccess. When the application addresses include wildcard domain names or CIDR blocks, or when the number of application addresses exceeds 10, only OnAccess is supported.', example='OnAccess'),
+* OnAccess: Checks upon access without proactive probing.
+* Continuous: Performs continuous checks and periodically probes based on the configurations in HealthCheckConfig.
+If this parameter is left empty, the default value is OnAccess. If the application addresses include wildcard domain names or CIDR blocks, or if the number of application addresses exceeds 10, only OnAccess is supported.', example='OnAccess'),
   l7Config?: PAL7Config(name='L7Config', description='The application configuration in browser access mode.'),
   l7ProxyDomainAutomaticPrefix?: string(name='L7ProxyDomainAutomaticPrefix', description='The prefix of the mapped proxy domain name in browser access mode. The prefix must be 3 to 20 characters in length, and can contain lowercase letters, digits, and hyphens (-).', example='app-sample'),
   l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The custom proxy domain name in browser access mode. The value must be a valid domain name.', example='app1.example.com'),
@@ -2806,6 +2807,11 @@ This parameter is required.', example='80'),
 This parameter is required.', example='81'),
     }
   ](name='PortRanges', description='The collection of port ranges for the private access application. You can enter up to 65,535 port ranges. Multiple port ranges cannot be duplicate or overlap.'),
+  portalDisplay?: {
+    client?: boolean(name='Client', description='Specifies whether to display the application on the desktop client portal.'),
+    mobile?: boolean(name='Mobile', description='Specifies whether to display the application on the mobile client portal.'),
+    web?: boolean(name='Web', description='Specifies whether to display the application on the web portal.'),
+  }(name='PortalDisplay', description='The display tags for the application portal by client type. If Web is selected, the application must be configured with only one address and one port.'),
   protocol?: string(name='Protocol', description='The protocol of the private access application. Valid values:
 - **All**: all protocols.
 - **TCP**
@@ -2824,20 +2830,20 @@ This parameter is required.', example='Enabled'),
 model CreatePrivateAccessApplicationShrinkRequest {
   addressGroups?: [
     AddressGroup
-  ](name='AddressGroups', description='The application address groups. This parameter is required when ConfigMode is set to Precise, and cannot be specified when ConfigMode is an empty string.'),
+  ](name='AddressGroups', description='The application address groups. This parameter is required when ConfigMode is set to Precise. This parameter cannot be specified when ConfigMode is set to an empty string.'),
   addresses?: [ string ](name='Addresses', description='The collection of private access application addresses. You can enter up to 1,000 private access application addresses.'),
-  browserAccessStatus?: string(name='BrowserAccessStatus', description='The browser access status of the private access application. After you enable this feature, you can access private access applications in clientless mode. Default value: **Disabled**. Valid values:
+  browserAccessStatus?: string(name='BrowserAccessStatus', description='The browser access status of the private access application. After you enable this feature, you can access the private access application without a client. Default value: **Disabled**. Valid values:
 - **Enabled**: enabled.
 - **Disabled**: disabled.', example='Disabled'),
   configMode?: string(name='ConfigMode', description='The configuration mode. Valid values:
-* Empty string: default mode.
-* Precise: precise mode.', example='Precise'),
+* Empty string: the default mode.
+* Precise: the precise mode.', example='Precise'),
   description?: string(name='Description', description='The description of the private access application. The description must be 1 to 128 characters in length, and can contain Chinese characters, uppercase and lowercase letters, digits, periods (.), underscores (_), hyphens (-), and spaces.', example='This is a private access application'),
-  healthCheckConfigShrink?: string(name='HealthCheckConfig', description='The health check configuration. This parameter is required when HealthCheckMode is set to Continuous, and cannot be specified when HealthCheckMode is set to OnAccess.'),
+  healthCheckConfigShrink?: string(name='HealthCheckConfig', description='The health check configuration. This parameter is required when HealthCheckMode is set to Continuous. This parameter cannot be specified when HealthCheckMode is set to OnAccess.'),
   healthCheckMode?: string(name='HealthCheckMode', description='The health check mode. Valid values:
-* OnAccess: checks upon access without proactive probing.
-* Continuous: performs continuous checks and proactive probing based on the configurations in HealthCheckConfig.
-If this parameter is not specified, the default value is OnAccess. When the application addresses include wildcard domain names or CIDR blocks, or when the number of application addresses exceeds 10, only OnAccess is supported.', example='OnAccess'),
+* OnAccess: Checks upon access without proactive probing.
+* Continuous: Performs continuous checks and periodically probes based on the configurations in HealthCheckConfig.
+If this parameter is left empty, the default value is OnAccess. If the application addresses include wildcard domain names or CIDR blocks, or if the number of application addresses exceeds 10, only OnAccess is supported.', example='OnAccess'),
   l7ConfigShrink?: string(name='L7Config', description='The application configuration in browser access mode.'),
   l7ProxyDomainAutomaticPrefix?: string(name='L7ProxyDomainAutomaticPrefix', description='The prefix of the mapped proxy domain name in browser access mode. The prefix must be 3 to 20 characters in length, and can contain lowercase letters, digits, and hyphens (-).', example='app-sample'),
   l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The custom proxy domain name in browser access mode. The value must be a valid domain name.', example='app1.example.com'),
@@ -2854,6 +2860,7 @@ This parameter is required.', example='80'),
 This parameter is required.', example='81'),
     }
   ](name='PortRanges', description='The collection of port ranges for the private access application. You can enter up to 65,535 port ranges. Multiple port ranges cannot be duplicate or overlap.'),
+  portalDisplayShrink?: string(name='PortalDisplay', description='The display tags for the application portal by client type. If Web is selected, the application must be configured with only one address and one port.'),
   protocol?: string(name='Protocol', description='The protocol of the private access application. Valid values:
 - **All**: all protocols.
 - **TCP**
@@ -2881,7 +2888,7 @@ model CreatePrivateAccessApplicationResponse = {
 }
 
 /**
- * @summary Creates a private access application within the current Alibaba Cloud account.
+ * @summary Creates a private access application under the current Alibaba Cloud account.
  *
  * @description By default, you can create up to 500 private access applications.
  *
@@ -2898,6 +2905,9 @@ async function createPrivateAccessApplicationWithOptions(tmpReq: CreatePrivateAc
   }
   if (!Util.isUnset(tmpReq.l7Config)) {
     request.l7ConfigShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.l7Config, 'L7Config', 'json');
+  }
+  if (!Util.isUnset(tmpReq.portalDisplay)) {
+    request.portalDisplayShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.portalDisplay, 'PortalDisplay', 'json');
   }
   if (!Util.isUnset(tmpReq.unauthorizedAccessConfig)) {
     request.unauthorizedAccessConfigShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.unauthorizedAccessConfig, 'UnauthorizedAccessConfig', 'json');
@@ -2940,6 +2950,9 @@ async function createPrivateAccessApplicationWithOptions(tmpReq: CreatePrivateAc
   if (!Util.isUnset(request.portRanges)) {
     bodyFlat['PortRanges'] = request.portRanges;
   }
+  if (!Util.isUnset(request.portalDisplayShrink)) {
+    body['PortalDisplay'] = request.portalDisplayShrink;
+  }
   if (!Util.isUnset(request.protocol)) {
     body['Protocol'] = request.protocol;
   }
@@ -2975,7 +2988,7 @@ async function createPrivateAccessApplicationWithOptions(tmpReq: CreatePrivateAc
 }
 
 /**
- * @summary Creates a private access application within the current Alibaba Cloud account.
+ * @summary Creates a private access application under the current Alibaba Cloud account.
  *
  * @description By default, you can create up to 500 private access applications.
  *
@@ -8363,7 +8376,7 @@ model GetApprovalProcessResponseBody = {
     processNodes?: [[ 
       {
         saseUserId?: string(name='SaseUserId', description='The ID of the approver.', example='su_e8f218fb171edd167c2ad917d21f53148bdefc510ca1f3c3cc0249d3643d****'),
-        username?: string(name='Username', description='The username of the approver.', example='张三'),
+        username?: string(name='Username', description='The username of the approver.', example='Zhang San'),
       }
     ]    ](name='ProcessNodes', description='The list of approval nodes.'),
     softwareBlockPolicies?: {
@@ -9438,8 +9451,8 @@ async function getPADiagnosisTask(request: GetPADiagnosisTaskRequest): GetPADiag
 
 model GetPrivateAccessApplicationRequest {
   applicationId?: string(name='ApplicationId', description='The ID of the private access application. You can obtain the value from the following operations:
-- [ListPrivateAccessApplications](~~ListPrivateAccessApplications~~): List private access applications.
-- [CreatePrivateAccessApplication](~~CreatePrivateAccessApplication~~): Create a private access application.
+- [ListPrivateAccessApplications](~~ListPrivateAccessApplications~~): Queries private access applications in batches.
+- [CreatePrivateAccessApplication](~~CreatePrivateAccessApplication~~): Creates a private access application.
 
 This parameter is required.', example='pa-application-e12860ef6c48****'),
 }
@@ -9452,20 +9465,20 @@ model GetPrivateAccessApplicationResponseBody = {
     addresses?: [ string ](name='Addresses', description='The addresses of the private access application.'),
     applicationId?: string(name='ApplicationId', description='The ID of the private access application.', example='pa-application-e12860ef6c48****'),
     autoGenerated?: int32(name='AutoGenerated', description='Specifies whether the application is automatically created. Valid values:
-* 0: Manual creation.
-* 1: Automatic creation.', example='0'),
+* 0: Manually created.
+* 1: Automatically created.', example='0'),
     browserAccessStatus?: string(name='BrowserAccessStatus', description='The browser access mode. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
     configMode?: string(name='ConfigMode', description='The configuration mode. Valid values:
-* Empty string: Default mode.
-* Precise: Precise mode.', example='Precise'),
+* Empty string: default mode.
+* Precise: precise mode.', example='Precise'),
     connectorIds?: [ string ](name='ConnectorIds', description='The IDs of the connectors.'),
     createTime?: string(name='CreateTime', description='The time when the private access application was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-30 16:50:32'),
     description?: string(name='Description', description='The description of the private access application.', example='This is a private access application'),
     healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter contains a valid configuration only when the health check mode is set to Continuous.'),
     healthCheckMode?: string(name='HealthCheckMode', description='The health check mode. Valid values:
-* OnAccess: On-access check.
+* OnAccess: Check on access.
 * Continuous: Continuous check.', example='OnAccess'),
     l7Config?: PAL7Config(name='L7Config', description='The application configuration for the browser access mode.'),
     l7ProxyDomainAutomatic?: string(name='L7ProxyDomainAutomatic', description='The mapped proxy domain name for the browser access mode.', example='app.example.com'),
@@ -9477,7 +9490,12 @@ model GetPrivateAccessApplicationResponseBody = {
         begin?: int32(name='Begin', description='The start port.', example='80'),
         end?: int32(name='End', description='The end port.', example='81'),
       }
-    ](name='PortRanges', description='The port ranges of the private access application. Multiple port ranges cannot be duplicate or overlap.'),
+    ](name='PortRanges', description='The port ranges of the private access application. Multiple port ranges cannot overlap or be duplicated.'),
+    portalDisplay?: {
+      client?: boolean(name='Client', description='Specifies whether to display the application on the desktop client portal.'),
+      mobile?: boolean(name='Mobile', description='Specifies whether to display the application on the mobile client portal.'),
+      web?: boolean(name='Web', description='Specifies whether to display the application on the web portal.'),
+    }(name='PortalDisplay', description='The application portal display flag.'),
     protocol?: string(name='Protocol', description='The protocol of the private access application. Valid values:
 - **All**: All protocols.
 - **TCP**.
@@ -9486,7 +9504,7 @@ model GetPrivateAccessApplicationResponseBody = {
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
     tagIds?: [ string ](name='TagIds', description='The IDs of the private access tags.'),
-    unauthorizedAccessConfig?: PAApplicationUnauthorizedAccessConfig(name='UnauthorizedAccessConfig', description='The configuration for unauthorized application access requests.'),
+    unauthorizedAccessConfig?: PAApplicationUnauthorizedAccessConfig(name='UnauthorizedAccessConfig', description='The unauthorized application access request configuration.'),
   }(name='Application', description='The private access application.'),
   requestId?: string(name='RequestId', description='The ID of the request.', example='3ACC5EDC-2B7D-5032-8C58-D7615D66C1D4'),
 }
@@ -9498,7 +9516,7 @@ model GetPrivateAccessApplicationResponse = {
 }
 
 /**
- * @summary Queries the details of a private access application within the current Alibaba Cloud account.
+ * @summary Queries the details of a private access application under the current Alibaba Cloud account.
  *
  * @param request GetPrivateAccessApplicationRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -9525,7 +9543,7 @@ async function getPrivateAccessApplicationWithOptions(request: GetPrivateAccessA
 }
 
 /**
- * @summary Queries the details of a private access application within the current Alibaba Cloud account.
+ * @summary Queries the details of a private access application under the current Alibaba Cloud account.
  *
  * @param request GetPrivateAccessApplicationRequest
  * @return GetPrivateAccessApplicationResponse
@@ -11899,12 +11917,12 @@ model ListDeviceBelongIdentifiersRequest {
   currentPage?: int32(name='CurrentPage', description='The current page number. Valid values: 1 to 2147483647.
 
 This parameter is required.', example='1'),
-  identifierIds?: [ string ](name='IdentifierIds', description='The list of record IDs to query. You can specify 1 to 100 positive integer decimal strings at a time. If this parameter is specified along with other filter parameters, the records that meet all the conditions are returned.'),
-  identifierType?: string(name='IdentifierType', description='The identifier type. MAC indicates the MAC address of the network interface controller (NIC), SystemSN indicates the system serial number, and BIOSSN indicates the BIOS serial number. This parameter is required when IdentifierValues is specified.', example='MAC'),
-  identifierValues?: [ string ](name='IdentifierValues', description='The list of identifier values for exact match. You can specify 1 to 100 items at a time, and each item can contain 1 to 128 characters. You must specify IdentifierType at the same time. Records that match any value in the array are returned. MAC addresses are uniformly converted to the lowercase colon-separated format. System serial numbers and BIOS serial numbers are case-sensitive and space-sensitive.'),
-  maxResults?: int32(name='MaxResults', description='A reserved pagination parameter. This value is not used in the current version. Use PageSize to specify the number of entries per page.', example='100'),
-  nextToken?: string(name='NextToken', description='A reserved pagination cursor. This value is not used in the current version. Use CurrentPage to specify the page number.', example='d9fbd0d1ac24be90'),
-  pageSize?: int32(name='PageSize', description='The maximum number of records to return per page. Valid values: 1 to 1000.
+  identifierIds?: [ string ](name='IdentifierIds', description='The list of record IDs to query. You can pass 1 to 100 decimal strings of positive integers at a time. When passed with other filter parameters, records that meet all conditions are returned.'),
+  identifierType?: string(name='IdentifierType', description='The identifier type. MAC indicates the MAC address of the network interface controller (NIC), SystemSN indicates the system serial number, and BIOSSN indicates the BIOS serial number. You must specify this parameter when you pass IdentifierValues.', example='MAC'),
+  identifierValues?: [ string ](name='IdentifierValues', description='The list of identifier values for exact match. You can pass 1 to 100 items at a time, and each item contains 1 to 128 characters. You must specify IdentifierType at the same time. Records that match any value in the array are returned. MAC addresses are uniformly converted to the lowercase colon-separated format. System serial numbers and BIOS serial numbers are case-sensitive and space-sensitive.'),
+  maxResults?: int32(name='MaxResults', description='A reserved pagination parameter. This value is not used in the current version. Specify the number of records per page by using PageSize.', example='100'),
+  nextToken?: string(name='NextToken', description='A reserved pagination token. This value is not used in the current version. Specify the page number by using CurrentPage.', example='d9fbd0d1ac24be90'),
+  pageSize?: int32(name='PageSize', description='The maximum number of records returned per page. Valid values: 1 to 1000.
 
 This parameter is required.', example='100'),
 }
@@ -11913,14 +11931,14 @@ model ListDeviceBelongIdentifiersResponseBody = {
   identifiers?: [ 
     {
       createTime?: string(name='CreateTime', description='The time when the record was created. The time is in RFC 3339 format and includes time zone information.', example='2026-11-24T10:30:00+08:00'),
-      identifierId?: string(name='IdentifierId', description='The ID of the identifier record, returned as a decimal string. You can use the ID to query or remove the record.', example='482731'),
+      identifierId?: string(name='IdentifierId', description='The ID of the identifier record, returned as a decimal string. You can use this ID to query or remove the record.', example='482731'),
       identifierType?: string(name='IdentifierType', description='The identifier type. MAC indicates the MAC address of the network interface controller (NIC), SystemSN indicates the system serial number, and BIOSSN indicates the BIOS serial number.', example='MAC'),
-      identifierValue?: string(name='IdentifierValue', description='The identifier value in the record. MAC addresses are in the lowercase colon-separated format. System serial numbers and BIOS serial numbers are returned as recorded.', example='02:00:00:00:00:01'),
+      identifierValue?: string(name='IdentifierValue', description='The identifier value in the record. MAC addresses use the lowercase colon-separated format. System serial numbers and BIOS serial numbers return the recorded values.', example='02:00:00:00:00:01'),
     }
   ](name='Identifiers', description='The device ownership identifier records on the current page. An empty list is returned if no matching records are found.'),
   maxResults?: int32(name='MaxResults', description='A reserved pagination field. No valid value is returned in the current version.', example='0'),
-  nextToken?: string(name='NextToken', description='A reserved pagination cursor. No valid value is returned in the current version.', example='d9fbd0d1ac24be90'),
-  requestId?: string(name='RequestId', description='The request ID.', example='7A92B549-EC82-5F79-8301-63711AFC9DCE'),
+  nextToken?: string(name='NextToken', description='A reserved pagination token. No valid value is returned in the current version.', example='d9fbd0d1ac24be90'),
+  requestId?: string(name='RequestId', description='The request ID. You can use this ID to locate the call.', example='7A92B549-EC82-5F79-8301-63711AFC9DCE'),
   totalCount?: long(name='TotalCount', description='The total number of records that match the filter conditions for the current tenant.', example='2'),
 }
 
@@ -11931,7 +11949,7 @@ model ListDeviceBelongIdentifiersResponse = {
 }
 
 /**
- * @summary Performs a paging query on the device ownership identifiers of the current tenant. You can filter the results by identifier type, record ID, or the intersection of both. The IDs returned by the batch add operation can be used to query newly added records. The returned record IDs can be used for batch removal.
+ * @summary Performs a paged query of the device ownership identities of the current tenant. The paging mechanism supports filtering by identity type, record ID, or the intersection of both. The IDs returned by the batch add operation are active and can be used to query newly added records. The returned record IDs are active and can be used for batch removal.
  *
  * @param request ListDeviceBelongIdentifiersRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -11985,7 +12003,7 @@ async function listDeviceBelongIdentifiersWithOptions(request: ListDeviceBelongI
 }
 
 /**
- * @summary Performs a paging query on the device ownership identifiers of the current tenant. You can filter the results by identifier type, record ID, or the intersection of both. The IDs returned by the batch add operation can be used to query newly added records. The returned record IDs can be used for batch removal.
+ * @summary Performs a paged query of the device ownership identities of the current tenant. The paging mechanism supports filtering by identity type, record ID, or the intersection of both. The IDs returned by the batch add operation are active and can be used to query newly added records. The returned record IDs are active and can be used for batch removal.
  *
  * @param request ListDeviceBelongIdentifiersRequest
  * @return ListDeviceBelongIdentifiersResponse
@@ -14397,32 +14415,32 @@ async function listPrivateAccessApplicationL7Switches(request: ListPrivateAccess
 
 model ListPrivateAccessApplicationsRequest {
   accessModes?: string(name='AccessModes', description='The access mode. Valid values:
-- **app**: Application access. Filters applications that support application access.
-- **browser**: Browser access. Filters applications that support browser access.', example='app'),
+- **app**: application access. Filters applications that support application access.
+- **browser**: browser access. Filters applications that support browser access.', example='app'),
   address?: string(name='Address', description='The address of the private access application. The address must be 1 to 128 characters in length, and can be an IPv4 address, a CIDR block, a domain name, or a wildcard domain name.', example='192.168.0.0/16'),
-  applicationIds?: [ string ](name='ApplicationIds', description='The IDs of the private access applications. You can enter up to 100 private access application IDs.'),
-  connectorId?: string(name='ConnectorId', description='The ID of the connector. You can obtain the value from the following operation: [ListConnectors](~~ListConnectors~~): List connectors.', example='connector-94db94e06b98****'),
-  currentPage?: int32(name='CurrentPage', description='The page number of the current page in a paged query. Valid values: 1 to 10000.
+  applicationIds?: [ string ](name='ApplicationIds', description='The IDs of the private access applications. You can specify up to 100 application IDs.'),
+  connectorId?: string(name='ConnectorId', description='The ID of the connector. You can obtain the value from the [ListConnectors](~~ListConnectors~~) operation, which queries connectors.', example='connector-94db94e06b98****'),
+  currentPage?: int32(name='CurrentPage', description='The page number for a paging query. Valid values: 1 to 10000.
 
 This parameter is required.', example='1'),
-  healthCheckStatus?: string(name='HealthCheckStatus', description='Filters by health check status. Valid values:
-* normal: The success rate of the last check is greater than or equal to 95%.
-* partialError: The success rate of the last check is greater than 0 and less than 95%.
-* error: The success rate of the last check is 0.
+  healthCheckStatus?: string(name='HealthCheckStatus', description='Filters applications by health check status. Valid values:
+* normal: The success rate of the most recent check is greater than or equal to 95%.
+* partialError: The success rate of the most recent check is greater than 0 and less than 95%.
+* error: The success rate of the most recent check is 0.
 * uncompleted: No check results are available.', example='normal'),
   name?: string(name='Name', description='The name of the private access application. The name must be 1 to 128 characters in length, and can contain Chinese characters, uppercase and lowercase letters, digits, periods (.), underscores (_), and hyphens (-).', example='private_access_application_name'),
-  pageSize?: int32(name='PageSize', description='The number of entries per page in a paged query. Valid values: 1 to 1000.
+  pageSize?: int32(name='PageSize', description='The Settings for the number of entries per page in a paging query. Valid values: 1 to 1000.
 
 This parameter is required.', example='10'),
   policyId?: string(name='PolicyId', description='The ID of the private access policy. You can obtain the value from the following operations:
-- [ListPrivateAccessPolices](~~ListPrivateAccessPolices~~): List private access policies.
-- [CreatePrivateAccessPolicy](~~CreatePrivateAccessPolicy~~): Create a private access policy.', example='pa-policy-54a7838a48bf****'),
+- [ListPrivateAccessPolices](~~ListPrivateAccessPolices~~): Queries private access policies.
+- [CreatePrivateAccessPolicy](~~CreatePrivateAccessPolicy~~): Creates a private access policy.', example='pa-policy-54a7838a48bf****'),
   status?: string(name='Status', description='The status of the private access application. Valid values:
-- **Enabled**: Enabled.
-- **Disabled**: Disabled.', example='Enabled'),
+- **Enabled**: enabled
+- **Disabled**: disabled', example='Enabled'),
   tagId?: string(name='TagId', description='The ID of the private access tag. You can obtain the value from the following operations:
-- [ListPrivateAccessTags](~~ListPrivateAccessTags~~): List private access tags.
-- [CreatePrivateAccessTag](~~CreatePrivateAccessTag~~): Create a private access tag.', example='tag-d3f64e8bdd4a****'),
+- [ListPrivateAccessTags](~~ListPrivateAccessTags~~): Queries private access tags.
+- [CreatePrivateAccessTag](~~CreatePrivateAccessTag~~): Creates a private access tag.', example='tag-d3f64e8bdd4a****'),
 }
 
 model ListPrivateAccessApplicationsResponseBody = {
@@ -14430,27 +14448,27 @@ model ListPrivateAccessApplicationsResponseBody = {
     {
       addressGroups?: [
         AddressGroup
-      ](name='AddressGroups', description='The application address groups. This parameter is returned when ConfigMode is Precise, and is empty when ConfigMode is an empty string.'),
+      ](name='AddressGroups', description='The application address groups. This parameter is returned when ConfigMode is set to Precise, and is empty when ConfigMode is an empty string.'),
       addresses?: [ string ](name='Addresses', description='The addresses of the private access application.'),
       applicationId?: string(name='ApplicationId', description='The ID of the private access application.', example='pa-application-e12860ef6c48****'),
       autoGenerated?: int32(name='AutoGenerated', description='Specifies whether the application is automatically created. Valid values:
-* 0: Manually created.
-* 1: Automatically created.', example='0'),
+* 0: Manual creation.
+* 1: Automatic creation.', example='0'),
       browserAccessStatus?: string(name='BrowserAccessStatus', description='The browser access mode. Valid values:
-- **Enabled**: Enabled.
-- **Disabled**: Disabled.', example='Enabled'),
+- **Enabled**: enabled.
+- **Disabled**: disabled.', example='Enabled'),
       configMode?: string(name='ConfigMode', description='The configuration mode. Valid values:
-* Empty string: Default mode.
-* Precise: Precise mode.', example='Precise'),
+* Empty string: default mode.
+* Precise: precise mode.', example='Precise'),
       connectorIds?: [ string ](name='ConnectorIds', description='The IDs of the connectors.'),
       createTime?: string(name='CreateTime', description='The time when the private access application was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-12-16 15:03:42'),
       description?: string(name='Description', description='The description of the private access application.', example='This is a private access application'),
-      healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter contains valid configurations only when the health check mode is Continuous.'),
+      healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter contains valid configurations only when the health check mode is set to Continuous.'),
       healthCheckMode?: string(name='HealthCheckMode', description='The health check mode. Valid values:
-* OnAccess: Check on access.
-* Continuous: Continuous check.', example='OnAccess'),
-      l7ProxyDomainAutomatic?: string(name='L7ProxyDomainAutomatic', description='The parameter for the browser access mode: the mapped proxy domain name.', example='app1-xxx.at.cloudssecsase.com'),
-      l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The parameter for the browser access mode: the custom proxy domain name.', example='app1.example.com'),
+* OnAccess: check upon access.
+* Continuous: continuous check.', example='OnAccess'),
+      l7ProxyDomainAutomatic?: string(name='L7ProxyDomainAutomatic', description='The mapped proxy domain name for the browser access mode.', example='app1-xxx.at.cloudssecsase.com'),
+      l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The custom proxy domain name for the browser access mode.', example='app1.example.com'),
       name?: string(name='Name', description='The name of the private access application.', example='private_access_application_name'),
       policyIds?: [ string ](name='PolicyIds', description='The IDs of the private access policies.'),
       portRanges?: [ 
@@ -14458,14 +14476,19 @@ model ListPrivateAccessApplicationsResponseBody = {
           begin?: int32(name='Begin', description='The start port.', example='80'),
           end?: int32(name='End', description='The end port.', example='81'),
         }
-      ](name='PortRanges', description='The port ranges of the private access application. Multiple port ranges cannot be duplicated or overlap.'),
+      ](name='PortRanges', description='The port ranges of the private access application. Multiple port ranges cannot be duplicate or overlap.'),
+      portalDisplay?: {
+        client?: boolean(name='Client', description='Specifies whether to display the application on the desktop client portal.'),
+        mobile?: boolean(name='Mobile', description='Specifies whether to display the application on the mobile client portal.'),
+        web?: boolean(name='Web', description='Specifies whether to display the application on the web portal.'),
+      }(name='PortalDisplay', description='The application portal display flag.'),
       protocol?: string(name='Protocol', description='The protocol of the private access application. Valid values:
-- **All**: All protocols.
+- **All**: all protocols.
 - **TCP**
 - **UDP**', example='All'),
       status?: string(name='Status', description='The status of the private access application. Valid values:
-- **Enabled**: Enabled.
-- **Disabled**: Disabled.', example='Enabled'),
+- **Enabled**: enabled
+- **Disabled**: disabled', example='Enabled'),
       tagIds?: [ string ](name='TagIds', description='The IDs of the private access tags.'),
     }
   ](name='Applications', description='The list of private access applications.'),
@@ -14480,7 +14503,7 @@ model ListPrivateAccessApplicationsResponse = {
 }
 
 /**
- * @summary Queries the information about all private access applications under the current Alibaba Cloud account.
+ * @summary Queries the details of all private access applications within the current Alibaba Cloud account.
  *
  * @param request ListPrivateAccessApplicationsRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -14540,7 +14563,7 @@ async function listPrivateAccessApplicationsWithOptions(request: ListPrivateAcce
 }
 
 /**
- * @summary Queries the information about all private access applications under the current Alibaba Cloud account.
+ * @summary Queries the details of all private access applications within the current Alibaba Cloud account.
  *
  * @param request ListPrivateAccessApplicationsRequest
  * @return ListPrivateAccessApplicationsResponse
@@ -18501,13 +18524,13 @@ async function modifyForwardStrategyBindingItems(request: ModifyForwardStrategyB
 }
 
 model RemoveDeviceBelongIdentifiersRequest {
-  identifierIds?: [ string ](name='IdentifierIds', description='The list of identifier record IDs to remove. You can specify 1 to 1,000 IDs per batch. All IDs must exist and belong to the current tenant. Otherwise, an InvalidParameter error is returned and no records are deleted.
+  identifierIds?: [ string ](name='IdentifierIds', description='The list of identifier record IDs to remove. You can specify 1 to 1,000 IDs in each batch. All IDs must exist and belong to the current tenant. Otherwise, an InvalidParameter error is returned and no records are deleted.
 
 This parameter is required.'),
 }
 
 model RemoveDeviceBelongIdentifiersResponseBody = {
-  requestId?: string(name='RequestId', description='The request ID, which can be used to locate the call.', example='7A92B549-EC82-5F79-8301-63711AFC9DCE'),
+  requestId?: string(name='RequestId', description='The request ID. You can use this ID to locate the call.', example='7A92B549-EC82-5F79-8301-63711AFC9DCE'),
 }
 
 model RemoveDeviceBelongIdentifiersResponse = {
@@ -20658,27 +20681,27 @@ model UpdatePrivateAccessApplicationRequest {
     AddressGroup
   ](name='AddressGroups', description='The application address groups. You can specify this parameter when ConfigMode is set to Precise. You cannot specify this parameter when ConfigMode is an empty string.'),
   addresses?: [ string ](name='Addresses', description='The addresses of the private access application. You can specify up to 1,000 addresses.'),
-  applicationId?: string(name='ApplicationId', description='The ID of the private access application. You can obtain the value from the following operations:
-- [ListPrivateAccessApplications](~~ListPrivateAccessApplications~~): Lists private access applications.
+  applicationId?: string(name='ApplicationId', description='The ID of the private access application. Valid values:
+- [ListPrivateAccessApplications](~~ListPrivateAccessApplications~~): Queries private access applications.
 - [CreatePrivateAccessApplication](~~CreatePrivateAccessApplication~~): Creates a private access application.
 
 This parameter is required.', example='pa-application-e12860ef6c48****'),
   configMode?: string(name='ConfigMode', description='The configuration mode. Valid values:
-* Empty string: Default mode.
-* Precise: Precise mode.', example='Precise'),
+* Empty string: the default mode.
+* Precise: the precise mode.', example='Precise'),
   description?: string(name='Description', description='The description of the private access application. The description must be 1 to 128 characters in length, and can contain Chinese characters, uppercase and lowercase letters, digits, periods (.), underscores (_), hyphens (-), and spaces.', example='This is a private access application', nullable=true),
-  healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter takes effect only when HealthCheckMode is set to Continuous. You cannot specify this parameter when HealthCheckMode is set to OnAccess.'),
+  healthCheckConfig?: HealthCheckConfig(name='HealthCheckConfig', description='The health check configuration. This parameter is valid only when HealthCheckMode is set to Continuous. You cannot specify this parameter when HealthCheckMode is set to OnAccess.'),
   healthCheckMode?: string(name='HealthCheckMode', description='The health check mode. Valid values:
-* OnAccess: Checks health upon access without active probing.
-* Continuous: Performs continuous health checks and periodically probes based on the configuration in HealthCheckConfig.
+* OnAccess: checks upon access without active probing.
+* Continuous: checks continuously and probes periodically based on the configurations in HealthCheckConfig.
 If this parameter is not specified, the default value is OnAccess. When the application addresses include wildcard domain names or CIDR blocks, or when the number of application addresses exceeds 10, only OnAccess is supported.', example='OnAccess'),
-  l7Config?: PAL7Config(name='L7Config', description='The Layer 7 application configuration in browser access mode.'),
-  l7ProxyDomainAutomaticPrefix?: string(name='L7ProxyDomainAutomaticPrefix', description='The prefix of the mapped proxy domain name in browser access mode. The prefix must be 3 to 20 characters in length, and can contain lowercase letters, digits, and hyphens (-).', example='app1-xxx'),
-  l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The custom proxy domain name in browser access mode.', example='app1.example.com'),
-  l7ProxyDomainPrivate?: string(name='L7ProxyDomainPrivate', description='The private proxy domain name in browser access mode.', example='app1.example.com', deprecated=true),
+  l7Config?: PAL7Config(name='L7Config', description='The browser access mode parameter: the Layer 7 application configuration.'),
+  l7ProxyDomainAutomaticPrefix?: string(name='L7ProxyDomainAutomaticPrefix', description='The browser access mode parameter: the prefix of the mapped proxy domain name. The prefix must be 3 to 20 characters in length, and can contain lowercase letters, digits, and hyphens (-).', example='app1-xxx'),
+  l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The browser access mode parameter: the custom proxy domain name.', example='app1.example.com'),
+  l7ProxyDomainPrivate?: string(name='L7ProxyDomainPrivate', description='The browser access mode parameter: the private proxy domain name.', example='app1.example.com', deprecated=true),
   modifyType?: string(name='ModifyType', description='The modification type of the private access application. Valid values:
-- **Cover** (default): Overwrites the original addresses, port ranges, and tag IDs with the values of the **Addresses**, **PortRanges**, and **TagIds** parameters.
-- **Append**: Appends the values of the **Addresses**, **PortRanges**, and **TagIds** parameters to the original addresses, port ranges, and tag IDs.', example='Cover'),
+- **Cover** (default): overwrites the original addresses, port ranges, and tag IDs with the values of the **Addresses**, **PortRanges**, and **TagIds** parameters.
+- **Append**: appends the values of the **Addresses**, **PortRanges**, and **TagIds** parameters to the original addresses, port ranges, and tag IDs.', example='Cover'),
   name?: string(name='Name', description='The name of the application.', example='private_access_application_name'),
   portRanges?: [ 
     {
@@ -20686,13 +20709,18 @@ If this parameter is not specified, the default value is OnAccess. When the appl
       end?: int32(name='End', description='The end port. The value must be greater than or equal to the start port.', example='81'),
     }
   ](name='PortRanges', description='The port ranges of the private access application. You can specify up to 65,535 port ranges. Multiple port ranges cannot be duplicate or overlap.'),
+  portalDisplay?: {
+    client?: boolean(name='Client', description='Specifies whether to display the application on the desktop client portal.'),
+    mobile?: boolean(name='Mobile', description='Specifies whether to display the application on the mobile client portal.'),
+    web?: boolean(name='Web', description='Specifies whether to display the application on the web portal.'),
+  }(name='PortalDisplay', description='The display tags of the application portal by client type. If Web is selected, the application must be configured with only one address and one port.'),
   protocol?: string(name='Protocol', description='The protocol of the private access application. Valid values:
-- **All**: All protocols.
+- **All**: all protocols.
 - **TCP**
 - **UDP**', example='All'),
   status?: string(name='Status', description='The status of the private access application. Valid values:
-- **Enabled**: Enabled.
-- **Disabled**: Disabled.', example='Enabled'),
+- **Enabled**: enabled.
+- **Disabled**: disabled.', example='Enabled'),
   tagIds?: [ string ](name='TagIds', description='The IDs of the private access tags. You can associate up to six custom private access tags with a private access application.', nullable=true),
   unauthorizedAccessConfig?: PAApplicationUnauthorizedAccessConfig(name='UnauthorizedAccessConfig', description='The configuration for unauthorized application access requests.'),
 }
@@ -20702,27 +20730,27 @@ model UpdatePrivateAccessApplicationShrinkRequest {
     AddressGroup
   ](name='AddressGroups', description='The application address groups. You can specify this parameter when ConfigMode is set to Precise. You cannot specify this parameter when ConfigMode is an empty string.'),
   addresses?: [ string ](name='Addresses', description='The addresses of the private access application. You can specify up to 1,000 addresses.'),
-  applicationId?: string(name='ApplicationId', description='The ID of the private access application. You can obtain the value from the following operations:
-- [ListPrivateAccessApplications](~~ListPrivateAccessApplications~~): Lists private access applications.
+  applicationId?: string(name='ApplicationId', description='The ID of the private access application. Valid values:
+- [ListPrivateAccessApplications](~~ListPrivateAccessApplications~~): Queries private access applications.
 - [CreatePrivateAccessApplication](~~CreatePrivateAccessApplication~~): Creates a private access application.
 
 This parameter is required.', example='pa-application-e12860ef6c48****'),
   configMode?: string(name='ConfigMode', description='The configuration mode. Valid values:
-* Empty string: Default mode.
-* Precise: Precise mode.', example='Precise'),
+* Empty string: the default mode.
+* Precise: the precise mode.', example='Precise'),
   description?: string(name='Description', description='The description of the private access application. The description must be 1 to 128 characters in length, and can contain Chinese characters, uppercase and lowercase letters, digits, periods (.), underscores (_), hyphens (-), and spaces.', example='This is a private access application', nullable=true),
-  healthCheckConfigShrink?: string(name='HealthCheckConfig', description='The health check configuration. This parameter takes effect only when HealthCheckMode is set to Continuous. You cannot specify this parameter when HealthCheckMode is set to OnAccess.'),
+  healthCheckConfigShrink?: string(name='HealthCheckConfig', description='The health check configuration. This parameter is valid only when HealthCheckMode is set to Continuous. You cannot specify this parameter when HealthCheckMode is set to OnAccess.'),
   healthCheckMode?: string(name='HealthCheckMode', description='The health check mode. Valid values:
-* OnAccess: Checks health upon access without active probing.
-* Continuous: Performs continuous health checks and periodically probes based on the configuration in HealthCheckConfig.
+* OnAccess: checks upon access without active probing.
+* Continuous: checks continuously and probes periodically based on the configurations in HealthCheckConfig.
 If this parameter is not specified, the default value is OnAccess. When the application addresses include wildcard domain names or CIDR blocks, or when the number of application addresses exceeds 10, only OnAccess is supported.', example='OnAccess'),
-  l7ConfigShrink?: string(name='L7Config', description='The Layer 7 application configuration in browser access mode.'),
-  l7ProxyDomainAutomaticPrefix?: string(name='L7ProxyDomainAutomaticPrefix', description='The prefix of the mapped proxy domain name in browser access mode. The prefix must be 3 to 20 characters in length, and can contain lowercase letters, digits, and hyphens (-).', example='app1-xxx'),
-  l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The custom proxy domain name in browser access mode.', example='app1.example.com'),
-  l7ProxyDomainPrivate?: string(name='L7ProxyDomainPrivate', description='The private proxy domain name in browser access mode.', example='app1.example.com', deprecated=true),
+  l7ConfigShrink?: string(name='L7Config', description='The browser access mode parameter: the Layer 7 application configuration.'),
+  l7ProxyDomainAutomaticPrefix?: string(name='L7ProxyDomainAutomaticPrefix', description='The browser access mode parameter: the prefix of the mapped proxy domain name. The prefix must be 3 to 20 characters in length, and can contain lowercase letters, digits, and hyphens (-).', example='app1-xxx'),
+  l7ProxyDomainCustom?: string(name='L7ProxyDomainCustom', description='The browser access mode parameter: the custom proxy domain name.', example='app1.example.com'),
+  l7ProxyDomainPrivate?: string(name='L7ProxyDomainPrivate', description='The browser access mode parameter: the private proxy domain name.', example='app1.example.com', deprecated=true),
   modifyType?: string(name='ModifyType', description='The modification type of the private access application. Valid values:
-- **Cover** (default): Overwrites the original addresses, port ranges, and tag IDs with the values of the **Addresses**, **PortRanges**, and **TagIds** parameters.
-- **Append**: Appends the values of the **Addresses**, **PortRanges**, and **TagIds** parameters to the original addresses, port ranges, and tag IDs.', example='Cover'),
+- **Cover** (default): overwrites the original addresses, port ranges, and tag IDs with the values of the **Addresses**, **PortRanges**, and **TagIds** parameters.
+- **Append**: appends the values of the **Addresses**, **PortRanges**, and **TagIds** parameters to the original addresses, port ranges, and tag IDs.', example='Cover'),
   name?: string(name='Name', description='The name of the application.', example='private_access_application_name'),
   portRanges?: [ 
     {
@@ -20730,13 +20758,14 @@ If this parameter is not specified, the default value is OnAccess. When the appl
       end?: int32(name='End', description='The end port. The value must be greater than or equal to the start port.', example='81'),
     }
   ](name='PortRanges', description='The port ranges of the private access application. You can specify up to 65,535 port ranges. Multiple port ranges cannot be duplicate or overlap.'),
+  portalDisplayShrink?: string(name='PortalDisplay', description='The display tags of the application portal by client type. If Web is selected, the application must be configured with only one address and one port.'),
   protocol?: string(name='Protocol', description='The protocol of the private access application. Valid values:
-- **All**: All protocols.
+- **All**: all protocols.
 - **TCP**
 - **UDP**', example='All'),
   status?: string(name='Status', description='The status of the private access application. Valid values:
-- **Enabled**: Enabled.
-- **Disabled**: Disabled.', example='Enabled'),
+- **Enabled**: enabled.
+- **Disabled**: disabled.', example='Enabled'),
   tagIds?: [ string ](name='TagIds', description='The IDs of the private access tags. You can associate up to six custom private access tags with a private access application.', nullable=true),
   unauthorizedAccessConfigShrink?: string(name='UnauthorizedAccessConfig', description='The configuration for unauthorized application access requests.'),
 }
@@ -20767,6 +20796,9 @@ async function updatePrivateAccessApplicationWithOptions(tmpReq: UpdatePrivateAc
   }
   if (!Util.isUnset(tmpReq.l7Config)) {
     request.l7ConfigShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.l7Config, 'L7Config', 'json');
+  }
+  if (!Util.isUnset(tmpReq.portalDisplay)) {
+    request.portalDisplayShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.portalDisplay, 'PortalDisplay', 'json');
   }
   if (!Util.isUnset(tmpReq.unauthorizedAccessConfig)) {
     request.unauthorizedAccessConfigShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.unauthorizedAccessConfig, 'UnauthorizedAccessConfig', 'json');
@@ -20814,6 +20846,9 @@ async function updatePrivateAccessApplicationWithOptions(tmpReq: UpdatePrivateAc
   }
   if (!Util.isUnset(request.portRanges)) {
     bodyFlat['PortRanges'] = request.portRanges;
+  }
+  if (!Util.isUnset(request.portalDisplayShrink)) {
+    body['PortalDisplay'] = request.portalDisplayShrink;
   }
   if (!Util.isUnset(request.protocol)) {
     body['Protocol'] = request.protocol;
