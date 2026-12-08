@@ -23,9 +23,6 @@ init(configuration: ClientConfiguration){
   @version = '2023-08-08';
   @endpointRule = 'regional';
   @endpointMap = {
-    'cn-shanghai-finance-1' = 'bdrc.cn-shanghai-finance-1.aliyuncs.com',
-    'cn-shanghai' = 'bdrc.cn-shanghai.aliyuncs.com',
-    'ap-southeast-1' = 'bdrc.ap-southeast-1.aliyuncs.com',
   };
 }
 
@@ -33,16 +30,53 @@ function close(): void {
   @handler.close();
 }
 
+model AgentEventContent {
+  text?: string(name='Text', description='The content text.', example='Hello!'),
+  type?: string(name='Type', description='The content type.', example='text'),
+}
+
+model AgentEventStopReason {
+  eventIds?: [ string ](name='EventIds', description='The list of associated event IDs.'),
+  type?: string(name='Type', description='The type.', example='requires_action'),
+}
+
+model ArchiveAgentSessionRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+}
+
+model ArchiveAgentSessionResponseBody = {
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model ArchiveAgentSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ArchiveAgentSessionResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of ArchiveAgentSession  ArchiveAgentSessionRequest
+  * @return ArchiveAgentSessionResponse
+ */
+async function archiveAgentSession(request: ArchiveAgentSessionRequest): ArchiveAgentSessionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ArchiveAgentSession', 'POST', '/api/v1/agent/sessions/{SessionId}/archive', 'json', false, 'json', request);
+}
+
 model CheckRulesRequest {
-  resourceArn: string(name='ResourceArn', description='This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Body'),
-  ruleId?: string(name='RuleId', example='rule-000***dav', position='Body'),
+  resourceArn: string(name='ResourceArn', description='The unique identifier of the resource. Required. You can specify multiple resource ARNs separated by commas (,).
+
+This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Body'),
+  ruleId?: string(name='RuleId', description='The ID of the rule to check. If this parameter is not specified, all rules are checked.', example='rule-000***dav', position='Body'),
 }
 
 model CheckRulesResponseBody = {
   data?: {
-    taskId?: string(name='TaskId', example='t-0000e4w0u1v592zdf6s7'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='700683DE-0154-56D4-8D76-3B7A2C2C7DF9'),
+    taskId?: string(name='TaskId', description='The unique identifier of the asynchronous task.', example='t-0000e4w0u1v592zdf6s7'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='700683DE-0154-56D4-8D76-3B7A2C2C7DF9'),
 }
 
 model CheckRulesResponse = {
@@ -64,7 +98,7 @@ model CloseBdrcServiceRequest {
 }
 
 model CloseBdrcServiceResponseBody = {
-  requestId?: string(name='RequestId', example='663D8898-E0B5-5964-BF28-A191CE6A1825'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='663D8898-E0B5-5964-BF28-A191CE6A1825'),
 }
 
 model CloseBdrcServiceResponse = {
@@ -82,24 +116,65 @@ async function closeBdrcService(request: CloseBdrcServiceRequest): CloseBdrcServ
   return @handler.do('RESTFUL', 'CloseBdrcService', 'POST', '/api/v1/service/close', 'json', false, 'json', request);
 }
 
+model CreateAgentSessionRequest {
+  clientToken?: string(name='ClientToken', description='Ensures the idempotence of the request. You can generate a parameter value on your client to ensure that the value is unique across different requests. The ClientToken parameter supports only ASCII characters and can be up to 64 characters in length.', example='7e9c1f2a-***-5a6b', maxLength=64, position='Body'),
+  title: string(name='Title', description='The title of the session. The title can be up to 256 characters in length.
+
+This parameter is required.', example='ECS file *** consultation', position='Body'),
+}
+
+model CreateAgentSessionResponseBody = {
+  data?: {
+    sessionId?: string(name='SessionId', description='The ID of the session.', example='sess_00***i62s'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model CreateAgentSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateAgentSessionResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of CreateAgentSession  CreateAgentSessionRequest
+  * @return CreateAgentSessionResponse
+ */
+async function createAgentSession(request: CreateAgentSessionRequest): CreateAgentSessionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'CreateAgentSession', 'POST', '/api/v1/agent/sessions', 'json', true, 'form', request);
+}
+
 model CreateProtectionPolicyRequest {
-  boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds', shrink='json', position='Body'),
-  clientToken?: string(name='ClientToken', example='a1b2c3d4-****-****-****-a1b2c3d4f5e6', position='Body'),
-  protectionPolicyName: string(name='ProtectionPolicyName', description='This parameter is required.', example='My***Policy', position='Body'),
-  protectionPolicyRegionId: string(name='ProtectionPolicyRegionId', description='This parameter is required.', example='cn-hangzhou', position='Body'),
+  boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds', description='The IDs of the associated resource categories.', shrink='json', position='Body'),
+  clientToken?: string(name='ClientToken', description='The client token that is used to ensure the idempotence of the request.
+
+You can generate the value from your client to ensure that the value is unique among different requests. The ClientToken parameter supports only ASCII characters.
+
+> If you do not specify this parameter, the system automatically uses the **RequestId** of the API request as the **ClientToken**. The **RequestId** of each API request may be different.', example='a1b2c3d4-****-****-****-a1b2c3d4f5e6', position='Body'),
+  protectionPolicyName: string(name='ProtectionPolicyName', description='The name of the protection policy.
+
+This parameter is required.', example='My***Policy', position='Body'),
+  protectionPolicyRegionId: string(name='ProtectionPolicyRegionId', description='The region ID of the protection policy.
+
+This parameter is required.', example='cn-hangzhou', position='Body'),
   subProtectionPolicies: [ 
     {
-      config?: string(name='Config', example='{\\"PlaybookUuid\\": \\"2093d1ea-0651-48a6-bea2-fa7157285dc1\\", \\"ParamType\\": \\"custom\\", \\"InputParams\\": \\"\\"}'),
-      subProtectionPolicyType: string(name='SubProtectionPolicyType', description='This parameter is required.', example='ECS_AUTO_SNAPSHOT_POLICY'),
+      config?: string(name='Config', description='The configuration of the sub-protection policy.', example='{\\"PlaybookUuid\\": \\"2093d1ea-0651-48a6-bea2-fa7157285dc1\\", \\"ParamType\\": \\"custom\\", \\"InputParams\\": \\"\\"}'),
+      subProtectionPolicyType: string(name='SubProtectionPolicyType', description='The type of the sub-protection policy.
+
+This parameter is required.', example='ECS_AUTO_SNAPSHOT_POLICY'),
     }
-  ](name='SubProtectionPolicies', description='This parameter is required.', shrink='json', position='Body'),
+  ](name='SubProtectionPolicies', description='The sub-protection policies.
+
+This parameter is required.', shrink='json', position='Body'),
 }
 
 model CreateProtectionPolicyResponseBody = {
   data?: {
-    protectionPolicyId?: string(name='ProtectionPolicyId', example='p-123***7890'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='34081B20-C4C0-514F-93F6-8EEC3D1A587E'),
+    protectionPolicyId?: string(name='ProtectionPolicyId', description='The ID of the protection policy.', example='p-123***7890'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='34081B20-C4C0-514F-93F6-8EEC3D1A587E'),
 }
 
 model CreateProtectionPolicyResponse = {
@@ -118,8 +193,12 @@ async function createProtectionPolicy(request: CreateProtectionPolicyRequest): C
 }
 
 model CreateResourceCategoryRequest {
-  resourceCategoryName: string(name='ResourceCategoryName', description='This parameter is required.', example='My***ResourceCategory', position='Body'),
-  resourceMatcher: string(name='ResourceMatcher', description='This parameter is required.', example='{
+  resourceCategoryName: string(name='ResourceCategoryName', description='The resource category name. Required.
+
+This parameter is required.', example='My***ResourceCategory', position='Body'),
+  resourceMatcher: string(name='ResourceMatcher', description='The resource matcher. Required. A matching rule in JSON format that supports TAG (tag) conditions and BOOL (Boolean) combinations. TAG conditions support three operators: EQUAL (tag key-value pair is equal), KEY_EXIST (tag key exists), and KEY_EXIST_NOT_EQUAL (tag key exists but the value is not equal). BOOL conditions support only the AND operator, which indicates that all sub-conditions must be matched.
+
+This parameter is required.', example='{
    "type": "BOOL",
    "operator": "AND",
    "values": [
@@ -146,14 +225,14 @@ model CreateResourceCategoryRequest {
      }
    ]
  }', position='Body'),
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Body'),
+  resourceType?: string(name='ResourceType', description='The resource type. Optional. If specified, the resource category matches only resources of this type. If not specified, the resource type is not restricted, and the matcher can match resources of all types.', example='ACS::ECS::Instance', position='Body'),
 }
 
 model CreateResourceCategoryResponseBody = {
   data?: {
-    resourceCategoryId?: string(name='ResourceCategoryId'),
-  }(name='Data'),
-  requestId?: string(name='RequestId'),
+    resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID.', example='rc-123****7890'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='AF95C627-D725-5656-B128-B9BCCAF89025'),
 }
 
 model CreateResourceCategoryResponse = {
@@ -171,12 +250,39 @@ async function createResourceCategory(request: CreateResourceCategoryRequest): C
   return @handler.do('RESTFUL', 'CreateResourceCategory', 'POST', '/api/v1/resource-categories/create', 'json', true, 'form', request);
 }
 
+model DeleteAgentSessionRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+}
+
+model DeleteAgentSessionResponseBody = {
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model DeleteAgentSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteAgentSessionResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of DeleteAgentSession  DeleteAgentSessionRequest
+  * @return DeleteAgentSessionResponse
+ */
+async function deleteAgentSession(request: DeleteAgentSessionRequest): DeleteAgentSessionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'DeleteAgentSession', 'DELETE', '/api/v1/agent/sessions/{SessionId}', 'json', false, 'json', request);
+}
+
 model DeleteProtectionPolicyRequest {
-  protectionPolicyId: string(name='ProtectionPolicyId', description='This parameter is required.', example='p-123***7890', position='Path'),
+  protectionPolicyId: string(name='ProtectionPolicyId', description='The ID of the protection policy.
+
+This parameter is required.', example='p-123***7890', position='Path'),
 }
 
 model DeleteProtectionPolicyResponseBody = {
-  requestId?: string(name='RequestId', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
 }
 
 model DeleteProtectionPolicyResponse = {
@@ -195,11 +301,13 @@ async function deleteProtectionPolicy(request: DeleteProtectionPolicyRequest): D
 }
 
 model DeleteResourceCategoryRequest {
-  resourceCategoryId: string(name='ResourceCategoryId', description='This parameter is required.', example='rc-123***7890', position='Body'),
+  resourceCategoryId: string(name='ResourceCategoryId', description='The ID of the resource category.
+
+This parameter is required.', example='rc-123****7890', position='Body'),
 }
 
 model DeleteResourceCategoryResponseBody = {
-  requestId?: string(name='RequestId'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
 }
 
 model DeleteResourceCategoryResponse = {
@@ -218,34 +326,41 @@ async function deleteResourceCategory(request: DeleteResourceCategoryRequest): D
 }
 
 model DescribeCheckDetailsRequest {
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  resourceArn: string(name='ResourceArn', description='This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Query'),
-  ruleId?: string(name='RuleId', example='rule-000***dav', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of entries to return on each page in a paged query. Default value: 10.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The query token. The value is the NextToken parameter value returned by the previous API call. For more information about how to configure the returned data for this operation, see the operation description above.', example='cae**********699', position='Query'),
+  resourceArn: string(name='ResourceArn', description='The unique identifier of the resource.
+
+This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Query'),
+  ruleId?: string(name='RuleId', description='The unique identifier of the data protection rule. This parameter is optional. If you do not specify this parameter, the results are not filtered by rule.', example='rule-000***dav', position='Query'),
 }
 
 model DescribeCheckDetailsResponseBody = {
   data?: {
     content?: [ 
       {
-        checkStatus?: string(name='CheckStatus', example='PASSED'),
-        checkTime?: long(name='CheckTime', example='1701725715'),
-        detail?: string(name='Detail', example='{"ecsAutoSnapshotPolicyIds":[],"hbrBackupPlans":[{"planId":"po-xxxxxxxx","sourceType":"UDM_ECS"}]}'),
-        productType?: string(name='ProductType', example='ecs'),
-        resourceArn?: string(name='ResourceArn', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90'),
-        resourceId?: string(name='ResourceId', example='i-xxxxxxxx'),
-        resourceName?: string(name='ResourceName', example='test server'),
-        resourceOwnerId?: long(name='ResourceOwnerId', example='123***7890'),
-        resourceType?: string(name='ResourceType', example='ACS::ECS::Instance'),
-        ruleId?: string(name='RuleId', example='rule-xxxxxxxx'),
-        ruleTemplate?: string(name='RuleTemplate', example='ecs-backup'),
+        checkStatus?: string(name='CheckStatus', description='The check status. Valid values:
+- NOT_CHECKED: not checked
+- PASSED: passed
+- FAILED: failed
+- CHECKING: checking
+- CHECK_FAILED: check failed', example='PASSED'),
+        checkTime?: long(name='CheckTime', description='The check time, in the format of a UNIX timestamp in seconds.', example='1701725715'),
+        detail?: string(name='Detail', description='The check details.', example='{"ecsAutoSnapshotPolicyIds":[],"hbrBackupPlans":[{"planId":"po-xxxxxxxx","sourceType":"UDM_ECS"}]}'),
+        productType?: string(name='ProductType', description='The type of the cloud service.', example='ecs'),
+        resourceArn?: string(name='ResourceArn', description='The ARN of the resource, which is globally unique.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90'),
+        resourceId?: string(name='ResourceId', description='The unique identifier of the resource.', example='i-xxxxxxxx'),
+        resourceName?: string(name='ResourceName', description='The name of the resource.', example='test server'),
+        resourceOwnerId?: long(name='ResourceOwnerId', description='The ID of the resource owner.', example='123***7890'),
+        resourceType?: string(name='ResourceType', description='The type of the resource.', example='ACS::ECS::Instance'),
+        ruleId?: string(name='RuleId', description='The unique identifier of the rule.', example='rule-xxxxxxxx'),
+        ruleTemplate?: string(name='RuleTemplate', description='The rule template.', example='ecs-backup'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='CAESGgoSChAKDGNvbXBsZXRlVGltZRABCgQiAggAGAAiQAoJAOTzWWYAAAAACjMDLgAAADFTNzMyZDMwMzAzMDM4NzA3NTcwMzY2MjMwNzY2ODcyMzAzMTY2Nzg3ODY5MzY='),
-    totalCount?: long(name='TotalCount', example='100'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='92793A50-0B97-59F1-BAEA-EAED83BA1998'),
+    ](name='Content', description='The collection of records returned by the current request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records returned by the current request.', example='10'),
+    nextToken?: string(name='NextToken', description='The token that indicates the position from which the current call returns data. An empty value indicates that all data has been read.', example='CAESGgoSChAKDGNvbXBsZXRlVGltZRABCgQiAggAGAAiQAoJAOTzWWYAAAAACjMDLgAAADFTNzMyZDMwMzAzMDM4NzA3NTcwMzY2MjMwNzY2ODcyMzAzMTY2Nzg3ODY5MzY='),
+    totalCount?: long(name='TotalCount', description='The total number of records that meet the request conditions. This parameter is optional and is not returned by default.', example='100'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='92793A50-0B97-59F1-BAEA-EAED83BA1998'),
 }
 
 model DescribeCheckDetailsResponse = {
@@ -264,22 +379,24 @@ async function describeCheckDetails(request: DescribeCheckDetailsRequest): Descr
 }
 
 model DescribeProductDataRedundancyTypeStatRequest {
-  productType: string(name='ProductType', description='This parameter is required.', example='oss', position='Query'),
-  resourceCategoryId?: string(name='ResourceCategoryId', example='rc-000***123', position='Query'),
-  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', shrink='json', position='Query'),
+  productType: string(name='ProductType', description='The cloud service type.
+
+This parameter is required.', example='oss', position='Query'),
+  resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID. Filters the computation results by the specified resource category. If this parameter is not specified, no filtering is applied. Separate multiple resource category IDs with commas (,).', example='rc-000***123', position='Query'),
+  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', description='The list of resource owner IDs, used in cross-account unified management. Filters the computation results by the specified accounts. If this parameter is not specified, data for the current logon account is returned.', shrink='json', position='Query'),
 }
 
 model DescribeProductDataRedundancyTypeStatResponseBody = {
   data?: {
     content?: [ 
       {
-        dataRedundancyType?: string(name='DataRedundancyType'),
-        resourceCount?: long(name='ResourceCount'),
-        storageClass?: string(name='StorageClass'),
+        dataRedundancyType?: string(name='DataRedundancyType', description='The data redundancy type.', example='LRS'),
+        resourceCount?: long(name='ResourceCount', description='The resource count.', example='1'),
+        storageClass?: string(name='StorageClass', description='The data storage type.', example='STANDARD'),
       }
-    ](name='Content'),
-  }(name='Data'),
-  requestId?: string(name='RequestId'),
+    ](name='Content', description='The collection of records returned in this request.'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='5748C531-80B1-5C31-8421-63A1830B9E48'),
 }
 
 model DescribeProductDataRedundancyTypeStatResponse = {
@@ -298,43 +415,43 @@ async function describeProductDataRedundancyTypeStat(request: DescribeProductDat
 }
 
 model DescribeProductsRequest {
-  productType?: string(name='ProductType', example='oss', position='Query'),
-  resourceCategoryId?: string(name='ResourceCategoryId', example='rc-000***123', position='Query'),
-  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', shrink='json', position='Query'),
-  resourceRegionId?: string(name='ResourceRegionId', example='cn-shanghai', position='Query'),
+  productType?: string(name='ProductType', description='The product to which the resource belongs. Filters the resource calculation results by the specified product. If this parameter is not specified, no filtering is applied.', example='oss', position='Query'),
+  resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID. Filters the resource calculation results by the specified resource category. If this parameter is not specified, no filtering is applied. Separate multiple resource category IDs with commas (,).', example='rc-000***123', position='Query'),
+  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', description='The list of resource owner IDs, used in cross-account unified management. Filters the resource calculation results by the specified accounts. If this parameter is not specified, data of the current logon account is returned.', example='[123***7890]', shrink='json', position='Query'),
+  resourceRegionId?: string(name='ResourceRegionId', description='The region ID where the resource resides. Filters the resource calculation results by the specified region. If this parameter is not specified, no filtering is applied. Separate multiple region IDs with commas (,).', example='cn-shanghai', position='Query'),
 }
 
 model DescribeProductsResponseBody = {
   data?: {
     content?: [ 
       {
-        checkFailedCount?: long(name='CheckFailedCount', example='1'),
-        checkFailedResourceCount?: long(name='CheckFailedResourceCount', example='1'),
-        disableCheckResourceCount?: long(name='DisableCheckResourceCount', example='1'),
-        enableCheck?: boolean(name='EnableCheck', example='true'),
-        productType?: string(name='ProductType', example='oss'),
-        protectionScore?: int32(name='ProtectionScore', example='90'),
+        checkFailedCount?: long(name='CheckFailedCount', description='The number of failed check items.', example='1'),
+        checkFailedResourceCount?: long(name='CheckFailedResourceCount', description='The number of resources that failed the check.', example='1'),
+        disableCheckResourceCount?: long(name='DisableCheckResourceCount', description='The number of resources for which the check is disabled.', example='1'),
+        enableCheck?: boolean(name='EnableCheck', description='Indicates whether data protection score assessment is enabled.', example='true'),
+        productType?: string(name='ProductType', description='The cloud service type, such as ecs or oss.', example='oss'),
+        protectionScore?: int32(name='ProtectionScore', description='The data protection score (0 to 100).', example='90'),
         protectionScoreDistribution?: [ 
           {
-            count?: long(name='Count', example='5'),
+            count?: long(name='Count', description='The number of resources within the range.', example='5'),
             range?: {
-              from?: int32(name='From', example='0'),
-              to?: int32(name='To', example='60'),
-            }(name='Range'),
+              from?: int32(name='From', description='The lower bound of the range (inclusive).', example='0'),
+              to?: int32(name='To', description='The upper bound of the range (inclusive).', example='60'),
+            }(name='Range', description='The score range.'),
           }
-        ](name='ProtectionScoreDistribution'),
-        protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', example='1726036498'),
-        riskCount?: long(name='RiskCount', example='1'),
-        riskyResourceCount?: long(name='RiskyResourceCount', example='1'),
-        totalResourceCount?: long(name='TotalResourceCount', example='100'),
-        waitForCheckResourceCount?: long(name='WaitForCheckResourceCount'),
+        ](name='ProtectionScoreDistribution', description='The distribution of resource counts by score range.'),
+        protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', description='The time when the data protection score was last updated (UNIX timestamp).', example='1726036498'),
+        riskCount?: long(name='RiskCount', description='The number of check items with risks.', example='1'),
+        riskyResourceCount?: long(name='RiskyResourceCount', description='The number of resources with risks.', example='1'),
+        totalResourceCount?: long(name='TotalResourceCount', description='The total number of resources.', example='100'),
+        waitForCheckResourceCount?: long(name='WaitForCheckResourceCount', description='The number of resources pending check.', example='1'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='b4fd3cffcacafd65e3818a0b9b2ff9a2'),
-    totalCount?: long(name='TotalCount', example='50'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='30FB202A-1D22-5394-AB02-4477CDFCF51F'),
+    ](name='Content', description='The collection of records returned in this request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records returned in this request.', example='10'),
+    nextToken?: string(name='NextToken', description='The token that marks the position from which the current call starts reading. An empty value indicates that all data has been read.', example='b4fd3cffcacafd65e3818a0b9b2ff9a2'),
+    totalCount?: long(name='TotalCount', description='The total number of records that match the request conditions. This parameter is optional and may not be returned by default.', example='50'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='30FB202A-1D22-5394-AB02-4477CDFCF51F'),
 }
 
 model DescribeProductsResponse = {
@@ -359,12 +476,12 @@ model DescribeRegionsResponseBody = {
   data?: {
     regions?: [ 
       {
-        localName?: string(name='LocalName'),
-        regionId?: string(name='RegionId', example='cn-hangzhou'),
+        localName?: string(name='LocalName', description='The region name.', example='China (Hangzhou)'),
+        regionId?: string(name='RegionId', description='The region ID.', example='cn-hangzhou'),
       }
-    ](name='Regions'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
+    ](name='Regions', description='The list of regions.'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
 }
 
 model DescribeRegionsResponse = {
@@ -374,6 +491,7 @@ model DescribeRegionsResponse = {
 }
 
 /**
+  * @description BDRC is a centralized service. This operation is used for features that are related to specific regions.
   * @param request  the request parameters of DescribeRegions  DescribeRegionsRequest
   * @return DescribeRegionsResponse
  */
@@ -383,56 +501,56 @@ async function describeRegions(request: DescribeRegionsRequest): DescribeRegions
 }
 
 model DescribeResourcesRequest {
-  dataRedundancyType?: string(name='DataRedundancyType', example='LRS', position='Query'),
-  failedRuleTemplate?: string(name='FailedRuleTemplate', example='rule-000c***yc9', position='Query'),
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  resourceArn?: string(name='ResourceArn', example='acs:ecs:cn-hangzhou:123***7890:instance/i-123***7890', position='Query'),
-  resourceCategoryId?: string(name='ResourceCategoryId', example='rc-000***123', position='Query'),
-  resourceId?: string(name='ResourceId', example='i-0003***110', position='Query'),
-  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', shrink='json', position='Query'),
-  resourceRegionId?: string(name='ResourceRegionId', example='cn-hangzhou', position='Query'),
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Query'),
-  sortBy?: string(name='SortBy', example='protectionScore', position='Query'),
-  sortOrder?: string(name='SortOrder', example='ASC', position='Query'),
-  storageClass?: string(name='StorageClass', example='ARCHIVE', position='Query'),
+  dataRedundancyType?: string(name='DataRedundancyType', description='The data redundancy type.', example='LRS', position='Query'),
+  failedRuleTemplate?: string(name='FailedRuleTemplate', description='The filter for rules with failed scores.', example='rule-000c***yc9', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The number of entries per page for a paged query. Maximum value: 100. Default value: If the value is not set or is less than 10, the default value is 10. If the value is greater than 100, the default value is 100.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. If there is a next page, this field has a return value. If this parameter returns data, a next page exists. Use the returned NextToken as a request parameter to obtain the next page of data. Repeat until the return value is Null, which indicates that all data has been retrieved.', example='cae**********699', position='Query'),
+  resourceArn?: string(name='ResourceArn', description='The resource ARN. You can specify multiple resource ARNs separated by commas (,).', example='acs:ecs:cn-hangzhou:123***7890:instance/i-123***7890', position='Query'),
+  resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID. You can specify multiple resource category IDs separated by commas (,).', example='rc-000***123', position='Query'),
+  resourceId?: string(name='ResourceId', description='The resource ID. For example, if the resource to query is an instance, this parameter can be understood as the InstanceId.', example='i-0003***110', position='Query'),
+  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', description='The list of resource owner IDs. This parameter is used in cross-account scenarios. If left empty, data of the current account is retrieved by default.', example='[123***7890]', shrink='json', position='Query'),
+  resourceRegionId?: string(name='ResourceRegionId', description='The resource region ID.', example='cn-hangzhou', position='Query'),
+  resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::ECS::Instance', position='Query'),
+  sortBy?: string(name='SortBy', description='The sort field.', example='protectionScore', position='Query'),
+  sortOrder?: string(name='SortOrder', description='The sort order. Valid values: ASC (ascending) and DESC (descending).', example='ASC', position='Query'),
+  storageClass?: string(name='StorageClass', description='The storage class.', example='ARCHIVE', position='Query'),
 }
 
 model DescribeResourcesResponseBody = {
   data?: {
     content?: [ 
       {
-        archiveDataSize?: long(name='ArchiveDataSize', example='0'),
-        checkFailedCount?: long(name='CheckFailedCount', example='0'),
-        coldArchiveDataSize?: long(name='ColdArchiveDataSize', example='0'),
-        createTime?: long(name='CreateTime', example='1697798340'),
-        dataRedundancyType?: string(name='DataRedundancyType'),
-        enableCheck?: boolean(name='EnableCheck', example='0'),
-        iaDataSize?: long(name='IaDataSize', example='0'),
-        productType?: string(name='ProductType', example='ecs'),
-        protectionScore?: int32(name='ProtectionScore', example='0'),
-        protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', example='0'),
-        regionId?: string(name='RegionId', example='cn-hangzhou'),
-        resourceArn?: string(name='ResourceArn', example='acs:ecs:cn-hangzhou:xxxxxxxx:instance/xxxxx'),
-        resourceId?: string(name='ResourceId', example='i-xxxxxxxx'),
-        resourceName?: string(name='ResourceName', example='test server'),
-        resourceOwnerId?: long(name='ResourceOwnerId', example='123***7890'),
-        resourceType?: string(name='ResourceType', example='ACS::ECS::Instance'),
-        riskCount?: long(name='RiskCount', example='0'),
-        standardDataSize?: long(name='StandardDataSize', example='0'),
-        status?: string(name='Status', example='Running'),
-        storageClass?: string(name='StorageClass'),
-        totalDataSize?: long(name='TotalDataSize', example='0'),
-        vSwitchId?: string(name='VSwitchId', description='vSwitch ID', example='vsw-xxxxxxxx'),
-        vpcId?: string(name='VpcId', description='vpc ID', example='vpc-xxxxxxxx'),
-        zoneId?: string(name='ZoneId', example='cn-hangzhou-i'),
+        archiveDataSize?: long(name='ArchiveDataSize', description='The data volume of the Archive storage type.', example='0'),
+        checkFailedCount?: long(name='CheckFailedCount', description='The number of failed check items.', example='0'),
+        coldArchiveDataSize?: long(name='ColdArchiveDataSize', description='The data volume of the Cold Archive storage type.', example='0'),
+        createTime?: long(name='CreateTime', description='The creation time of the resource. This value is a UNIX timestamp in seconds.', example='1697798340'),
+        dataRedundancyType?: string(name='DataRedundancyType', description='The data redundancy type.', example='LRS'),
+        enableCheck?: boolean(name='EnableCheck', description='Indicates whether data protection score assessment is enabled.', example='true'),
+        iaDataSize?: long(name='IaDataSize', description='The data volume of the Infrequent Access storage type.', example='0'),
+        productType?: string(name='ProductType', description='The cloud product type.', example='ecs'),
+        protectionScore?: int32(name='ProtectionScore', description='The resource protection score.', example='0'),
+        protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', description='The time when the protection score was last updated. This value is a UNIX timestamp in seconds.', example='0'),
+        regionId?: string(name='RegionId', description='The region.', example='cn-hangzhou'),
+        resourceArn?: string(name='ResourceArn', description='The resource ARN (globally unique).', example='acs:ecs:cn-hangzhou:xxxxxxxx:instance/xxxxx'),
+        resourceId?: string(name='ResourceId', description='The unique identifier of the resource.', example='i-xxxxxxxx'),
+        resourceName?: string(name='ResourceName', description='The resource name.', example='test server'),
+        resourceOwnerId?: long(name='ResourceOwnerId', description='The resource owner ID.', example='123***7890'),
+        resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::ECS::Instance'),
+        riskCount?: long(name='RiskCount', description='The number of check items with risks.', example='0'),
+        standardDataSize?: long(name='StandardDataSize', description='The data volume of the Standard storage type.', example='0'),
+        status?: string(name='Status', description='The resource status.', example='Running'),
+        storageClass?: string(name='StorageClass', description='The data storage class.', example='STANDARD'),
+        totalDataSize?: long(name='TotalDataSize', description='The total data volume.', example='0'),
+        vSwitchId?: string(name='VSwitchId', description='The ID of the vSwitch.', example='vsw-xxxxxxxx'),
+        vpcId?: string(name='VpcId', description='The ID of the VPC.', example='vpc-xxxxxxxx'),
+        zoneId?: string(name='ZoneId', description='The zone.', example='cn-hangzhou-i'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='100'),
-    nextToken?: string(name='NextToken', example='fb836242f4225fa0f0e0257362dfc6dd'),
-    totalCount?: long(name='TotalCount', example='149'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='700683DE-0154-56D4-8D76-3B7A2C2C7DF9'),
+    ](name='Content', description='The collection of records returned in this request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records returned in this request.', example='100'),
+    nextToken?: string(name='NextToken', description='The position from which the current call starts reading. An empty value indicates that all data has been read.', example='fb836242f4225fa0f0e0257362dfc6dd'),
+    totalCount?: long(name='TotalCount', description='The total number of records that match the request conditions. This parameter is optional and may not be returned by default.', example='149'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='700683DE-0154-56D4-8D76-3B7A2C2C7DF9'),
 }
 
 model DescribeResourcesResponse = {
@@ -451,34 +569,34 @@ async function describeResources(request: DescribeResourcesRequest): DescribeRes
 }
 
 model DescribeRulesRequest {
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  resourceCategoryId?: string(name='ResourceCategoryId', example='rc-000***123', position='Query'),
-  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', shrink='json', position='Query'),
-  resourceRegionId?: string(name='ResourceRegionId', example='cn-hangzhou', position='Query'),
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of entries per page for a paged query. Maximum value: 50. Default value: 10.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. Valid values: If NextToken is empty, no next query exists. If NextToken is returned, the value indicates the token for the next query.', example='cae**********699', position='Query'),
+  resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID. Filters the resource calculation results by the specified resource category. If this parameter is not specified, no filtering is applied. You can specify multiple resource category IDs separated by commas (,).', example='rc-000***123', position='Query'),
+  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', description='The list of resource owner IDs, used in cross-account unified management. Filters the resource calculation results by the specified accounts. If this parameter is not specified, data of the current logon account is returned.', shrink='json', position='Query'),
+  resourceRegionId?: string(name='ResourceRegionId', description='The region ID of the resource. Filters the resource calculation results by the specified region. If this parameter is not specified, no filtering is applied. You can specify multiple region IDs separated by commas (,).', example='cn-hangzhou', position='Query'),
+  resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::ECS::Instance', position='Query'),
 }
 
 model DescribeRulesResponseBody = {
   data?: {
     content?: [ 
       {
-        checkFailedResourceCount?: long(name='CheckFailedResourceCount', example='0'),
-        checkStatus?: string(name='CheckStatus', example='PASSED'),
-        checkTime?: long(name='CheckTime', example='1704157635'),
-        productType?: string(name='ProductType', example='ecs'),
-        resourceType?: string(name='ResourceType', example='ACS::ECS::Instance'),
-        riskyResourceCount?: long(name='RiskyResourceCount', example='0'),
-        ruleId?: string(name='RuleId', example='rule-bp11ggd8wr762'),
-        ruleTemplate?: string(name='RuleTemplate', example='ecs-backup'),
-        totalResourceCount?: long(name='TotalResourceCount', example='1'),
+        checkFailedResourceCount?: long(name='CheckFailedResourceCount', description='The number of resources that failed the check.', example='0'),
+        checkStatus?: string(name='CheckStatus', description='The check status. Valid values: NOT_CHECKED: not checked. PASSED: passed. FAILED: failed. CHECKING: checking. CHECK_FAILED: check failed.', example='PASSED'),
+        checkTime?: long(name='CheckTime', description='The check time. This value is a UNIX timestamp in seconds.', example='1704157635'),
+        productType?: string(name='ProductType', description='The applicable product type.', example='ecs'),
+        resourceType?: string(name='ResourceType', description='The applicable resource type.', example='ACS::ECS::Instance'),
+        riskyResourceCount?: long(name='RiskyResourceCount', description='The number of risky resources.', example='0'),
+        ruleId?: string(name='RuleId', description='The unique identifier of the rule.', example='rule-bp11ggd8wr762'),
+        ruleTemplate?: string(name='RuleTemplate', description='The rule template.', example='ecs-backup'),
+        totalResourceCount?: long(name='TotalResourceCount', description='The total number of checked resources.', example='1'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='0975951c75d7b41464c8d08ae17043ca'),
-    totalCount?: long(name='TotalCount', example='42'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
+    ](name='Content', description='The collection of records returned in this request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records returned in this request.', example='10'),
+    nextToken?: string(name='NextToken', description='The position from which the current call starts to read. An empty value indicates that all data has been read.', example='0975951c75d7b41464c8d08ae17043ca'),
+    totalCount?: long(name='TotalCount', description='The total number of records that match the request conditions. This parameter is optional and may not be returned by default.', example='42'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
 }
 
 model DescribeRulesResponse = {
@@ -497,28 +615,30 @@ async function describeRules(request: DescribeRulesRequest): DescribeRulesRespon
 }
 
 model DescribeTaskRequest {
-  taskId: string(name='TaskId', description='This parameter is required.', example='t-0004d9ctt1ii********', position='Path'),
+  taskId: string(name='TaskId', description='The task ID. You can call DescribeTasks to obtain the task ID.
+
+This parameter is required.', example='t-0004d9ctt1ii********', position='Path'),
 }
 
 model DescribeTaskResponseBody = {
   data?: {
-    completeTime?: long(name='CompleteTime', example='1724983927'),
-    errorMessage?: string(name='ErrorMessage', example='too many requests.'),
-    executionId?: string(name='ExecutionId'),
-    expireTime?: long(name='ExpireTime', example='1719026680'),
-    progress?: int32(name='Progress', example='100'),
-    requestId?: string(name='RequestId', example='784076D6-BD6D-5564-9CEA-834EB11F0C62'),
-    startTime?: long(name='StartTime', example='1724983927'),
-    taskDescription?: string(name='TaskDescription'),
-    taskDetail?: string(name='TaskDetail', example='{"resourceTypes":["ACS::ECS::Instance","ACS::OSS::Bucket","ACS::OTS::Instance","ACS::NAS::FileSystem"]}'),
-    taskId?: string(name='TaskId', example='t-xxxxxxxx'),
-    taskName?: string(name='TaskName', example='test5566'),
-    taskPriority?: string(name='TaskPriority'),
-    taskResult?: string(name='TaskResult', example='{"resourceCounts":[{"resourceType":"ACS::OSS::Bucket","count":2},{"resourceType":"ACS::NAS::FileSystem","count":3}]}'),
-    taskStatus?: string(name='TaskStatus', example='RUNNING'),
-    taskType?: string(name='TaskType', example='UPDATE_RESOURCES'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='14DFF801-A4E3-5136-AAB8-7D246012CD7A'),
+    completeTime?: long(name='CompleteTime', description='The task completion time. This value is a UNIX timestamp in seconds.', example='1724983927'),
+    errorMessage?: string(name='ErrorMessage', description='The error message if the task fails.', example='too many requests.'),
+    executionId?: string(name='ExecutionId', description='The execution ID. This parameter is not currently used and returns an empty value.', example='empty'),
+    expireTime?: long(name='ExpireTime', description='The expiration time. This value is a UNIX timestamp in seconds.', example='1719026680'),
+    progress?: int32(name='Progress', description='The progress (0 - 10000).', example='100'),
+    requestId?: string(name='RequestId', description='The request ID.', example='784076D6-BD6D-5564-9CEA-834EB11F0C62'),
+    startTime?: long(name='StartTime', description='The start time. This value is a UNIX timestamp in seconds.', example='1724983927'),
+    taskDescription?: string(name='TaskDescription', description='The task description.', example='empty'),
+    taskDetail?: string(name='TaskDetail', description='The detailed information about the task execution.', example='{"resourceTypes":["ACS::ECS::Instance","ACS::OSS::Bucket","ACS::OTS::Instance","ACS::NAS::FileSystem"]}'),
+    taskId?: string(name='TaskId', description='The task ID.', example='t-xxxxxxxx'),
+    taskName?: string(name='TaskName', description='The task name.', example='mock-task-name'),
+    taskPriority?: string(name='TaskPriority', description='The task priority.', example='HIGH'),
+    taskResult?: string(name='TaskResult', description='The task execution result.', example='{"resourceCounts":[{"resourceType":"ACS::OSS::Bucket","count":2},{"resourceType":"ACS::NAS::FileSystem","count":3}]}'),
+    taskStatus?: string(name='TaskStatus', description='The task status.', example='COMPLETE'),
+    taskType?: string(name='TaskType', description='The task type.', example='UPDATE_RESOURCES'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='14DFF801-A4E3-5136-AAB8-7D246012CD7A'),
 }
 
 model DescribeTaskResponse = {
@@ -537,38 +657,38 @@ async function describeTask(request: DescribeTaskRequest): DescribeTaskResponse 
 }
 
 model DescribeTasksRequest {
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  taskStatus?: string(name='TaskStatus', example='RUNNING', position='Query'),
-  taskType?: string(name='TaskType', example='UPDATE_RESOURCES', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of entries to return. Valid values: 10 to 500. Default value: If this parameter is not specified or is set to a value less than 10, the default value is 10. If the value is greater than 500, the default value is 500.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. Set this parameter to the value of NextToken that is returned from the previous API call. For more information about how to view the returned data, see the operation description above.', example='cae**********699', position='Query'),
+  taskStatus?: string(name='TaskStatus', description='The task status.', example='RUNNING', position='Query'),
+  taskType?: string(name='TaskType', description='The task type. You can specify multiple task types separated by commas (,).', example='UPDATE_RESOURCES', position='Query'),
 }
 
 model DescribeTasksResponseBody = {
   data?: {
     content?: [ 
       {
-        completeTime?: long(name='CompleteTime', example='1724983927'),
-        errorMessage?: string(name='ErrorMessage', example='device not online'),
-        executionId?: string(name='ExecutionId', example='empty'),
-        expireTime?: long(name='ExpireTime', example='1724983927'),
-        progress?: int32(name='Progress', example='100'),
-        requestId?: string(name='RequestId', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
-        startTime?: long(name='StartTime', example='1724983927'),
-        taskDescription?: string(name='TaskDescription', example='empty'),
-        taskDetail?: string(name='TaskDetail', example='{"resourceTypes":["ACS::ECS::Instance","ACS::OSS::Bucket","ACS::OTS::Instance","ACS::NAS::FileSystem"]}'),
-        taskId?: string(name='TaskId', example='t-0000e4w0u1v592zdf6s7'),
-        taskName?: string(name='TaskName', example='empty'),
-        taskPriority?: string(name='TaskPriority', example='HIGH'),
-        taskResult?: string(name='TaskResult', example='{"resourceCounts":[{"resourceType":"ACS::OSS::Bucket","count":2},{"resourceType":"ACS::NAS::FileSystem","count":3}]}'),
-        taskStatus?: string(name='TaskStatus', example='RUNNING'),
-        taskType?: string(name='TaskType', example='UPDATE_RESOURCES'),
+        completeTime?: long(name='CompleteTime', description='The task completion time in UNIX timestamp format. Unit: seconds.', example='1724983927'),
+        errorMessage?: string(name='ErrorMessage', description='The error message returned when the call fails.', example='device not online'),
+        executionId?: string(name='ExecutionId', description='The execution ID. This field is not currently used and returns an empty value.', example='empty'),
+        expireTime?: long(name='ExpireTime', description='The expiration time in UNIX timestamp format. Unit: seconds.', example='1724983927'),
+        progress?: int32(name='Progress', description='The progress (0 to 10000).', example='100'),
+        requestId?: string(name='RequestId', description='The request ID.', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
+        startTime?: long(name='StartTime', description='The start time in UNIX timestamp format. Unit: seconds.', example='1724983927'),
+        taskDescription?: string(name='TaskDescription', description='The task description.', example='empty'),
+        taskDetail?: string(name='TaskDetail', description='The task details.', example='{"resourceTypes":["ACS::ECS::Instance","ACS::OSS::Bucket","ACS::OTS::Instance","ACS::NAS::FileSystem"]}'),
+        taskId?: string(name='TaskId', description='The task ID.', example='t-0000e4w0u1v592zdf6s7'),
+        taskName?: string(name='TaskName', description='The task name.', example='empty'),
+        taskPriority?: string(name='TaskPriority', description='The task priority.', example='HIGH'),
+        taskResult?: string(name='TaskResult', description='The task execution result.', example='{"resourceCounts":[{"resourceType":"ACS::OSS::Bucket","count":2},{"resourceType":"ACS::NAS::FileSystem","count":3}]}'),
+        taskStatus?: string(name='TaskStatus', description='The task status.', example='RUNNING'),
+        taskType?: string(name='TaskType', description='The task type.', example='UPDATE_RESOURCES'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='f4b8c2504545a3b41af5e75147d17d12e3818a0b9b2ff9a2'),
-    totalCount?: long(name='TotalCount', example='100'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
+    ](name='Content', description='The collection of records returned in this request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records returned in this request.', example='10'),
+    nextToken?: string(name='NextToken', description='The position to which the current call has read. An empty value indicates that all data has been read.', example='f4b8c2504545a3b41af5e75147d17d12e3818a0b9b2ff9a2'),
+    totalCount?: long(name='TotalCount', description='The total number of records that match the request conditions. This is an optional parameter and may not be returned by default.', example='100'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
 }
 
 model DescribeTasksResponse = {
@@ -587,46 +707,46 @@ async function describeTasks(request: DescribeTasksRequest): DescribeTasksRespon
 }
 
 model DescribeTopRiskyResourcesRequest {
-  resourceCategoryId?: string(name='ResourceCategoryId', example='rc-000***123', position='Query'),
-  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', shrink='json', position='Query'),
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Query'),
+  resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID. Filters the computation results by the specified resource category. If this parameter is not specified, no filtering is applied. You can specify multiple resource category IDs separated by commas (,).', example='rc-000***123', position='Query'),
+  resourceOwnerIds?: [ long ](name='ResourceOwnerIds', description='The list of resource owner IDs, used in cross-account unified management. Filters the computation results by the specified accounts. If this parameter is not specified, data of the current logon account is returned.', shrink='json', position='Query'),
+  resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::ECS::Instance', position='Query'),
 }
 
 model DescribeTopRiskyResourcesResponseBody = {
   data?: {
     content?: [ 
       {
-        archiveDataSize?: long(name='ArchiveDataSize', example='0'),
-        checkFailedCount?: long(name='CheckFailedCount', example='0'),
-        coldArchiveDataSize?: long(name='ColdArchiveDataSize', example='0'),
-        createTime?: long(name='CreateTime', example='1697798340'),
-        dataRedundancyType?: string(name='DataRedundancyType'),
-        enableCheck?: boolean(name='EnableCheck', example='true'),
-        iaDataSize?: long(name='IaDataSize', example='0'),
-        productType?: string(name='ProductType', example='ecs'),
-        protectionScore?: int32(name='ProtectionScore', example='90'),
-        protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', example='1726036498'),
-        regionId?: string(name='RegionId', example='cn-hangzhou'),
-        resourceArn?: string(name='ResourceArn', example='acs:ecs:cn-hangzhou:xxxxxxxx:instance/xxxxx'),
-        resourceId?: string(name='ResourceId', example='i-xxxxxxxx'),
-        resourceName?: string(name='ResourceName', example='test-server'),
-        resourceOwnerId?: long(name='ResourceOwnerId', example='123***7890'),
-        resourceType?: string(name='ResourceType', example='ACS::ECS::Instance'),
-        riskCount?: long(name='RiskCount', example='0'),
-        standardDataSize?: long(name='StandardDataSize', example='0'),
-        status?: string(name='Status', example='Running'),
-        storageClass?: string(name='StorageClass'),
-        totalDataSize?: long(name='TotalDataSize', example='0'),
-        vSwitchId?: string(name='VSwitchId', description='vSwitch ID', example='vsw-xxxxxxxx'),
-        vpcId?: string(name='VpcId', description='vpc ID', example='vpc-xxxxxxxx'),
-        zoneId?: string(name='ZoneId', example='cn-hangzhou-j'),
+        archiveDataSize?: long(name='ArchiveDataSize', description='The data volume of the archive storage type.', example='0'),
+        checkFailedCount?: long(name='CheckFailedCount', description='The number of failed check items.', example='0'),
+        coldArchiveDataSize?: long(name='ColdArchiveDataSize', description='The data volume of the cold archive storage type.', example='0'),
+        createTime?: long(name='CreateTime', description='The creation time of the resource. This value is a UNIX timestamp. Unit: seconds.', example='1697798340'),
+        dataRedundancyType?: string(name='DataRedundancyType', description='The data redundancy type.', example='LRS'),
+        enableCheck?: boolean(name='EnableCheck', description='Indicates whether the data protection score assessment is enabled.', example='true'),
+        iaDataSize?: long(name='IaDataSize', description='The data volume of the infrequent access storage type.', example='0'),
+        productType?: string(name='ProductType', description='The cloud product type.', example='ecs'),
+        protectionScore?: int32(name='ProtectionScore', description='The resource protection score.', example='90'),
+        protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', description='The time when the protection score was last updated. This value is a UNIX timestamp. Unit: seconds.', example='1726036498'),
+        regionId?: string(name='RegionId', description='The region.', example='cn-hangzhou'),
+        resourceArn?: string(name='ResourceArn', description='The resource ARN (globally unique).', example='acs:ecs:cn-hangzhou:xxxxxxxx:instance/xxxxx'),
+        resourceId?: string(name='ResourceId', description='The unique identifier of the resource.', example='i-xxxxxxxx'),
+        resourceName?: string(name='ResourceName', description='The resource name.', example='test-server'),
+        resourceOwnerId?: long(name='ResourceOwnerId', description='The resource owner ID.', example='123***7890'),
+        resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::ECS::Instance'),
+        riskCount?: long(name='RiskCount', description='The number of check items with risks.', example='0'),
+        standardDataSize?: long(name='StandardDataSize', description='The data volume of the standard storage type.', example='0'),
+        status?: string(name='Status', description='The resource status.', example='Running'),
+        storageClass?: string(name='StorageClass', description='The data storage class.', example='STANDARD'),
+        totalDataSize?: long(name='TotalDataSize', description='The data volume.', example='0'),
+        vSwitchId?: string(name='VSwitchId', description='The ID of the vSwitch.', example='vsw-xxxxxxxx'),
+        vpcId?: string(name='VpcId', description='The ID of the VPC.', example='vpc-xxxxxxxx'),
+        zoneId?: string(name='ZoneId', description='The zone.', example='cn-hangzhou-j'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='e557bc9a65fe22cb5e2a3b240f06b0de'),
-    totalCount?: long(name='TotalCount', example='10'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='34081B20-C4C0-514F-93F6-8EEC3D1A587E'),
+    ](name='Content', description='The collection of records returned in this request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records returned in this request.', example='10'),
+    nextToken?: string(name='NextToken', description='The position from which the current call starts reading. An empty value indicates that all data has been read.', example='e557bc9a65fe22cb5e2a3b240f06b0de'),
+    totalCount?: long(name='TotalCount', description='The total number of records that match the request conditions. This parameter is optional and may not be returned by default.', example='10'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='34081B20-C4C0-514F-93F6-8EEC3D1A587E'),
 }
 
 model DescribeTopRiskyResourcesResponse = {
@@ -645,11 +765,13 @@ async function describeTopRiskyResources(request: DescribeTopRiskyResourcesReque
 }
 
 model DisableCheckProductRequest {
-  productType: string(name='ProductType', description='This parameter is required.', example='ecs', position='Body'),
+  productType: string(name='ProductType', description='The product type.
+
+This parameter is required.', example='ecs', position='Body'),
 }
 
 model DisableCheckProductResponseBody = {
-  requestId?: string(name='RequestId', example='89E3CBB7-16F3-52AE-BD32-31A43A2A807F'),
+  requestId?: string(name='RequestId', description='The request ID.', example='89E3CBB7-16F3-52AE-BD32-31A43A2A807F'),
 }
 
 model DisableCheckProductResponse = {
@@ -668,11 +790,13 @@ async function disableCheckProduct(request: DisableCheckProductRequest): Disable
 }
 
 model DisableCheckResourceRequest {
-  resourceArn: string(name='ResourceArn', description='This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Body'),
+  resourceArn: string(name='ResourceArn', description='The unique identifier of the resource.
+
+This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Body'),
 }
 
 model DisableCheckResourceResponseBody = {
-  requestId?: string(name='RequestId', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
 }
 
 model DisableCheckResourceResponse = {
@@ -691,11 +815,13 @@ async function disableCheckResource(request: DisableCheckResourceRequest): Disab
 }
 
 model EnableCheckProductRequest {
-  productType: string(name='ProductType', description='This parameter is required.', example='ecs', position='Body'),
+  productType: string(name='ProductType', description='The product type.
+
+This parameter is required.', example='ecs', position='Body'),
 }
 
 model EnableCheckProductResponseBody = {
-  requestId?: string(name='RequestId', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
+  requestId?: string(name='RequestId', description='The request ID.', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
 }
 
 model EnableCheckProductResponse = {
@@ -714,11 +840,13 @@ async function enableCheckProduct(request: EnableCheckProductRequest): EnableChe
 }
 
 model EnableCheckResourceRequest {
-  resourceArn: string(name='ResourceArn', description='This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Body'),
+  resourceArn: string(name='ResourceArn', description='The unique identifier of the resource.
+
+This parameter is required.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90', position='Body'),
 }
 
 model EnableCheckResourceResponseBody = {
-  requestId?: string(name='RequestId', example='E583A0FF-803C-51C4-9AC9-E029471ACD6A'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='E583A0FF-803C-51C4-9AC9-E029471ACD6A'),
 }
 
 model EnableCheckResourceResponse = {
@@ -740,7 +868,7 @@ model EnableCrossAccountManagementRequest {
 }
 
 model EnableCrossAccountManagementResponseBody = {
-  requestId?: string(name='RequestId', example='14DFF801-A4E3-5136-AAB8-7D246012CD7A'),
+  requestId?: string(name='RequestId', description='The request ID.', example='14DFF801-A4E3-5136-AAB8-7D246012CD7A'),
 }
 
 model EnableCrossAccountManagementResponse = {
@@ -758,17 +886,110 @@ async function enableCrossAccountManagement(request: EnableCrossAccountManagemen
   return @handler.do('RESTFUL', 'EnableCrossAccountManagement', 'POST', '/api/v1/cross-accounts/enable-management', 'json', false, 'json', request);
 }
 
+model GenerateAgentFileDownloadLinkRequest {
+  fileId: string(name='FileId', description='The file ID.
+
+This parameter is required.', example='file_01***0565', position='Path'),
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Query'),
+}
+
+model GenerateAgentFileDownloadLinkResponseBody = {
+  data?: {
+    url?: string(name='Url', description='The temporary download URL of the file.'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='700683DE-***-7DF9'),
+}
+
+model GenerateAgentFileDownloadLinkResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GenerateAgentFileDownloadLinkResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of GenerateAgentFileDownloadLink  GenerateAgentFileDownloadLinkRequest
+  * @return GenerateAgentFileDownloadLinkResponse
+ */
+async function generateAgentFileDownloadLink(request: GenerateAgentFileDownloadLinkRequest): GenerateAgentFileDownloadLinkResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GenerateAgentFileDownloadLink', 'POST', '/api/v1/agent/files/{FileId}/generate-download-link', 'json', false, 'json', request);
+}
+
+model GetAgentSessionRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+}
+
+model GetAgentSessionResponseBody = {
+  data?: {
+    archivedTime?: long(name='ArchivedTime', description='The archiving time in epoch seconds. A value of 0 indicates that the session is not archived.', example='0'),
+    createdTime?: long(name='CreatedTime', description='The creation time in epoch seconds.', example='1764835200'),
+    lastMessageTime?: long(name='LastMessageTime', description='The last message time in epoch seconds.', example='1764835200'),
+    sessionId?: string(name='SessionId', description='The session ID.', example='sess_00***i62s'),
+    title?: string(name='Title', description='The session title.', example='ECS file *** consultation'),
+  }(name='Data', description='The session details.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model GetAgentSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetAgentSessionResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of GetAgentSession  GetAgentSessionRequest
+  * @return GetAgentSessionResponse
+ */
+async function getAgentSession(request: GetAgentSessionRequest): GetAgentSessionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GetAgentSession', 'GET', '/api/v1/agent/sessions/{SessionId}', 'json', false, 'json', request);
+}
+
+model GetBdrcAgentServiceRequest {
+}
+
+model GetBdrcAgentServiceResponseBody = {
+  data?: {
+    openTime?: long(name='OpenTime', description='The activation time of the service. The value is a UNIX timestamp in seconds.', example='1764835200'),
+    serviceStatus?: string(name='ServiceStatus', description='The activation status of the service. Valid values:
+- NOT_OPEN: Not activated.
+- OPENED: Activated.
+- CEASED: Suspending.
+- CLOSED: Closed.', example='OPENED'),
+  }(name='Data', description='The activation information of the Agent service.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model GetBdrcAgentServiceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetBdrcAgentServiceResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of GetBdrcAgentService  GetBdrcAgentServiceRequest
+  * @return GetBdrcAgentServiceResponse
+ */
+async function getBdrcAgentService(request: GetBdrcAgentServiceRequest): GetBdrcAgentServiceResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'GetBdrcAgentService', 'GET', '/api/v1/agent/service', 'json', false, 'json', request);
+}
+
 model GetBdrcServiceRequest {
 }
 
 model GetBdrcServiceResponseBody = {
   data?: {
-    openTime?: long(name='OpenTime', example='1726169608'),
-    protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', example='1726169608'),
-    serviceInitializeStatus?: string(name='ServiceInitializeStatus', example='SUCCESS'),
-    serviceStatus?: string(name='ServiceStatus', example='OPENED'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='5748C531-80B1-5C31-8421-63A1830B9E48'),
+    openTime?: long(name='OpenTime', description='The time when the service was activated. This value is a UNIX timestamp in seconds.', example='1726169608'),
+    protectionScoreUpdatedTime?: long(name='ProtectionScoreUpdatedTime', description='The time when the data protection score was last updated. This value is a UNIX timestamp in seconds.', example='1726169608'),
+    serviceInitializeStatus?: string(name='ServiceInitializeStatus', description='The service initialization status.', example='SUCCESS'),
+    serviceStatus?: string(name='ServiceStatus', description='The service enabling status.', example='OPENED'),
+  }(name='Data', description='The data returned when the call is successful.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='5748C531-80B1-5C31-8421-63A1830B9E48'),
 }
 
 model GetBdrcServiceResponse = {
@@ -787,22 +1008,24 @@ async function getBdrcService(request: GetBdrcServiceRequest): GetBdrcServiceRes
 }
 
 model GetMessageRequest {
-  messageId: string(name='MessageId', description='This parameter is required.', example='m-123***7890', position='Path'),
+  messageId: string(name='MessageId', description='The message ID.
+
+This parameter is required.', example='m-123****890', position='Path'),
 }
 
 model GetMessageResponseBody = {
   data?: {
-    messageContent?: string(name='MessageContent', example='{********}'),
-    messageId?: string(name='MessageId', example='m-123***7890'),
-    messageLevel?: string(name='MessageLevel', example='WARNING'),
-    messageName?: string(name='MessageName', example='MyMessage'),
-    messageSourceId?: string(name='MessageSourceId', example='p-123***7890'),
-    messageSourceRegionId?: string(name='MessageSourceRegionId', example='cn-hangzhou'),
-    messageSourceType?: string(name='MessageSourceType', example='PROTECTION_POLICY'),
-    messageTime?: long(name='MessageTime', example='1740019609'),
-    messageType?: string(name='MessageType', example='SUB_PROTECTION_POLICY_MODIFIED'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
+    messageContent?: string(name='MessageContent', description='The message content.', example='{********}'),
+    messageId?: string(name='MessageId', description='The message ID.', example='m-123***7890'),
+    messageLevel?: string(name='MessageLevel', description='The message level.', example='WARNING'),
+    messageName?: string(name='MessageName', description='The message name.', example='MyMessage'),
+    messageSourceId?: string(name='MessageSourceId', description='The message source ID.', example='p-123***7890'),
+    messageSourceRegionId?: string(name='MessageSourceRegionId', description='The message source region ID.', example='cn-hangzhou'),
+    messageSourceType?: string(name='MessageSourceType', description='The message source type.', example='PROTECTION_POLICY'),
+    messageTime?: long(name='MessageTime', description='The message time. This value is a UNIX timestamp. Unit: seconds.', example='1740019609'),
+    messageType?: string(name='MessageType', description='The message type.', example='SUB_PROTECTION_POLICY_MODIFIED'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
 }
 
 model GetMessageResponse = {
@@ -821,25 +1044,27 @@ async function getMessage(request: GetMessageRequest): GetMessageResponse {
 }
 
 model GetProtectionPolicyRequest {
-  protectionPolicyId: string(name='ProtectionPolicyId', description='This parameter is required.', example='p-123***7890', position='Path'),
+  protectionPolicyId: string(name='ProtectionPolicyId', description='The protection policy ID.
+
+This parameter is required.', example='p-123***7890', position='Path'),
 }
 
 model GetProtectionPolicyResponseBody = {
   data?: {
-    boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds'),
-    latestApplyTime?: long(name='LatestApplyTime', example='1742167218'),
-    latestTaskId?: string(name='LatestTaskId', example='t-123***7890'),
-    protectionPolicyId?: string(name='ProtectionPolicyId', example='p-123***7890'),
-    protectionPolicyName?: string(name='ProtectionPolicyName', example='MyProtectionPolicy'),
-    protectionPolicyRegionId?: string(name='ProtectionPolicyRegionId', example='cn-hangzhou'),
+    boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds', description='The list of associated resource category IDs.'),
+    latestApplyTime?: long(name='LatestApplyTime', description='The most recent application time. This value is a UNIX timestamp. Unit: seconds.', example='1742167218'),
+    latestTaskId?: string(name='LatestTaskId', description='The ID of the most recent application task.', example='t-123***7890'),
+    protectionPolicyId?: string(name='ProtectionPolicyId', description='The protection policy ID.', example='p-123***7890'),
+    protectionPolicyName?: string(name='ProtectionPolicyName', description='The name of the protection policy.', example='MyProtectionPolicy'),
+    protectionPolicyRegionId?: string(name='ProtectionPolicyRegionId', description='The region ID of the protection policy.', example='cn-hangzhou'),
     subProtectionPolicies?: [ 
       {
-        config?: string(name='Config', example='{\\"kafka.message.max.bytes\\": \\"10485760\\", \\"kafka.log.retention.hours\\": \\"48\\", \\"enable.acl\\": \\"true\\"}'),
-        subProtectionPolicyType?: string(name='SubProtectionPolicyType', example='ECS_AUTO_SNAPSHOT_POLICY'),
+        config?: string(name='Config', description='The configuration of the sub-protection policy.', example='{\\"autoSnapshotPolicyId\\":\\"sp-123***7890\\"}'),
+        subProtectionPolicyType?: string(name='SubProtectionPolicyType', description='The type of the sub-protection policy.', example='ECS_AUTO_SNAPSHOT_POLICY'),
       }
-    ](name='SubProtectionPolicies'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
+    ](name='SubProtectionPolicies', description='The list of configured sub-protection policies.'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
 }
 
 model GetProtectionPolicyResponse = {
@@ -858,25 +1083,29 @@ async function getProtectionPolicy(request: GetProtectionPolicyRequest): GetProt
 }
 
 model GetResourceCategoryRequest {
-  resourceCategoryId: string(name='ResourceCategoryId', description='This parameter is required.', example='rc-123***7890', position='Query'),
+  resourceCategoryId: string(name='ResourceCategoryId', description='The ID of the resource category.
+
+This parameter is required.', example='rc-123****7890', position='Query'),
 }
 
 model GetResourceCategoryResponseBody = {
   data?: {
-    productType?: string(name='ProductType'),
-    resourceCategoryId?: string(name='ResourceCategoryId'),
-    resourceCategoryName?: string(name='ResourceCategoryName'),
-    resourceCategoryType?: string(name='ResourceCategoryType'),
+    productType?: string(name='ProductType', description='The applicable product type. An empty value indicates that all products are matched.', example='ecs'),
+    resourceCategoryId?: string(name='ResourceCategoryId', description='The globally unique ID of the resource category.', example='rc-123***7890'),
+    resourceCategoryName?: string(name='ResourceCategoryName', description='The name of the resource category. The name is unique within a namespace.', example='My***ResourceCategory'),
+    resourceCategoryType?: string(name='ResourceCategoryType', description='The type of the resource category. Valid values:
+- DEFAULT: The default group. It is created by the system and cannot be deleted.
+- CUSTOM: The custom group. It can be deleted.', example='CUSTOM'),
     resourceCount?: [ 
       {
-        count?: long(name='Count'),
-        resourceType?: string(name='ResourceType'),
+        count?: long(name='Count', description='The resource count of each type.', example='1'),
+        resourceType?: string(name='ResourceType', description='The type of the resource.', example='ACS::ECS::Instance'),
       }
-    ](name='ResourceCount'),
-    resourceMatcher?: string(name='ResourceMatcher'),
-    resourceType?: string(name='ResourceType'),
-  }(name='Data'),
-  requestId?: string(name='RequestId'),
+    ](name='ResourceCount', description='The resource count of each type.'),
+    resourceMatcher?: string(name='ResourceMatcher', description='The resource matcher. An empty value indicates that no resources are matched.', example='{\\"type\\":\\"BOOL\\",\\"operator\\":\\"AND\\",\\"values\\":[{\\"type\\":\\"TAG\\",\\"key\\":\\"createdBy\\",\\"operator\\":\\"EQUAL\\",\\"values\\":[\\"me\\"]}]}'),
+    resourceType?: string(name='ResourceType', description='The applicable resource type. An empty value indicates that all resources are matched.', example='ACS::ECS::Instance'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
 }
 
 model GetResourceCategoryResponse = {
@@ -894,31 +1123,183 @@ async function getResourceCategory(request: GetResourceCategoryRequest): GetReso
   return @handler.do('RESTFUL', 'GetResourceCategory', 'GET', '/api/v1/resource-categories/get', 'json', false, 'json', request);
 }
 
+model InterruptAgentSessionRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+}
+
+model InterruptAgentSessionResponseBody = {
+  requestId?: string(name='RequestId', description='The request ID.', example='700683DE-***-7DF9'),
+}
+
+model InterruptAgentSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: InterruptAgentSessionResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of InterruptAgentSession  InterruptAgentSessionRequest
+  * @return InterruptAgentSessionResponse
+ */
+async function interruptAgentSession(request: InterruptAgentSessionRequest): InterruptAgentSessionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'InterruptAgentSession', 'POST', '/api/v1/agent/sessions/{SessionId}/interrupt', 'json', false, 'json', request);
+}
+
+model ListAgentEventsRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+  maxResults?: int32(name='MaxResults', description='The number of entries per page. Default value: 50. Maximum value: 100.', example='50', minimum=0, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. Obtain the token from the response of the previous query. Do not specify this parameter for the first query.', example='ZXZ0OmV2***MmdoOA', position='Query'),
+  order?: string(name='Order', description='The sort order. Valid values: asc (ascending order) and desc (descending order). Default value: asc.', example='ASC', position='Query'),
+}
+
+model ListAgentEventsResponseBody = {
+  data?: {
+    content?: [ 
+      {
+        content?: [
+          AgentEventContent
+        ](name='Content', description='The message content blocks.'),
+        contentType?: string(name='ContentType', description='The file content type. This parameter is returned only for file-related events.', example='application/pdf'),
+        eventId?: string(name='EventId', description='The event ID.', example='evt_00***2gh8'),
+        fileId?: string(name='FileId', description='The file ID. This parameter is returned only for file-related events.', example='file_01***0565'),
+        input?: string(name='Input', description='The tool calling parameters in JSON string format. This parameter is returned only for tool calling events.', example='{"command":"aliyun hbr DescribeRegions"}'),
+        isError?: boolean(name='IsError', description='Indicates whether the tool execution failed. This parameter is returned only for tool result events.'),
+        mcpToolUseId?: string(name='McpToolUseId', description='The MCP tool calling ID. This parameter is returned only for MCP tool calling events.', example='evt_01***d914'),
+        modelRequestStartId?: string(name='ModelRequestStartId', description='The ID of the associated model_request_start event. This parameter is returned only for span.model_request_end events.', example='evt_01***d914'),
+        name?: string(name='Name', description='The tool name. This parameter is returned only for tool calling events.', example='Bash'),
+        originalFilename?: string(name='OriginalFilename', description='The original file name. This parameter is returned only for file-related events.', example='report.pdf'),
+        processedTime?: long(name='ProcessedTime', description='The time when the event was processed. The value is a UNIX timestamp in seconds.', example='1764835200'),
+        size?: long(name='Size', description='The file size in bytes. This parameter is returned only for file-related events.', example='1234'),
+        skillPath?: string(name='SkillPath', description='The logical path of the skill. The format is skill name or skill name/document name, such as alibabacloud-hbr-assistant/ecs_file_backup_standard_edition. This parameter is returned only for events that read skill documents.', example='alibabacloud-cloudbackup-skill/ecs_file_backup_standard_edition'),
+        stopReason?: AgentEventStopReason(name='StopReason', description='The stop reason object. Valid values of the type field: end_turn (normal end), requires_action (waiting for user input), max_tokens (maximum length reached), max_turns (maximum turns reached), cancelled (cancelled), error (execution error), retries_exhausted (retries exhausted), and budget_reached (budget limit reached).'),
+        toolUseId?: string(name='ToolUseId', description='The tool calling ID. This parameter is returned only for tool calling events.', example='evt_00***2gh8'),
+        type?: string(name='Type', description='The event type. Valid values: user.message (user message), text (agent reply), tool_use (tool calling), tool_result (tool execution result), session.status_idle (session idle), and session.status_running (session running).', example='user.message'),
+      }
+    ](name='Content', description='The response content.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of results requested.', example='50'),
+    nextToken?: string(name='NextToken', description='The pagination token.', example='ZXZ0OmV2***MmdoOA'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='700683DE-***-7DF9'),
+}
+
+model ListAgentEventsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListAgentEventsResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of ListAgentEvents  ListAgentEventsRequest
+  * @return ListAgentEventsResponse
+ */
+async function listAgentEvents(request: ListAgentEventsRequest): ListAgentEventsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListAgentEvents', 'GET', '/api/v1/agent/sessions/{SessionId}/events', 'json', false, 'json', request);
+}
+
+model ListAgentSessionsRequest {
+  maxResults?: int32(name='MaxResults', description='The maximum number of results to return per page. Default value: 10.', example='10', minimum=0, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. Obtain this token from the response of the previous query. Do not specify this parameter for the first query.', example='aWQjREVTQyMxMCMx', position='Query'),
+}
+
+model ListAgentSessionsResponseBody = {
+  data?: {
+    content?: [ 
+      {
+        archivedTime?: long(name='ArchivedTime', description='The time when the session was archived, in epoch seconds. A value of 0 indicates that the session is not archived.', example='0'),
+        createdTime?: long(name='CreatedTime', description='The time when the session was created.', example='1764835200'),
+        lastMessageTime?: long(name='LastMessageTime', description='The time when the last user message was sent, in epoch seconds.', example='1764835200'),
+        sessionId?: string(name='SessionId', description='The session ID.', example='sess_00***i62s'),
+        title?: string(name='Title', description='The session title.', example='ECS file *** inquiry'),
+      }
+    ](name='Content', description='The response content.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of results requested.', example='10'),
+    nextToken?: string(name='NextToken', description='The pagination token.', example='aWQjREVTQyMxMCMx'),
+    totalCount?: int32(name='TotalCount', description='The total number of sessions.', example='2'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='700683DE-***-7DF9'),
+}
+
+model ListAgentSessionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListAgentSessionsResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of ListAgentSessions  ListAgentSessionsRequest
+  * @return ListAgentSessionsResponse
+ */
+async function listAgentSessions(request: ListAgentSessionsRequest): ListAgentSessionsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListAgentSessions', 'GET', '/api/v1/agent/sessions', 'json', false, 'json', request);
+}
+
+model ListAgentSkillsRequest {
+  maxResults?: int32(name='MaxResults', description='The page size. Default value: 10.', example='10', minimum=0, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. Obtain it from the response of the previous query. Do not specify this parameter for the first query.', example='MTA=', position='Query'),
+}
+
+model ListAgentSkillsResponseBody = {
+  data?: {
+    content?: [ 
+      {
+        skillName?: string(name='SkillName', description='The skill name.', example='alibabacloud-cloudbackup-skill'),
+        skillScope?: string(name='SkillScope', description='The skill scope.', example='system'),
+      }
+    ](name='Content', description='The list of skills.'),
+    maxResults?: int32(name='MaxResults', description='The page size.', example='10'),
+    nextToken?: string(name='NextToken', description='The pagination token. An empty value indicates that no more data is available.', example='MTA='),
+    totalCount?: int32(name='TotalCount', description='The total number of skills.', example='4'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='700683DE-***-7DF9'),
+}
+
+model ListAgentSkillsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListAgentSkillsResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of ListAgentSkills  ListAgentSkillsRequest
+  * @return ListAgentSkillsResponse
+ */
+async function listAgentSkills(request: ListAgentSkillsRequest): ListAgentSkillsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListAgentSkills', 'GET', '/api/v1/agent/skills', 'json', false, 'json', request);
+}
+
 model ListCrossAccountsRequest {
-  crossAccountOwnerId?: long(name='CrossAccountOwnerId', example='123***7890', position='Query'),
-  managementMode?: string(name='ManagementMode', example='MANUAL', position='Query'),
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  targetId?: string(name='TargetId', example='123***7890', position='Query'),
-  targetType?: string(name='TargetType', example='ACCOUNT', position='Query'),
+  crossAccountOwnerId?: long(name='CrossAccountOwnerId', description='The owner of the cross-account management relationship.', example='123***7890', position='Query'),
+  managementMode?: string(name='ManagementMode', description='The cross-account management mode.', example='MANUAL', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of results to return.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token.', example='cae**********699', position='Query'),
+  targetId?: string(name='TargetId', description='The ID of the cross-account management target.', example='123***7890', position='Query'),
+  targetType?: string(name='TargetType', description='The type of the cross-account management target.', example='ACCOUNT', position='Query'),
 }
 
 model ListCrossAccountsResponseBody = {
   data?: {
     content?: [ 
       {
-        createdTime?: long(name='CreatedTime', example='1773738311'),
-        managementMode?: string(name='ManagementMode', example='MANUAL'),
-        parentTargetId?: string(name='ParentTargetId', example='r-***'),
-        targetId?: string(name='TargetId', example='123***7890'),
-        targetType?: string(name='TargetType', example='ACCOUNT'),
+        createdTime?: long(name='CreatedTime', description='The creation time. The value is a UNIX timestamp in seconds.', example='1773738311'),
+        managementMode?: string(name='ManagementMode', description='The management mode.', example='MANUAL'),
+        parentTargetId?: string(name='ParentTargetId', description='The ID of the parent target that triggers the automatic management of the current target. This parameter takes effect only when ManagementMode is set to AUTO.', example='r-***'),
+        targetId?: string(name='TargetId', description='The ID of the cross-account management target.', example='123***7890'),
+        targetType?: string(name='TargetType', description='The type of the cross-account management target.', example='ACCOUNT'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='eKDyCM0zFQ5op7jVMWmNNA=='),
-    totalCount?: long(name='TotalCount', example='100'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
+    ](name='Content', description='The response content.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of results requested.', example='10'),
+    nextToken?: string(name='NextToken', description='The pagination token.', example='eKDyCM0zFQ5op7jVMWmNNA=='),
+    totalCount?: long(name='TotalCount', description='The total number of results.', example='100'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
 }
 
 model ListCrossAccountsResponse = {
@@ -937,33 +1318,33 @@ async function listCrossAccounts(request: ListCrossAccountsRequest): ListCrossAc
 }
 
 model ListMessagesRequest {
-  maxResults?: int32(name='MaxResults', example='100', position='Query'),
-  messageLevel?: string(name='MessageLevel', example='WARNING', position='Query'),
-  messageTimeEarlierThan?: long(name='MessageTimeEarlierThan', example='1740019610', position='Query'),
-  messageTimeLaterThan?: long(name='MessageTimeLaterThan', example='1740019609', position='Query'),
-  messageType?: string(name='MessageType', example='SUB_PROTECTION_POLICY_MODIFIED', position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of records returned in this request.', example='100', position='Query'),
+  messageLevel?: string(name='MessageLevel', description='The message level.', example='WARNING', position='Query'),
+  messageTimeEarlierThan?: long(name='MessageTimeEarlierThan', description='Filters messages with a time earlier than the specified value. UNIX timestamp. Unit: seconds.', example='1740019610', position='Query'),
+  messageTimeLaterThan?: long(name='MessageTimeLaterThan', description='Filters messages with a time later than the specified value. UNIX timestamp. Unit: seconds.', example='1740019609', position='Query'),
+  messageType?: string(name='MessageType', description='The message type.', example='SUB_PROTECTION_POLICY_MODIFIED', position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. If there is a next page, this field has a return value. As long as this parameter returns data, there is a next page. You can use the returned NextToken as a request parameter to obtain the next page of data until the return value is Null, which indicates that all data has been retrieved.', example='cae***********99', position='Query'),
 }
 
 model ListMessagesResponseBody = {
   data?: {
     content?: [ 
       {
-        messageId?: string(name='MessageId', example='zgrjap8j-us04-owef-fpmo-kdpr80pbss0k'),
-        messageLevel?: string(name='MessageLevel', example='WARNING'),
-        messageName?: string(name='MessageName', example='MyMessage'),
-        messageSourceId?: string(name='MessageSourceId', example='p-123***7890'),
-        messageSourceRegionId?: string(name='MessageSourceRegionId', example='cn-hangzhou'),
-        messageSourceType?: string(name='MessageSourceType', example='PROTECTION_POLICY'),
-        messageTime?: long(name='MessageTime', example='1740019609'),
-        messageType?: string(name='MessageType', example='verification_code'),
+        messageId?: string(name='MessageId', description='The message ID.', example='zgrjap8j-us04-owef-fpmo-kdpr80pbss0k'),
+        messageLevel?: string(name='MessageLevel', description='The message level.', example='WARNING'),
+        messageName?: string(name='MessageName', description='The message name.', example='MyMessage'),
+        messageSourceId?: string(name='MessageSourceId', description='The message source ID.', example='p-123***7890'),
+        messageSourceRegionId?: string(name='MessageSourceRegionId', description='The region ID of the message source.', example='cn-hangzhou'),
+        messageSourceType?: string(name='MessageSourceType', description='The message source type.', example='PROTECTION_POLICY'),
+        messageTime?: long(name='MessageTime', description='The message time. UNIX timestamp. Unit: seconds.', example='1740019609'),
+        messageType?: string(name='MessageType', description='The message type.', example='SUB_PROTECTION_POLICY_MODIFIED'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='eKDyCM0zFQ5op7jVMWmNNA=='),
-    totalCount?: long(name='TotalCount', example='42'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='5748C531-80B1-5C31-8421-63A1830B9E48'),
+    ](name='Content', description='The response content.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of results requested.', example='10'),
+    nextToken?: string(name='NextToken', description='The pagination token.', example='eKDyCM0zFQ5op7jVMWmNNA=='),
+    totalCount?: long(name='TotalCount', description='The total number of results.', example='42'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique request ID.', example='5748C531-80B1-5C31-8421-63A1830B9E48'),
 }
 
 model ListMessagesResponse = {
@@ -982,50 +1363,50 @@ async function listMessages(request: ListMessagesRequest): ListMessagesResponse 
 }
 
 model ListProtectionPoliciesRequest {
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  protectionPolicyId?: string(name='ProtectionPolicyId', example='p-123***7890', position='Query'),
-  protectionPolicyRegionId?: string(name='ProtectionPolicyRegionId', example='cn-hangzhou', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of results to return.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token.', example='cae**********699', position='Query'),
+  protectionPolicyId?: string(name='ProtectionPolicyId', description='The ID of the protection policy.', example='p-123***7890', position='Query'),
+  protectionPolicyRegionId?: string(name='ProtectionPolicyRegionId', description='The region ID of the protection policy.', example='cn-hangzhou', position='Query'),
 }
 
 model ListProtectionPoliciesResponseBody = {
   data?: {
     content?: [ 
       {
-        boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds'),
+        boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds', description='The IDs of the bound resource categories.'),
         latestApplySummary?: {
           applyStatusCount?: [ 
             {
-              applyStatus?: string(name='ApplyStatus', example='FAILED'),
-              count?: long(name='Count', example='3'),
+              applyStatus?: string(name='ApplyStatus', description='The application status.', example='FAILED'),
+              count?: long(name='Count', description='The resource count by type.', example='3'),
             }
-          ](name='ApplyStatusCount'),
-          completeTime?: long(name='CompleteTime', example='1742167218'),
+          ](name='ApplyStatusCount', description='The count of application statuses.'),
+          completeTime?: long(name='CompleteTime', description='The time when the task was completed. This value is a UNIX timestamp in seconds.', example='1742167218'),
           resourceCount?: [ 
             {
-              count?: long(name='Count', example='1'),
-              resourceType?: string(name='ResourceType', example='ACS::OTS::Instance'),
+              count?: long(name='Count', description='The resource count by type.', example='1'),
+              resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::OTS::Instance'),
             }
-          ](name='ResourceCount'),
-        }(name='LatestApplySummary'),
-        latestApplyTime?: long(name='LatestApplyTime', example='1742167218'),
-        latestTaskId?: string(name='LatestTaskId', example='t-123***7890'),
-        protectionPolicyId?: string(name='ProtectionPolicyId', example='p-123***7890'),
-        protectionPolicyName?: string(name='ProtectionPolicyName', example='MyProtectionPolicy'),
-        protectionPolicyRegionId?: string(name='ProtectionPolicyRegionId', example='cn-hangzhou'),
+          ](name='ResourceCount', description='The resource count by type.'),
+        }(name='LatestApplySummary', description='The summary of the most recent application result.'),
+        latestApplyTime?: long(name='LatestApplyTime', description='The most recent time when the policy was applied. This value is a UNIX timestamp in seconds.', example='1742167218'),
+        latestTaskId?: string(name='LatestTaskId', description='The task ID of the most recent policy application.', example='t-123***7890'),
+        protectionPolicyId?: string(name='ProtectionPolicyId', description='The ID of the protection policy.', example='p-123***7890'),
+        protectionPolicyName?: string(name='ProtectionPolicyName', description='The name of the protection policy.', example='MyProtectionPolicy'),
+        protectionPolicyRegionId?: string(name='ProtectionPolicyRegionId', description='The region ID of the protection policy.', example='cn-hangzhou'),
         subProtectionPolicies?: [ 
           {
-            config?: string(name='Config', example='{\\"autoSnapshotPolicyId\\":\\"sp-123***7890\\"}'),
-            subProtectionPolicyType?: string(name='SubProtectionPolicyType', example='ECS_AUTO_SNAPSHOT_POLICY'),
+            config?: string(name='Config', description='The configuration of the sub-protection policy.', example='{\\"autoSnapshotPolicyId\\":\\"sp-123***7890\\"}'),
+            subProtectionPolicyType?: string(name='SubProtectionPolicyType', description='The type of the sub-protection policy.', example='ECS_AUTO_SNAPSHOT_POLICY'),
           }
-        ](name='SubProtectionPolicies'),
+        ](name='SubProtectionPolicies', description='The sub-protection policies.'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='CAESGgoSChAKDGNvbXBsZXRlVGltZRABCgQiAggAGAAiQAoJAOTzWWYAAAAACjMDLgAAADFTNzMyZDMwMzAzMDM4NzA3NTcwMzY2MjMwNzY2ODcyMzAzMTY2Nzg3ODY5MzY='),
-    totalCount?: long(name='TotalCount', example='5'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
+    ](name='Content', description='The response content.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of results requested.', example='10'),
+    nextToken?: string(name='NextToken', description='The pagination token.', example='CAESGgoSChAKDGNvbXBsZXRlVGltZRABCgQiAggAGAAiQAoJAOTzWWYAAAAACjMDLgAAADFTNzMyZDMwMzAzMDM4NzA3NTcwMzY2MjMwNzY2ODcyMzAzMTY2Nzg3ODY5MzY='),
+    totalCount?: long(name='TotalCount', description='The total number of results.', example='5'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
 }
 
 model ListProtectionPoliciesResponse = {
@@ -1044,37 +1425,41 @@ async function listProtectionPolicies(request: ListProtectionPoliciesRequest): L
 }
 
 model ListProtectionPolicyApplicationsRequest {
-  protectionPolicyId: string(name='ProtectionPolicyId', description='This parameter is required.', example='p-123***7890', position='Path'),
-  applyStatus?: string(name='ApplyStatus', example='FAILED', position='Query'),
-  maxResults?: int32(name='MaxResults', example='100', position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Query'),
-  subProtectionPolicyType?: string(name='SubProtectionPolicyType', example='ECS_AUTO_SNAPSHOT_POLICY', position='Query'),
-  taskId: string(name='TaskId', description='This parameter is required.', example='t-0004d9ctt1ii********', position='Query'),
+  protectionPolicyId: string(name='ProtectionPolicyId', description='The ID of the protection policy.
+
+This parameter is required.', example='p-123****890', position='Path'),
+  applyStatus?: string(name='ApplyStatus', description='The application status. Valid values:', example='FAILED', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of records to return in this request.', example='100', position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. If there is a next page, this field has a return value. If this parameter returns data, there is a next page. You can use the returned NextToken as a request parameter to retrieve the next page of data until the return value is Null, which indicates that all data has been retrieved.', example='cae**********699', position='Query'),
+  resourceType?: string(name='ResourceType', description='The resource type. Valid values:', example='ACS::ECS::Instance', position='Query'),
+  subProtectionPolicyType?: string(name='SubProtectionPolicyType', description='The type of the sub-protection policy.', example='ECS_AUTO_SNAPSHOT_POLICY', position='Query'),
+  taskId: string(name='TaskId', description='The task ID. You can call DescribeTasks to query the task ID.
+
+This parameter is required.', example='t-0004d9ctt1ii********', position='Query'),
 }
 
 model ListProtectionPolicyApplicationsResponseBody = {
   data?: {
     content?: [ 
       {
-        applyDetail?: string(name='ApplyDetail', example='{"errorCode":"HbrPolicyNotFound","errorMessage":"po-123***7890"}'),
-        applyStatus?: string(name='ApplyStatus', example='FAILED'),
-        applyTime?: long(name='ApplyTime', example='2024-11-19T02:19:06Z'),
-        productType?: string(name='ProductType', example='ecs'),
-        protectionPolicyId?: string(name='ProtectionPolicyId', example='p-123***7890'),
-        resourceArn?: string(name='ResourceArn', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90'),
-        resourceId?: string(name='ResourceId', example='i-xxxxxxxx'),
-        resourceOwnerId?: long(name='ResourceOwnerId', example='123***7890'),
-        resourceType?: string(name='ResourceType', example='ACS::ECS::Instance'),
-        subProtectionPolicyType?: string(name='SubProtectionPolicyType', example='ECS_AUTO_SNAPSHOT_POLICY'),
-        taskId?: string(name='TaskId', example='t-0000e4w0u1v592zdf6s7'),
+        applyDetail?: string(name='ApplyDetail', description='The error message.', example='{"errorCode":"HbrPolicyNotFound","errorMessage":"po-123***7890"}'),
+        applyStatus?: string(name='ApplyStatus', description='The status of the policy application.', example='FAILED'),
+        applyTime?: long(name='ApplyTime', description='The time when the policy was applied. This value is a UNIX timestamp. Unit: seconds.', example='1731982746'),
+        productType?: string(name='ProductType', description='The type of the product.', example='ecs'),
+        protectionPolicyId?: string(name='ProtectionPolicyId', description='The ID of the protection policy.', example='p-123***7890'),
+        resourceArn?: string(name='ResourceArn', description='The Alibaba Cloud Resource Name (ARN) of the resource.', example='acs:ecs:123***890:cn-shanghai:instance/i-001***90'),
+        resourceId?: string(name='ResourceId', description='The ID of the resource.', example='i-xxxxxxxx'),
+        resourceOwnerId?: long(name='ResourceOwnerId', description='The owner of the resource.', example='123***7890'),
+        resourceType?: string(name='ResourceType', description='The type of the resource.', example='ACS::ECS::Instance'),
+        subProtectionPolicyType?: string(name='SubProtectionPolicyType', description='The type of the sub-protection policy.', example='ECS_AUTO_SNAPSHOT_POLICY'),
+        taskId?: string(name='TaskId', description='The ID of the task.', example='t-0000e4w0u1v592zdf6s7'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults', example='10'),
-    nextToken?: string(name='NextToken', example='fb836242f4225fa0f0e0257362dfc6dd'),
-    totalCount?: long(name='TotalCount', example='5'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='34081B20-C4C0-514F-93F6-8EEC3D1A587E'),
+    ](name='Content', description='The response content.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of results requested.', example='10'),
+    nextToken?: string(name='NextToken', description='The pagination token.', example='fb836242f4225fa0f0e0257362dfc6dd'),
+    totalCount?: long(name='TotalCount', description='The total number of results.', example='5'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='34081B20-C4C0-514F-93F6-8EEC3D1A587E'),
 }
 
 model ListProtectionPolicyApplicationsResponse = {
@@ -1093,34 +1478,36 @@ async function listProtectionPolicyApplications(request: ListProtectionPolicyApp
 }
 
 model ListResourceCategoriesRequest {
-  maxResults?: int32(name='MaxResults', example='10', minimum=1, maximum=100, position='Query'),
-  nextToken?: string(name='NextToken', example='cae**********699', position='Query'),
-  resourceCategoryId?: string(name='ResourceCategoryId', example='rc-123***7890', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of records to return in this request.', example='10', minimum=1, maximum=100, position='Query'),
+  nextToken?: string(name='NextToken', description='The pagination token. If there is a next page, this field has a return value. As long as this parameter returns data, there is a next page. You can use the returned NextToken as a request parameter to retrieve the next page of data until the return value is Null, which indicates that all data has been retrieved.', example='cae**********699', position='Query'),
+  resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID. Optional. If specified, only the specified resource category is queried. If not specified, all resource categories are queried.', example='rc-123****7890', position='Query'),
 }
 
 model ListResourceCategoriesResponseBody = {
   data?: {
     content?: [ 
       {
-        productType?: string(name='ProductType'),
-        resourceCategoryId?: string(name='ResourceCategoryId'),
-        resourceCategoryName?: string(name='ResourceCategoryName'),
-        resourceCategoryType?: string(name='ResourceCategoryType'),
+        productType?: string(name='ProductType', description='The applicable product type. If empty, all products are matched.', example='ecs'),
+        resourceCategoryId?: string(name='ResourceCategoryId', description='The resource category ID, which is globally unique.', example='rc-123***7890'),
+        resourceCategoryName?: string(name='ResourceCategoryName', description='The resource name, which is unique within the namespace.', example='My***ResourceCategory'),
+        resourceCategoryType?: string(name='ResourceCategoryType', description='The resource category type. Valid values:
+- DEFAULT: a default group that is created by the system and cannot be deleted.
+- CUSTOM: a custom group that can be deleted.', example='CUSTOM'),
         resourceCount?: [ 
           {
-            count?: long(name='Count'),
-            resourceType?: string(name='ResourceType'),
+            count?: long(name='Count', description='The resource count for each resource type.', example='1'),
+            resourceType?: string(name='ResourceType', description='The resource type.', example='ACS::ECS::Instance'),
           }
-        ](name='ResourceCount'),
-        resourceMatcher?: string(name='ResourceMatcher'),
-        resourceType?: string(name='ResourceType'),
+        ](name='ResourceCount', description='The resource count for each resource type.'),
+        resourceMatcher?: string(name='ResourceMatcher', description='The resource matcher. If empty, no resources are matched.', example='{\\"type\\":\\"BOOL\\",\\"operator\\":\\"AND\\",\\"values\\":[{\\"type\\":\\"TAG\\",\\"key\\":\\"createdBy\\",\\"operator\\":\\"EQUAL\\",\\"values\\":[\\"me\\"]}]}'),
+        resourceType?: string(name='ResourceType', description='The applicable resource type. If empty, all resources are matched.', example='ACS::ECS::Instance'),
       }
-    ](name='Content'),
-    maxResults?: int32(name='MaxResults'),
-    nextToken?: string(name='NextToken'),
-    totalCount?: long(name='TotalCount'),
-  }(name='Data'),
-  requestId?: string(name='RequestId'),
+    ](name='Content', description='The collection of records returned in this request.'),
+    maxResults?: int32(name='MaxResults', description='The maximum number of records to return in this request.', example='10'),
+    nextToken?: string(name='NextToken', description='The position to which the current call has read. An empty value indicates that all data has been read.', example='eKDyCM0zFQ5op7jVMWmNNA=='),
+    totalCount?: long(name='TotalCount', description='The total number of records that match the request criteria. This parameter is optional and may not be returned by default.', example='5'),
+  }(name='Data', description='The returned data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='AE43C4CB-8074-5EBD-9806-8CA6D12800B1'),
 }
 
 model ListResourceCategoriesResponse = {
@@ -1138,11 +1525,33 @@ async function listResourceCategories(request: ListResourceCategoriesRequest): L
   return @handler.do('RESTFUL', 'ListResourceCategories', 'GET', '/api/v1/resource-categories/list', 'json', false, 'json', request);
 }
 
+model OpenBdrcAgentServiceRequest {
+}
+
+model OpenBdrcAgentServiceResponseBody = {
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model OpenBdrcAgentServiceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: OpenBdrcAgentServiceResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of OpenBdrcAgentService  OpenBdrcAgentServiceRequest
+  * @return OpenBdrcAgentServiceResponse
+ */
+async function openBdrcAgentService(request: OpenBdrcAgentServiceRequest): OpenBdrcAgentServiceResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'OpenBdrcAgentService', 'POST', '/api/v1/agent/service/open', 'json', false, 'json', request);
+}
+
 model OpenBdrcServiceRequest {
 }
 
 model OpenBdrcServiceResponseBody = {
-  requestId?: string(name='RequestId', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
 }
 
 model OpenBdrcServiceResponse = {
@@ -1161,21 +1570,27 @@ async function openBdrcService(request: OpenBdrcServiceRequest): OpenBdrcService
 }
 
 model PrecheckResourceCountRequest {
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Body'),
+  resourceType?: string(name='ResourceType', description='The resource type. Optional. If not specified, no restriction is applied to the resource type.', example='ACS::ECS::Instance', position='Body'),
   tagResourceMatchers: [ 
     {
-      key: string(name='Key', description='This parameter is required.', example='CreatedBy'),
-      operator: string(name='Operator', description='This parameter is required.', example='EQUAL'),
-      values?: [ string ](name='Values'),
+      key: string(name='Key', description='The tag key.
+
+This parameter is required.', example='CreatedBy'),
+      operator: string(name='Operator', description='The operator.
+
+This parameter is required.', example='EQUAL'),
+      values?: [ string ](name='Values', description='The list of tag values.'),
     }
-  ](name='TagResourceMatchers', description='This parameter is required.', shrink='json', position='Body'),
+  ](name='TagResourceMatchers', description='The tag resource matchers. Required. The list of rules used to match resources by tag. Each rule includes a key (the tag key), an operator (supports EQUAL for exact match of the tag key and value, KEY_EXIST for the existence of the tag key, and KEY_EXIST_NOT_EQUAL for the existence of the tag key with a mismatched value), and values (the list of tag values).
+
+This parameter is required.', shrink='json', position='Body'),
 }
 
 model PrecheckResourceCountResponseBody = {
   data?: {
-    taskId?: string(name='TaskId', example='t-bp1ewftyzmeg3bl4dtd2'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
+    taskId?: string(name='TaskId', description='The ID of the asynchronous task.', example='t-bp1ewftyzmeg3bl4dtd2'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
 }
 
 model PrecheckResourceCountResponse = {
@@ -1193,26 +1608,196 @@ async function precheckResourceCount(request: PrecheckResourceCountRequest): Pre
   return @handler.do('RESTFUL', 'PrecheckResourceCount', 'POST', '/api/v1/resources/precheck-count', 'json', true, 'form', request);
 }
 
+model SendAgentMessageRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+  message: string(name='Message', description='The content of the message sent to the agent.
+
+This parameter is required.', example='Help me query the backup protection status of ECS instances in the China (Hangzhou) region', position='Body'),
+}
+
+model SendAgentMessageResponseBody = {
+  data?: {
+    eventId?: string(name='EventId', description='The event ID of the user message.', example='evt_00***2gh8'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='700683DE-***-7DF9'),
+}
+
+model SendAgentMessageResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SendAgentMessageResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of SendAgentMessage  SendAgentMessageRequest
+  * @return SendAgentMessageResponse
+ */
+async function sendAgentMessage(request: SendAgentMessageRequest): SendAgentMessageResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'SendAgentMessage', 'POST', '/api/v1/agent/sessions/{SessionId}/send-message', 'json', true, 'form', request);
+}
+
+model StreamAgentEventsRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+  lastEventId?: string(name='LastEventId', description='Specifies the event ID after which to start receiving events for breakpoint resumption. If this parameter is not specified, the reception starts from the beginning.', example='evt_00***2gh8', position='Query'),
+}
+
+model StreamAgentEventsResponseBody = {
+  content?: [
+    AgentEventContent
+  ](name='Content', description='The list of message content blocks.'),
+  contentType?: string(name='ContentType', description='The content type of the file. This field is returned only for file-related events.', example='application/pdf'),
+  delta?: {
+    content?: AgentEventContent(name='Content', description='The message content block. The type field indicates the content block type, such as text for a text block, and the text field contains the text content.'),
+  }(name='Delta', description='The incremental output content.'),
+  eventId?: string(name='EventId', description='The event ID.', example='evt_00***2gh8'),
+  fileId?: string(name='FileId', description='The file ID. This field is returned only for file-related events.', example='file_01***0565'),
+  input?: string(name='Input', description='The parameters for the tool invocation in JSON string format. This field is returned only for tool invocation events.', example='{"command":"aliyun hbr DescribeRegions"}'),
+  isError?: boolean(name='IsError', description='Specifies whether an error occurred during tool execution. This field is returned only for tool result events.'),
+  mcpToolUseId?: string(name='McpToolUseId', description='The ID of the MCP tool invocation. This field is returned only for MCP tool invocation events.', example='evt_01***d914'),
+  modelRequestStartId?: string(name='ModelRequestStartId', description='The ID of the associated model_request_start event. This field is returned only for span.model_request_end events.', example='evt_01***d914'),
+  name?: string(name='Name', description='The name of the tool. This field is returned only for tool invocation events.', example='Bash'),
+  originalFilename?: string(name='OriginalFilename', description='The original file name. This field is returned only for file-related events.', example='report.pdf'),
+  processedTime?: long(name='ProcessedTime', description='The time when the event was processed. The value is a UNIX timestamp in seconds.', example='1764835200'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='700683DE-***-7DF9'),
+  size?: long(name='Size', description='The size of the file in bytes. This field is returned only for file-related events.', example='1234'),
+  skillPath?: string(name='SkillPath', description='The logical path of the skill. The format is skill name or skill name/document name, such as alibabacloud-hbr-assistant/ecs_file_backup_standard_edition. This field is returned only for events that read skill documents.', example='alibabacloud-cloudbackup-skill/ecs_file_backup_standard_edition'),
+  stopReason?: AgentEventStopReason(name='StopReason', description='The stop reason object. Valid values for the type field: end_turn (normal end), requires_action (waiting for user response), max_tokens (maximum length reached), max_turns (maximum turns reached), cancelled (cancelled), error (execution error), retries_exhausted (retries exhausted), and budget_reached (budget limit reached).'),
+  toolUseId?: string(name='ToolUseId', description='The ID of the tool invocation. This field is returned only for tool invocation events.', example='evt_00***2gh8'),
+  type?: string(name='Type', description='The event type. Valid values: user.message (user message), text (agent reply), tool_use (tool invocation), tool_result (tool execution result), session.status_idle (session idle), and session.status_running (session running).', example='user.message'),
+}
+
+model StreamAgentEventsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: StreamAgentEventsResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of StreamAgentEvents  StreamAgentEventsRequest
+  * @return StreamAgentEventsResponse
+ */
+async function streamAgentEvents(request: StreamAgentEventsRequest): StreamAgentEventsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'StreamAgentEvents', 'GET', '/api/v1/agent/sessions/{SessionId}/events/stream', 'json', false, 'json', request);
+}
+
+async function streamAgentEventsWithAsyncResponseHandler(request: StreamAgentEventsRequest, responseHandler: AsyncResponseHandler): StreamAgentEventsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.doResponseHandler('RESTFUL', 'StreamAgentEvents', 'GET', '/api/v1/agent/sessions/{SessionId}/events/stream', 'json', false, 'json', request, responseHandler);
+}
+
+function streamAgentEventsWithResponseIterable(request: StreamAgentEventsRequest): iterator[StreamAgentEventsResponseBody] {
+  @handler.validateRequestModel(request);
+  yield @handler.doSSERequest('SSE', 'StreamAgentEvents', 'GET', '/api/v1/agent/sessions/{SessionId}/events/stream', 'json', false, 'json', request);
+}
+
+model SubmitAgentToolResultRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+  content: string(name='Content', description='The text of the tool result, which is the user\\"s response to the follow-up question. Maximum length: 8,000 characters.
+
+This parameter is required.', example='Select Option 1: Use the basic edition of Cloud Backup for ECS file backup', maxLength=1024, position='Body'),
+  customToolUseId: string(name='CustomToolUseId', description='The event ID of the associated custom tool calling invoke (the event ID of agent.custom_tool_use).
+
+This parameter is required.', example='evt_00***2gh8', position='Body'),
+  isError?: boolean(name='IsError', description='Specifies whether the tool execution encountered an error. Default value: false.', position='Body'),
+}
+
+model SubmitAgentToolResultResponseBody = {
+  data?: {
+    content?: [ 
+      {
+        text?: string(name='Text', description='The text content.', example='Select Option 1: Use the basic edition of Cloud Backup for ECS file backup'),
+        type?: string(name='Type', description='The content block type.', example='text'),
+      }
+    ](name='Content', description='The list of message content blocks.'),
+    customToolUseId?: string(name='CustomToolUseId', description='The event ID of the associated custom tool calling invoke.', example='evt_00***2gh8'),
+    eventId?: string(name='EventId', description='The event ID.', example='evt_00***2gh8'),
+    isError?: boolean(name='IsError', description='Indicates whether an execution error occurred.'),
+    modelRequestStartId?: string(name='ModelRequestStartId', description='The event ID of the associated model_request_start event.', example='evt_01***d914'),
+    processedTime?: long(name='ProcessedTime', description='The time when the event processing was completed, in epoch seconds.', example='1764835200'),
+    sessionId?: string(name='SessionId', description='The session ID.', example='sess_00***i62s'),
+    type?: string(name='Type', description='The event type.', example='user.custom_tool_result'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model SubmitAgentToolResultResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SubmitAgentToolResultResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of SubmitAgentToolResult  SubmitAgentToolResultRequest
+  * @return SubmitAgentToolResultResponse
+ */
+async function submitAgentToolResult(request: SubmitAgentToolResultRequest): SubmitAgentToolResultResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'SubmitAgentToolResult', 'POST', '/api/v1/agent/sessions/{SessionId}/submit-tool-result', 'json', true, 'form', request);
+}
+
+model UpdateAgentSessionRequest {
+  sessionId: string(name='SessionId', description='The session ID.
+
+This parameter is required.', example='sess_00***i62s', position='Path'),
+  clientToken?: string(name='ClientToken', description='Ensures the idempotence of the request. Generate a parameter value on your client to ensure that the value is unique across different requests. The ClientToken parameter supports only ASCII characters and can be up to 64 characters in length.', example='7e9c1f2a-***-5a6b', maxLength=64, position='Body'),
+  title?: string(name='Title', description='The session title. The maximum length is 128 characters.', example='ECS backup***Hangzhou', maxLength=128, position='Body'),
+}
+
+model UpdateAgentSessionResponseBody = {
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='700683DE-***-7DF9'),
+}
+
+model UpdateAgentSessionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateAgentSessionResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of UpdateAgentSession  UpdateAgentSessionRequest
+  * @return UpdateAgentSessionResponse
+ */
+async function updateAgentSession(request: UpdateAgentSessionRequest): UpdateAgentSessionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'UpdateAgentSession', 'PATCH', '/api/v1/agent/sessions/{SessionId}', 'json', true, 'form', request);
+}
+
 model UpdateCrossAccountsRequest {
   createTargets?: [ 
     {
-      targetId: string(name='TargetId', description='This parameter is required.', example='123***7890'),
-      targetType: string(name='TargetType', description='This parameter is required.', example='ACCOUNT'),
+      targetId: string(name='TargetId', description='The ID of the cross-account management target.
+
+This parameter is required.', example='123***7890'),
+      targetType: string(name='TargetType', description='The type of the cross-account management target.
+
+This parameter is required.', example='ACCOUNT'),
     }
-  ](name='CreateTargets', shrink='json', position='Body'),
+  ](name='CreateTargets', description='The cross-account management relationships to add.', shrink='json', position='Body'),
   deleteTargets?: [ 
     {
-      targetId: string(name='TargetId', description='This parameter is required.', example='123***7890'),
-      targetType: string(name='TargetType', description='This parameter is required.', example='ACCOUNT'),
+      targetId: string(name='TargetId', description='The ID of the cross-account management target.
+
+This parameter is required.', example='123***7890'),
+      targetType: string(name='TargetType', description='The type of the cross-account management target.
+
+This parameter is required.', example='ACCOUNT'),
     }
-  ](name='DeleteTargets', shrink='json', position='Body'),
+  ](name='DeleteTargets', description='The cross-account management relationships to remove.', shrink='json', position='Body'),
 }
 
 model UpdateCrossAccountsResponseBody = {
   data?: {
-    taskId?: string(name='TaskId', example='t-0000e4w0u1v592zdf6s7'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
+    taskId?: string(name='TaskId', description='The ID of the asynchronous task.', example='t-0000e4w0u1v592zdf6s7'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='8724BC18-904D-5A0D-BFF4-F0554F0037E7'),
 }
 
 model UpdateCrossAccountsResponse = {
@@ -1231,20 +1816,22 @@ async function updateCrossAccounts(request: UpdateCrossAccountsRequest): UpdateC
 }
 
 model UpdateProtectionPolicyRequest {
-  protectionPolicyId: string(name='ProtectionPolicyId', description='This parameter is required.', example='p-123***7890', position='Path'),
-  boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds', shrink='json', position='Body'),
-  clientToken?: string(name='ClientToken', example='a1b2c3d4-****-****-****-a1b2c3d4f5e6', position='Body'),
-  protectionPolicyName?: string(name='ProtectionPolicyName', example='My***Policy', position='Body'),
+  protectionPolicyId: string(name='ProtectionPolicyId', description='The ID of the protection policy.
+
+This parameter is required.', example='p-123***7890', position='Path'),
+  boundResourceCategoryIds?: [ string ](name='BoundResourceCategoryIds', description='The IDs of the associated resource categories.', shrink='json', position='Body'),
+  clientToken?: string(name='ClientToken', description='The client token that is used to ensure the idempotence of the request. You can generate the value from your client and ensure that the value is unique across different requests. The client token can contain only ASCII characters. Note: If you do not specify this parameter, the system automatically uses the RequestId of the API request as the client token. The RequestId of each API request may be different.', example='a1b2c3d4-****-****-****-a1b2c3d4f5e6', position='Body'),
+  protectionPolicyName?: string(name='ProtectionPolicyName', description='The name of the protection policy.', example='My***Policy', position='Body'),
   subProtectionPolicies?: [ 
     {
-      config?: string(name='Config', example='{\\"autoSnapshotPolicyId\\":\\"sp-123***7890\\"}'),
-      subProtectionPolicyType?: string(name='SubProtectionPolicyType', example='ECS_AUTO_SNAPSHOT_POLICY'),
+      config?: string(name='Config', description='The configuration of the sub-protection policy.', example='{\\"autoSnapshotPolicyId\\":\\"sp-123***7890\\"}'),
+      subProtectionPolicyType?: string(name='SubProtectionPolicyType', description='The type of the sub-protection policy.', example='ECS_AUTO_SNAPSHOT_POLICY'),
     }
-  ](name='SubProtectionPolicies', shrink='json', position='Body'),
+  ](name='SubProtectionPolicies', description='The enabled sub-protection policies.', shrink='json', position='Body'),
 }
 
 model UpdateProtectionPolicyResponseBody = {
-  requestId?: string(name='RequestId', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
+  requestId?: string(name='RequestId', description='The unique ID of the request.', example='86DEBAC9-AB6A-59AB-9E5C-A540E579ECC9'),
 }
 
 model UpdateProtectionPolicyResponse = {
@@ -1263,9 +1850,11 @@ async function updateProtectionPolicy(request: UpdateProtectionPolicyRequest): U
 }
 
 model UpdateResourceCategoryRequest {
-  resourceCategoryId: string(name='ResourceCategoryId', description='This parameter is required.', example='rc-123***7890', position='Body'),
-  resourceCategoryName?: string(name='ResourceCategoryName', example='My***ResourceCategory', position='Body'),
-  resourceMatcher?: string(name='ResourceMatcher', example='{
+  resourceCategoryId: string(name='ResourceCategoryId', description='The resource categorization ID.
+
+This parameter is required.', example='rc-123****7890', position='Body'),
+  resourceCategoryName?: string(name='ResourceCategoryName', description='The resource categorization name. Optional. If this parameter is not specified, the resource categorization name is not modified. The name of the default resource categorization cannot be modified.', example='My***ResourceCategory', position='Body'),
+  resourceMatcher?: string(name='ResourceMatcher', description='The resource matcher. Optional. If this parameter is not specified, the matching rule is not modified. The format is the same as the ResourceMatcher parameter of the CreateResourceCategory operation.', example='{
    "type": "BOOL",
    "operator": "AND",
    "values": [
@@ -1295,7 +1884,7 @@ model UpdateResourceCategoryRequest {
 }
 
 model UpdateResourceCategoryResponseBody = {
-  requestId?: string(name='RequestId'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='700683DE-0154-56D4-8D76-3B7A2C2C7DF9'),
 }
 
 model UpdateResourceCategoryResponse = {
@@ -1314,14 +1903,14 @@ async function updateResourceCategory(request: UpdateResourceCategoryRequest): U
 }
 
 model UpdateResourcesRequest {
-  resourceType?: string(name='ResourceType', example='ACS::ECS::Instance', position='Body'),
+  resourceType?: string(name='ResourceType', description='The resource type. If left empty, all types are updated. You can specify multiple resource types separated by commas (,).', example='ACS::ECS::Instance', position='Body'),
 }
 
 model UpdateResourcesResponseBody = {
   data?: {
-    taskId?: string(name='TaskId', example='t-bp1ewftyzmeg3bl4dtd2'),
-  }(name='Data'),
-  requestId?: string(name='RequestId', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
+    taskId?: string(name='TaskId', description='The unique identifier of the asynchronous task.', example='t-bp1ewftyzmeg3bl4dtd2'),
+  }(name='Data', description='The response data.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='5B2F09BF-CEBD-5A7E-AC01-E7F86169A5E5'),
 }
 
 model UpdateResourcesResponse = {
