@@ -313,6 +313,88 @@ async function createActionPlan(request: CreateActionPlanRequest): CreateActionP
   return createActionPlanWithOptions(request, runtime);
 }
 
+model CreateFirewallPolicyRequest {
+  description?: string(name='Description', description='The description of the firewall policy.', example='firewall1'),
+  firewallRules?: [ 
+    {
+      description?: string(name='Description', description='The description of the rule.', example='Rule1'),
+      ipProtocol?: string(name='IpProtocol', description='The network layer or transport layer protocol.', example='TCP'),
+      portRange?: string(name='PortRange', description='The port range.', example='22/22'),
+      sourceCidrIp?: string(name='SourceCidrIp', description='The source CIDR block.', example='10.0.0.0/8'),
+    }
+  ](name='FirewallRules', description='The array of firewall rules.'),
+  name?: string(name='Name', description='The firewall Policy Name.', example='firewall1'),
+}
+
+model CreateFirewallPolicyShrinkRequest {
+  description?: string(name='Description', description='The description of the firewall policy.', example='firewall1'),
+  firewallRulesShrink?: string(name='FirewallRules', description='The array of firewall rules.'),
+  name?: string(name='Name', description='The firewall Policy Name.', example='firewall1'),
+}
+
+model CreateFirewallPolicyResponseBody = {
+  firewallPolicyId?: string(name='FirewallPolicyId', description='The ID of the firewall policy.', example='fw-xxx'),
+  requestId?: string(name='RequestId', description='Id of the request', example='04F0F334-1335-436C-A1D7-6C044FE7****'),
+}
+
+model CreateFirewallPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateFirewallPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a firewall policy.
+ *
+ * @param tmpReq CreateFirewallPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateFirewallPolicyResponse
+ */
+async function createFirewallPolicyWithOptions(tmpReq: CreateFirewallPolicyRequest, runtime: Util.RuntimeOptions): CreateFirewallPolicyResponse {
+  Util.validateModel(tmpReq);
+  var request = new CreateFirewallPolicyShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.firewallRules)) {
+    request.firewallRulesShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.firewallRules, 'FirewallRules', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.description)) {
+    query['Description'] = request.description;
+  }
+  if (!Util.isUnset(request.firewallRulesShrink)) {
+    query['FirewallRules'] = request.firewallRulesShrink;
+  }
+  if (!Util.isUnset(request.name)) {
+    query['Name'] = request.name;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateFirewallPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a firewall policy.
+ *
+ * @param request CreateFirewallPolicyRequest
+ * @return CreateFirewallPolicyResponse
+ */
+async function createFirewallPolicy(request: CreateFirewallPolicyRequest): CreateFirewallPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createFirewallPolicyWithOptions(request, runtime);
+}
+
 model CreateJobRequest {
   dependencyPolicy?: {
     jobDependency?: [ 
@@ -324,7 +406,7 @@ This parameter is required.', example='job-bjxxxxxxxxxxxx'),
 
 - AfterSucceeded: All child jobs of the dependent job or array job run successfully (the exit code is 0).
 - AfterFailed: Any child job of the dependent job or array job fails (the exit code is not 0).
-- AfterAny: The dependent job finishes running, regardless of success or failure.
+- AfterAny: The dependent job finishes running (succeeds or fails).
 - AfterCorresponding: The corresponding child job of the dependent array job runs successfully (the exit code is 0).
 
 Default value: AfterSucceeded.', example='AfterSucceeded'),
@@ -333,41 +415,45 @@ Default value: AfterSucceeded.', example='AfterSucceeded'),
   }(name='DependencyPolicy', description='The dependency policy.'),
   deploymentPolicy?: {
     allocationSpec?: string(name='AllocationSpec', description='The resource type. Valid values:
-- Standard: standard.
-- Dedicated: dedicated. You must be added to the whitelist to use this type.
-- Economic: economic. You must be added to the whitelist to use this type.', example='Dedicated'),
+- Standard: Standard.
+- Dedicated: Dedicated. You must be added to the whitelist to use this type.
+- Economic: Economic. You must be added to the whitelist to use this type.', example='Dedicated'),
     level?: string(name='Level', description='The computing power level. This parameter is valid only when the resource type is economy. Valid values:
-- General: general-purpose.
-- Performance: compute-optimized.
+- General: General-purpose.
+- Performance: Performance.
 
 Default value: General.', example='General'),
     network?: {
-      enableENIMapping?: boolean(name='EnableENIMapping', description='Specifies whether resource scheduling is restricted to the specified vSwitch. Default value: false.', example='true'),
-      enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to create a public IP address for the job. Valid values:
-- true: A public IP address is created.
-- false: No public IP address is created.
+      enableENIMapping?: boolean(name='EnableENIMapping', description='Specifies whether resource scheduling is restricted to the specified vSwitches. Default value: false.', example='true'),
+      enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to assign a public IP address to the job. Valid values:
+- true: Assigns a public IP address.
+- false: Does not assign a public IP address.
 
 Default value: false.', example='true'),
+      vpcConnectionId?: string(name='VpcConnectionId', description='The VPC connection ID.', example='vc-xxx'),
       vswitch?: [ string ](name='Vswitch', description='The vSwitch array.'),
     }(name='Network', description='The network configuration information.'),
     pool?: string(name='Pool', description='The resource pool of the job.', example='compute'),
     priority?: int32(name='Priority', description='The priority of the job. A larger value indicates a higher scheduling priority. Valid values: 1 to 100.', example='1'),
     tag?: [ 
       {
-        key?: string(name='Key', description='The tag key. If this parameter is specified, it cannot be an empty string. The tag key can be up to 128 characters in length. It cannot start with aliyun or acs: and cannot contain http:// or https://.
+        key?: string(name='Key', description='The tag key of the job. If you specify this parameter, it cannot be an empty string. It can be up to 128 characters in length and cannot start with aliyun or acs:. It cannot contain http:// or https://.
 
 This parameter is required.', example='TestKey'),
-        value?: string(name='Value', description='The tag value. If this parameter is specified, it can be an empty string. The tag value can be up to 128 characters in length and cannot contain http:// or https://.', example='TestValue'),
+        value?: string(name='Value', description='The tag value of the job. If you specify this parameter, it can be an empty string. It can be up to 128 characters in length and cannot contain http:// or https://.', example='TestValue'),
       }
     ](name='Tag', description='The tag information of the job. A maximum of 20 tags are supported.'),
   }(name='DeploymentPolicy', description='The resource deployment policy.'),
-  jobDescription?: string(name='JobDescription', description='The job description.', example='Demo'),
-  jobName?: string(name='JobName', description='The job name. The name must be 2 to 64 characters in length and can contain Chinese characters, English letters, and digits. It can also contain hyphens (-) and underscores (_).
+  jobDescription?: string(name='JobDescription', description='The description of the job.', example='Demo'),
+  jobName?: string(name='JobName', description='The name of the job. The name must be 2 to 64 characters in length and can contain letters, Chinese characters, and digits. It can also contain hyphens (-) and underscores (_).
 
 This parameter is required.', example='testjob'),
   jobScheduler?: string(name='JobScheduler'),
   jobTemplateId?: string(name='JobTemplateId', description='The job template ID.', example='jt-xxxx'),
   securityPolicy?: {
+    fireWallPolicy?: {
+      firewallPolicyIds?: [ string ](name='FirewallPolicyIds', description='The firewall policy array.'),
+    }(name='FireWallPolicy', description='The firewall policy.'),
     securityGroup?: {
       securityGroupIds?: [ string ](name='SecurityGroupIds', description='The array of security group IDs.'),
     }(name='SecurityGroup', description='The security group.'),
@@ -380,35 +466,35 @@ This parameter is required.', example='testjob'),
           indexStart?: int32(name='IndexStart', description='The start value of the array job index. Valid values: 0 to 4999.', example='0'),
           indexStep?: int32(name='IndexStep', description='The step of the array job index.
 > If the array job attributes are IndexStart=1, IndexEnd=5, and IndexStep=2, the array job contains three sub-jobs with index values of 1, 3, and 5. User business programs can access these values through environment variables.', example='1'),
-        }(name='ArraySpec', description='The array job details. The index values of sub-jobs are passed to the runtime environment through environment variables and can be referenced by user business programs. The environment variables include:
-- EHPC_JOB_NAME: the job name, which corresponds to the JobName parameter.
-- EHPC_JOB_ID: the job ID.
-- EHPC_TASK_NAME: the task name, which corresponds to the TaskName parameter.
-- EHPC_EXECUTOR_ID: the executor ID.
-- EHPC_ARRAY_TASK_ID: the index value of the sub-job.
-- EHPC_ARRAY_TASK_COUNT: the total number of sub-jobs.
-- EHPC_ARRAY_TASK_MAX: the maximum index value of the sub-job, which corresponds to the IndexStart parameter.
-- EHPC_ARRAY_TASK_MIN: the minimum index value of the sub-job, which corresponds to the IndexEnd parameter.
-- EHPC_ARRAY_TASK_STEP: the index step of the sub-job, which corresponds to the IndexStep parameter.'),
+        }(name='ArraySpec', description='The details of the array job. The index values of sub-jobs are passed to the runtime environment through environment variables and can be referenced by user business programs. The environment variables include:
+- EHPC_JOB_NAME: The name of the job, corresponding to the JobName parameter.
+- EHPC_JOB_ID: The ID of the job.
+- EHPC_TASK_NAME: The name of the task, corresponding to the TaskName parameter.
+- EHPC_EXECUTOR_ID: The ID of the execution unit.
+- EHPC_ARRAY_TASK_ID: The index value of the sub-job.
+- EHPC_ARRAY_TASK_COUNT: The total number of sub-jobs.
+- EHPC_ARRAY_TASK_MAX: The maximum index value of the sub-job, corresponding to the IndexStart parameter.
+- EHPC_ARRAY_TASK_MIN: The minimum index value of the sub-job, corresponding to the IndexEnd parameter.
+- EHPC_ARRAY_TASK_STEP: The index step of the sub-job, corresponding to the IndexStep parameter.'),
         maxCount?: int32(name='MaxCount', description='The maximum number of nodes for the job execution.
-> The value must follow the formula: `MaxCount = (IndexEnd - IndexStart) / IndexStep + 1`.', example='1'),
-      }(name='ExecutorPolicy', description='The task execution policy.'),
-      taskName?: string(name='TaskName', description='The task name. The name must be 2 to 32 characters in length and can contain Chinese characters, English letters, and digits. It can also contain hyphens (-) and underscores (_).', example='task0'),
+> The value must follow the formula: MaxCount = (IndexEnd - IndexStart) / IndexStep + 1.', example='1'),
+      }(name='ExecutorPolicy', description='The execution policy of the task.'),
+      taskName?: string(name='TaskName', description='The name of the task. The name must be 2 to 32 characters in length and can contain letters, Chinese characters, and digits. It can also contain hyphens (-) and underscores (_).', example='task0'),
       taskSpec?: {
         resource?: {
           cores?: float(name='Cores', description='The number of CPUs in the runtime environment.', example='2'),
           disks?: [ 
             {
               size?: int32(name='Size', description='The size of the cloud disk. Unit: GiB.', example='40'),
-              type?: string(name='Type', description='The cloud disk type. Only System is supported, which indicates a system cloud disk.', example='System'),
+              type?: string(name='Type', description='The type of the cloud disk. Only System is supported, which indicates a system cloud disk.', example='System'),
             }
           ](name='Disks', description='The cloud disk array.'),
           enableHT?: boolean(name='EnableHT', description='Specifies whether to enable hyper-threading in the runtime environment. Default value: true.', example='true'),
           hostNamePrefix?: string(name='HostNamePrefix', description='The hostname prefix of the runtime environment. Limits:
 
-- The prefix cannot start or end with a period (.) or a hyphen (-), and cannot contain consecutive periods (.) or hyphens (-).
-- Windows environment: The prefix can be up to 10 characters in length and cannot contain periods (.). It cannot contain only digits. It can contain uppercase and lowercase letters, digits, and hyphens (-).
-- Linux environment: The prefix can be up to 32 characters in length and can contain multiple periods (.). The string between two periods is a segment, and each segment can contain uppercase and lowercase letters, digits, and hyphens (-).', example='compute'),
+- Periods (.) and hyphens (-) cannot be used as the first or last character, and cannot be used consecutively.
+- Windows environment: The length cannot exceed 10 characters. Periods (.) are not supported, and the prefix cannot contain only digits. It can contain uppercase and lowercase letters, digits, and hyphens (-).
+- Linux environment: The length cannot exceed 32 characters. Multiple periods (.) are supported. The string is divided into segments by periods, and each segment can contain uppercase and lowercase letters, digits, and hyphens (-).', example='compute'),
           instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment. A maximum of 5 instance types are supported.'),
           memory?: float(name='Memory', description='The memory size of the runtime environment. Unit: GiB.', example='4'),
         }(name='Resource', description='The resource information of the runtime environment.'),
@@ -422,19 +508,19 @@ This parameter is required.', example='testjob'),
 - Exit: The job exits when the specified exit code is matched.
 
 This parameter is required.', example='Retry'),
-              exitCode?: long(name='ExitCode', description='The task exit code, which is used together with Action to form the job retry rule. Valid values: 0 to 255.
+              exitCode?: long(name='ExitCode', description='The exit code of the task. It is used together with Action to form the job retry rule. Valid values: 0 to 255.
 
 This parameter is required.', example='1'),
             }
           ](name='ExitCodeActions', description='The retry rules. A maximum of 10 retry rules are supported.'),
           retryCount?: int32(name='RetryCount', description='The number of retries. Valid values: 1 to 10. Default value: 3.', example='5'),
-        }(name='RetryPolicy', description='The task retry policy.'),
+        }(name='RetryPolicy', description='The retry policy of the task.'),
         taskExecutor?: [ 
           {
             container?: {
               appId?: string(name='AppId', description='The ID of the container application.', example='ci-vm-32k6LXAi3cOG'),
               arg?: [ string ](name='Arg', description='The arguments for the container startup command. A maximum of 10 arguments are supported.'),
-              command?: [ string ](name='Command', description='The list of container startup commands. A maximum of 20 commands are supported, and each command can be up to 256 characters in length.    
+              command?: [ string ](name='Command', description='The list of startup commands for the container. A maximum of 20 commands are supported, and each command can be up to 256 characters in length.    
 > 1. If a startup command contains spaces (for example, `sleep 60s`), pass the parameter in JSON format as `["sleep", "60s"]`.
 > 2. If the startup command is complex, you can combine `Command: ["/bin/bash"]` and `Arg:["-c", "<customized command>"]`. `<customized command>` is a custom command combination defined by the user and can contain spaces and other characters.'),
               environmentVars?: [ 
@@ -447,54 +533,54 @@ This parameter is required.', example='1'),
               image?: string(name='Image', description='The container image.
 
 This parameter is required.', example='registry-vpc.cn-hangzhou.aliyuncs.com/ehpc/hpl:latest'),
-              imageRegistryOptions?: string(name='ImageRegistryOptions', description='The list of mount parameters for the self-managed image registry. The parameters are passed in JSON format as key-value pairs.
+              imageRegistryOptions?: string(name='ImageRegistryOptions', description='The list of mount parameters for the self-managed image registry. The parameters are in key-value pair format and passed in JSON.
 
 - Sample format: {"ImageRegistryType":"https","ImageRegistryServer":"xxx","ImageRegistryUserName":"xxx","ImageRegistryPassword":"xxx"}', example='{"ImageRegistryType":"https","ImageRegistryServer":"xxx","ImageRegistryUserName":"xxx","ImageRegistryPassword":"xxx"}'),
               privileged?: boolean(name='Privileged', description='Specifies whether to run the container in privileged mode. Default value: false.', example='true'),
               workingDir?: string(name='WorkingDir', description='The working directory of the container.', example='/usr/local/'),
             }(name='Container', description='The container environment.'),
             VM?: {
-              appId?: string(name='AppId', description='The ID of the virtual machine application.', example='ci-vm-9jc58Pm5Leky'),
+              appId?: string(name='AppId', description='The ID of the VM application.', example='ci-vm-9jc58Pm5Leky'),
               environmentVars?: [ 
                 {
                   name?: string(name='Name', description='The name of the environment variable.', example='PATH'),
                   value?: string(name='Value', description='The value of the environment variable.', example='/usr/local/bin'),
                 }
-              ](name='EnvironmentVars', description='The environment variables of the virtual machine.'),
-              image?: string(name='Image', description='The image ID.
+              ](name='EnvironmentVars', description='The environment variables of the VM.'),
+              image?: string(name='Image', description='The ID of the image.
 
 This parameter is required.', example='m-xxxx'),
-              password?: string(name='Password', description='The logon password for the virtual machine environment. The password must be 8 to 30 characters in length and must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include:
+              password?: string(name='Password', description='The logon password for the VM environment. The password must be 8 to 30 characters in length and must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include:
 
-()`~!@#$%^&*-_+=|{}[]:;\\\\"<>,.?/
-The password for a Windows environment cannot start with a forward slash (/).
+`~!@#$%^&*-_+=|{}[]:;\\"<>,.?/
+In a Windows environment, the password cannot start with a forward slash (/).
 
 > If you specify the Password parameter, use HTTPS to send the request to prevent password leaks.', example='EHPC@1234'),
               prologScript?: string(name='PrologScript', description='The pre-processing script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
               script?: string(name='Script', description='The job execution script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
-            }(name='VM', description='The virtual machine environment.'),
+            }(name='VM', description='The virtual machine (VM) environment.'),
           }
-        ](name='TaskExecutor', description='The task execution configuration.
+        ](name='TaskExecutor', description='The execution configuration of the task.
 
 This parameter is required.'),
         volumeMount?: [ 
           {
-            mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are passed in JSON format as key-value pairs.
+            mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are in key-value pair format and passed in JSON.
 - Sample format for mounting a NAS file system: {"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}
-> server indicates the mount target address of the NAS file system. path indicates the subdirectory under the NAS path, which must start with a forward slash (/) and already exist. vers indicates the NFS protocol version used to mount the NAS file system. We recommend that you use v3. options indicates the custom parameters for mounting the NAS file system, in the format of "xxx,xxx,xxx".
+> server indicates the mount target address of the NAS file system. path indicates the subdirectory under the NAS path, which must start with a forward slash (/) and already exist. vers indicates the NFS protocol version used to mount the NAS file system. v3 is recommended. options indicates the custom parameters used when mounting the NAS file system, in the format of "xxx,xxx,xxx".
 
 - Sample format for mounting an OSS bucket: {"bucket":"xxxxx", "url":"oss-cn-heyuan-internal.aliyuncs.com","path":"/data","akId":"xxxxx","akSecret":"xxxxx"}
-> bucket indicates the name of the OSS bucket. url indicates the endpoint of the OSS bucket. You can log on to the OSS console and obtain the endpoint on the Overview page of the bucket. path indicates the directory structure relative to the root directory of the bucket when the volume is mounted. The default value is /, and the directory must already exist. akId indicates the AccessKey ID used for direct authorization. akSecret indicates the AccessKey secret used for direct authorization.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
-            mountPath?: string(name='MountPath', description='The directory to which the data volume is mounted.
+> bucket indicates the name of the OSS bucket. url indicates the endpoint of the OSS bucket. You can log on to the OSS console and obtain the endpoint on the Overview page of the bucket. path indicates the directory structure relative to the root directory of the bucket when mounting. The default value is /, and the directory must already exist. akId indicates the AccessKey ID used for direct authorization. akSecret indicates the AccessKey secret used for direct authorization.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
+            mountPath?: string(name='MountPath', description='The directory where the data volume is mounted to the task.
 
-> The content in the mount directory is directly overwritten by the content of the volume. Proceed with caution.', example='/mnt'),
+> The content in the mount directory is directly overwritten by the content of the volume. Use this parameter with caution.', example='/mnt'),
             readOnly?: boolean(name='ReadOnly', description='Specifies whether the data volume is read-only. Default value: false.', example='false'),
             volumeDriver?: string(name='VolumeDriver', description='The type of the data volume. Valid values:
-- alicloud/nas: mounts a NAS file system.
-- alicloud/oss: mounts an OSS bucket.', example='alicloud/nas'),
+- alicloud/nas: Mounts a NAS file system.
+- alicloud/oss: Mounts an OSS bucket.', example='alicloud/nas'),
           }
         ](name='VolumeMount', description='The list of data volumes mounted to the task. A maximum of 10 data volumes are supported.'),
-      }(name='TaskSpec', description='The task specification details.'),
+      }(name='TaskSpec', description='The details of the task specifications.'),
       taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job runs for a long time. Valid values:
 - true: The job is a background service job.
 - false: The job is a batch job.
@@ -509,8 +595,8 @@ This parameter is required.'),
 model CreateJobShrinkRequest {
   dependencyPolicyShrink?: string(name='DependencyPolicy', description='The dependency policy.'),
   deploymentPolicyShrink?: string(name='DeploymentPolicy', description='The resource deployment policy.'),
-  jobDescription?: string(name='JobDescription', description='The job description.', example='Demo'),
-  jobName?: string(name='JobName', description='The job name. The name must be 2 to 64 characters in length and can contain Chinese characters, English letters, and digits. It can also contain hyphens (-) and underscores (_).
+  jobDescription?: string(name='JobDescription', description='The description of the job.', example='Demo'),
+  jobName?: string(name='JobName', description='The name of the job. The name must be 2 to 64 characters in length and can contain letters, Chinese characters, and digits. It can also contain hyphens (-) and underscores (_).
 
 This parameter is required.', example='testjob'),
   jobScheduler?: string(name='JobScheduler'),
@@ -529,7 +615,7 @@ model CreateJobResponseBody = {
       executorIds?: [ string ](name='ExecutorIds', description='The list of executor IDs included in the task.'),
       taskName?: string(name='TaskName', description='The task name.', example='task0'),
     }
-  ](name='Tasks', description='The list of tasks.'),
+  ](name='Tasks', description='The task list.'),
 }
 
 model CreateJobResponse = {
@@ -618,15 +704,14 @@ model CreateJobTemplateRequest {
   jobTemplateConfig?: {
     deploymentPolicy?: {
       allocationSpec?: string(name='AllocationSpec', description='The resource type.', example='Dedicated'),
-      level?: string(name='Level', description='The computing power level. This parameter is valid only when the resource type is economy. Valid values:
-- General: general-purpose.
-- Performance: performance-enhanced.', example='General'),
+      level?: string(name='Level', description='The computing power level. This parameter takes effect only when the resource type is economy. Valid values: General (general-purpose) and Performance (compute-optimized).', example='General'),
       network?: {
-        enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to assign a public IP address to the job. Default value: false.', example='false'),
-        vswitch?: [ string ](name='Vswitch', description='The vSwitches.', example='vsw-xxxx'),
+        enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to create a public IP address for the job. Default value: false.', example='false'),
+        vpcConnectionId?: string(name='VpcConnectionId', description='The ID of the VPC connection.', example='vc-xxx'),
+        vswitch?: [ string ](name='Vswitch', description='The array of vSwitches.', example='["vsw-xxx"]'),
       }(name='Network', description='The network configuration.'),
       pool?: string(name='Pool', description='The resource pool of the job.', example='my-pool'),
-      priority?: int32(name='Priority', description='The priority of the job. A larger value indicates a higher scheduling priority for the job.', example='1'),
+      priority?: int32(name='Priority', description='The priority of the job. A larger value indicates a higher scheduling priority.', example='1'),
       tags?: [ 
         {
           key?: string(name='Key', description='The key of the tag.
@@ -640,19 +725,22 @@ This parameter is required.', example='TestKey'),
     jobName?: string(name='JobName', description='The name of the job.', example='test-job'),
     jobScheduler?: string(name='JobScheduler', example='HPC'),
     securityPolicy?: {
+      fireWallPolicy?: {
+        firewallPolicyIds?: [ string ](name='FirewallPolicyIds', description='The array of firewall policy IDs.'),
+      }(name='FireWallPolicy', description='The firewall policy.'),
       securityGroup?: {
-        securityGroupIds?: [ string ](name='SecurityGroupIds', description='The security group IDs.', example='sg-xxxx'),
+        securityGroupIds?: [ string ](name='SecurityGroupIds', description='The array of security group IDs.', example='["sg-xxx"]'),
       }(name='SecurityGroup', description='The security group.'),
     }(name='SecurityPolicy', description='The security policy.'),
     tasks?: [ 
       {
         executorPolicy?: {
           arraySpec?: {
-            indexEnd?: int32(name='IndexEnd', description='The end value of the array job index. Valid values: 0 to 4999. The value must be greater than or equal to the value of IndexStart.', example='9'),
-            indexStart?: int32(name='IndexStart', description='The start value of the array job index. Valid values: 0 to 4999.', example='0'),
+            indexEnd?: int32(name='IndexEnd', description='The end index of the array job. Valid values: 0 to 4999. The value must be greater than or equal to IndexStart.', example='9'),
+            indexStart?: int32(name='IndexStart', description='The start index of the array job. Valid values: 0 to 4999.', example='0'),
             indexStep?: int32(name='IndexStep', description='The step size of the array job index.', example='1'),
-          }(name='ArraySpec', description='The details of the array job.'),
-          maxCount?: int32(name='MaxCount', description='The maximum number of nodes on which the job can run.', example='1'),
+          }(name='ArraySpec', description='The array job details.'),
+          maxCount?: int32(name='MaxCount', description='The maximum number of nodes for job execution.', example='1'),
         }(name='ExecutorPolicy', description='The task execution policy.'),
         taskName?: string(name='TaskName', description='The name of the task.', example='task0'),
         taskSpec?: {
@@ -663,29 +751,27 @@ This parameter is required.', example='TestKey'),
                 size?: int32(name='Size', description='The size of the cloud disk. Unit: GiB.', example='40'),
                 type?: string(name='Type', description='The type of the cloud disk.', example='System'),
               }
-            ](name='Disks', description='The array of cloud disks.'),
+            ](name='Disks', description='The cloud disk array.'),
             enableHT?: boolean(name='EnableHT', description='Specifies whether hyper-threading is enabled in the runtime environment.', example='true'),
             hostNamePrefix?: string(name='HostNamePrefix', description='The hostname prefix of the runtime environment.', example='compute'),
-            instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment.', example='ecs.c7a.8xlarge'),
+            instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment.', example='["ecs.c7.2xlarge"]'),
             memory?: float(name='Memory', description='The memory size of the runtime environment. Unit: GiB.', example='4'),
           }(name='Resource', description='The resource information of the runtime environment.'),
           retryPolicy?: {
             exitCodeActions?: [ 
               {
-                action?: string(name='Action', description='The next action of the task. Valid values:
-- Retry: Retries the task.
-- Exit: Exits the task.', example='Retry'),
-                exitCode?: long(name='ExitCode', description='The exit code of the task. This code is used together with the Action parameter to form the retry rules for the job. Valid values: 0 to 255.', example='1'),
+                action?: string(name='Action', description='The next action for the task. Valid values: Retry: Retries the task. Exit: Exits the task.', example='Retry'),
+                exitCode?: long(name='ExitCode', description='The exit code of the task. This code is used with the Action parameter to define job retry rules. Valid values: 0 to 255.', example='1'),
               }
             ](name='ExitCodeActions', description='The retry rules.'),
             retryCount?: int32(name='RetryCount', description='The number of retries.', example='5'),
-          }(name='RetryPolicy', description='The retry policy of the task.'),
+          }(name='RetryPolicy', description='The retry policy for the task.'),
           taskExecutor?: [ 
             {
               container?: {
                 appId?: string(name='AppId', description='The ID of the container application.', example='ci-vm-32k6LXAi3cOG'),
-                arg?: [ string ](name='Arg', description='The arguments for the container startup commands.', example='60s'),
-                command?: [ string ](name='Command', description='The list of startup commands for the container.', example='sleep'),
+                arg?: [ string ](name='Arg', description='The arguments for the container startup command.', example='["60s"]'),
+                command?: [ string ](name='Command', description='The list of container startup commands.', example='["sleep"]'),
                 environmentVars?: [ 
                   {
                     name?: string(name='Name', description='The name of the environment variable.', example='PATH'),
@@ -697,31 +783,28 @@ This parameter is required.', example='TestKey'),
                 imageRegistryOptions?: string(name='ImageRegistryOptions', description='The list of mount parameters for the custom image registry. The parameters are in key-value pair format and passed in JSON.', example='{}'),
                 privileged?: boolean(name='Privileged', description='Specifies whether the container runs in privileged mode. Default value: false.', example='true'),
                 workingDir?: string(name='WorkingDir', description='The working directory of the container.', example='/usr/local/'),
-              }(name='Container', description='The container environment configuration.'),
+              }(name='Container', description='The container environment.'),
               VM?: {
                 appId?: string(name='AppId', description='The ID of the virtual machine application.', example='ci-vm-9jc58Pm5Leky'),
                 image?: string(name='Image', description='The image ID.', example='m-xxxx'),
                 password?: string(name='Password', description='The logon password for the virtual machine environment.', example='EHPC@1234'),
                 prologScript?: string(name='PrologScript', description='The prolog script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
                 script?: string(name='Script', description='The job execution script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
-              }(name='VM', description='The virtual machine environment configuration.'),
+              }(name='VM', description='The virtual machine environment.'),
             }
-          ](name='TaskExecutor', description='The execution configuration of the task.'),
+          ](name='TaskExecutor', description='The task execution configuration.'),
           volumeMount?: [ 
             {
               mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are in key-value pair format and passed in JSON.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
               mountPath?: string(name='MountPath', description='The directory where the data volume is mounted to the task.', example='/mnt'),
               readOnly?: boolean(name='ReadOnly', description='Specifies whether the data volume is read-only.', example='false'),
-              volumeDriver?: string(name='VolumeDriver', description='The type of the data volume.', example='alicloud/nas'),
+              volumeDriver?: string(name='VolumeDriver', description='The supported data volume type.', example='alicloud/nas'),
             }
-          ](name='VolumeMount', description='The list of data volumes mounted to the task. A maximum of 10 data volumes are supported.'),
-        }(name='TaskSpec', description='The specification details of the task.'),
-        taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job is a long-running job. Valid values:
-- true: The job is a background service job.
-- false: The job is a batch job.
-Default value: false.', example='false'),
+          ](name='VolumeMount', description='The list of data volumes mounted to the task. Up to 10 data volumes are supported.'),
+        }(name='TaskSpec', description='The task specification details.'),
+        taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job is a long-running job. Valid values: true: The job is a background service job. false: The job is a batch job. Default value: false.', example='false'),
       }
-    ](name='Tasks', description='The list of tasks. A maximum of 5 tasks are supported.'),
+    ](name='Tasks', description='The task list. Up to 5 tasks are supported.'),
   }(name='JobTemplateConfig', description='The configuration of the template.'),
   jobTemplateDescription?: string(name='JobTemplateDescription', description='The description of the template.', example='Demo'),
   jobTemplateName?: string(name='JobTemplateName', description='The name of the template.
@@ -908,6 +991,134 @@ async function createPool(request: CreatePoolRequest): CreatePoolResponse {
   return createPoolWithOptions(request, runtime);
 }
 
+model CreateSchedulingPolicyRequest {
+  allocationPolicy?: string(name='AllocationPolicy', description='The inventory allocation policy.', example='sequential'),
+  name?: string(name='Name', description='The scheduling policy name.', example='policy1'),
+  timeOut?: int32(name='TimeOut', description='The timeout period for job queuing, in minutes.', example='10'),
+}
+
+model CreateSchedulingPolicyResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+  schedulingPolicyId?: string(name='SchedulingPolicyId', description='The ID of the scheduling policy.', example='policy-xxxx'),
+}
+
+model CreateSchedulingPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateSchedulingPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a scheduling policy.
+ *
+ * @param request CreateSchedulingPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateSchedulingPolicyResponse
+ */
+async function createSchedulingPolicyWithOptions(request: CreateSchedulingPolicyRequest, runtime: Util.RuntimeOptions): CreateSchedulingPolicyResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.allocationPolicy)) {
+    query['AllocationPolicy'] = request.allocationPolicy;
+  }
+  if (!Util.isUnset(request.name)) {
+    query['Name'] = request.name;
+  }
+  if (!Util.isUnset(request.timeOut)) {
+    query['TimeOut'] = request.timeOut;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateSchedulingPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a scheduling policy.
+ *
+ * @param request CreateSchedulingPolicyRequest
+ * @return CreateSchedulingPolicyResponse
+ */
+async function createSchedulingPolicy(request: CreateSchedulingPolicyRequest): CreateSchedulingPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createSchedulingPolicyWithOptions(request, runtime);
+}
+
+model CreateVpcConnectionRequest {
+  description?: string(name='Description', description='The description of the network connectivity.', example='connection1'),
+  name?: string(name='Name', description='The name of the network connectivity.', example='connection1'),
+  vpcId?: string(name='VpcId', description='The VPC ID.', example='vpc-xxx'),
+}
+
+model CreateVpcConnectionResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+  vpcConnectionId?: string(name='VpcConnectionId', description='The ID of the network connectivity.', example='vc-xxx'),
+}
+
+model CreateVpcConnectionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateVpcConnectionResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates network connectivity.
+ *
+ * @param request CreateVpcConnectionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateVpcConnectionResponse
+ */
+async function createVpcConnectionWithOptions(request: CreateVpcConnectionRequest, runtime: Util.RuntimeOptions): CreateVpcConnectionResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.description)) {
+    query['Description'] = request.description;
+  }
+  if (!Util.isUnset(request.name)) {
+    query['Name'] = request.name;
+  }
+  if (!Util.isUnset(request.vpcId)) {
+    query['VpcId'] = request.vpcId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateVpcConnection',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates network connectivity.
+ *
+ * @param request CreateVpcConnectionRequest
+ * @return CreateVpcConnectionResponse
+ */
+async function createVpcConnection(request: CreateVpcConnectionRequest): CreateVpcConnectionResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return createVpcConnectionWithOptions(request, runtime);
+}
+
 model DeleteActionPlanRequest {
   actionPlanId?: string(name='ActionPlanId', description='The ID of the execution plan.', example='ap-hz036ubmx2qmw93k****'),
 }
@@ -967,6 +1178,61 @@ async function deleteActionPlanWithOptions(request: DeleteActionPlanRequest, run
 async function deleteActionPlan(request: DeleteActionPlanRequest): DeleteActionPlanResponse {
   var runtime = new Util.RuntimeOptions{};
   return deleteActionPlanWithOptions(request, runtime);
+}
+
+model DeleteFirewallPolicyRequest {
+  firewallPolicyId?: string(name='FirewallPolicyId', description='The ID of the firewall policy.', example='fw-xxx'),
+}
+
+model DeleteFirewallPolicyResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+}
+
+model DeleteFirewallPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteFirewallPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Deletes a firewall policy.
+ *
+ * @param request DeleteFirewallPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeleteFirewallPolicyResponse
+ */
+async function deleteFirewallPolicyWithOptions(request: DeleteFirewallPolicyRequest, runtime: Util.RuntimeOptions): DeleteFirewallPolicyResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.firewallPolicyId)) {
+    query['FirewallPolicyId'] = request.firewallPolicyId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DeleteFirewallPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Deletes a firewall policy.
+ *
+ * @param request DeleteFirewallPolicyRequest
+ * @return DeleteFirewallPolicyResponse
+ */
+async function deleteFirewallPolicy(request: DeleteFirewallPolicyRequest): DeleteFirewallPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return deleteFirewallPolicyWithOptions(request, runtime);
 }
 
 model DeleteJobRecordsRequest {
@@ -1100,7 +1366,7 @@ model DeleteJobsRequest {
 Default value: HPC', example='HPC'),
   jobSpec?: [ 
     {
-      jobId?: string(name='JobId', description='The ID of the job to be deleted.\\\\
+      jobId?: string(name='JobId', description='The ID of the job to be deleted.\\
 You can call the ListJobs operation to query job IDs.', example='job-xxxx'),
       taskSpec?: [ 
         {
@@ -1245,6 +1511,185 @@ async function deletePoolWithOptions(request: DeletePoolRequest, runtime: Util.R
 async function deletePool(request: DeletePoolRequest): DeletePoolResponse {
   var runtime = new Util.RuntimeOptions{};
   return deletePoolWithOptions(request, runtime);
+}
+
+model DeleteSchedulingPolicyRequest {
+  schedulingPolicyId?: string(name='SchedulingPolicyId', description='The ID of the scheduling policy.', example='policy-xxxx'),
+}
+
+model DeleteSchedulingPolicyResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+}
+
+model DeleteSchedulingPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteSchedulingPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Deletes a scheduling policy.
+ *
+ * @param request DeleteSchedulingPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeleteSchedulingPolicyResponse
+ */
+async function deleteSchedulingPolicyWithOptions(request: DeleteSchedulingPolicyRequest, runtime: Util.RuntimeOptions): DeleteSchedulingPolicyResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.schedulingPolicyId)) {
+    query['SchedulingPolicyId'] = request.schedulingPolicyId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DeleteSchedulingPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Deletes a scheduling policy.
+ *
+ * @param request DeleteSchedulingPolicyRequest
+ * @return DeleteSchedulingPolicyResponse
+ */
+async function deleteSchedulingPolicy(request: DeleteSchedulingPolicyRequest): DeleteSchedulingPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return deleteSchedulingPolicyWithOptions(request, runtime);
+}
+
+model DeleteVpcConnectionRequest {
+  vpcConnectionId?: string(name='VpcConnectionId', description='The network connectivity ID.', example='vc-xxx'),
+}
+
+model DeleteVpcConnectionResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='04F0F334-1335-436C-A1D7-6C044FE7****'),
+}
+
+model DeleteVpcConnectionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteVpcConnectionResponseBody(name='body'),
+}
+
+/**
+ * @summary Deletes network connectivity.
+ *
+ * @param request DeleteVpcConnectionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeleteVpcConnectionResponse
+ */
+async function deleteVpcConnectionWithOptions(request: DeleteVpcConnectionRequest, runtime: Util.RuntimeOptions): DeleteVpcConnectionResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.vpcConnectionId)) {
+    query['VpcConnectionId'] = request.vpcConnectionId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DeleteVpcConnection',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Deletes network connectivity.
+ *
+ * @param request DeleteVpcConnectionRequest
+ * @return DeleteVpcConnectionResponse
+ */
+async function deleteVpcConnection(request: DeleteVpcConnectionRequest): DeleteVpcConnectionResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return deleteVpcConnectionWithOptions(request, runtime);
+}
+
+model DescribeFirewallPolicyRequest {
+  firewallPolicyId?: string(name='FirewallPolicyId', description='The ID of the firewall policy.', example='fw-xxx'),
+}
+
+model DescribeFirewallPolicyResponseBody = {
+  createTime?: string(name='CreateTime', description='The time when the firewall policy was created.', example='2026-11-25 16:25:31'),
+  description?: string(name='Description', description='The description of the firewall policy.', example='firewall1'),
+  firewallPolicyId?: string(name='FirewallPolicyId', description='The ID of the firewall policy.', example='fw-xxx'),
+  firewallRules?: [ 
+    {
+      description?: string(name='Description', description='The description of the rule.', example='rule1'),
+      ipProtocol?: string(name='IpProtocol', description='The network or transport layer protocol.', example='TCP'),
+      portRange?: string(name='PortRange', description='The port range.', example='22/22'),
+      sourceCidrIp?: string(name='SourceCidrIp', description='The source CIDR block.', example='10.0.0.0/8'),
+    }
+  ](name='FirewallRules', description='The firewall rules.'),
+  name?: string(name='Name', description='The firewall policy name.', example='firewall1'),
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+  status?: string(name='Status', description='The status of the firewall policy.', example='Available'),
+  updateTime?: string(name='UpdateTime', description='The time when the firewall policy was updated.', example='2026-11-25 16:25:31'),
+}
+
+model DescribeFirewallPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DescribeFirewallPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the details of a firewall policy.
+ *
+ * @param request DescribeFirewallPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DescribeFirewallPolicyResponse
+ */
+async function describeFirewallPolicyWithOptions(request: DescribeFirewallPolicyRequest, runtime: Util.RuntimeOptions): DescribeFirewallPolicyResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.firewallPolicyId)) {
+    query['FirewallPolicyId'] = request.firewallPolicyId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DescribeFirewallPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the details of a firewall policy.
+ *
+ * @param request DescribeFirewallPolicyRequest
+ * @return DescribeFirewallPolicyResponse
+ */
+async function describeFirewallPolicy(request: DescribeFirewallPolicyRequest): DescribeFirewallPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return describeFirewallPolicyWithOptions(request, runtime);
 }
 
 model DescribeJobMetricDataRequest {
@@ -1489,6 +1934,66 @@ async function describeJobResultsWithOptions(request: DescribeJobResultsRequest,
 async function describeJobResults(request: DescribeJobResultsRequest): DescribeJobResultsResponse {
   var runtime = new Util.RuntimeOptions{};
   return describeJobResultsWithOptions(request, runtime);
+}
+
+model DescribeSchedulingPolicyRequest {
+  schedulingPolicyId?: string(name='SchedulingPolicyId', description='The ID of the scheduling policy.', example='policy-xxxx'),
+}
+
+model DescribeSchedulingPolicyResponseBody = {
+  allocationPolicy?: string(name='AllocationPolicy', description='The inventory allocation policy.', example='sequential'),
+  createTime?: string(name='CreateTime', description='The creation time.', example='2026-04-17 13:38:37'),
+  name?: string(name='Name', description='The scheduling policy name.', example='policy1'),
+  requestId?: string(name='RequestId', description='Id of the request', example='04F0F334-1335-436C-A1D7-6C044FE73368'),
+  schedulingPolicyId?: string(name='SchedulingPolicyId', description='The ID of the scheduling policy.', example='policy-xxxx'),
+  timeOut?: int32(name='TimeOut', description='The job queue timeout period, in minutes.', example='10'),
+}
+
+model DescribeSchedulingPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DescribeSchedulingPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the details of a scheduling policy.
+ *
+ * @param request DescribeSchedulingPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DescribeSchedulingPolicyResponse
+ */
+async function describeSchedulingPolicyWithOptions(request: DescribeSchedulingPolicyRequest, runtime: Util.RuntimeOptions): DescribeSchedulingPolicyResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.schedulingPolicyId)) {
+    query['SchedulingPolicyId'] = request.schedulingPolicyId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DescribeSchedulingPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the details of a scheduling policy.
+ *
+ * @param request DescribeSchedulingPolicyRequest
+ * @return DescribeSchedulingPolicyResponse
+ */
+async function describeSchedulingPolicy(request: DescribeSchedulingPolicyRequest): DescribeSchedulingPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return describeSchedulingPolicyWithOptions(request, runtime);
 }
 
 model GetActionPlanRequest {
@@ -1834,37 +2339,36 @@ model GetJobRequest {
 
 model GetJobResponseBody = {
   jobInfo?: {
-    appExtraInfo?: string(name='AppExtraInfo', description='The additional application information.', example='{\\\\"xxx\\\\": \\\\"xxxxx\\\\"}'),
-    createTime?: string(name='CreateTime', description='The time when the job was submitted. The example uses the YYYY-MM-DD HH:mm:ss format.', example='2024-03-05 20:00:46'),
+    appExtraInfo?: string(name='AppExtraInfo', description='The additional information about the application.', example='{\\"xxx\\": \\"xxxxx\\"}'),
+    createTime?: string(name='CreateTime', description='The time when the job was submitted. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-03-05 20:00:46'),
     dependencyPolicy?: {
       jobDependency?: [ 
         {
           jobId?: string(name='JobId', description='The job ID.', example='job-bjxxxxxxxxxxxx'),
           type?: string(name='Type', description='The dependency type. Valid values:
-
 - AfterSucceeded: All subtasks of the dependent job or array job run successfully (the exit code is 0).
 - AfterFailed: Any subtask of the dependent job or array job fails (the exit code is not 0).
 - AfterAny: The dependent job finishes running, regardless of success or failure.
 - AfterCorresponding: The corresponding subtask of the dependent array job runs successfully (the exit code is 0).
-
 Default value: AfterSucceeded.', example='AfterSucceeded'),
         }
       ](name='JobDependency', description='The job dependencies. A maximum of 10 dependencies are supported.'),
     }(name='DependencyPolicy', description='The dependency policy.'),
     deploymentPolicy?: {
-      allocationSpec?: string(name='AllocationSpec', description='The resource type. Currently, only Dedicated is supported. You must be added to the whitelist to use this feature.', example='Dedicated'),
+      allocationSpec?: string(name='AllocationSpec', description='The resource type. Currently, only Dedicated is supported. To use this value, you must apply to be added to the whitelist.', example='Dedicated'),
       level?: string(name='Level', description='The computing power level. Valid values:
-- General: General-purpose.
-- Performance: Performance-optimized.
+- General: general-purpose.
+- Performance: high-performance.
 
 Default value: General.', example='General'),
       network?: {
-        enableENIMapping?: boolean(name='EnableENIMapping', description='Specifies whether the resource is created in the zone corresponding to the specified vSwitch parameter. Valid values:
+        enableENIMapping?: boolean(name='EnableENIMapping', description='Specifies whether to create the resource in the zone corresponding to the passed vSwitch parameter. Valid values:
 
-- true: The resource is created in the zone corresponding to the specified vSwitch parameter.
+- true: The resource is created in the zone corresponding to the passed vSwitch parameter.
 
 - false: The resource is created in any zone with available resources.', example='false'),
         enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to create a public IP address.', example='false'),
+        vpcConnectionId?: string(name='VpcConnectionId', description='The VPC connection ID.', example='vc-xxx'),
         vswitch?: [ string ](name='Vswitch', description='The vSwitch array.'),
       }(name='Network', description='The network configuration information.'),
       pool?: string(name='Pool', description='The resource pool.', example='testpool'),
@@ -1876,47 +2380,49 @@ Default value: General.', example='General'),
         }
       ](name='Tags', description='The list of job tags.'),
     }(name='DeploymentPolicy', description='The resource deployment policy.'),
-    endTime?: string(name='EndTime', description='The time when the job ended. The example uses the YYYY-MM-DD HH:mm:ss format.', example='2024-03-05 20:01:48'),
+    endTime?: string(name='EndTime', description='The time when the job ended. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-03-05 20:01:48'),
     jobDescription?: string(name='JobDescription', description='The job description.', example='Demo'),
     jobId?: string(name='JobId', description='The job ID.', example='job-xxxx'),
     jobName?: string(name='JobName', description='The job name.', example='testJob'),
     jobScheduler?: string(name='JobScheduler'),
     securityPolicy?: {
+      fireWallPolicy?: {
+        firewallPolicyIds?: [ string ](name='FirewallPolicyIds', description='The firewall policy array.'),
+      }(name='FireWallPolicy', description='The firewall policy.'),
       securityGroup?: {
         securityGroupIds?: [ string ](name='SecurityGroupIds', description='The security group ID array.'),
       }(name='SecurityGroup', description='The security group.'),
     }(name='SecurityPolicy', description='The security policy.'),
-    startTime?: string(name='StartTime', description='The time when the job started. The example uses the YYYY-MM-DD HH:mm:ss format.', example='2024-03-05 20:00:48'),
+    startTime?: string(name='StartTime', description='The time when the job started. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-03-05 20:00:48'),
     status?: string(name='Status', description='The job status. Valid values:
-
 - Pending: The job is queued.
 - Initing: The job is being initialized.
-- Succeed: The job ran successfully.
-- Failed: The job failed to run.
+- Succeed: The job completed successfully.
+- Failed: The job failed.
 - Running: The job is running.
 - Exception: A scheduling exception occurred.
 - Retrying: The job is being retried.
 - Expired: The job timed out.
 - Deleted: The job is deleted.
-- Suspended: The job is hibernated.
+- Suspended: The job is suspended.
 - Restarting: The job is being restarted.', example='Succeeded'),
     tasks?: [ 
       {
         executorPolicy?: {
           arraySpec?: {
-            indexEnd?: int32(name='IndexEnd', description='The end value of the array job index. Valid values: 0 to 4999. The value must be greater than or equal to the value of IndexStart.', example='9'),
+            indexEnd?: int32(name='IndexEnd', description='The end value of the array job index. Valid values: 0 to 4999. The value must be greater than or equal to IndexStart.', example='9'),
             indexStart?: int32(name='IndexStart', description='The start value of the array job index. Valid values: 0 to 4999.', example='0'),
             indexStep?: int32(name='IndexStep', description='The step size of the array job index.
-> If the array job attributes are IndexStart=1, IndexEnd=5, and IndexStep=2, the array job contains three subtasks with indexes 1, 3, and 5.', example='1'),
+> For example, if IndexStart is 1, IndexEnd is 5, and IndexStep is 2, the array job contains three subtasks with indexes 1, 3, and 5.', example='1'),
           }(name='ArraySpec', description='The array job details.'),
           maxCount?: int32(name='MaxCount', description='The maximum number of nodes for job execution.', example='10'),
         }(name='ExecutorPolicy', description='The task execution policy.'),
         executorStatus?: [ 
           {
             arrayId?: int32(name='ArrayId', description='The sub-job ID.', example='0'),
-            createTime?: string(name='CreateTime', description='The time when the job was created. The example uses the YYYY-MM-DD HH:mm:ss format.', example='2024-02-04 13:54:10'),
-            endTime?: string(name='EndTime', description='The time when the job ended. The example uses the YYYY-MM-DD HH:mm:ss format.', example='2024-02-04 13:54:10'),
-            startTime?: string(name='StartTime', description='The time when the job started. The example uses the YYYY-MM-DD HH:mm:ss format.', example='2024-02-04 13:54:10'),
+            createTime?: string(name='CreateTime', description='The time when the job was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-02-04 13:54:10'),
+            endTime?: string(name='EndTime', description='The time when the job ended. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-02-04 13:54:10'),
+            startTime?: string(name='StartTime', description='The time when the job started. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-02-04 13:54:10'),
             status?: string(name='Status', description='The job status.', example='Running'),
             statusReason?: string(name='StatusReason', description='The description of the status reason.', example='Creating executor'),
           }
@@ -1927,26 +2433,26 @@ Default value: General.', example='General'),
             cores?: float(name='Cores', description='The number of CPUs used to run the job.', example='1'),
             disks?: [ 
               {
-                size?: int32(name='Size', description='The cloud disk size.', example='100'),
+                size?: int32(name='Size', description='The size of the cloud disk.', example='100'),
                 type?: string(name='Type', description='The cloud disk type. Valid values:
 
-- System: System cloud disk.
-- Data: Data cloud disk.', example='System'),
+- System: system cloud disk.
+- Data: data cloud disk.', example='System'),
               }
             ](name='Disks', description='The cloud disk array.'),
-            enableHT?: boolean(name='EnableHT', description='Specifies whether to enable hyper-threading for the runtime environment. Default value: true.', example='true'),
-            hostNamePrefix?: string(name='HostNamePrefix', description='The hostname prefix of the runtime environment. The limits are as follows:
+            enableHT?: boolean(name='EnableHT', description='Specifies whether to enable hyper-threading in the runtime environment. Default value: true.', example='true'),
+            hostNamePrefix?: string(name='HostNamePrefix', description='The hostname prefix of the runtime environment. The following limits apply:
 
-- A period (.) and a hyphen (-) cannot be used as the first or last character, and cannot be used consecutively.
-- Windows environment: The length cannot exceed 10 characters. Periods (.) are not supported, and the name cannot contain only digits. Uppercase and lowercase letters, digits, and hyphens (-) are allowed.
-- Linux environment: The length cannot exceed 32 characters. Multiple periods (.) are supported. The string between periods is considered a segment, and each segment can contain uppercase and lowercase letters, digits, and hyphens (-).', example='compute'),
-            instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment. A maximum of 5 instance types are supported.'),
+- Periods (.) and hyphens (-) cannot be used as the first or last character, and cannot be used consecutively.
+- Windows environment: The length cannot exceed 10 characters. Periods (.) are not supported, and the name cannot contain only digits. It can contain uppercase and lowercase letters, digits, and hyphens (-).
+- Linux environment: The length cannot exceed 32 characters. Multiple periods (.) are supported. The string between two periods is a segment, and each segment can contain uppercase and lowercase letters, digits, and hyphens (-).', example='compute'),
+            instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment. A maximum of five instance types are supported.'),
             memory?: int32(name='Memory', description='The total amount of memory resources. Unit: GiB.', example='4'),
           }(name='Resource', description='The resource information.'),
           retryPolicy?: {
             exitCodeActions?: [ 
               {
-                action?: string(name='Action', description='The next action for the task. Valid values:
+                action?: string(name='Action', description='The next action of the task. Valid values:
 
 - Retry: The job starts a new retry when a specific exit code is matched.
 
@@ -1960,31 +2466,31 @@ Default value: General.', example='General'),
             {
               VM?: {
                 image?: string(name='Image', description='The image ID.', example='m-xxxx'),
-                prologScript?: string(name='PrologScript', description='The pre-processing script. Base64 encoding is required.', example='ZWNobyAiMTIzNCIgPiBgZGF0ZSArJXNg'),
-                script?: string(name='Script', description='The script used to run the job. Base64 encoding is required.', example='ZWNobyAiMTIzNCIgPiBgZGF0ZSArJXNg'),
-              }(name='VM', description='The ECS instance used.'),
+                prologScript?: string(name='PrologScript', description='The pre-processing script. The script must be Base64-encoded.', example='ZWNobyAiMTIzNCIgPiBgZGF0ZSArJXNg'),
+                script?: string(name='Script', description='The job execution script. The script must be Base64-encoded.', example='ZWNobyAiMTIzNCIgPiBgZGF0ZSArJXNg'),
+              }(name='VM', description='The ECS instance.'),
             }
           ](name='TaskExecutor', description='The task execution configuration.'),
           volumeMount?: [ 
             {
-              mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are key-value pairs in JSON format.
-- Format for mounting a NAS file system: {"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}
-> server specifies the mount target address of the NAS file system. path specifies the subdirectory under the NAS path, which must start with / and must already exist. vers specifies the NFS protocol version used to mount the NAS file system. Use v3. options specifies the custom parameters used when mounting the NAS file system, in the format of "xxx,xxx,xxx".
+              mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are in key-value pair format and passed in JSON.
+- Sample format for mounting a NAS file system: {"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}
+> server indicates the mount target address of the NAS file system. path indicates the subdirectory under the NAS path, which must start with a forward slash (/) and already exist. vers indicates the NFS protocol version used to mount the NAS file system. We recommend that you use v3. options indicates the custom parameters used when mounting the NAS file system, in the format of "xxx,xxx,xxx".
 
-- Format for mounting an OSS bucket: {"bucket":"xxxxx", "url":"oss-cn-heyuan-internal.aliyuncs.com","path":"/data","akId":"xxxxx","akSecret":"xxxxx"}
-> bucket specifies the name of the OSS bucket. url specifies the endpoint of the OSS bucket. You can log on to the OSS console and obtain the endpoint on the Overview page of the bucket. path specifies the directory structure relative to the root directory of the bucket when mounting. The default value is /, and the directory must already exist. akId specifies the AccessKey ID used for direct authorization with an AccessKey pair. akSecret specifies the AccessKey secret used for direct authorization with an AccessKey pair.', example='{"bucket":"demo-bucket","otherOpts":"-o allow_other","url":"oss-cn-hangzhou.aliyuncs.com"}'),
-              mountPath?: string(name='MountPath', description='The directory where the data volume is mounted to the task.
+- Sample format for mounting an OSS bucket: {"bucket":"xxxxx", "url":"oss-cn-heyuan-internal.aliyuncs.com","path":"/data","akId":"xxxxx","akSecret":"xxxxx"}
+> bucket indicates the name of the OSS bucket. url indicates the endpoint of the OSS bucket. You can log on to the OSS console and obtain the endpoint on the Overview page of the bucket. path indicates the directory structure relative to the root directory of the bucket when mounting. The default value is /, and the directory must already exist. akId indicates the AccessKey ID used for direct authorization. akSecret indicates the AccessKey secret used for direct authorization.', example='{"bucket":"demo-bucket","otherOpts":"-o allow_other","url":"oss-cn-hangzhou.aliyuncs.com"}'),
+              mountPath?: string(name='MountPath', description='The directory where the data volume is mounted.
 
-> The content in the mount directory will be directly overwritten by the content of the volume. Use this parameter with caution.', example='/cromwell_inputs/1234abcd'),
+> The content in the mount directory is directly overwritten by the content of the volume. Use this parameter with caution.', example='/cromwell_inputs/1234abcd'),
               volumeDriver?: string(name='VolumeDriver', description='The supported data volume types. Valid values:
-- alicloud/nas: Mount a NAS file system.
-- alicloud/oss: Mount an OSS bucket.', example='alicloud/nas'),
+- alicloud/nas: mounts a NAS file system.
+- alicloud/oss: mounts an OSS bucket.', example='alicloud/nas'),
             }
           ](name='VolumeMount', description='The list of data volumes mounted to the task. A maximum of 10 data volumes are supported.'),
         }(name='TaskSpec', description='The task specification details.'),
         taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job is a long-running job.', example='true'),
       }
-    ](name='Tasks', description='The task list. Currently, only one task is supported.'),
+    ](name='Tasks', description='The list of tasks. Currently, only one task is supported.'),
   }(name='JobInfo', description='The job details.'),
   requestId?: string(name='RequestId', description='The request ID.', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
 }
@@ -2086,7 +2592,7 @@ async function getJobRecordDuration(request: GetJobRecordDurationRequest): GetJo
 }
 
 model GetJobTemplateRequest {
-  jobTemplateId?: string(name='JobTemplateId', description='The job template ID.
+  jobTemplateId?: string(name='JobTemplateId', description='The ID of the job template.
 
 This parameter is required.', example='jt-xxxx'),
 }
@@ -2101,7 +2607,8 @@ model GetJobTemplateResponseBody = {
 - Performance: compute-optimized.', example='General'),
       network?: {
         enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to create a public IP address for the job. Default value: false.', example='false'),
-        vswitch?: [ string ](name='Vswitch', description='The vSwitches.', example='vsw-xxxx'),
+        vpcConnectionId?: string(name='VpcConnectionId', description='The network connectivity ID.', example='vc-xxx'),
+        vswitch?: [ string ](name='Vswitch', description='The vSwitches.', example='["vsw-xxx"]'),
       }(name='Network', description='The network configuration.'),
       pool?: string(name='Pool', description='The job resource pool.', example='my-pool'),
       priority?: int32(name='Priority', description='The job priority. A larger value indicates a higher scheduling priority for the job.', example='1'),
@@ -2116,40 +2623,45 @@ model GetJobTemplateResponseBody = {
     jobName?: string(name='JobName', description='The job name.', example='test-job'),
     jobScheduler?: string(name='JobScheduler', description='The job scheduler type.', example='HPC'),
     securityPolicy?: {
+      fireWallPolicy?: {
+        firewallPolicyIds?: [ string ](name='FirewallPolicyIds', description='The firewall policy IDs.'),
+      }(name='FireWallPolicy', description='The firewall policy.'),
       securityGroup?: {
-        securityGroupIds?: [ string ](name='SecurityGroupIds', description='The security group IDs.', example='sg-xxxx'),
+        securityGroupIds?: [ string ](name='SecurityGroupIds', description='The security group IDs.', example='["sg-xxx"]'),
       }(name='SecurityGroup', description='The security group.'),
     }(name='SecurityPolicy', description='The security policy.'),
     tasks?: [ 
       {
         executorPolicy?: {
           arraySpec?: {
-            indexEnd?: int32(name='IndexEnd', description='The end index of the array job. Valid values: 0 to 4999. The value must be greater than or equal to the value of IndexStart.', example='9'),
+            indexEnd?: int32(name='IndexEnd', description='The end index of the array job. Valid values: 0 to 4999. The value must be greater than or equal to IndexStart.', example='9'),
             indexStart?: int32(name='IndexStart', description='The start index of the array job. Valid values: 0 to 4999.', example='0'),
             indexStep?: int32(name='IndexStep', description='The step size of the array job index.', example='1'),
           }(name='ArraySpec', description='The details of the array job.'),
           maxCount?: int32(name='MaxCount', description='The maximum number of nodes for the job execution.', example='1'),
-        }(name='ExecutorPolicy', description='The execution policy of the task.'),
+        }(name='ExecutorPolicy', description='The execution policy for the task.'),
         taskName?: string(name='TaskName', description='The task name.', example='task0'),
         taskSpec?: {
           resource?: {
             cores?: float(name='Cores', description='The number of CPU cores in the runtime environment.', example='2'),
             disks?: [ 
               {
-                size?: int32(name='Size', description='The size of the cloud disk. Unit: GiB.', example='40'),
-                type?: string(name='Type', description='The type of the cloud disk.', example='System'),
+                size?: int32(name='Size', description='The cloud disk size. Unit: GiB.', example='40'),
+                type?: string(name='Type', description='The cloud disk type.', example='System'),
               }
-            ](name='Disks', description='The array of cloud disks.'),
-            enableHT?: boolean(name='EnableHT', description='Indicates whether hyper-threading is enabled in the runtime environment.', example='true'),
+            ](name='Disks', description='The cloud disk array.'),
+            enableHT?: boolean(name='EnableHT', description='Specifies whether hyper-threading is enabled in the runtime environment.', example='true'),
             hostNamePrefix?: string(name='HostNamePrefix', description='The hostname prefix of the runtime environment.', example='compute'),
-            instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment.', example='ecs.c7a.8xlarge'),
+            instanceTypes?: [ string ](name='InstanceTypes', description='The instance types of the runtime environment.', example='["ecs.c7.2xlarge"]'),
             memory?: float(name='Memory', description='The memory size of the runtime environment. Unit: GiB.', example='4'),
           }(name='Resource', description='The resource information of the runtime environment.'),
           retryPolicy?: {
             exitCodeActions?: [ 
               {
-                action?: string(name='Action', description='The next action of the task. Valid values: Retry: retries the task. Exit: exits the task.', example='Retry'),
-                exitCode?: long(name='ExitCode', description='The exit code of the task. It is used together with the Action parameter to form the job retry rule. Valid values: 0 to 255.', example='1'),
+                action?: string(name='Action', description='The next action for the task. Valid values:
+- Retry: Retries the task.
+- Exit: Exits the task.', example='Retry'),
+                exitCode?: long(name='ExitCode', description='The task exit code. This code is used together with Action to form the job retry rule. Valid values: 0 to 255.', example='1'),
               }
             ](name='ExitCodeActions', description='The retry rules.'),
             retryCount?: int32(name='RetryCount', description='The number of retries.', example='5'),
@@ -2157,45 +2669,48 @@ model GetJobTemplateResponseBody = {
           taskExecutor?: [ 
             {
               container?: {
-                appId?: string(name='AppId', description='The application ID of the container.', example='ci-vm-32k6LXAi3cOG'),
-                arg?: [ string ](name='Arg', description='The arguments for the container startup commands.', example='60s'),
-                command?: [ string ](name='Command', description='The startup commands of the container.', example='sleep'),
+                appId?: string(name='AppId', description='The ID of the container application.', example='ci-vm-32k6LXAi3cOG'),
+                arg?: [ string ](name='Arg', description='The arguments for the startup commands of the container.', example='["60s"]'),
+                command?: [ string ](name='Command', description='The startup commands of the container.', example='["sleep"]'),
                 environmentVars?: [ 
                   {
                     name?: string(name='Name', description='The name of the environment variable.', example='PATH'),
-                    value?: string(name='Value', description='The value of the environment variable.', example='/usr/local/bin'),
+                    value?: string(name='Value', description='The environment variable value.', example='/usr/local/bin'),
                   }
                 ](name='EnvironmentVars', description='The environment variables of the container.'),
                 gpuDriverVersion?: string(name='GpuDriverVersion', description='The GPU driver version.', example='tesla=535'),
                 image?: string(name='Image', description='The container image.', example='registry-vpc.cn-hangzhou.aliyuncs.com/ehpc/hpl:latest'),
-                imageRegistryOptions?: string(name='ImageRegistryOptions', description='The mount parameters for the self-managed image registry. The parameters are in key-value pairs and passed in JSON format.', example='{}'),
+                imageRegistryOptions?: string(name='ImageRegistryOptions', description='The list of mount parameters for the self-managed image registry. The parameters are in key-value pair format and passed in JSON.', example='{}'),
                 privileged?: boolean(name='Privileged', description='Specifies whether the container runs in privileged mode. Default value: false.', example='true'),
                 workingDir?: string(name='WorkingDir', description='The working directory of the container.', example='/usr/local/'),
               }(name='Container', description='The container environment.'),
               VM?: {
-                appId?: string(name='AppId', description='The VM application ID.', example='ci-vm-9jc58Pm5Leky'),
+                appId?: string(name='AppId', description='The ID of the virtual machine application.', example='ci-vm-9jc58Pm5Leky'),
                 image?: string(name='Image', description='The image ID.', example='m-xxxx'),
-                password?: string(name='Password', description='The logon password for the VM environment.', example='EHPC@1234'),
-                prologScript?: string(name='PrologScript', description='The prolog script. It must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
-                script?: string(name='Script', description='The job script. It must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
+                password?: string(name='Password', description='The logon password for the virtual machine environment.', example='EHPC@1234'),
+                prologScript?: string(name='PrologScript', description='The prolog script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
+                script?: string(name='Script', description='The job execution script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
               }(name='VM', description='The virtual machine environment.'),
             }
           ](name='TaskExecutor', description='The task execution configuration.'),
           volumeMount?: [ 
             {
-              mountOptions?: string(name='MountOptions', description='The list of mount options for the data volume. The options are passed in JSON format as key-value pairs.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
-              mountPath?: string(name='MountPath', description='The mount path of the data volume for the task.', example='/mnt'),
-              readOnly?: boolean(name='ReadOnly', description='Indicates whether the data volume is read-only.', example='false'),
-              volumeDriver?: string(name='VolumeDriver', description='The type of the data volume.', example='alicloud/nas'),
+              mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are in key-value pair format and passed in JSON.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
+              mountPath?: string(name='MountPath', description='The directory where the data volume is mounted to the task.', example='/mnt'),
+              readOnly?: boolean(name='ReadOnly', description='Specifies whether the data volume is read-only.', example='false'),
+              volumeDriver?: string(name='VolumeDriver', description='The supported data volume type.', example='alicloud/nas'),
             }
           ](name='VolumeMount', description='The list of data volumes mounted to the task. A maximum of 10 volumes can be mounted.'),
         }(name='TaskSpec', description='The task specifications.'),
-        taskSustainable?: boolean(name='TaskSustainable', description='Indicates whether the job is a long-running job. Valid values: true: The job is a background service job. false: The job is a batch job. Default value: false.', example='false'),
+        taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job is a long-running job. Valid values:
+- true: The job is a background service job.
+- false: The job is a batch job.
+Default value: false.', example='false'),
       }
     ](name='Tasks', description='The tasks.'),
   }(name='JobTemplateConfig', description='The template configuration.'),
   jobTemplateDescription?: string(name='JobTemplateDescription', description='The template description.', example='Demo'),
-  jobTemplateId?: string(name='JobTemplateId', description='The job template ID.', example='jt-xxxx'),
+  jobTemplateId?: string(name='JobTemplateId', description='The ID of the job template.', example='jt-xxxx'),
   jobTemplateName?: string(name='JobTemplateName', description='The template name.', example='my-template'),
   requestId?: string(name='RequestId', description='The request ID.', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
   status?: string(name='Status', description='The status of the job template.', example='Working'),
@@ -2788,6 +3303,96 @@ async function listExecutors(request: ListExecutorsRequest): ListExecutorsRespon
   return listExecutorsWithOptions(request, runtime);
 }
 
+model ListFirewallPoliciesRequest {
+  filter?: {
+    firewallPolicyId?: string(name='FirewallPolicyId', description='The ID of the firewall policy.', example='fw-xxx'),
+    name?: string(name='Name', description='The name of the firewall.', example='firewall1'),
+  }(name='Filter', description='The filter conditions for the query.'),
+  pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page for a paged query. Valid values: 1 to 100. Default value: 20.', example='50'),
+}
+
+model ListFirewallPoliciesShrinkRequest {
+  filterShrink?: string(name='Filter', description='The filter conditions for the query.'),
+  pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page for a paged query. Valid values: 1 to 100. Default value: 20.', example='50'),
+}
+
+model ListFirewallPoliciesResponseBody = {
+  firewallPolicies?: [ 
+    {
+      createTime?: string(name='CreateTime', description='The time when the firewall policy was created.', example='2026-11-25 16:25:31'),
+      description?: string(name='Description', description='The description of the firewall policy.', example='firewall1'),
+      firewallPolicyId?: string(name='FirewallPolicyId', description='The ID of the firewall policy.', example='fw-xxx'),
+      name?: string(name='Name', description='The firewall policy name.', example='firewall1'),
+      status?: string(name='Status', description='The status of the firewall policy.', example='Available'),
+      updateTime?: string(name='UpdateTime', description='The time when the firewall policy was updated.', example='2026-11-25 16:25:31'),
+    }
+  ](name='FirewallPolicies', description='The firewall policy array.'),
+  pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The page size.', example='10'),
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries that meet the current request conditions. This parameter is optional and is not returned by default.', example='1'),
+}
+
+model ListFirewallPoliciesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListFirewallPoliciesResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the firewall policy list.
+ *
+ * @param tmpReq ListFirewallPoliciesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListFirewallPoliciesResponse
+ */
+async function listFirewallPoliciesWithOptions(tmpReq: ListFirewallPoliciesRequest, runtime: Util.RuntimeOptions): ListFirewallPoliciesResponse {
+  Util.validateModel(tmpReq);
+  var request = new ListFirewallPoliciesShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.filter)) {
+    request.filterShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.filter, 'Filter', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.filterShrink)) {
+    query['Filter'] = request.filterShrink;
+  }
+  if (!Util.isUnset(request.pageNumber)) {
+    query['PageNumber'] = request.pageNumber;
+  }
+  if (!Util.isUnset(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListFirewallPolicies',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the firewall policy list.
+ *
+ * @param request ListFirewallPoliciesRequest
+ * @return ListFirewallPoliciesResponse
+ */
+async function listFirewallPolicies(request: ListFirewallPoliciesRequest): ListFirewallPoliciesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listFirewallPoliciesWithOptions(request, runtime);
+}
+
 model ListImagesRequest {
   imageCategory?: string(name='ImageCategory', description='The image source. Valid values:
 - Public: public images provided by Alibaba Cloud
@@ -3193,7 +3798,7 @@ model ListJobsShrinkRequest {
 model ListJobsResponseBody = {
   jobList?: [ 
     {
-      appExtraInfo?: string(name='AppExtraInfo', description='The additional information about the application.', example='{\\\\"xxx\\\\": \\\\"xxxxx\\\\"}'),
+      appExtraInfo?: string(name='AppExtraInfo', description='The additional information about the application.', example='{\\"xxx\\": \\"xxxxx\\"}'),
       appName?: string(name='AppName', description='The application name.', example='Alphafold3'),
       createTime?: string(name='CreateTime', description='The time when the job was submitted. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-01-25 12:29:21'),
       endTime?: string(name='EndTime', description='The time when the job ended. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-01-25 12:35:23'),
@@ -3410,6 +4015,75 @@ async function listPools(request: ListPoolsRequest): ListPoolsResponse {
   return listPoolsWithOptions(request, runtime);
 }
 
+model ListSchedulingPoliciesRequest {
+  pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries to return on each page. Maximum value: 100. Default value: 10.', example='20'),
+}
+
+model ListSchedulingPoliciesResponseBody = {
+  pageNumber?: int32(name='PageNumber', description='The current page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The page size.', example='20'),
+  requestId?: string(name='RequestId', description='Id of the request', example='04F0F334-1335-436C-A1D7-6C044FE7****'),
+  schedulingPolicies?: [ 
+    {
+      createTime?: string(name='CreateTime', description='The creation time.', example='2026-06-03 18:27:16'),
+      name?: string(name='Name', description='The name of the scheduling policy.', example='policy1'),
+      schedulingPolicyId?: string(name='SchedulingPolicyId', description='The ID of the scheduling policy.', example='policy-xxxx'),
+    }
+  ](name='SchedulingPolicies', description='The list of scheduling policies.'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries that meet the request conditions. This parameter is optional and is not returned by default.', example='40'),
+}
+
+model ListSchedulingPoliciesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListSchedulingPoliciesResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries scheduling policies.
+ *
+ * @param request ListSchedulingPoliciesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListSchedulingPoliciesResponse
+ */
+async function listSchedulingPoliciesWithOptions(request: ListSchedulingPoliciesRequest, runtime: Util.RuntimeOptions): ListSchedulingPoliciesResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.pageNumber)) {
+    query['PageNumber'] = request.pageNumber;
+  }
+  if (!Util.isUnset(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListSchedulingPolicies',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries scheduling policies.
+ *
+ * @param request ListSchedulingPoliciesRequest
+ * @return ListSchedulingPoliciesResponse
+ */
+async function listSchedulingPolicies(request: ListSchedulingPoliciesRequest): ListSchedulingPoliciesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listSchedulingPoliciesWithOptions(request, runtime);
+}
+
 model ListTagResourcesRequest {
   maxResult?: int32(name='MaxResult', description='The number of records per page.', example='20'),
   nextToken?: string(name='NextToken', description='A pagination token.', example='1d2db86scXXXXXXXXXX'),
@@ -3502,6 +4176,103 @@ async function listTagResources(request: ListTagResourcesRequest): ListTagResour
   return listTagResourcesWithOptions(request, runtime);
 }
 
+model ListVpcConnectionsRequest {
+  filter?: {
+    vpcId?: string(name='VpcId', description='The VPC ID.', example='vpc-xxx'),
+  }(name='Filter', description='The filter conditions for the query.'),
+  pageNumber?: int32(name='PageNumber', description='The page number. Default value: 1.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries to return on each page. Valid values: 1 to 100. Default value: 20.', example='10'),
+}
+
+model ListVpcConnectionsShrinkRequest {
+  filterShrink?: string(name='Filter', description='The filter conditions for the query.'),
+  pageNumber?: int32(name='PageNumber', description='The page number. Default value: 1.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries to return on each page. Valid values: 1 to 100. Default value: 20.', example='10'),
+}
+
+model ListVpcConnectionsResponseBody = {
+  pageNumber?: int32(name='PageNumber', description='The current page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='50'),
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries that meet the query conditions. This parameter is optional and is not returned by default.', example='40'),
+  vpcConnections?: [ 
+    {
+      createTime?: string(name='CreateTime', description='The time when the network connection was created.', example='2026-11-25 16:25:31'),
+      description?: string(name='Description', description='The network connection description.', example='connection1'),
+      managedVpc?: {
+        vpcCidr?: string(name='VpcCidr', description='The CIDR block of the managed VPC.', example='10.0.0.0/8'),
+        vpcId?: string(name='VpcId', description='The ID of the managed VPC.', example='vpc-xxx'),
+      }(name='ManagedVpc', description='The VPC information on the managed side.'),
+      name?: string(name='Name', description='The network connection name.', example='vpcconnection'),
+      status?: string(name='Status', description='The network connection status.', example='Available'),
+      updateTime?: string(name='UpdateTime', description='The time when the network connection was updated.', example='2026-11-25 16:25:31'),
+      userVpc?: {
+        vpcCidr?: string(name='VpcCidr', description='The CIDR block of the user VPC.', example='10.0.0.0/8'),
+        vpcId?: string(name='VpcId', description='The ID of the user VPC.', example='vpc-xxx'),
+      }(name='UserVpc', description='The VPC information on the user side.'),
+      vpcConnectionId?: string(name='VpcConnectionId', description='The network connection ID.', example='vc-xxx'),
+    }
+  ](name='VpcConnections', description='The array of network connections.'),
+}
+
+model ListVpcConnectionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListVpcConnectionsResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the list of network connections.
+ *
+ * @param tmpReq ListVpcConnectionsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListVpcConnectionsResponse
+ */
+async function listVpcConnectionsWithOptions(tmpReq: ListVpcConnectionsRequest, runtime: Util.RuntimeOptions): ListVpcConnectionsResponse {
+  Util.validateModel(tmpReq);
+  var request = new ListVpcConnectionsShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.filter)) {
+    request.filterShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.filter, 'Filter', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.filterShrink)) {
+    query['Filter'] = request.filterShrink;
+  }
+  if (!Util.isUnset(request.pageNumber)) {
+    query['PageNumber'] = request.pageNumber;
+  }
+  if (!Util.isUnset(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListVpcConnections',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the list of network connections.
+ *
+ * @param request ListVpcConnectionsRequest
+ * @return ListVpcConnectionsResponse
+ */
+async function listVpcConnections(request: ListVpcConnectionsRequest): ListVpcConnectionsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listVpcConnectionsWithOptions(request, runtime);
+}
+
 model RemoveImageRequest {
   imageId?: string(name='ImageId', description='The image ID.
 
@@ -3574,14 +4345,14 @@ model SynchronizeAppRequest {
   appId?: string(name='AppId', description='The application ID.
 
 This parameter is required.', example='ci-vm-rYfypJKwlN9Y'),
-  targetRegionIds?: [ string ](name='TargetRegionIds', description='The list of target region IDs. If the list includes \\\\"all\\\\", the application is synchronized to all other unsynchronized regions by default.'),
+  targetRegionIds?: [ string ](name='TargetRegionIds', description='The list of target region IDs. If the list includes \\"all\\", the application is synchronized to all other unsynchronized regions by default.'),
 }
 
 model SynchronizeAppShrinkRequest {
   appId?: string(name='AppId', description='The application ID.
 
 This parameter is required.', example='ci-vm-rYfypJKwlN9Y'),
-  targetRegionIdsShrink?: string(name='TargetRegionIds', description='The list of target region IDs. If the list includes \\\\"all\\\\", the application is synchronized to all other unsynchronized regions by default.'),
+  targetRegionIdsShrink?: string(name='TargetRegionIds', description='The list of target region IDs. If the list includes \\"all\\", the application is synchronized to all other unsynchronized regions by default.'),
 }
 
 model SynchronizeAppResponseBody = {
@@ -3868,6 +4639,92 @@ async function updateActionPlan(request: UpdateActionPlanRequest): UpdateActionP
   return updateActionPlanWithOptions(request, runtime);
 }
 
+model UpdateFirewallPolicyRequest {
+  description?: string(name='Description', description='The description of the firewall policy.', example='firewall1'),
+  firewallPolicyId?: string(name='FirewallPolicyId', description='The firewall policy ID.', example='fw-xxx'),
+  firewallRules?: [ 
+    {
+      description?: string(name='Description', description='The description of the rule.', example='Rule1'),
+      ipProtocol?: string(name='IpProtocol', description='The network or transport layer protocol.', example='TCP'),
+      portRange?: string(name='PortRange', description='The port range.', example='22/22'),
+      sourceCidrIp?: string(name='SourceCidrIp', description='The source CIDR block.', example='10.0.0.0/8'),
+    }
+  ](name='FirewallRules', description='The array of firewall policy rules.'),
+  name?: string(name='Name', description='The firewall policy name.', example='firewall1'),
+}
+
+model UpdateFirewallPolicyShrinkRequest {
+  description?: string(name='Description', description='The description of the firewall policy.', example='firewall1'),
+  firewallPolicyId?: string(name='FirewallPolicyId', description='The firewall policy ID.', example='fw-xxx'),
+  firewallRulesShrink?: string(name='FirewallRules', description='The array of firewall policy rules.'),
+  name?: string(name='Name', description='The firewall policy name.', example='firewall1'),
+}
+
+model UpdateFirewallPolicyResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+}
+
+model UpdateFirewallPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateFirewallPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Updates the firewall policy.
+ *
+ * @param tmpReq UpdateFirewallPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return UpdateFirewallPolicyResponse
+ */
+async function updateFirewallPolicyWithOptions(tmpReq: UpdateFirewallPolicyRequest, runtime: Util.RuntimeOptions): UpdateFirewallPolicyResponse {
+  Util.validateModel(tmpReq);
+  var request = new UpdateFirewallPolicyShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.firewallRules)) {
+    request.firewallRulesShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.firewallRules, 'FirewallRules', 'json');
+  }
+  var query = {};
+  if (!Util.isUnset(request.description)) {
+    query['Description'] = request.description;
+  }
+  if (!Util.isUnset(request.firewallPolicyId)) {
+    query['FirewallPolicyId'] = request.firewallPolicyId;
+  }
+  if (!Util.isUnset(request.firewallRulesShrink)) {
+    query['FirewallRules'] = request.firewallRulesShrink;
+  }
+  if (!Util.isUnset(request.name)) {
+    query['Name'] = request.name;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'UpdateFirewallPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Updates the firewall policy.
+ *
+ * @param request UpdateFirewallPolicyRequest
+ * @return UpdateFirewallPolicyResponse
+ */
+async function updateFirewallPolicy(request: UpdateFirewallPolicyRequest): UpdateFirewallPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return updateFirewallPolicyWithOptions(request, runtime);
+}
+
 model UpdateJobRecordDurationRequest {
   jobRecordDuration?: long(name='JobRecordDuration', description='The retention period of job records. Unit: days. Valid values: 1 to 30. Default value: 30.
 
@@ -3929,48 +4786,52 @@ model UpdateJobTemplateRequest {
   jobTemplateConfig?: {
     deploymentPolicy?: {
       allocationSpec?: string(name='AllocationSpec', description='The resource type.', example='Dedicated'),
-      level?: string(name='Level', description='The computing power level. This parameter is valid only when the resource type is economy. Valid values: General: general-purpose. Performance: performance-enhanced.', example='General'),
+      level?: string(name='Level', description='The computing power level. This parameter takes effect only when the resource type is economy. Valid values: General: general-purpose. Performance: compute-optimized.', example='General'),
       network?: {
         enableExternalIpAddress?: boolean(name='EnableExternalIpAddress', description='Specifies whether to assign a public IP address to the job. Default value: false.', example='false'),
+        vpcConnectionId?: string(name='VpcConnectionId', description='The network connectivity ID.', example='vc-xxx'),
         vswitch?: [ string ](name='Vswitch', description='The vSwitches.', example='vsw-xxxx'),
       }(name='Network', description='The network configuration.'),
-      pool?: string(name='Pool', description='The job resource pool.', example='my-pool'),
-      priority?: int32(name='Priority', description='The job priority. A larger value indicates a higher scheduling priority for the job.', example='1'),
+      pool?: string(name='Pool', description='The resource pool of the job.', example='my-pool'),
+      priority?: int32(name='Priority', description='The priority of the job. A larger value indicates a higher scheduling priority.', example='1'),
       tags?: [ 
         {
-          key?: string(name='Key', description='The job tag key.
+          key?: string(name='Key', description='The key of the tag.
 
 This parameter is required.', example='TestKey'),
-          value?: string(name='Value', description='The job tag value.', example='TestValue'),
+          value?: string(name='Value', description='The value of the tag.', example='TestValue'),
         }
-      ](name='Tags', description='The job tags.'),
+      ](name='Tags', description='The tags of the job.'),
     }(name='DeploymentPolicy', description='The resource deployment policy.'),
-    jobDescription?: string(name='JobDescription', description='The job description.', example='Demo'),
-    jobName?: string(name='JobName', description='The job name.', example='test-job'),
-    jobScheduler?: string(name='JobScheduler', description='The job scheduler type.', example='HPC'),
+    jobDescription?: string(name='JobDescription', description='The description of the job.', example='Demo'),
+    jobName?: string(name='JobName', description='The name of the job.', example='test-job'),
+    jobScheduler?: string(name='JobScheduler', description='The type of the job scheduler.', example='HPC'),
     securityPolicy?: {
+      fireWallPolicy?: {
+        firewallPolicyIds?: [ string ](name='FirewallPolicyIds', description='The firewall policy array.'),
+      }(name='FireWallPolicy', description='The firewall policy.'),
       securityGroup?: {
-        securityGroupIds?: [ string ](name='SecurityGroupIds', description='The security group IDs.', example='sg-xxxx'),
+        securityGroupIds?: [ string ](name='SecurityGroupIds', description='The IDs of the security groups.', example='sg-xxxx'),
       }(name='SecurityGroup', description='The security group.'),
     }(name='SecurityPolicy', description='The security policy.'),
     tasks?: [ 
       {
         executorPolicy?: {
           arraySpec?: {
-            indexEnd?: int32(name='IndexEnd', description='The end value of the array job index. Valid values: 0 to 4999. The value must be greater than or equal to the value of IndexStart.', example='9'),
-            indexStart?: int32(name='IndexStart', description='The start value of the array job index. Valid values: 0 to 4999.', example='0'),
-            indexStep?: int32(name='IndexStep', description='The step size of the array job index.', example='1'),
-          }(name='ArraySpec', description='The array job details.'),
-          maxCount?: int32(name='MaxCount', description='The maximum number of nodes for job execution.', example='1'),
+            indexEnd?: int32(name='IndexEnd', description='The end index of the array job. Valid values: 0 to 4999. The value must be greater than or equal to IndexStart.', example='9'),
+            indexStart?: int32(name='IndexStart', description='The start index of the array job. Valid values: 0 to 4999.', example='0'),
+            indexStep?: int32(name='IndexStep', description='The index step of the array job.', example='1'),
+          }(name='ArraySpec', description='The details of the array job.'),
+          maxCount?: int32(name='MaxCount', description='The maximum number of nodes on which the job can run.', example='1'),
         }(name='ExecutorPolicy', description='The task execution policy.'),
         taskName?: string(name='TaskName', description='The task name.', example='task0'),
         taskSpec?: {
           resource?: {
-            cores?: float(name='Cores', description='The number of CPUs in the runtime environment.', example='2'),
+            cores?: float(name='Cores', description='The number of CPU cores in the runtime environment.', example='2'),
             disks?: [ 
               {
                 size?: int32(name='Size', description='The size of the cloud disk. Unit: GiB.', example='40'),
-                type?: string(name='Type', description='The type of the cloud disk.', example='System'),
+                type?: string(name='Type', description='The cloud disk type.', example='System'),
               }
             ](name='Disks', description='The cloud disk array.'),
             enableHT?: boolean(name='EnableHT', description='Specifies whether hyper-threading is enabled in the runtime environment.', example='true'),
@@ -3984,7 +4845,7 @@ This parameter is required.', example='TestKey'),
                 action?: string(name='Action', description='The next action of the task. Valid values:
 - Retry: Retries the task.
 - Exit: Exits the task.', example='Retry'),
-                exitCode?: long(name='ExitCode', description='The task exit code. This parameter is used together with Action to form the job retry rule. Valid values: 0 to 255.', example='1'),
+                exitCode?: long(name='ExitCode', description='The exit code of the task. This code is used with Action to define the retry rules for the job. Valid values: 0 to 255.', example='1'),
               }
             ](name='ExitCodeActions', description='The retry rules.'),
             retryCount?: int32(name='RetryCount', description='The number of retries.', example='5'),
@@ -3993,7 +4854,7 @@ This parameter is required.', example='TestKey'),
             {
               container?: {
                 appId?: string(name='AppId', description='The ID of the container application.', example='ci-vm-32k6LXAi3cOG'),
-                arg?: [ string ](name='Arg', description='The arguments for the container startup command.', example='60s'),
+                arg?: [ string ](name='Arg', description='The arguments for the container startup commands.', example='60s'),
                 command?: [ string ](name='Command', description='The list of container startup commands.', example='sleep'),
                 environmentVars?: [ 
                   {
@@ -4003,7 +4864,7 @@ This parameter is required.', example='TestKey'),
                 ](name='EnvironmentVars', description='The environment variables of the container.'),
                 gpuDriverVersion?: string(name='GpuDriverVersion', description='The GPU driver version.', example='tesla=535'),
                 image?: string(name='Image', description='The container image.', example='registry-vpc.cn-hangzhou.aliyuncs.com/ehpc/hpl:latest'),
-                imageRegistryOptions?: string(name='ImageRegistryOptions', description='The list of mount parameters for the self-managed image repository. The parameters are in key-value pair format and passed in JSON.', example='{}'),
+                imageRegistryOptions?: string(name='ImageRegistryOptions', description='The list of mount parameters for the self-managed image registry. The parameters are in key-value pair format and passed in JSON.', example='{}'),
                 privileged?: boolean(name='Privileged', description='Specifies whether the container runs in privileged mode. Default value: false.', example='true'),
                 workingDir?: string(name='WorkingDir', description='The working directory of the container.', example='/usr/local/'),
               }(name='Container', description='The container environment.'),
@@ -4011,38 +4872,41 @@ This parameter is required.', example='TestKey'),
                 appId?: string(name='AppId', description='The ID of the virtual machine application.', example='ci-vm-9jc58Pm5Leky'),
                 image?: string(name='Image', description='The image ID.', example='m-xxxx'),
                 password?: string(name='Password', description='The logon password for the virtual machine environment.', example='EHPC@1234'),
-                prologScript?: string(name='PrologScript', description='The preprocessing script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
+                prologScript?: string(name='PrologScript', description='The prolog script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
                 script?: string(name='Script', description='The job execution script. The script must be Base64-encoded.', example='ZWNobyBoZWxsbyBlY3Mh'),
               }(name='VM', description='The virtual machine environment.'),
             }
           ](name='TaskExecutor', description='The task execution configuration.'),
           volumeMount?: [ 
             {
-              mountOptions?: string(name='MountOptions', description='The list of mount options for the data volume. The options are passed as key-value pairs in JSON format.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
-              mountPath?: string(name='MountPath', description='The directory where the data volume is mounted for the task.', example='/mnt'),
+              mountOptions?: string(name='MountOptions', description='The list of mount parameters for the data volume. The parameters are in key-value pair format and passed in JSON.', example='{"server":"xxxxx-xxxxx.cn-heyuan.nas.aliyuncs.com","vers":"3","path":"/data","options":"nolock,tcp,noresvport"}'),
+              mountPath?: string(name='MountPath', description='The directory where the data volume is mounted to the task.', example='/mnt'),
               readOnly?: boolean(name='ReadOnly', description='Specifies whether the data volume is read-only.', example='false'),
               volumeDriver?: string(name='VolumeDriver', description='The supported data volume type.', example='alicloud/nas'),
             }
-          ](name='VolumeMount', description='The list of data volumes mounted to the task. You can mount up to 10 data volumes.'),
+          ](name='VolumeMount', description='The list of data volumes mounted to the task. A maximum of 10 data volumes are supported.'),
         }(name='TaskSpec', description='The task specification details.'),
-        taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job is long-running. Valid values: true: Background service job. false: Batch job. Default value: false.', example='false'),
+        taskSustainable?: boolean(name='TaskSustainable', description='Specifies whether the job is a long-running job. Valid values:
+- true: The job is a background service job.
+- false: The job is a batch job.
+Default value: false.', example='false'),
       }
-    ](name='Tasks', description='The task list. A maximum of five tasks are supported.'),
-  }(name='JobTemplateConfig', description='The template configuration.'),
-  jobTemplateDescription?: string(name='JobTemplateDescription', description='The template description.', example='Demo'),
-  jobTemplateId?: string(name='JobTemplateId', description='The job template ID.
+    ](name='Tasks', description='The list of tasks. A maximum of 5 tasks are supported.'),
+  }(name='JobTemplateConfig', description='The configuration of the template.'),
+  jobTemplateDescription?: string(name='JobTemplateDescription', description='The description of the template.', example='Demo'),
+  jobTemplateId?: string(name='JobTemplateId', description='The ID of the job template.
 
 This parameter is required.', example='jt-xxxx'),
-  jobTemplateName?: string(name='JobTemplateName', description='The template name.', example='my-template'),
+  jobTemplateName?: string(name='JobTemplateName', description='The name of the template.', example='my-template'),
 }
 
 model UpdateJobTemplateShrinkRequest {
-  jobTemplateConfigShrink?: string(name='JobTemplateConfig', description='The template configuration.'),
-  jobTemplateDescription?: string(name='JobTemplateDescription', description='The template description.', example='Demo'),
-  jobTemplateId?: string(name='JobTemplateId', description='The job template ID.
+  jobTemplateConfigShrink?: string(name='JobTemplateConfig', description='The configuration of the template.'),
+  jobTemplateDescription?: string(name='JobTemplateDescription', description='The description of the template.', example='Demo'),
+  jobTemplateId?: string(name='JobTemplateId', description='The ID of the job template.
 
 This parameter is required.', example='jt-xxxx'),
-  jobTemplateName?: string(name='JobTemplateName', description='The template name.', example='my-template'),
+  jobTemplateName?: string(name='JobTemplateName', description='The name of the template.', example='my-template'),
 }
 
 model UpdateJobTemplateResponseBody = {
@@ -4203,5 +5067,68 @@ async function updatePoolWithOptions(tmpReq: UpdatePoolRequest, runtime: Util.Ru
 async function updatePool(request: UpdatePoolRequest): UpdatePoolResponse {
   var runtime = new Util.RuntimeOptions{};
   return updatePoolWithOptions(request, runtime);
+}
+
+model UpdateSchedulingPolicyRequest {
+  allocationPolicy?: string(name='AllocationPolicy', description='The inventory allocation policy.', example='sequential'),
+  schedulingPolicyId?: string(name='SchedulingPolicyId', description='The ID of the scheduling policy.', example='policy-xxxx'),
+  timeOut?: int32(name='TimeOut', description='The timeout period for job queuing, in minutes.', example='10'),
+}
+
+model UpdateSchedulingPolicyResponseBody = {
+  requestId?: string(name='RequestId', description='Id of the request', example='896D338C-E4F4-41EC-A154-D605E5DE****'),
+}
+
+model UpdateSchedulingPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateSchedulingPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Updates the scheduling policy.
+ *
+ * @param request UpdateSchedulingPolicyRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return UpdateSchedulingPolicyResponse
+ */
+async function updateSchedulingPolicyWithOptions(request: UpdateSchedulingPolicyRequest, runtime: Util.RuntimeOptions): UpdateSchedulingPolicyResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.allocationPolicy)) {
+    query['AllocationPolicy'] = request.allocationPolicy;
+  }
+  if (!Util.isUnset(request.schedulingPolicyId)) {
+    query['SchedulingPolicyId'] = request.schedulingPolicyId;
+  }
+  if (!Util.isUnset(request.timeOut)) {
+    query['TimeOut'] = request.timeOut;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'UpdateSchedulingPolicy',
+    version = '2023-07-01',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Updates the scheduling policy.
+ *
+ * @param request UpdateSchedulingPolicyRequest
+ * @return UpdateSchedulingPolicyResponse
+ */
+async function updateSchedulingPolicy(request: UpdateSchedulingPolicyRequest): UpdateSchedulingPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return updateSchedulingPolicyWithOptions(request, runtime);
 }
 
