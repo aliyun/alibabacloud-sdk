@@ -75,17 +75,17 @@ model BatchEditWorkspaceQueuesReceipt {
 }
 
 model CacheCluster {
-  bindedWorkspaces?: [ string ](name='bindedWorkspaces', description='The associated workspaces.'),
+  bindedWorkspaces?: [ string ](name='bindedWorkspaces', description='The bound workspaces.'),
   cacheClusterId?: string(name='cacheClusterId', description='The cache cluster ID.', example='spc-xxxxxxx'),
   cacheClusterName?: string(name='cacheClusterName', description='The cache cluster name.', example='test-cache-cluster'),
   cachesets?: [ 
     {
-      name?: string(name='name', description='The name of the cache set.', example='cache1'),
-      path?: string(name='path', description='The path of the cache set.', example='/path1'),
+      name?: string(name='name', description='The cacheset name.', example='cache1'),
+      path?: string(name='path', description='The cacheset path.', example='/path1'),
     }
-  ](name='cachesets', description='The list of cache sets associated with the cache cluster.'),
+  ](name='cachesets', description='The list of cachesets associated with the cache cluster.'),
   clusterId?: string(name='clusterId', description='The cache cluster ID.', example='spc-xxxxxxx'),
-  configuration?: string(name='configuration', example='[{"name":"cache1","path":"/path1"}]'),
+  configuration?: string(name='configuration', description='The cacheset configuration, represented as a JSON string.', example='[{"name":"cache1","path":"/path1"}]'),
   configurations?: [ 
     {
       content?: string(name='content', description='The content of the configuration file.', example='<cachesets><cacheset><name>cache1</name><path>/path1</path><cacheStrategy>DISTRIBUTED</cacheStrategy><metaPolicy><type>ALWAYS</type></metaPolicy><readPolicy>CACHE_ASIDE</readPolicy><preadPolicy>ALL_DYNAMIC</preadPolicy><writePolicy>WRITE_THROUGH</writePolicy></cacheset></cachesets>'),
@@ -97,7 +97,7 @@ model CacheCluster {
   extra?: string(name='extra'),
   gmtCreated?: long(name='gmtCreated', description='The creation time. The value is a UNIX timestamp in milliseconds.', example='1717138731701'),
   gmtModified?: long(name='gmtModified', description='The modification time. The value is a UNIX timestamp in milliseconds.', example='1717138731701'),
-  modifier?: string(name='modifier', description='The modifier UID.', example='123456'),
+  modifier?: string(name='modifier', description='The updater UID.', example='123456'),
   name?: string(name='name', description='The cache cluster name.', example='test-cache-cluster'),
   paymentType?: string(name='paymentType', description='The billing method.', example='PayAsYouGo'),
   regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
@@ -124,9 +124,9 @@ model CacheCluster {
     }
   ](name='tags', description='The list of tags for the cache cluster.'),
   usedResourceSpec?: {
-    bandWidth?: long(name='bandWidth', description='The used bandwidth.'),
-    storage?: long(name='storage', description='The used storage capacity.'),
-  }(name='usedResourceSpec', description='The resource specifications used by the cache cluster.'),
+    bandWidth?: long(name='bandWidth', description='The used bandwidth.', example='0'),
+    storage?: long(name='storage', description='The used storage capacity.', example='0'),
+  }(name='usedResourceSpec', description='The used resource specifications of the cache cluster.'),
   version?: string(name='version', description='The cache cluster version.', example='v2.0'),
 }
 
@@ -2191,21 +2191,23 @@ async function createWorkspace(request: CreateWorkspaceRequest): CreateWorkspace
 
 model CreateWorkspaceQueueRequest {
   description?: string(name='description', description='The description.', example='Ray Cluster for dev.'),
-  gpuSpec?: [ string ](name='gpuSpec', description='The list of GPU instance types.'),
-  instanceId?: string(name='instanceId', description='The instance ID of the Ray cluster.', example='ray-k7nm8ahl5te4tg91-ey7blpbg'),
+  gpuSpec?: [ string ](name='gpuSpec', description='The list of GPU instance types.', example='["ecs.gn7i-c16g1.4xlarge"]'),
+  instanceId?: string(name='instanceId', description='The Ray cluster instance ID.', example='ray-k7nm8ahl5te4tg91-ey7blpbg'),
   paymentType?: string(name='paymentType', description='The billing method of the instance. Valid values:
 
-- PayAsYouGo: pay-as-you-go.
-- Pre: subscription.', example='PayAsYouGo'),
-  preheat?: boolean(name='preheat', description='Specifies whether resource prefetch is enabled.'),
-  queueCategory?: string(name='queueCategory', description='The queue type, such as CPU or GPU.', example='CPU'),
+- PayAsYouGo: pay-as-you-go
+- Pre: subscription', example='PayAsYouGo'),
+  preheat?: boolean(name='preheat', description='Specifies whether resource prefetch is enabled.', example='false'),
+  queueCategory?: string(name='queueCategory', description='The type of the queue, such as CPU or GPU.', example='CPU'),
   resourceSpec?: {
-    cu?: long(name='cu', description='The resource limit of the workspace.', example='1000'),
+    cu?: long(name='cu', description='The upper limit of workspace resources.', example='1000'),
+    exclusive?: boolean(name='exclusive', description='Specifies whether the CPU sub-queue is declared as exclusive. If set to true, the queue reserves minCu CUs (requires 1 ≤ minCu ≤ cu/maxCu; missing or out-of-bounds values are rejected by the backend with a 400 error), and the corresponding quota is deducted from the minimum quota of the workspace root quota. If set to false or not specified, the minimum quota of the queue is always 0, which is consistent with the historical semantics since version 1.23.0. Only CPU sub-queues participate in this semantics: parent_queue and GPU queues ignore this field, and the minCu value passed for non-exclusive queues is treated as 0. This value is stored in the database as user intent (workspace_queue.exclusive), and the actual reserved capacity is carried by minResource.cpu. The exclusivity flag delivered to the scheduling side is only allowed on the workspace root quota. It is derived by the backend based on whether there is a direct CPU sub-queue declared as exclusive, and is not delivered along with sub-queues.', example='true'),
     gpu?: int32(name='gpu', description='The number of GPUs.', example='100'),
-    gpuMachineNum?: int32(name='gpuMachineNum', description='The number of GPU machines. This parameter is valid only when the billing method is set to subscription.', example='8'),
-    maxCu?: long(name='maxCu', description='The maximum number of CUs.', example='0.5'),
-  }(name='resourceSpec', description='The resource specifications.'),
-  workspaceId?: string(name='workspaceId', description='The ID of the workspace.', example='w-975bcfda9625****'),
+    gpuMachineNum?: int32(name='gpuMachineNum', description='The number of GPU machines. This parameter is valid only for subscription instances.', example='8'),
+    maxCu?: long(name='maxCu', description='The maximum number of CUs.', example='4'),
+    minCu?: int32(name='minCu', description='The reserved capacity (minimum CUs) for an exclusive queue. The cu and maxCu parameters still represent the upper limit. This parameter is valid only when exclusive is set to true, and must meet the condition 1 ≤ minCu ≤ cu/maxCu. If exclusive is not set to true, this value is ignored and treated as 0. The minimum quota for non-exclusive queues is always 0.', example='10'),
+  }(name='resourceSpec', description='The resource specifications.', example='{"cu":20,"maxCu":50,"exclusive":true,"minCu":10}'),
+  workspaceId?: string(name='workspaceId', description='The workspace ID.', example='w-975bcfda9625****'),
   workspaceQueueName?: string(name='workspaceQueueName', description='The name of the workspace queue.', example='dev_queue'),
   regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
 }
@@ -2222,6 +2224,8 @@ model CreateWorkspaceQueueResponse = {
 
 /**
  * @summary Creates a workspace queue.
+ *
+ * @description Creates a queue in a specified workspace. You can use resourceSpec.exclusive and resourceSpec.minCu to declare exclusivity and reserved capacity for a CPU sub-queue.
  *
  * @param request CreateWorkspaceQueueRequest
  * @param headers map
@@ -2285,6 +2289,8 @@ async function createWorkspaceQueueWithOptions(request: CreateWorkspaceQueueRequ
 
 /**
  * @summary Creates a workspace queue.
+ *
+ * @description Creates a queue in a specified workspace. You can use resourceSpec.exclusive and resourceSpec.minCu to declare exclusivity and reserved capacity for a CPU sub-queue.
  *
  * @param request CreateWorkspaceQueueRequest
  * @return CreateWorkspaceQueueResponse
@@ -2682,15 +2688,17 @@ async function deleteWorkspaceQueue(workspaceId: string, workspaceQueueName: str
 
 model EditWorkspaceQueueRequest {
   description?: string(name='description', description='The description.', example='test queue'),
-  environments?: [ string ](name='environments', description='The environment type of the queue.'),
-  gpuSpec?: [ string ](name='gpuSpec', description='The list of GPU instance types.'),
+  environments?: [ string ](name='environments', description='The queue environment types.', example='["dev"]'),
+  gpuSpec?: [ string ](name='gpuSpec', description='The list of GPU models.', example='["ecs.gn7i-c16g1.4xlarge"]'),
   instanceId?: string(name='instanceId', description='The ID of the subscription GPU quota instance.', example='i-bp1gpuexample****'),
   resourceSpec?: {
-    cu?: long(name='cu', description='The maximum resource limit for the workspace queue.', example='1000'),
+    cu?: long(name='cu', description='The upper limit of resources for the workspace queue.', example='1000'),
+    exclusive?: boolean(name='exclusive', description='Specifies whether the CPU subqueue is declared as exclusive. If set to true, the queue reserves minCu CUs (requires 1 ≤ minCu ≤ cu or maxCu; missing or out-of-bounds values are rejected by the backend with a 400 error), and the corresponding quota is deducted from the minimum quota of the workspace root. If set to false or not provided, the minimum quota of the queue is always 0, which is consistent with the historical semantics since version 1.23.0. Only CPU subqueues participate in this semantics: parent_queue and GPU queues ignore this field, and the minCu value passed for non-exclusive queues is treated as 0. This value is stored in the database as user intent (workspace_queue.exclusive), and the actual reserved amount is carried by minResource.cpu. The exclusive flag delivered to the scheduling side is only allowed to appear on the workspace root quota. It is derived by the backend based on whether there are direct CPU subqueues declared as exclusive, and is not delivered along with the subqueues.', example='true'),
     gpu?: int32(name='gpu', description='The number of GPUs.', example='100'),
     gpuMachineNum?: int32(name='gpuMachineNum', description='The number of GPU machines.', example='2'),
     maxCu?: long(name='maxCu', description='The maximum number of CUs.', example='2'),
-  }(name='resourceSpec', description='The resource specifications.'),
+    minCu?: int32(name='minCu', description='The reserved amount (minimum CUs) for an exclusive queue. The cu and maxCu parameters still represent the upper limit. This parameter is valid only when exclusive is set to true, and must meet the condition 1 ≤ minCu ≤ cu or maxCu. If exclusive is not set to true, this value is ignored and treated as 0. The minimum quota for non-exclusive queues is always 0.', example='10'),
+  }(name='resourceSpec', description='The resource specifications.', example='{"cu":20,"maxCu":50,"exclusive":true,"minCu":10}'),
   workspaceId?: string(name='workspaceId', description='The workspace ID.', example='w-975bcfda9625****'),
   workspaceQueueName?: string(name='workspaceQueueName', description='The name of the workspace queue.', example='dev_queue'),
   regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
@@ -2708,6 +2716,8 @@ model EditWorkspaceQueueResponse = {
 
 /**
  * @summary Modifies a workspace queue.
+ *
+ * @description Modifies the queue of a specified workspace. Submit only the fields that need to be changed. Unsubmitted exclusive-related fields retain their original values.
  *
  * @param request EditWorkspaceQueueRequest
  * @param headers map
@@ -2765,6 +2775,8 @@ async function editWorkspaceQueueWithOptions(request: EditWorkspaceQueueRequest,
 
 /**
  * @summary Modifies a workspace queue.
+ *
+ * @description Modifies the queue of a specified workspace. Submit only the fields that need to be changed. Unsubmitted exclusive-related fields retain their original values.
  *
  * @param request EditWorkspaceQueueRequest
  * @return EditWorkspaceQueueResponse
@@ -3690,17 +3702,17 @@ model GetRayJobResponseBody = {
 - Pending: The cluster is being created.
 - Running: The cluster is running.', example='Running'),
   creatorName?: string(name='creatorName', description='The nickname of the creator.', example='Alice'),
-  cuHours?: double(name='cuHours', description='The consumed compute unit (CU) resources. This value is returned 10 minutes after the cluster is released.', example='1899'),
+  cuHours?: double(name='cuHours', description='The consumed CU resources. This value is returned 10 minutes after the cluster is released.', example='1899'),
   dashboardUrl?: string(name='dashboardUrl', description='The URL of the Ray cluster dashboard. When the Ray cluster is in the Running state, this is the Runtime UI. When the cluster is in the Deleted state, this is the History UI. The History UI is supported only in err-1.2.0 and later.', example='https://emr-ray-gateway-cn-hangzhou.aliyuncs.com/workspace/w-xxxxxxxx/raycluster/ray-xxxxxx/dashboard?token=xxxxxx'),
-  dashboardUrlExtra?: [ string ](name='dashboardUrlExtra', description='The additional dashboard UI URLs. This field is currently empty.', example='-'),
+  dashboardUrlExtra?: [ string ](name='dashboardUrlExtra', description='The additional dashboard UI URLs. This field is currently empty.'),
   displayReleaseVersion?: string(name='displayReleaseVersion', description='The Ray DPI engine version.', example='err-1.2.0 (Ray 2.55.1, Python 3.12)'),
-  duration?: long(name='duration', description='The task duration in seconds.', example='2459764'),
-  endTime?: long(name='endTime', description='The task end time. It is a UNIX timestamp in milliseconds.', example='1762949372000'),
-  entrypoint?: string(name='entrypoint', description='The startup command.', example='python main.py'),
-  entrypointMemory?: string(name='entrypointMemory', description='The memory size requested by the entrypoint task.', example='4Gi'),
-  entrypointNumCpus?: string(name='entrypointNumCpus', description='The number of CPUs requested by the entrypoint task.', example='1'),
-  entrypointNumGpus?: string(name='entrypointNumGpus', description='The number of GPUs requested by the entrypoint task.', example='0'),
-  entrypointResources?: string(name='entrypointResources', description='The JSON string of custom resource requests for the entrypoint task.', example='{"fpu": 1}'),
+  duration?: long(name='duration', description='The duration of the job, in seconds.', example='2459764'),
+  endTime?: long(name='endTime', description='The end time of the job. The value is a UNIX timestamp in milliseconds.', example='1762949372000'),
+  entrypoint?: string(name='entrypoint', description='The entrypoint command.', example='python main.py'),
+  entrypointMemory?: string(name='entrypointMemory', description='The memory size requested by the entrypoint job.', example='4Gi'),
+  entrypointNumCpus?: string(name='entrypointNumCpus', description='The number of CPUs requested by the entrypoint job.', example='1'),
+  entrypointNumGpus?: string(name='entrypointNumGpus', description='The number of GPUs requested by the entrypoint job.', example='0'),
+  entrypointResources?: string(name='entrypointResources', description='The JSON string of custom resource requests for the entrypoint job.', example='{"fpu": 1}'),
   extraParam?: string(name='extraParam', description='The additional parameters in JSON format.', example='{"userDefinedFiles": "oss://mybucket/artifact/config.json,oss://mybucket/artifact/config2.json", "userRequirementsFile": "oss://mybucket/requirements.txt"}'),
   guHours?: {
     gpuHours?: double(name='gpuHours', description='The consumed GPU hours.', example='2.6'),
@@ -3712,37 +3724,37 @@ model GetRayJobResponseBody = {
     enableAutoScaling?: boolean(name='enableAutoScaling', description='Specifies whether to enable auto-scaling for worker nodes.', example='true'),
     gpuSpec?: string(name='gpuSpec', description='The GPU instance type.', example='ecs.gn6i-c4g1.xlarge'),
     idleTimeoutSeconds?: int32(name='idleTimeoutSeconds', description='The idle time of worker nodes after auto-scaling is enabled.', example='60'),
-    memory?: string(name='memory', description='The memory size in GiB.', example='8Gi'),
+    memory?: string(name='memory', description='The memory size, in GiB.', example='8Gi'),
     queueName?: string(name='queueName', description='The name of the queue.', example='root_queue'),
     replica?: int32(name='replica', description='The number of nodes.', example='1'),
   }(name='headSpec', description='The parameters of the head node in the Ray cluster.'),
   logBucketName?: string(name='logBucketName', description='The name of the bucket that stores logs.', example='ss-ray-cn-hangzhou'),
   logPath?: string(name='logPath', description='The path where logs are stored.', example='w-xxxxxxx/ray/logs/xxxxxx/'),
   message?: string(name='message', description='The execution message.', example='Job finished successfully.'),
-  metadataJson?: string(name='metadataJson', description='The JSON string of the task metadata.', example='{"owner": "alice"}'),
+  metadataJson?: string(name='metadataJson', description='The JSON string of the job metadata.', example='{"owner": "alice"}'),
   name?: string(name='name', description='The name of the Ray cluster.', example='myRayCluster'),
-  networkServiceName?: string(name='networkServiceName', description='The name of the network connectivity.', example='vpc'),
+  networkServiceName?: string(name='networkServiceName', description='The network connectivity name.', example='vpc'),
   requestId?: string(name='requestId', description='The request ID.', example='DD6B1B2A-5837-5237-ABE4-FF0C8944'),
   runtimeEnvJson?: string(name='runtimeEnvJson', description='The JSON string of the Ray runtime environment.', example='{"pip":["requests==2.26.0","pendulum==2.1.2"],"env_vars":{"KEY":"VALUE"}}'),
-  shutdownAfterJobFinishes?: boolean(name='shutdownAfterJobFinishes', description='Specifies whether to automatically destroy the temporary cluster after the task is completed. Default value: true.', example='true'),
-  startTime?: long(name='startTime', description='The start time. It is a UNIX timestamp in milliseconds.', example='1750327083303'),
-  status?: string(name='status', description='The task status. Valid values:
-- Submitted: The task is submitted.
+  shutdownAfterJobFinishes?: boolean(name='shutdownAfterJobFinishes', description='Specifies whether to automatically destroy the temporary cluster after the job is completed. Default value: true.', example='true'),
+  startTime?: long(name='startTime', description='The start time. The value is a UNIX timestamp in milliseconds.', example='1750327083303'),
+  status?: string(name='status', description='The job status. Valid values:
+- Submitted: The job is submitted.
 - Pending: The cluster is being created.
-- Running: The task is running.
-- Succeeded: The task succeeded.
-- Failed: The task failed.
-- Cancelling: The task is being cancelled.
-- Cancelled: The task is cancelled.
-- Timeout: The task is cancelled due to a timeout.', example='Running'),
+- Running: The job is running.
+- Succeeded: The job succeeded.
+- Failed: The job failed.
+- Cancelling: The job is being cancelled.
+- Cancelled: The job is cancelled.
+- Timeout: The job is cancelled due to a timeout.', example='Running'),
   submissionId?: string(name='submissionId', description='The ID of the Ray job.', example='rj-xxxxxxxxxx'),
-  submissionMode?: string(name='submissionMode', description='The job submission method.', example='HTTPMode'),
-  submitTime?: long(name='submitTime', description='The task submission time. It is a UNIX timestamp in milliseconds.', example='1750327082303'),
+  submissionMode?: string(name='submissionMode', description='The method used to submit the job.', example='HTTPMode'),
+  submitTime?: long(name='submitTime', description='The time when the job was submitted. The value is a UNIX timestamp in milliseconds.', example='1750327082303'),
   tags?: [
     Tag
   ](name='tags', description='The tags.'),
   taskBizId?: string(name='taskBizId', description='The ID of the data development task.', example='TSK-682e0112f6f24d9f9305b92174846985'),
-  ttlSecondsAfterFinished?: int32(name='ttlSecondsAfterFinished', description='The waiting time in seconds before the cluster is destroyed. This parameter takes effect only when shutdownAfterJobFinishes is set to true.', example='60'),
+  ttlSecondsAfterFinished?: int32(name='ttlSecondsAfterFinished', description='The number of seconds to wait before destroying the cluster. This parameter takes effect only when shutdownAfterJobFinishes is set to true.', example='60'),
   volumeIds?: [ string ](name='volumeIds', description='The list of managed file IDs.'),
   workerSpecs?: [ 
     {
@@ -3751,13 +3763,13 @@ model GetRayJobResponseBody = {
       gpuSpec?: string(name='gpuSpec', description='The GPU instance type.', example='ecs.gn6i-c4g1.xlarge'),
       groupName?: string(name='groupName', description='The name of the worker node group.', example='WorkerGroup1'),
       maxReplica?: int32(name='maxReplica', description='The maximum number of worker nodes.', example='10'),
-      memory?: string(name='memory', description='The memory size in GiB.', example='8Gi'),
+      memory?: string(name='memory', description='The memory size, in GiB.', example='8Gi'),
       minReplica?: int32(name='minReplica', description='The minimum number of worker nodes.', example='1'),
       queueName?: string(name='queueName', description='The name of the queue.', example='root_queue'),
       replica?: int32(name='replica', description='The number of worker nodes.', example='1'),
     }
   ](name='workerSpecs', description='The information about worker nodes in the Ray cluster.'),
-  workingDir?: string(name='workingDir', description='The URL of the working directory for the task code.', example='oss://mybucket/hello.zip'),
+  workingDir?: string(name='workingDir', description='The URL of the working directory for the job code.', example='oss://mybucket/hello.zip'),
 }
 
 model GetRayJobResponse = {
@@ -4066,18 +4078,18 @@ model GetSqlStatementRequest {
 
 model GetSqlStatementResponseBody = {
   data?: {
-    executionTime?: [ long ](name='executionTime', description='The list of SQL query execution durations.'),
-    sqlErrorCode?: string(name='sqlErrorCode', description='The SQL query error code.', example='ERROR-102'),
-    sqlErrorMessage?: string(name='sqlErrorMessage', description='The SQL query error message.', example='error message'),
+    executionTime?: [ long ](name='executionTime', description='The list of execution durations for the SQL query.'),
+    sqlErrorCode?: string(name='sqlErrorCode', description='The error code of the SQL query.', example='ERROR-102'),
+    sqlErrorMessage?: string(name='sqlErrorMessage', description='The error message of the SQL query.', example='error message'),
     sqlOutputs?: [ 
       {
-        rows?: string(name='rows', description='The query data, formatted as a string serialized in JSON.', example='[{\\"values\\":[\\"test_db\\",\\"test_table\\",false]}'),
-        rowsFilePath?: string(name='rowsFilePath'),
-        schema?: string(name='schema', description='The detailed schema information, formatted as a string serialized in JSON.', example='{\\"type\\":\\"struct\\",\\"fields\\":[{\\"name\\":\\"namespace\\",\\"type\\":\\"string\\",\\"nullable\\":false,\\"metadata\\":{}},{\\"name\\":\\"tableName\\",\\"type\\":\\"string\\",\\"nullable\\":false,\\"metadata\\":{}},{\\"name\\":\\"isTemporary\\",\\"type\\":\\"boolean\\",\\"nullable\\":false,\\"metadata\\":{}}]}'),
+        rows?: string(name='rows', description='The query data, formatted as a JSON-serialized string.', example='[{\\"values\\":[\\"test_db\\",\\"test_table\\",false]}'),
+        rowsFilePath?: string(name='rowsFilePath', description='The full path of the file that contains the query result data. You can call the ListSqlStatementContents operation to read the query results from this file.', example='oss://oss-****.cn-hangzhou.oss-dls.aliyuncs.com/w-86a9a4da*****a1/spark/logs/jr-b737b****6164d/driver/st-afde7******bb3f'),
+        schema?: string(name='schema', description='The detailed schema information, formatted as a JSON-serialized string.', example='{\\"type\\":\\"struct\\",\\"fields\\":[{\\"name\\":\\"namespace\\",\\"type\\":\\"string\\",\\"nullable\\":false,\\"metadata\\":{}},{\\"name\\":\\"tableName\\",\\"type\\":\\"string\\",\\"nullable\\":false,\\"metadata\\":{}},{\\"name\\":\\"isTemporary\\",\\"type\\":\\"boolean\\",\\"nullable\\":false,\\"metadata\\":{}}]}'),
       }
     ](name='sqlOutputs', description='The list of SQL query results.'),
-    state?: string(name='state', description='The query status.', example='running'),
-    statementId?: string(name='statementId', description='The query ID.', example='st-1231311abadfaa'),
+    state?: string(name='state', description='The query state.', example='running'),
+    statementId?: string(name='statementId', description='The interactive query ID.', example='st-1231311abadfaa'),
   }(name='data', description='The returned data.'),
   requestId?: string(name='requestId', description='The request ID.', example='DD6B1B2A-5837-5237-ABE4-FF0C8944****'),
 }
@@ -6678,23 +6690,24 @@ model ListWorkspaceQueuesRequest {
 }
 
 model ListWorkspaceQueuesResponseBody = {
-  maxResults?: int32(name='maxResults', description='The maximum number of records to return per request.', example='20'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records returned per request.', example='20'),
   nextToken?: string(name='nextToken', description='The token for the next page.', example='1'),
   queues?: [ 
     {
       allowActions?: [ 
         {
           actionArn?: string(name='actionArn', description='The ARN of the action.', example='acs:emr::workspaceId:action/create_queue'),
-          actionName?: string(name='actionName', description='The permission name.', example='view'),
+          actionName?: string(name='actionName', description='The name of the permission.', example='view'),
           dependencies?: [ string ](name='dependencies', description='The list of dependencies for the action.', example='["view"]'),
-          description?: string(name='description', description='The description of the action.', example='Directory traversal and file browsing'),
-          displayName?: string(name='displayName', description='The display name of the permission.', example='Directory traversal and file browsing'),
+          description?: string(name='description', description='The description of the action.', example='File directory traversal and file browsing'),
+          displayName?: string(name='displayName', description='The display name of the permission.', example='File directory traversal and file browsing'),
         }
       ](name='allowActions', description='The list of allowed operations for the queue.'),
       createTime?: long(name='createTime', description='The time when the workspace was created. The value is a UNIX timestamp in milliseconds.', example='1684115879955'),
-      creator?: string(name='creator', description='The UID of the creator.', example='237109'),
+      creator?: string(name='creator', description='The UID of the user who created the queue.', example='237109'),
       description?: string(name='description', description='The description.', example='test queue'),
       environments?: [ string ](name='environments', description='The list of environment types for the queue.'),
+      exclusive?: boolean(name='exclusive', description='Specifies whether the queue is exclusive. The value is true if the user has declared exclusivity and minResource.cpu is greater than or equal to 1. Otherwise, the value is false. Existing queues created before version 1.23.1 do not have exclusivity declarations and always return false. The actual reserved capacity is subject to minResource.cpu.'),
       gpuMachineNum?: int32(name='gpuMachineNum', description='The number of GPU machines.', example='0'),
       gpuSpec?: [ string ](name='gpuSpec', description='The list of GPU instance types.'),
       instanceId?: string(name='instanceId', description='The ID of the resource instance associated with the queue.', example='i-resource-****'),
@@ -6705,12 +6718,12 @@ model ListWorkspaceQueuesResponseBody = {
 - PayAsYouGo: pay-as-you-go
 - Pre: subscription', example='PayAsYouGo'),
       preheat?: boolean(name='preheat', description='Specifies whether resource prefetching is performed.', example='true'),
-      properties?: string(name='properties', description='The queue label.', example='dev_queue'),
-      queueCategory?: string(name='queueCategory', description='The queue category, such as CPU or GPU.', example='CPU'),
-      queueName?: string(name='queueName', description='The queue name.', example='dev_queue'),
-      queueScope?: string(name='queueScope', description='The queue architecture.', example='{"arch": "x86"}'),
-      queueStatus?: string(name='queueStatus', description='The queue status.', example='RUNNING'),
-      queueType?: string(name='queueType', description='The queue type. Valid values:
+      properties?: string(name='properties', description='The labels of the queue.', example='dev_queue'),
+      queueCategory?: string(name='queueCategory', description='The category of the queue, such as CPU or GPU.', example='CPU'),
+      queueName?: string(name='queueName', description='The name of the queue.', example='dev_queue'),
+      queueScope?: string(name='queueScope', description='The architecture of the queue.', example='{"arch": "x86"}'),
+      queueStatus?: string(name='queueStatus', description='The status of the queue.', example='RUNNING'),
+      queueType?: string(name='queueType', description='The type of the queue. Valid values:
 
 - instance: single task type
 - instanceChildren: parent task type', example='instance'),
@@ -6719,7 +6732,7 @@ model ListWorkspaceQueuesResponseBody = {
       workspaceId?: string(name='workspaceId', description='The workspace ID.', example='w-1234abcd'),
     }
   ](name='queues', description='The list of queues.'),
-  requestId?: string(name='requestId', description='The request ID.', example='DD6B1B2A-5837-5237-ABE4-FF0C8944****'),
+  requestId?: string(name='requestId', description='The ID of the request.', example='DD6B1B2A-5837-5237-ABE4-FF0C8944****'),
   totalCount?: int32(name='totalCount', description='The total number of records.', example='200'),
 }
 
@@ -6730,7 +6743,9 @@ model ListWorkspaceQueuesResponse = {
 }
 
 /**
- * @summary Queries the queues in a workspace.
+ * @summary Queries the list of queues in a workspace.
+ *
+ * @description Queries the list of queues in a specified workspace and returns the exclusive flag and resource specifications of the queues.
  *
  * @param request ListWorkspaceQueuesRequest
  * @param headers map
@@ -6766,7 +6781,9 @@ async function listWorkspaceQueuesWithOptions(workspaceId: string, request: List
 }
 
 /**
- * @summary Queries the queues in a workspace.
+ * @summary Queries the list of queues in a workspace.
+ *
+ * @description Queries the list of queues in a specified workspace and returns the exclusive flag and resource specifications of the queues.
  *
  * @param request ListWorkspaceQueuesRequest
  * @return ListWorkspaceQueuesResponse
@@ -7620,11 +7637,11 @@ async function startLivyCompute(workspaceBizId: string, livyComputeId: string, r
 }
 
 model StartProcessInstanceRequest {
-  action?: string(name='action'),
-  comments?: string(name='comments'),
-  email?: string(name='email'),
+  action?: string(name='action', description='The trigger method of the workflow.', example='BACKFILL'),
+  comments?: string(name='comments', description='The remarks.', example='back fill test'),
+  email?: string(name='email', description='The email address for receiving alert notifications.', example='ops@example.com'),
   expectedParallelismNumber?: int32(name='expectedParallelismNumber', description='The expected concurrency.', example='2'),
-  interval?: string(name='interval'),
+  interval?: string(name='interval', description='The business time range for data backfill.', example='2026-12-01 00:00:00,2026-12-03 23:59:59'),
   isProd?: boolean(name='isProd', description='Specifies whether the workflow runs in the production environment.', example='false'),
   processDefinitionCode?: long(name='processDefinitionCode', description='The workflow definition ID.
 
@@ -7633,18 +7650,18 @@ This parameter is required.', example='12***********'),
 
 This parameter is required.', example='SS'),
   regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
-  runMode?: string(name='runMode', description='The execution policy.', example='RUN_MODE_PARALLEL'),
+  runMode?: string(name='runMode', description='The execution strategy.', example='RUN_MODE_PARALLEL'),
   runtimeQueue?: string(name='runtimeQueue', description='The runtime queue.', example='root_queue'),
   versionHashCode?: string(name='versionHashCode', description='The version hash code.', example='dh*********'),
   versionNumber?: int32(name='versionNumber', description='The version number of the workflow definition.', example='1'),
 }
 
 model StartProcessInstanceResponseBody = {
-  code?: int32(name='code', description='The backend return code for the API request.', example='1400009'),
+  code?: int32(name='code', description='The backend return code of the API request.', example='1400009'),
   data?: any(name='data', description='The returned data.', example='null'),
-  failed?: boolean(name='failed', description='Specifies whether the manual workflow run failed.', example='false'),
+  failed?: boolean(name='failed', description='Indicates whether the workflow failed to run manually.', example='false'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
-  msg?: string(name='msg', description='The detailed description corresponding to the return code.', example='No permission for resource action'),
+  msg?: string(name='msg', description='The detailed description corresponding to the request code.', example='No permission for resource action'),
   requestId?: string(name='requestId', description='Id of the request', example='DD6B1B2A-5837-5237-ABE4-FF0C8944****'),
   success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
