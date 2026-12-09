@@ -33,10 +33,10 @@ function getEndpoint(productId: string, regionId: string, endpointRule: string, 
 }
 
 model DataResourceValue = {
-  content?: string(name='content', description='The content.', example='Sample content'),
-  metadata?: map[string]any(name='metadata', description='The metadata.'),
   name?: string(name='name', description='The name.', example='agentspec-example'),
   type?: string(name='type', description='The type.', example='file'),
+  content?: string(name='content', description='The content.', example='Sample content'),
+  metadata?: map[string]any(name='metadata', description='The metadata.'),
 }
 
 model DataI18nValue = {
@@ -2973,15 +2973,17 @@ async function createEvents(workspaceId: string, memoryStoreName: string, reques
 
 model CreateExternalAgentRequest {
   body?: {
-    description?: string(name='description', description='The description of the managed agent.', example='Code review agent running in the user environment'),
+    adoptRuntime?: string(name='adoptRuntime', description='The managed runtime. workbuddy and qwen-work-cn use the collection-only mode. claude-code, openclaw, qodercli, codex, pi, dsh, hermes, and opencode use standard management. Null or empty strings are not accepted.', example='codex', nullable=true),
+    adoptionMode?: string(name='adoptionMode', description='The legacy client compatibility field. If omitted, it is derived from adoptRuntime. The explicit value must match the derived result. Null or empty strings are not accepted.', example='CONNECTED', nullable=true),
+    description?: string(name='description', description='The description of the managed agent.', example='A code review agent that runs in the user environment'),
     environment?: {
       credentialReferences?: [ 
         {
-          credentialId?: string(name='credentialId', description='Required when a credential reference item is passed. Validated by the backend.', example='cred-example'),
+          credentialId?: string(name='credentialId', description='Required when a credential reference item is passed. Verified by the backend.', example='cred-example'),
         }
-      ](name='credentialReferences', description='This list must be explicitly provided and cannot be null when the environment object is passed. The list is replaced as a whole. If environment is not passed during an update, the original binding is retained. If an empty list is passed or environment is null, the binding is cleared. Only the credential ID is passed, not the actual secret key.'),
-    }(name='environment', description='Optional. Credentials can be bound to both PLATFORM and RUNTIME model sources. When passing the object, you must explicitly provide a non-null credentialReferences list. Common environment variables are not supported.'),
-    instruction?: string(name='instruction', description='The agent instruction, used to guide the behavior of the agent.', example='You are a code review assistant'),
+      ](name='credentialReferences', description='This list must be explicitly provided and cannot be null when the environment object is passed. The list is replaced as a whole. If environment is not passed during an update, the original binding is retained. If an empty list is passed or environment is null, the binding is cleared. Only the credential ID is passed, not the actual key.'),
+    }(name='environment', description='Optional. Credentials can be bound to both PLATFORM and RUNTIME model sources. When passing this object, you must explicitly provide a non-null credentialReferences list. Common environment variables are not supported.'),
+    instruction?: string(name='instruction', description='The agent instruction, which is used to guide the behavior of the agent.', example='You are a code review assistant'),
     model?: {
       modelConnectionId?: string(name='modelConnectionId', description='The model connection ID.
 
@@ -2990,38 +2992,39 @@ This parameter is required.', example='mc-1'),
 
 This parameter is required.', example='qwen-max'),
       quota?: {
-        enabled?: boolean(name='enabled', description='Specifies whether to enable the token quota. Defaults to true if not specified. Passing false disables and deletes existing quota rules.', example='true'),
-        limitType?: string(name='limitType', description='The quota limit type. Required and validated by the backend when the quota is enabled. Fixed value: token.', example='token'),
-        periodType?: string(name='periodType', description='The quota statistical period. Required and validated by the backend when the quota is enabled. Valid values: day (daily) and month (monthly).', example='day'),
-        usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single period. Required and validated by the backend when the quota is enabled, and must be greater than 0.', example='1000000'),
-      }(name='quota', description='The model token quota configuration. If not passed, no quota is configured.'),
-    }(name='model', description='The model configuration. Available only when modelSource is PLATFORM.'),
-    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model itself, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
+        enabled?: boolean(name='enabled', description='Specifies whether to enable the token quota. If this parameter is not specified, the default value is true. If you set this parameter to false, the quota is disabled and existing quota rules are deleted.', example='true'),
+        limitType?: string(name='limitType', description='The quota limit type. This parameter is required and verified by the backend when the quota is enabled. Fixed value: token.', example='token'),
+        periodType?: string(name='periodType', description='The quota statistical period. This parameter is required and verified by the backend when the quota is enabled. Valid values: day (daily) and month (monthly).', example='day'),
+        usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single period. This parameter is required and verified by the backend when the quota is enabled. The value must be greater than 0.', example='1000000'),
+      }(name='quota', description='The model token quota configuration. If this parameter is not passed, no quota is configured.'),
+    }(name='model', description='The model configuration. This parameter is available only when modelSource is set to PLATFORM.'),
+    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model independently, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
     name?: string(name='name', description='The name of the managed agent.
 
 This parameter is required.', example='my-external-agent'),
+    operatingSystem?: string(name='operatingSystem', description='The managed operating system, such as linux-macos or windows. It must be provided or omitted together with adoptRuntime. Null or empty strings are not accepted.', example='linux-macos', nullable=true),
     skills?: [ 
       {
         name?: string(name='name', description='The skill name.
 
 This parameter is required.', example='code-analysis'),
-        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE references the AI Registry. STATIC is statically provided with the deployment package.', example='REFERENCE'),
-        version?: string(name='version', description='The skill version field for compatibility with legacy requests. Use sourceType and versionSelector for new requests. Do not submit it in combination with sourceType.', example='1.0.0'),
+        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE references the AI registry. STATIC is statically provided with the deployment artifact.', example='REFERENCE'),
+        version?: string(name='version', description='The skill version field compatible with legacy requests. New requests use sourceType and versionSelector, and this parameter is not submitted in combination with sourceType.', example='1.0.0'),
         versionSelector?: {
           type?: string(name='type', description='The version selector type. LABEL selects by tag. VERSION selects by specific version.', example='LABEL'),
-          value?: string(name='value', description='The selector value. For LABEL, it is the tag name (such as latest). For VERSION, it is the specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector. Supports LABEL tags and VERSION specific versions. Defaults to LABEL/latest if omitted. Selectors are not provided for STATIC sources.'),
+          value?: string(name='value', description='The selector value. For LABEL, it is the tag name, such as latest. For VERSION, it is the specific version number.', example='latest'),
+        }(name='versionSelector', description='The skill reference version selector, which supports the LABEL tag and the specific VERSION. If omitted, LABEL/latest is used. STATIC sources do not provide a selector.'),
       }
     ](name='skills', description='The list of skill configurations.'),
     template?: {
       aiRegistry?: {
-        name?: string(name='name', description='The name of the template in the AI Registry.
+        name?: string(name='name', description='The name of the template in the AI registry.
 
 This parameter is required.', example='code-review-template'),
-        version?: string(name='version', description='The version of the template in the AI Registry.
+        version?: string(name='version', description='The version of the template in the AI registry.
 
 This parameter is required.', example='1.0.0'),
-      }(name='aiRegistry', description='The AI Registry template configuration.'),
+      }(name='aiRegistry', description='The AI registry template configuration.'),
     }(name='template', description='The agent template configuration.'),
     tools?: [ 
       {
@@ -3034,102 +3037,96 @@ This parameter is required.', example='MCP'),
       }
     ](name='tools', description='The list of tool configurations.'),
   }(name='body', description='The request body.'),
-  clientToken?: string(name='clientToken', description='The reserved query parameter. The backend does not provide idempotency guarantees for deduplication or restoring the original acceptance result based on this identifier at this time.', example='client-token-1'),
+  clientToken?: string(name='clientToken', description='The reserved query parameter. Currently, the backend does not provide idempotency guarantees for deduplication or restoration of the original acceptance result based on this identifier.', example='client-token-1'),
 }
 
 model CreateExternalAgentShrinkRequest {
   bodyShrink?: string(name='body', description='The request body.'),
-  clientToken?: string(name='clientToken', description='The reserved query parameter. The backend does not provide idempotency guarantees for deduplication or restoring the original acceptance result based on this identifier at this time.', example='client-token-1'),
+  clientToken?: string(name='clientToken', description='The reserved query parameter. Currently, the backend does not provide idempotency guarantees for deduplication or restoration of the original acceptance result based on this identifier.', example='client-token-1'),
 }
 
 model CreateExternalAgentResponseBody = {
-  code?: string(name='code', description='The business status code. A value of SUCCESS indicates success.', example='SUCCESS'),
+  code?: string(name='code', description='The business status code. The value is SUCCESS if the request is successful.', example='SUCCESS'),
   data?: {
+    adoptRuntime?: string(name='adoptRuntime', description='The runtime selected during adoption. This field may be omitted in historical records.', example='codex'),
+    adoptionMode?: string(name='adoptionMode', description='The adoption mode, such as CONNECTED or COLLECTION_ONLY. This value is determined by the server.', example='CONNECTED'),
     agentId?: string(name='agentId', description='The ID of the managed agent.', example='agent-1'),
     configuredSkills?: [ 
       {
         name?: string(name='name', description='The name of the skill in the Workspace AI Registry.
 
 This parameter is required.', example='web-search'),
-        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE references the AI Registry. STATIC is statically provided with the deployment package.', example='REFERENCE'),
-        version?: string(name='version', description='The legacy compatibility field. For new requests, use sourceType and versionSelector.', example='1.0.0'),
+        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE references the AI registry. STATIC is statically provided with the deployment artifact.', example='REFERENCE'),
+        version?: string(name='version', description='The legacy compatibility field. Use sourceType and versionSelector for new requests.', example='1.0.0'),
         versionSelector?: {
           type?: string(name='type', description='The version selector type. LABEL selects by tag. VERSION selects by specific version.', example='LABEL'),
-          value?: string(name='value', description='The selector value. For LABEL, it is the tag name (such as latest). For VERSION, it is the specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector. Supports LABEL tags and VERSION specific versions. Defaults to LABEL/latest if omitted. Selectors are not provided for STATIC sources.'),
+          value?: string(name='value', description='The selector value. For LABEL, it is the tag name, such as latest. For VERSION, it is the specific version number.', example='latest'),
+        }(name='versionSelector', description='The skill reference version selector, which supports the LABEL tag and the specific VERSION. If omitted, LABEL/latest is used. STATIC sources do not provide a selector.'),
       }
     ](name='configuredSkills', description='The explicitly configured skills.'),
     createMode?: string(name='createMode', description='The creation mode.', example='CUSTOM'),
     createdAt?: string(name='createdAt', description='The creation time in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
     deployType?: string(name='deployType', description='The deployment type.', example='SELF_HOSTED'),
-    description?: string(name='description', description='The description of the managed agent.', example='Code review agent running in the user environment'),
+    description?: string(name='description', description='The description of the managed agent.', example='A code review agent that runs in the user environment'),
     environment?: {
       credentialReferences?: [ 
         {
-          credentialId?: string(name='credentialId', description='Required when a credential reference item is passed. Validated by the backend.', example='cred-example'),
+          credentialId?: string(name='credentialId', description='Required when a credential reference item is passed. Verified by the backend.', example='cred-example'),
         }
-      ](name='credentialReferences', description='This list must be explicitly provided and cannot be null when the environment object is passed. The list is replaced as a whole. If environment is not passed during an update, the original binding is retained. If an empty list is passed or environment is null, the binding is cleared. Only the credential ID is passed, not the actual secret key.'),
+      ](name='credentialReferences', description='This list must be explicitly provided and cannot be null when the environment object is passed. The list is replaced as a whole. If environment is not passed during an update, the original binding is retained. If an empty list is passed or environment is null, the binding is cleared. Only the credential ID is passed, not the actual key.'),
     }(name='environment', description='The credential binding configuration.'),
     externalAgentStatus?: {
-      heartbeatStatus?: string(name='heartbeatStatus', description='The heartbeat status. ONLINE indicates that the latest heartbeat is within the configured timeout threshold. STALE indicates that the heartbeat has timed out. UNKNOWN indicates that the heartbeat is missing or the format is invalid. Valid values:
-- ONLINE: Online.
-- STALE: Heartbeat expired.
-- UNKNOWN: Unknown.', example='ONLINE'),
-      lastActiveAt?: string(name='lastActiveAt', description='The last active time of the managed agent, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
-      lastHeartbeat?: string(name='lastHeartbeat', description='The time of the last heartbeat reported by the managed agent, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
+      heartbeatStatus?: string(name='heartbeatStatus', description='The heartbeat status. ONLINE indicates that the most recent heartbeat did not exceed the configured timeout threshold. STALE indicates that the heartbeat has timed out. UNKNOWN indicates that the heartbeat is missing or the format is invalid. Valid values: ONLINE (online), STALE (heartbeat expired), UNKNOWN (unknown).', example='ONLINE'),
+      lastActiveAt?: string(name='lastActiveAt', description='The time when the managed agent was last active, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
+      lastHeartbeat?: string(name='lastHeartbeat', description='The time of the most recent heartbeat from the managed agent, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
       localIP?: string(name='localIP', description='The local IP address reported by the managed agent.', example='10.0.0.42'),
       runtime?: string(name='runtime', description='The runtime type reported by the managed agent.', example='qwenpaw'),
     }(name='externalAgentStatus', description='The runtime status information reported by the managed agent.'),
-    instruction?: string(name='instruction', description='The agent instruction, used to guide the behavior of the agent.', example='You are a code review assistant'),
+    instruction?: string(name='instruction', description='The agent instruction, which is used to guide the behavior of the agent.', example='You are a code review assistant'),
     latestSpecVersion?: long(name='latestSpecVersion', description='The latest specification version number.', example='1'),
-    latestVersionStatus?: string(name='latestVersionStatus', description='The processing status of the latest specification version. Valid values: pending (Pending), processing (Processing), waiting_retry (Waiting for retry), succeeded (Succeeded), failed (Failed), and superseded (Superseded by a new version).', example='pending'),
+    latestVersionStatus?: string(name='latestVersionStatus', description='The processing status of the latest specification version. Valid values: pending, processing, waiting_retry, succeeded, failed, and superseded.', example='pending'),
     model?: {
       modelConnectionId?: string(name='modelConnectionId', description='The model connection ID.', example='mc-1'),
       modelName?: string(name='modelName', description='The upstream model name.', example='qwen-max'),
       quota?: {
-        enabled?: boolean(name='enabled', description='Indicates whether the quota is enabled. This parameter is not returned if no quota is configured.', example='true'),
+        enabled?: boolean(name='enabled', description='Indicates whether the quota is enabled. This field is not returned if no quota is configured.', example='true'),
         limitType?: string(name='limitType', description='The quota limit type. Currently, only token is supported.', example='token'),
-        overLimit?: boolean(name='overLimit', description='Indicates whether the quota is exceeded in the current cycle. This parameter is read-only and returned by the backend.', example='false'),
-        periodType?: string(name='periodType', description='The quota statistical period. A value of day indicates daily, and a value of month indicates monthly.', example='day'),
-        ruleStatus?: string(name='ruleStatus', description='The gateway quota rule status. This parameter is read-only and returned by the backend.', example='ACTIVE'),
-        usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single cycle.', example='1000000'),
-        usedAmount?: long(name='usedAmount', description='The number of tokens consumed in the current cycle. This parameter is read-only and returned by the backend.', example='12345'),
-      }(name='quota', description='The model token quota configuration and the quota usage status for the current cycle. This parameter is empty if no quota is configured.'),
-    }(name='model', description='The model configuration. Available only when modelSource is PLATFORM.'),
-    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model itself, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
+        overLimit?: boolean(name='overLimit', description='Indicates whether the quota is exceeded in the current period. This field is read-only and returned by the backend.', example='false'),
+        periodType?: string(name='periodType', description='The quota statistical period. A value of day indicates a daily epoch, and a value of month indicates a monthly epoch.', example='day'),
+        ruleStatus?: string(name='ruleStatus', description='The gateway quota rule status. This field is read-only and returned by the backend.', example='ACTIVE'),
+        usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single period.', example='1000000'),
+        usedAmount?: long(name='usedAmount', description='The number of tokens consumed in the current period. This field is read-only and returned by the backend.', example='12345'),
+      }(name='quota', description='The model token quota configuration and the quota usage status for the current period. This field is empty if no quota is configured.'),
+    }(name='model', description='The model configuration. This parameter is available only when modelSource is set to PLATFORM.'),
+    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model independently, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
     name?: string(name='name', description='The name of the managed agent.', example='my-external-agent'),
+    operatingSystem?: string(name='operatingSystem', description='The managed operating system, such as linux-macos or windows. This field may be omitted in historical records.', example='linux-macos'),
     regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
     runtime?: string(name='runtime', description='The runtime type reported by the managed agent.', example='qwenpaw'),
     skills?: [ 
       {
-        appliedVersion?: string(name='appliedVersion', description='The effective runtime version. This field is read-only.', example='1.0.0'),
-        fromTemplate?: boolean(name='fromTemplate', description='Specifies whether the skill is from a fixed template. This field is read-only. Template items cannot be removed.', example='false'),
+        appliedVersion?: string(name='appliedVersion', description='The effective version at runtime. This field is read-only.', example='1.0.0'),
+        fromTemplate?: boolean(name='fromTemplate', description='Indicates whether the skill is from a fixed template. This field is read-only. Template items cannot be removed.', example='false'),
         name?: string(name='name', description='The skill name.', example='code-analysis'),
         resolvedVersion?: string(name='resolvedVersion', description='The current target version. This field is read-only.', example='1.0.0'),
-        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE references the AI Registry. STATIC is statically provided with the deployment package.', example='REFERENCE'),
-        version?: string(name='version', description='The current target version compatible with legacy clients. New clients use resolvedVersion and determine the effective runtime version based on appliedVersion.', example='1.0.0'),
+        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE references the AI registry. STATIC is statically provided with the deployment artifact.', example='REFERENCE'),
+        version?: string(name='version', description='The current target version for compatibility with legacy clients. New clients use resolvedVersion and determine the effective runtime version based on appliedVersion.', example='1.0.0'),
         versionSelector?: {
           type?: string(name='type', description='The version selector type. LABEL selects by tag. VERSION selects by specific version.', example='LABEL'),
-          value?: string(name='value', description='The selector value. For LABEL, it is the tag name (such as latest). For VERSION, it is the specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector. Supports LABEL tags and VERSION specific versions. Defaults to LABEL/latest if omitted. Selectors are not provided for STATIC sources.'),
+          value?: string(name='value', description='The selector value. For LABEL, it is the tag name, such as latest. For VERSION, it is the specific version number.', example='latest'),
+        }(name='versionSelector', description='The skill reference version selector, which supports the LABEL tag and the specific VERSION. If omitted, LABEL/latest is used. STATIC sources do not provide a selector.'),
       }
     ](name='skills', description='The list of skill configurations.'),
-    status?: string(name='status', description='The status of the managed agent. Valid values:
-- Creating: The agent is being created.
-- Running: The agent is running.
-- Failed: The agent failed.
-- Updating: The agent is being updated.
-- Deleting: The agent is being deleted.
-- Deleted: The agent is deleted.', example='Running'),
+    status?: string(name='status', description='The status of the managed agent. Valid values: Creating, Running, Failed, Updating, Deleting, and Deleted.', example='Running'),
     template?: {
       aiRegistry?: {
-        name?: string(name='name', description='The name of the template in the AI Registry.
+        name?: string(name='name', description='The name of the template in the AI registry.
 
 This parameter is required.', example='code-review-template'),
-        version?: string(name='version', description='The version of the template in the AI Registry.
+        version?: string(name='version', description='The version of the template in the AI registry.
 
 This parameter is required.', example='1.0.0'),
-      }(name='aiRegistry', description='The AI Registry template configuration.'),
+      }(name='aiRegistry', description='The AI registry template configuration.'),
     }(name='template', description='The agent template configuration.'),
     tools?: [ 
       {
@@ -3144,7 +3141,7 @@ This parameter is required.', example='MCP'),
     updatedAt?: string(name='updatedAt', description='The update time in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
     workspaceId?: string(name='workspaceId', description='The workspace ID.', example='ws-1'),
   }(name='data', description='The information about the created managed agent.'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. A value of 200 indicates success.', example='200'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 if the request is successful.', example='200'),
   message?: string(name='message', description='The request processing result message.', example='success'),
   requestId?: string(name='requestId', description='The request ID.', example='1a2b3c4d-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
@@ -3157,22 +3154,22 @@ model CreateExternalAgentResponse = {
 }
 
 /**
- * @summary Creates an agent that runs in an external environment, saves the configurations for the platform model, instructions, tools, and skills, and asynchronously processes the onboarding configuration.
+ * @summary Creates an agent that runs in an external environment, saves the platform model, instruction, tool, and skill configurations, and asynchronously processes the bootstrap configuration.
  *
- * @description Registers an agent hosted in a user runtime environment, which corresponds to the "Managed Agent" in the console. After registration, you can continue to obtain onboarding information and complete the connection.
+ * @description Registers an agent hosted in a user runtime environment, which corresponds to the managed agent in the console. After registration, you can continue to obtain bootstrap information and complete the connection.
  * ### Configure a managed agent
  * Provide `name` and select the configuration based on the model source:
  * | `modelSource` | Model configuration |
  * | --- | --- |
  * | `PLATFORM` | Uses a platform model. Provide `model.modelConnectionId` and `model.modelName`. |
- * | `RUNTIME` | The model is managed by an external runtime environment. Do not submit `model`. |
+ * | `RUNTIME` | The model is managed by the external runtime environment. Do not submit `model`. |
  * If `modelSource` is omitted but `model` is provided, it is processed as `PLATFORM`. If both are omitted, the agent cannot be created.
- * Configure instructions, MCP tools, and skills by using `instruction`, `tools`, and `skills`. You can also reference an agent template by using `template.aiRegistry`. The external process is deployed by the caller. This operation does not create a platform runtime instance.
- * ### Onboarding sequence
+ * Configure instructions, Model Context Protocol (MCP) tools, and skills by using `instruction`, `tools`, and `skills`. You can also reference an agent template by using `template.aiRegistry`. External processes are deployed by the caller. This operation does not create a platform runtime instance.
+ * ### Bootstrap sequence
  * **Step 1:** After creation, save the `agentId` and call [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) to query the configuration processing result.
- * **Step 2:** After the latest configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to obtain the available onboarding networks.
- * **Step 3:** Select an available network and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the onboarding token and CMS configuration. The external process completes the onboarding.
- * `clientToken` is a reserved query parameter and does not provide idempotency guarantees at this time.
+ * **Step 2:** After the latest configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to obtain the available bootstrap networks.
+ * **Step 3:** Select an available network and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the bootstrap token and CMS configuration. The external process then completes the bootstrap.
+ * `clientToken` is a reserved query parameter and currently does not provide idempotency guarantees.
  *
  * @param tmpReq CreateExternalAgentRequest
  * @param headers map
@@ -3216,22 +3213,22 @@ async function createExternalAgentWithOptions(workspaceId: string, tmpReq: Creat
 }
 
 /**
- * @summary Creates an agent that runs in an external environment, saves the configurations for the platform model, instructions, tools, and skills, and asynchronously processes the onboarding configuration.
+ * @summary Creates an agent that runs in an external environment, saves the platform model, instruction, tool, and skill configurations, and asynchronously processes the bootstrap configuration.
  *
- * @description Registers an agent hosted in a user runtime environment, which corresponds to the "Managed Agent" in the console. After registration, you can continue to obtain onboarding information and complete the connection.
+ * @description Registers an agent hosted in a user runtime environment, which corresponds to the managed agent in the console. After registration, you can continue to obtain bootstrap information and complete the connection.
  * ### Configure a managed agent
  * Provide `name` and select the configuration based on the model source:
  * | `modelSource` | Model configuration |
  * | --- | --- |
  * | `PLATFORM` | Uses a platform model. Provide `model.modelConnectionId` and `model.modelName`. |
- * | `RUNTIME` | The model is managed by an external runtime environment. Do not submit `model`. |
+ * | `RUNTIME` | The model is managed by the external runtime environment. Do not submit `model`. |
  * If `modelSource` is omitted but `model` is provided, it is processed as `PLATFORM`. If both are omitted, the agent cannot be created.
- * Configure instructions, MCP tools, and skills by using `instruction`, `tools`, and `skills`. You can also reference an agent template by using `template.aiRegistry`. The external process is deployed by the caller. This operation does not create a platform runtime instance.
- * ### Onboarding sequence
+ * Configure instructions, Model Context Protocol (MCP) tools, and skills by using `instruction`, `tools`, and `skills`. You can also reference an agent template by using `template.aiRegistry`. External processes are deployed by the caller. This operation does not create a platform runtime instance.
+ * ### Bootstrap sequence
  * **Step 1:** After creation, save the `agentId` and call [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) to query the configuration processing result.
- * **Step 2:** After the latest configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to obtain the available onboarding networks.
- * **Step 3:** Select an available network and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the onboarding token and CMS configuration. The external process completes the onboarding.
- * `clientToken` is a reserved query parameter and does not provide idempotency guarantees at this time.
+ * **Step 2:** After the latest configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to obtain the available bootstrap networks.
+ * **Step 3:** Select an available network and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the bootstrap token and CMS configuration. The external process then completes the bootstrap.
+ * `clientToken` is a reserved query parameter and currently does not provide idempotency guarantees.
  *
  * @param request CreateExternalAgentRequest
  * @return CreateExternalAgentResponse
@@ -3243,26 +3240,26 @@ async function createExternalAgent(workspaceId: string, request: CreateExternalA
 }
 
 model CreateExternalAgentBootstrapTokenRequest {
-  networkType?: string(name='networkType', description='The network type for access. Valid values: INTRANET (internal network) and INTERNET (Internet).
+  networkType?: string(name='networkType', description='The access network type. Valid values: INTRANET (internal network) and INTERNET (Internet).
 
 This parameter is required.', example='INTERNET'),
 }
 
 model CreateExternalAgentBootstrapTokenResponseBody = {
-  code?: string(name='code', description='The business status code. A value of SUCCESS indicates success.', example='SUCCESS'),
+  code?: string(name='code', description='The business status code. The value is SUCCESS if the request is successful.', example='SUCCESS'),
   data?: {
     agentId?: string(name='agentId', description='The managed agent ID.', example='agent-1'),
-    bootstrapToken?: string(name='bootstrapToken', description='The bootstrap token used for the managed agent onboarding.', example='bootstrap-token'),
+    bootstrapToken?: string(name='bootstrapToken', description='The bootstrap token used for the managed agent to access the service.', example='bootstrap-token'),
     cms?: {
       endpoint?: string(name='endpoint', description='The CMS reporting endpoint.', example='https://public.example.com/apm/trace/opentelemetry'),
       licenseKey?: string(name='licenseKey', description='The license key used for CMS access.', example='license-key'),
       workspace?: string(name='workspace', description='The CMS workspace name.', example='cms-workspace'),
-    }(name='cms', description='The CMS configuration used for the managed agent onboarding.'),
-    networkType?: string(name='networkType', description='The network type for access. Valid values: INTRANET (internal network) and INTERNET (Internet).', example='INTERNET'),
+    }(name='cms', description='The CMS configuration used for the managed agent to access the service.'),
+    networkType?: string(name='networkType', description='The access network type. Valid values: INTRANET (internal network) and INTERNET (Internet).', example='INTERNET'),
     tokenFingerprint?: string(name='tokenFingerprint', description='The fingerprint of the bootstrap token.', example='fingerprint'),
     workspaceId?: string(name='workspaceId', description='The workspace ID.', example='ws-1'),
-  }(name='data', description='The bootstrap token and CMS configuration required for the managed agent onboarding.'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. A value of 200 indicates success.', example='200'),
+  }(name='data', description='The bootstrap token and CMS configuration required for the managed agent to access the service.'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 if the request is successful.', example='200'),
   message?: string(name='message', description='The message about the request processing result.', example='success'),
   requestId?: string(name='requestId', description='The request ID.', example='1a2b3c4d-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
@@ -3275,14 +3272,14 @@ model CreateExternalAgentBootstrapTokenResponse = {
 }
 
 /**
- * @summary Issues an access token for a specified network to an active managed agent and returns the CMS configuration.
+ * @summary Issues an access token for a specified network to a managed agent with effective configurations and returns the CMS configuration.
  *
- * @description Issues an access token and connection configurations for a registered and active managed agent to complete the onboarding in the runtime environment where the agent resides.
+ * @description Issues an access token and connection configuration for a registered managed agent with effective configurations to complete the access in the runtime environment where the agent resides.
  * ### Prerequisites and parameters
- * The managed agent must be in the running state and the latest configuration must be in effect. First, query the available networks by calling [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions).
- * networkType is passed as a query parameter. Valid values: INTRANET (internal network) and INTERNET (Internet). The selected endpoint must be available.
+ * The managed agent must be in the running state, and the latest configuration must be in effect. First, query the available networks by calling [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions).
+ * Pass `networkType` as a query parameter. Valid values: `INTRANET` (internal network) and `INTERNET` (Internet). The selected endpoint must be available.
  * ### Use the response
- * Pass the bootstrapToken to the external runtime process to complete the onboarding. The tokenFingerprint is used to identify the token and cannot be used as a substitute for the token. cms contains the observability reporting configuration for the corresponding network. Configure it based on the endpoint, workspace, and license key provided in the response.
+ * Pass the `bootstrapToken` to the external runtime process to complete the access. The `tokenFingerprint` is used to identify the token and cannot be used as a substitute for the token. The `cms` field contains the observability reporting configuration for the corresponding network. Configure it based on the endpoint, workspace, and license key provided in the response.
  *
  * @param request CreateExternalAgentBootstrapTokenRequest
  * @param headers map
@@ -3315,14 +3312,14 @@ async function createExternalAgentBootstrapTokenWithOptions(workspaceId: string,
 }
 
 /**
- * @summary Issues an access token for a specified network to an active managed agent and returns the CMS configuration.
+ * @summary Issues an access token for a specified network to a managed agent with effective configurations and returns the CMS configuration.
  *
- * @description Issues an access token and connection configurations for a registered and active managed agent to complete the onboarding in the runtime environment where the agent resides.
+ * @description Issues an access token and connection configuration for a registered managed agent with effective configurations to complete the access in the runtime environment where the agent resides.
  * ### Prerequisites and parameters
- * The managed agent must be in the running state and the latest configuration must be in effect. First, query the available networks by calling [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions).
- * networkType is passed as a query parameter. Valid values: INTRANET (internal network) and INTERNET (Internet). The selected endpoint must be available.
+ * The managed agent must be in the running state, and the latest configuration must be in effect. First, query the available networks by calling [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions).
+ * Pass `networkType` as a query parameter. Valid values: `INTRANET` (internal network) and `INTERNET` (Internet). The selected endpoint must be available.
  * ### Use the response
- * Pass the bootstrapToken to the external runtime process to complete the onboarding. The tokenFingerprint is used to identify the token and cannot be used as a substitute for the token. cms contains the observability reporting configuration for the corresponding network. Configure it based on the endpoint, workspace, and license key provided in the response.
+ * Pass the `bootstrapToken` to the external runtime process to complete the access. The `tokenFingerprint` is used to identify the token and cannot be used as a substitute for the token. The `cms` field contains the observability reporting configuration for the corresponding network. Configure it based on the endpoint, workspace, and license key provided in the response.
  *
  * @param request CreateExternalAgentBootstrapTokenRequest
  * @return CreateExternalAgentBootstrapTokenResponse
@@ -11195,20 +11192,22 @@ model GetExternalAgentRequest {
 }
 
 model GetExternalAgentResponseBody = {
-  code?: string(name='code', description='The business status code. A value of SUCCESS indicates success.', example='SUCCESS'),
+  code?: string(name='code', description='The business status code. The value is SUCCESS for a successful request.', example='SUCCESS'),
   data?: {
+    adoptRuntime?: string(name='adoptRuntime', description='The runtime selected during adoption. This field may be omitted in historical records.', example='codex'),
+    adoptionMode?: string(name='adoptionMode', description='The adoption mode, which is determined by the server. Valid values: CONNECTED and COLLECTION_ONLY.', example='CONNECTED'),
     agentId?: string(name='agentId', description='The managed agent ID.', example='agent-1'),
     configuredSkills?: [ 
       {
         name?: string(name='name', description='The name of the skill in the Workspace AI Registry.
 
 This parameter is required.', example='web-search'),
-        sourceType?: string(name='sourceType', description='The skill source type. Valid values: REFERENCE (references AI Registry assets) and STATIC (statically provided with the deployment artifact).', example='REFERENCE'),
-        version?: string(name='version', description='The version. This is a legacy compatibility field. For new requests, use sourceType and versionSelector.', example='1.0.0'),
+        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE indicates referencing AI Registry assets. STATIC indicates static provision with the package. Valid values: REFERENCE and STATIC.', example='REFERENCE'),
+        version?: string(name='version', description='A legacy compatibility field. For new requests, use sourceType and versionSelector.', example='1.0.0'),
         versionSelector?: {
-          type?: string(name='type', description='The version selector type. A value of LABEL indicates selection by label, and a value of VERSION indicates selection by specific version.', example='LABEL'),
-          value?: string(name='value', description='The value of the selector. If the type is LABEL, the value is a label name such as latest. If the type is VERSION, the value is a specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector, which supports LABEL and VERSION. If omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
+          type?: string(name='type', description='The type of the version selector.', example='LABEL'),
+          value?: string(name='value', description='The value of the version selector. For LABEL, this is the tag name, such as latest. For VERSION, this is the specific version number.', example='latest'),
+        }(name='versionSelector', description='The version selector referenced by the skill. Supports LABEL for tags and VERSION for specific versions. Defaults to LABEL/latest when omitted. Selectors are not provided for STATIC sources.'),
       }
     ](name='configuredSkills', description='The explicitly configured skills.'),
     createMode?: string(name='createMode', description='The creation mode.', example='CUSTOM'),
@@ -11218,23 +11217,20 @@ This parameter is required.', example='web-search'),
     environment?: {
       credentialReferences?: [ 
         {
-          credentialId?: string(name='credentialId', description='Required when passing a credential reference item. This field is validated by the backend.', example='cred-example'),
+          credentialId?: string(name='credentialId', description='Required when a credential reference item is passed. Validated by the backend.', example='cred-example'),
         }
-      ](name='credentialReferences', description='The list of credential references. You must explicitly provide this list when passing the environment object, and it cannot be null. The list is replaced as a whole. If you do not pass the environment object during an update, the original bindings are retained. If you pass an empty list or set environment to null, the bindings are cleared. Pass only the credential ID, not the actual secret.'),
+      ](name='credentialReferences', description='This list must be explicitly provided when the environment object is passed and cannot be null. The entire list is replaced during updates. If the environment object is omitted during an update, the original bindings are retained. If an empty list is passed or the environment object is null, the bindings are cleared. Only the credential ID is passed, not the actual secret.'),
     }(name='environment', description='The credential binding configuration.'),
     externalAgentStatus?: {
-      heartbeatStatus?: string(name='heartbeatStatus', description='The heartbeat status. ONLINE indicates that the most recent heartbeat did not exceed the configured timeout threshold. STALE indicates that the heartbeat has timed out. UNKNOWN indicates that the heartbeat is missing or the format is invalid. Valid values:
-- ONLINE: Online.
-- STALE: Heartbeat expired.
-- UNKNOWN: Unknown.', example='ONLINE'),
+      heartbeatStatus?: string(name='heartbeatStatus', description='The heartbeat status. ONLINE indicates that the latest heartbeat is within the configured timeout threshold. STALE indicates that the heartbeat has timed out. UNKNOWN indicates that the heartbeat is missing or the format is invalid. Valid values: ONLINE, STALE, and UNKNOWN.', example='ONLINE'),
       lastActiveAt?: string(name='lastActiveAt', description='The time when the managed agent was last active, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
-      lastHeartbeat?: string(name='lastHeartbeat', description='The time of the most recent heartbeat from the managed agent, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
+      lastHeartbeat?: string(name='lastHeartbeat', description='The time of the last heartbeat from the managed agent, in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
       localIP?: string(name='localIP', description='The local IP address reported by the managed agent.', example='10.0.0.42'),
       runtime?: string(name='runtime', description='The runtime type reported by the managed agent.', example='qwenpaw'),
     }(name='externalAgentStatus', description='The runtime status information reported by the managed agent.'),
     instruction?: string(name='instruction', description='The agent instruction used to guide the behavior of the agent.', example='You are a code review assistant'),
     latestSpecVersion?: long(name='latestSpecVersion', description='The latest specification version number.', example='1'),
-    latestVersionStatus?: string(name='latestVersionStatus', description='The processing status of the latest specification version. Valid values: pending (pending), processing (processing), waiting_retry (waiting for retry), succeeded (succeeded), failed (failed), and superseded (superseded by a new version).', example='pending'),
+    latestVersionStatus?: string(name='latestVersionStatus', description='The processing status of the latest specification version. Valid values: pending, processing, waiting_retry, succeeded, failed, and superseded.', example='pending'),
     model?: {
       modelConnectionId?: string(name='modelConnectionId', description='The model connection ID.', example='mc-1'),
       modelName?: string(name='modelName', description='The upstream model name.', example='qwen-max'),
@@ -11242,31 +11238,32 @@ This parameter is required.', example='web-search'),
         enabled?: boolean(name='enabled', description='Indicates whether the quota is enabled. This field is not returned if no quota is configured.', example='true'),
         limitType?: string(name='limitType', description='The quota limit type. Currently, only token is supported.', example='token'),
         overLimit?: boolean(name='overLimit', description='Indicates whether the quota is exceeded in the current cycle. This field is read-only and returned by the backend.', example='false'),
-        periodType?: string(name='periodType', description='The quota statistical period. A value of day indicates daily statistics, and a value of month indicates monthly statistics.', example='day'),
+        periodType?: string(name='periodType', description='The quota statistical period. Valid values: day and month.', example='day'),
         ruleStatus?: string(name='ruleStatus', description='The gateway quota rule status. This field is read-only and returned by the backend.', example='ACTIVE'),
         usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single cycle.', example='1000000'),
         usedAmount?: long(name='usedAmount', description='The number of tokens consumed in the current cycle. This field is read-only and returned by the backend.', example='12345'),
-      }(name='quota', description='The model token quota configuration and usage status in the current cycle. This field is empty if no quota is configured.'),
+      }(name='quota', description='The model token quota configuration and the quota usage status in the current cycle. This field is empty if no quota is configured.'),
     }(name='model', description='The model configuration. This parameter is available only when modelSource is set to PLATFORM.'),
-    modelSource?: string(name='modelSource', description='The source of the model configuration. A value of PLATFORM indicates that the platform parses and delivers the model configuration. A value of RUNTIME indicates that the external runtime manages the model, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
+    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model independently, and the model parameter cannot be passed at the same time. Valid values: PLATFORM and RUNTIME.', example='PLATFORM'),
     name?: string(name='name', description='The name of the managed agent.', example='my-external-agent'),
+    operatingSystem?: string(name='operatingSystem', description='The managed operating system, such as linux-macos or windows. This field may be omitted in historical records.', example='linux-macos'),
     regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
     runtime?: string(name='runtime', description='The runtime type reported by the managed agent.', example='qwenpaw'),
     skills?: [ 
       {
-        appliedVersion?: string(name='appliedVersion', description='The version applied at runtime. This field is read-only.', example='1.0.0'),
-        fromTemplate?: boolean(name='fromTemplate', description='Indicates whether the skill is from a fixed template. This field is read-only. Items from a template cannot be removed.', example='false'),
+        appliedVersion?: string(name='appliedVersion', description='The effective version at runtime. This field is read-only.', example='1.0.0'),
+        fromTemplate?: boolean(name='fromTemplate', description='Indicates whether the skill originates from a fixed template. This field is read-only. Items from templates cannot be removed.', example='false'),
         name?: string(name='name', description='The skill name.', example='code-analysis'),
         resolvedVersion?: string(name='resolvedVersion', description='The current target version. This field is read-only.', example='1.0.0'),
-        sourceType?: string(name='sourceType', description='The skill source type. Valid values: REFERENCE (references AI Registry assets) and STATIC (statically provided with the deployment artifact).', example='REFERENCE'),
+        sourceType?: string(name='sourceType', description='The skill source type. REFERENCE indicates referencing AI Registry assets. STATIC indicates static provision with the package. Valid values: REFERENCE and STATIC.', example='REFERENCE'),
         version?: string(name='version', description='The current target version for compatibility with legacy clients. New clients use resolvedVersion and determine the effective runtime version based on appliedVersion.', example='1.0.0'),
         versionSelector?: {
-          type?: string(name='type', description='The version selector type. A value of LABEL indicates selection by label, and a value of VERSION indicates selection by specific version.', example='LABEL'),
-          value?: string(name='value', description='The value of the selector. If the type is LABEL, the value is a label name such as latest. If the type is VERSION, the value is a specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector, which supports LABEL and VERSION. If omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
+          type?: string(name='type', description='The type of the version selector.', example='LABEL'),
+          value?: string(name='value', description='The value of the version selector. For LABEL, this is the tag name, such as latest. For VERSION, this is the specific version number.', example='latest'),
+        }(name='versionSelector', description='The version selector referenced by the skill. Supports LABEL for tags and VERSION for specific versions. Defaults to LABEL/latest when omitted. Selectors are not provided for STATIC sources.'),
       }
     ](name='skills', description='The list of skill configurations.'),
-    status?: string(name='status', description='The status of the managed agent. Valid values: Creating (creating), Running (running), Failed (failed), Updating (updating), Deleting (deleting), and Deleted (deleted).', example='Running'),
+    status?: string(name='status', description='The status of the managed agent. Valid values: Creating, Running, Failed, Updating, Deleting, and Deleted.', example='Running'),
     template?: {
       aiRegistry?: {
         name?: string(name='name', description='The name of the template in the AI Registry.
@@ -11282,7 +11279,7 @@ This parameter is required.', example='1.0.0'),
         name?: string(name='name', description='The tool name.
 
 This parameter is required.', example='code-reviewer'),
-        type?: string(name='type', description='The tool type. Valid values: MCP (MCP tool).
+        type?: string(name='type', description='The tool type. Valid values: MCP.
 
 This parameter is required.', example='MCP'),
       }
@@ -11290,8 +11287,8 @@ This parameter is required.', example='MCP'),
     updatedAt?: string(name='updatedAt', description='The update time in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
     workspaceId?: string(name='workspaceId', description='The workspace ID.', example='ws-1'),
   }(name='data', description='The details of the managed agent.'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. A value of 200 indicates success.', example='200'),
-  message?: string(name='message', description='The message about the request processing result.', example='success'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 for a successful request.', example='200'),
+  message?: string(name='message', description='The request processing result message.', example='success'),
   requestId?: string(name='requestId', description='The request ID.', example='1a2b3c4d-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
 }
@@ -11303,14 +11300,14 @@ model GetExternalAgentResponse = {
 }
 
 /**
- * @summary Queries the configuration, model source, version processing status, and external runtime status of a managed agent.
+ * @summary Queries the configuration, model source, version processing status, and external running status of a managed agent.
  *
- * @description Queries the platform configuration, version processing status, and external runtime status of a managed agent to verify access and configuration effectiveness.
- * ### Configuration processing and runtime status
- * `latestSpecVersion` and `latestVersionStatus` indicate the latest submitted configuration and its processing status. `status` represents the platform resource status, and `externalAgentStatus` represents the external runtime status. A successful configuration acceptance does not indicate that the external process is connected.
- * If `modelSource` is `PLATFORM`, the returned model configuration is used. `RUNTIME` indicates that the model is managed by the external environment. `configuredSkills` indicates explicit skill configurations, and `skills` represents the aggregated skill information.
+ * @description Queries the platform configuration, version processing status, and external running status of a managed agent to verify access and configuration application.
+ * ### Configuration processing and running status
+ * latestSpecVersion and latestVersionStatus indicate the latest submitted configuration and its processing status. status represents the platform resource status, and externalAgentStatus represents the external running status. Successful configuration acceptance does not indicate that the external process is connected.
+ * When modelSource is set to PLATFORM, the returned model configuration is used. When it is set to RUNTIME, the model is managed by the external environment. configuredSkills indicates the explicit skill configuration, and skills represents the aggregated skill information.
  * ### External access
- * After the configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to query available networks, and then call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain access information. If the agent does not exist, has been deleted, or does not belong to the workspace, a resource not found error is returned.
+ * After the configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to query available networks, and then call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain access information. A resource not found error is returned if the agent does not exist, has been deleted, or does not belong to the workspace.
  *
  * @param request GetExternalAgentRequest
  * @param headers map
@@ -11337,14 +11334,14 @@ async function getExternalAgentWithOptions(workspaceId: string, agentId: string,
 }
 
 /**
- * @summary Queries the configuration, model source, version processing status, and external runtime status of a managed agent.
+ * @summary Queries the configuration, model source, version processing status, and external running status of a managed agent.
  *
- * @description Queries the platform configuration, version processing status, and external runtime status of a managed agent to verify access and configuration effectiveness.
- * ### Configuration processing and runtime status
- * `latestSpecVersion` and `latestVersionStatus` indicate the latest submitted configuration and its processing status. `status` represents the platform resource status, and `externalAgentStatus` represents the external runtime status. A successful configuration acceptance does not indicate that the external process is connected.
- * If `modelSource` is `PLATFORM`, the returned model configuration is used. `RUNTIME` indicates that the model is managed by the external environment. `configuredSkills` indicates explicit skill configurations, and `skills` represents the aggregated skill information.
+ * @description Queries the platform configuration, version processing status, and external running status of a managed agent to verify access and configuration application.
+ * ### Configuration processing and running status
+ * latestSpecVersion and latestVersionStatus indicate the latest submitted configuration and its processing status. status represents the platform resource status, and externalAgentStatus represents the external running status. Successful configuration acceptance does not indicate that the external process is connected.
+ * When modelSource is set to PLATFORM, the returned model configuration is used. When it is set to RUNTIME, the model is managed by the external environment. configuredSkills indicates the explicit skill configuration, and skills represents the aggregated skill information.
  * ### External access
- * After the configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to query available networks, and then call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain access information. If the agent does not exist, has been deleted, or does not belong to the workspace, a resource not found error is returned.
+ * After the configuration takes effect, call [GetExternalAgentBootstrapOptions](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgentBootstrapOptions) to query available networks, and then call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain access information. A resource not found error is returned if the agent does not exist, has been deleted, or does not belong to the workspace.
  *
  * @param request GetExternalAgentRequest
  * @return GetExternalAgentResponse
@@ -11359,19 +11356,20 @@ model GetExternalAgentBootstrapOptionsRequest {
 }
 
 model GetExternalAgentBootstrapOptionsResponseBody = {
-  code?: string(name='code', description='The business status code. The value is SUCCESS for a successful request.', example='SUCCESS'),
+  code?: string(name='code', description='The business status code. The value is SUCCESS if the request is successful.', example='SUCCESS'),
   data?: {
     agentId?: string(name='agentId', description='The ID of the managed agent.', example='agent-1'),
     networkOptions?: [ 
       {
         available?: boolean(name='available', description='Indicates whether the access network is available.'),
-        networkType?: string(name='networkType', description='The access network type. Valid values: INTRANET (internal network) and INTERNET (public network).', example='INTERNET'),
+        networkType?: string(name='networkType', description='The access network type. Valid values: INTRANET (internal network) and INTERNET (Internet)', example='INTERNET'),
+        unavailableReasonCode?: string(name='unavailableReasonCode', description='The CMS reason code when the network is unavailable.', example='CMS_ENDPOINT_UNAVAILABLE'),
       }
     ](name='networkOptions', description='The list of available access networks.'),
     workspaceId?: string(name='workspaceId', description='The workspace ID.', example='ws-1'),
   }(name='data', description='The available access network information for the managed agent.'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 for a successful request.', example='200'),
-  message?: string(name='message', description='The request processing result message.', example='success'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 if the request is successful.', example='200'),
+  message?: string(name='message', description='The message about the request result.', example='success'),
   requestId?: string(name='requestId', description='The request ID.', example='1a2b3c4d-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
 }
@@ -11383,13 +11381,13 @@ model GetExternalAgentBootstrapOptionsResponse = {
 }
 
 /**
- * @summary Queries the available internal and public network access options for a managed agent.
+ * @summary Queries the available internal network and Internet access options for a managed agent.
  *
- * @description Queries the available public and internal network access methods for a managed agent to select the network used for subsequent connections.
+ * @description Queries the available Internet and internal network access methods for a managed agent to help you select the network for subsequent connections.
  * ### Prerequisites
- * The managed agent must be in the running state, and the latest desired configuration must be applied. If the configuration is still being created, updated, or not fully applied, query the status first by calling [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent).
+ * The managed agent must be in the running state, and the latest desired configuration must be applied. If the configuration is still being created, updated, or not fully applied, call [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) first.
  * ### Select an access network
- * In the response, the networkType in networkOptions is INTRANET or INTERNET, and available indicates whether the corresponding access endpoint is available. Select a network with available set to true and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the corresponding access information.
+ * In the response, the networkType in networkOptions is INTRANET or INTERNET, and available indicates whether the corresponding access endpoint is available. Select a network where available is set to true and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the corresponding access information.
  *
  * @param request GetExternalAgentBootstrapOptionsRequest
  * @param headers map
@@ -11416,13 +11414,13 @@ async function getExternalAgentBootstrapOptionsWithOptions(workspaceId: string, 
 }
 
 /**
- * @summary Queries the available internal and public network access options for a managed agent.
+ * @summary Queries the available internal network and Internet access options for a managed agent.
  *
- * @description Queries the available public and internal network access methods for a managed agent to select the network used for subsequent connections.
+ * @description Queries the available Internet and internal network access methods for a managed agent to help you select the network for subsequent connections.
  * ### Prerequisites
- * The managed agent must be in the running state, and the latest desired configuration must be applied. If the configuration is still being created, updated, or not fully applied, query the status first by calling [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent).
+ * The managed agent must be in the running state, and the latest desired configuration must be applied. If the configuration is still being created, updated, or not fully applied, call [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) first.
  * ### Select an access network
- * In the response, the networkType in networkOptions is INTRANET or INTERNET, and available indicates whether the corresponding access endpoint is available. Select a network with available set to true and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the corresponding access information.
+ * In the response, the networkType in networkOptions is INTRANET or INTERNET, and available indicates whether the corresponding access endpoint is available. Select a network where available is set to true and call [CreateExternalAgentBootstrapToken](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateExternalAgentBootstrapToken) to obtain the corresponding access information.
  *
  * @param request GetExternalAgentBootstrapOptionsRequest
  * @return GetExternalAgentBootstrapOptionsResponse
@@ -13965,19 +13963,19 @@ model GetSkillDetailRequest {
 model GetSkillDetailResponseBody = {
   data?: {
     bizTags?: string(name='bizTags', description='The JSON array string of business tags.', example='Sample property value'),
-    description?: string(name='description', description='The description.', example='Sample description to illustrate the resource purpose'),
+    description?: string(name='description', description='The description.', example='Sample description to illustrate the purpose of the resource'),
     downloadCount?: long(name='downloadCount', description='The total number of downloads.', example='10'),
-    draftMode?: string(name='draftMode', description='The draft pattern. HEAD indicates that the skill has a persistent draft, and VERSIONED indicates that a draft with a version number is created for each edit. This is determined by the server, and clients invoke What to do next by routing based on this value.', example='HEAD'),
-    editable?: boolean(name='editable', description='Indicates whether the root data is editable.'),
-    editingVersion?: string(name='editingVersion', description='The version being edited. The value is HEAD in HEAD draft mode.', example='1.0.0'),
-    enable?: boolean(name='enable', description='Indicates whether the skill is enabled.'),
+    draftMode?: string(name='draftMode', description='The draft pattern. HEAD indicates that the skill has a persistent draft, and VERSIONED indicates that each edit creates a draft with a version number. This is determined by the server, and the invoker determines the routing for What to do next based on this value.', example='HEAD'),
+    editable?: boolean(name='editable', description='Specifies whether the root data is editable.'),
+    editingVersion?: string(name='editingVersion', description='The version being edited.', example='1.0.0'),
+    enable?: boolean(name='enable', description='Specifies whether the skill is enabled.'),
     from?: string(name='from', description='The source tag.', example='UPLOAD'),
     labelDescriptions?: map[string]string(name='labelDescriptions', description='The label descriptions under the root data.', example='{"stable":"1.0.0"}'),
     labels?: map[string]string(name='labels', description='The label mapping.'),
     name?: string(name='name', description='The name.', example='skill-example'),
     onlineCnt?: int32(name='onlineCnt', description='The number of online versions.', example='1'),
     owner?: string(name='owner', description='The resource owner.', example='alice'),
-    reviewingVersion?: string(name='reviewingVersion', description='The version under review. The value is HEAD in HEAD draft mode.', example='1.0.0'),
+    reviewingVersion?: string(name='reviewingVersion', description='The version under review.', example='1.0.0'),
     scope?: string(name='scope', description='The visibility scope.', example='PRIVATE'),
     updateTime?: long(name='updateTime', description='The update time. It is a UNIX timestamp in milliseconds.', example='1787671022000'),
     versions?: [ 
@@ -13986,16 +13984,16 @@ model GetSkillDetailResponseBody = {
         commitMsg?: string(name='commitMsg', description='The commit message.', example='Update documentation'),
         contentMd5?: string(name='contentMd5', description='The MD5 checksum of the skill content package for this version, used to verify content consistency.', example='9e107d9d372bb6826bd81d3542a419d6'),
         createTime?: long(name='createTime', description='The creation time. It is a UNIX timestamp in milliseconds.', example='1787671022000'),
-        description?: string(name='description', description='The description.', example='Sample description to illustrate the resource purpose'),
+        description?: string(name='description', description='The description.', example='Sample description to illustrate the purpose of the resource'),
         downloadCount?: long(name='downloadCount', description='The number of downloads.', example='10'),
         publishPipelineInfo?: string(name='publishPipelineInfo', description='The publish pipeline information.', example='{"status":"SUCCESS"}'),
         status?: string(name='status', description='The status.', example='READY'),
         updateTime?: long(name='updateTime', description='The update time. It is a UNIX timestamp in milliseconds.', example='1787671022000'),
-        version?: string(name='version', description='The version number. A value of HEAD indicates a persistent draft, which should be displayed as a draft in the user interface.', example='1.0.0'),
+        version?: string(name='version', description='The version number.', example='1.0.0'),
       }
     ](name='versions', description='The list of all version summaries.'),
     workspaceId?: string(name='workspaceId', description='The workspace ID.', example='ws-1234567890abcdef'),
-    writeable?: boolean(name='writeable', description='Indicates whether the current user has write permissions.'),
+    writeable?: boolean(name='writeable', description='Specifies whether the current user has write permissions.'),
   }(name='data', description='The response data.'),
   requestId?: string(name='requestId', description='The request ID.', example='A1B2C3D4-E5F6-47A8-90AB-CDEF12345678'),
 }
@@ -16781,7 +16779,7 @@ async function listEvents(workspaceId: string, memoryStoreName: string, request:
 
 model ListExternalAgentsRequest {
   maxResults?: int32(name='maxResults', description='The maximum number of entries to return per page. Valid values: 0 to 100. If this parameter is omitted or set to 0, the default value is 20.', example='20'),
-  nextToken?: string(name='nextToken', description='The pagination token. You can omit this parameter in the first call. For subsequent calls, use the nextToken returned in the previous response.', example='next-token-1'),
+  nextToken?: string(name='nextToken', description='The pagination token. You can omit this parameter in the first call. For subsequent calls, use the nextToken value returned in the previous response.', example='next-token-1'),
 }
 
 model ListExternalAgentsResponseBody = {
@@ -16789,7 +16787,9 @@ model ListExternalAgentsResponseBody = {
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 if the request is successful.', example='200'),
   items?: [ 
     {
-      agentId?: string(name='agentId', description='The managed agent ID.', example='agent-1'),
+      adoptRuntime?: string(name='adoptRuntime', description='The runtime selected during adoption. This field may be omitted in historical records.', example='codex'),
+      adoptionMode?: string(name='adoptionMode', description='The adoption mode, which is determined by the server. Valid values: CONNECTED and COLLECTION_ONLY.', example='CONNECTED'),
+      agentId?: string(name='agentId', description='The ID of the managed agent.', example='agent-1'),
       createMode?: string(name='createMode', description='The creation mode.', example='CUSTOM'),
       createdAt?: string(name='createdAt', description='The creation time in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
       deployType?: string(name='deployType', description='The deployment type.', example='SELF_HOSTED'),
@@ -16807,7 +16807,7 @@ model ListExternalAgentsResponseBody = {
   nextToken?: string(name='nextToken', description='The token for the next page. An empty value indicates that the last page is reached.', example='next-token-1'),
   requestId?: string(name='requestId', description='The request ID.', example='1a2b3c4d-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
   success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
-  totalCount?: long(name='totalCount', description='The total number of records that meet the conditions.', example='100'),
+  totalCount?: long(name='totalCount', description='The total number of records that meet the filter conditions.', example='100'),
 }
 
 model ListExternalAgentsResponse = {
@@ -16817,13 +16817,13 @@ model ListExternalAgentsResponse = {
 }
 
 /**
- * @summary Performs a paging query for the identity, configuration version, and status summary of managed agents in a workspace.
+ * @summary Queries the identity, configuration versions, and status summary of managed agents in a workspace by using paging.
  *
- * @description Performs a paging query for the identity, configuration version, and status summary of managed agents in a workspace.
- * ### Paging query
+ * @description Queries the identity, configuration versions, and status summary of managed agents in a workspace by using paging.
+ * ### Paging
  * If `maxResults` is omitted or set to `0`, the default value is 20, and the maximum value is 100. Omit `nextToken` in the first request. For subsequent requests, pass the token returned in the previous response as is, and keep the same workspace and filter conditions. An empty token indicates that no more pages are available.
  * ### Response content
- * This operation returns the summary of managed agents. You can query the complete models, instructions, tools, skills, and accessed state by calling [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent).
+ * This operation returns the summary of managed agents. To query the complete models, instructions, tools, skills, and accessed state, call [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent).
  *
  * @param request ListExternalAgentsRequest
  * @param headers map
@@ -16859,13 +16859,13 @@ async function listExternalAgentsWithOptions(workspaceId: string, request: ListE
 }
 
 /**
- * @summary Performs a paging query for the identity, configuration version, and status summary of managed agents in a workspace.
+ * @summary Queries the identity, configuration versions, and status summary of managed agents in a workspace by using paging.
  *
- * @description Performs a paging query for the identity, configuration version, and status summary of managed agents in a workspace.
- * ### Paging query
+ * @description Queries the identity, configuration versions, and status summary of managed agents in a workspace by using paging.
+ * ### Paging
  * If `maxResults` is omitted or set to `0`, the default value is 20, and the maximum value is 100. Omit `nextToken` in the first request. For subsequent requests, pass the token returned in the previous response as is, and keep the same workspace and filter conditions. An empty token indicates that no more pages are available.
  * ### Response content
- * This operation returns the summary of managed agents. You can query the complete models, instructions, tools, skills, and accessed state by calling [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent).
+ * This operation returns the summary of managed agents. To query the complete models, instructions, tools, skills, and accessed state, call [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent).
  *
  * @param request ListExternalAgentsRequest
  * @return ListExternalAgentsResponse
@@ -16878,28 +16878,28 @@ async function listExternalAgents(workspaceId: string, request: ListExternalAgen
 
 model ListIdentityProviderDepartmentsRequest {
   maxResults?: int32(name='maxResults', description='The number of departments returned per page. Valid values: 1 to 50. Default value: 50.', example='50'),
-  nextToken?: string(name='nextToken', description='The nextToken returned from the previous page. Do not pass this parameter for the first query. When continuing pagination, keep the identity provider and parentDepartmentId unchanged, and pass the token as is. An empty return value or no return value indicates that there are no subsequent pages at the current level.', example='example-next-page-token'),
-  parentDepartmentId?: string(name='parentDepartmentId', description='Queries the direct child departments of this department. If this parameter is not passed or is empty, the root level is queried, and all descendants are not recursively returned. When expanding a node in the list, pass the id of the node, not its parentId.', example='10001'),
+  nextToken?: string(name='nextToken', description='The pagination token returned from the previous page. Do not specify this parameter for the first query. When continuing pagination, keep the identity provider and parentDepartmentId unchanged, and pass the token as is. An empty or missing return value indicates that there are no subsequent pages at the current level.', example='example-next-page-token'),
+  parentDepartmentId?: string(name='parentDepartmentId', description='Queries the direct child departments of the specified department. If this parameter is not specified or is empty, the root level is queried without recursively returning all descendants. When expanding a node in the list, pass the ID of the node instead of its parentId.', example='10001'),
 }
 
 model ListIdentityProviderDepartmentsResponseBody = {
-  code?: string(name='code', description='The business status code for the current API request. SUCCESS indicates that the current request is successful, but does not indicate that the asynchronous synchronization task is completed.', example='SUCCESS'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code for the current API request. This does not indicate the execution result of an asynchronous task.', example='200'),
+  code?: string(name='code', description='The business status code of the API request. SUCCESS indicates that the current request is successful, but does not indicate that the asynchronous synchronization task is completed.', example='SUCCESS'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code of the API request. This does not indicate the execution result of an asynchronous task.', example='200'),
   items?: [ 
     {
-      hasChildren?: boolean(name='hasChildren', description='A value of true indicates that the department has child departments, and you can display an expansion entry based on this. A value of false indicates a leaf node. If this parameter is not returned, the value is unknown. For details about the child departments, you must make another query by using the id of the current node.', example='true'),
+      hasChildren?: boolean(name='hasChildren', description='true indicates that the department has child departments, and you can display an expansion entry based on this value. false indicates a leaf node. If this field is not returned, the status is unknown. Query the details of child departments separately by using the ID of the current node.', example='true'),
       id?: string(name='id', description='The unique identifier of the department returned by the identity provider. When querying the child departments of this node, use this value as parentDepartmentId.', example='10001'),
-      memberCount?: long(name='memberCount', description='The number of department members returned by the identity provider. This parameter is not returned when the value is unknown. A missing value should not be treated as 0.', example='12'),
+      memberCount?: long(name='memberCount', description='The number of members in the department returned by the identity provider. This field is not returned when the number is unknown. Do not treat a missing value as 0.', example='12'),
       name?: string(name='name', description='The name of the department returned by the identity provider.', example='R&D Department'),
       parentId?: string(name='parentId', description='The ID of the parent department to which this department belongs. This value describes the parent-child relationship and is not used to expand the current node.', example='1'),
     }
-  ](name='items', description='The direct child departments on the current page under the current parent department. For details about the child departments, you must make another query.', example='[{"id":"10001","name":"R&D Department","parentId":"1","memberCount":12,"hasChildren":true}]'),
-  maxResults?: int32(name='maxResults', description='The number of entries per page used for the current query.', example='50'),
-  message?: string(name='message', description='The response message for the current API request.', example='success'),
-  nextToken?: string(name='nextToken', description='The token for the next page. An empty value or no return value indicates that there are no subsequent pages at the current level of the parent department, which does not mean that the entire department tree has been returned.', example='example-next-page-token'),
+  ](name='items', description='The direct child departments on the current page under the current parent department. You must query the details of the child departments separately.', example='[{"id":"10001","name":"R&D Department","parentId":"1","memberCount":12,"hasChildren":true}]'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results per page used for the current query.', example='50'),
+  message?: string(name='message', description='The response message of the API request.', example='success'),
+  nextToken?: string(name='nextToken', description='The token for the next page. An empty or missing value indicates that there are no subsequent pages at the current level of the parent department, which does not mean that the entire department tree has been returned.', example='example-next-page-token'),
   requestId?: string(name='requestId', description='The unique identifier of the request. Provide this value when troubleshooting issues.', example='01234567-89AB-CDEF-0123-456789ABCDEF'),
-  success?: boolean(name='success', description='Indicates whether the current API request is successful. To check whether an asynchronous task is completed, query the task status.', example='true'),
-  totalCount?: long(name='totalCount', description='This operation does not calculate the total number of departments. Currently, it actually returns JSON null. To determine whether pagination has ended, check whether nextToken is an empty string.', example='null'),
+  success?: boolean(name='success', description='Indicates whether the API request is successful. To check whether an asynchronous task is completed, query the task status.', example='true'),
+  totalCount?: long(name='totalCount', description='This operation does not calculate the total number of departments. The actual totalCount in the response is JSON null. Field example 1 only shows the integer format. Use nextToken for pagination.', example='1'),
 }
 
 model ListIdentityProviderDepartmentsResponse = {
@@ -16909,23 +16909,23 @@ model ListIdentityProviderDepartmentsResponse = {
 }
 
 /**
- * @summary Performs a paged query on the departments of an identity provider by using paging.
+ * @summary Performs a paging query on the departments of an identity provider.
  *
- * @description Performs a paged query on the list of DingTalk or Lark departments by parent department by using paging. This is used when selecting or adjusting the user synchronization scope.
- * ### Before you begin
- * The workspace is bound to a DingTalk or Lark identity provider, and the user pool, application credentials, and address book read authorization are ready.
+ * @description Performs a paging query on a list of DingTalk or Lark departments by parent department and paging. This is used when selecting or adjusting the user synchronization scope.
+ * ### Prerequisites
+ * The workspace is bound to a DingTalk or Lark identity provider, and the user pool, application credentials, and contacts read authorization are configured.
  * ### Query methods
- * - Omit parentDepartmentId to query the root level. Pass a department ID to query its direct child departments.
- * - hasChildren indicates whether a department can be expanded. After expanding, use the department ID to query the next level.
- * - nextToken is used to continue reading the next page under the same parent department. An empty string indicates that there are no more pages.
+ * - Omit `parentDepartmentId` to query the root level. Pass a department ID to query its direct child departments.
+ * - `hasChildren` indicates whether the department can be expanded. After expansion, use the ID of this department to query the next level.
+ * - `nextToken` is used to continue reading the next page under the same parent department. An empty string indicates that there are no subsequent pages.
  * ### Total count and pagination
- * This operation does not calculate the total number of departments. Currently, totalCount returns JSON null, which does not mean the number of departments is 0. Whether to continue pagination depends on nextToken.
+ * This operation does not calculate the total number of departments. Currently, `totalCount` returns JSON `null`, which does not mean the number of departments is 0. Use `nextToken` to determine whether to continue pagination.
  * ### Request example
  * ```http
  * GET /workspaces/{workspaceId}/identity-providers/{identityProviderType}/departments?maxResults=50
  * ```
  * ### Response example
- * The following shows the response structure for an empty directory page. totalCount retains the null value actually returned by the operation.
+ * The following shows the response structure of an empty directory page. `totalCount` retains the `null` value actually returned by the operation.
  * ```json
  * {
  *   "requestId": "01234567-89AB-CDEF-0123-456789ABCDEF",
@@ -16940,7 +16940,7 @@ model ListIdentityProviderDepartmentsResponse = {
  * }
  * ```
  * ### What to do next
- * After selecting the departments to synchronize, save the synchronization scope by calling [UpdateIdentityProvider](https://api.aliyun.com/document/AgentCore/2026-08-04/UpdateIdentityProvider), and then call [CreateIdentityProviderSyncJob](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateIdentityProviderSyncJob) to initiate synchronization as needed.
+ * After selecting the departments to be synchronized, save the synchronization scope by calling [UpdateIdentityProvider](https://api.aliyun.com/document/AgentCore/2026-08-04/UpdateIdentityProvider), and then call [CreateIdentityProviderSyncJob](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateIdentityProviderSyncJob) to initiate synchronization as needed.
  *
  * @param request ListIdentityProviderDepartmentsRequest
  * @param headers map
@@ -16979,23 +16979,23 @@ async function listIdentityProviderDepartmentsWithOptions(workspaceId: string, i
 }
 
 /**
- * @summary Performs a paged query on the departments of an identity provider by using paging.
+ * @summary Performs a paging query on the departments of an identity provider.
  *
- * @description Performs a paged query on the list of DingTalk or Lark departments by parent department by using paging. This is used when selecting or adjusting the user synchronization scope.
- * ### Before you begin
- * The workspace is bound to a DingTalk or Lark identity provider, and the user pool, application credentials, and address book read authorization are ready.
+ * @description Performs a paging query on a list of DingTalk or Lark departments by parent department and paging. This is used when selecting or adjusting the user synchronization scope.
+ * ### Prerequisites
+ * The workspace is bound to a DingTalk or Lark identity provider, and the user pool, application credentials, and contacts read authorization are configured.
  * ### Query methods
- * - Omit parentDepartmentId to query the root level. Pass a department ID to query its direct child departments.
- * - hasChildren indicates whether a department can be expanded. After expanding, use the department ID to query the next level.
- * - nextToken is used to continue reading the next page under the same parent department. An empty string indicates that there are no more pages.
+ * - Omit `parentDepartmentId` to query the root level. Pass a department ID to query its direct child departments.
+ * - `hasChildren` indicates whether the department can be expanded. After expansion, use the ID of this department to query the next level.
+ * - `nextToken` is used to continue reading the next page under the same parent department. An empty string indicates that there are no subsequent pages.
  * ### Total count and pagination
- * This operation does not calculate the total number of departments. Currently, totalCount returns JSON null, which does not mean the number of departments is 0. Whether to continue pagination depends on nextToken.
+ * This operation does not calculate the total number of departments. Currently, `totalCount` returns JSON `null`, which does not mean the number of departments is 0. Use `nextToken` to determine whether to continue pagination.
  * ### Request example
  * ```http
  * GET /workspaces/{workspaceId}/identity-providers/{identityProviderType}/departments?maxResults=50
  * ```
  * ### Response example
- * The following shows the response structure for an empty directory page. totalCount retains the null value actually returned by the operation.
+ * The following shows the response structure of an empty directory page. `totalCount` retains the `null` value actually returned by the operation.
  * ```json
  * {
  *   "requestId": "01234567-89AB-CDEF-0123-456789ABCDEF",
@@ -17010,7 +17010,7 @@ async function listIdentityProviderDepartmentsWithOptions(workspaceId: string, i
  * }
  * ```
  * ### What to do next
- * After selecting the departments to synchronize, save the synchronization scope by calling [UpdateIdentityProvider](https://api.aliyun.com/document/AgentCore/2026-08-04/UpdateIdentityProvider), and then call [CreateIdentityProviderSyncJob](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateIdentityProviderSyncJob) to initiate synchronization as needed.
+ * After selecting the departments to be synchronized, save the synchronization scope by calling [UpdateIdentityProvider](https://api.aliyun.com/document/AgentCore/2026-08-04/UpdateIdentityProvider), and then call [CreateIdentityProviderSyncJob](https://api.aliyun.com/document/AgentCore/2026-08-04/CreateIdentityProviderSyncJob) to initiate synchronization as needed.
  *
  * @param request ListIdentityProviderDepartmentsRequest
  * @return ListIdentityProviderDepartmentsResponse
@@ -18297,60 +18297,50 @@ async function listMcps(workspaceId: string, request: ListMcpsRequest): ListMcps
 }
 
 model ListMemoriesRequest {
-  agentId?: string(name='agentId', description='The agent ID. If not specified, all agents are matched. The length is limited to 1 to 128 UTF-8 bytes. The value cannot contain a forward slash (/) or an asterisk (*).', example='agent-001'),
-  maxResults?: int32(name='maxResults', description='The maximum number of records per page. Default value: 50. Valid values: 1 to 100.', example='50'),
-  nextToken?: string(name='nextToken', description='The pagination token for the next page.', example='eyJvZmZzZXQiOjEwfQ=='),
-  sessionId?: string(name='sessionId', description='The session ID. If not specified, all sessions are matched. The length is limited to 1 to 128 UTF-8 bytes. The value cannot contain a forward slash (/) or an asterisk (*).', example='session-001'),
-  source?: string(name='source', description='The source of the memory. Valid values:
-- session_extraction: Extracted from session events.
-- content_extraction: Extracted from text or messages.
-- direct: Written directly.', example='session_extraction'),
-  teamId?: string(name='teamId', description='The business team ID defined by the caller.', example='team-001'),
-  types?: string(name='types', description='The memory content types. Specify the value as a JSON array string, such as ["skill"]. Valid values: semantic, skill, user_profile, and session_summary. If this parameter is omitted or set to [], all types are queried. The value auto is not supported. Keep the filter conditions consistent when you retrieve subsequent pages.', example='["semantic"]'),
-  updatedAtFrom?: string(name='updatedAtFrom', description='The start time for filtering by update time. The time must be in RFC 3339 format with a time zone.', example='2026-09-23T10:00:00Z'),
-  updatedAtTo?: string(name='updatedAtTo', description='The end time for filtering by update time. The time must be in RFC 3339 format with a time zone.', example='2026-09-24T10:00:00Z'),
-  userId?: string(name='userId', description='The user ID. If not specified, all users are matched. The length is limited to 1 to 128 UTF-8 bytes. The value cannot contain a forward slash (/) or an asterisk (*).', example='user-001'),
-  valid?: boolean(name='valid', description='Specifies whether the memory is valid. Default value: true. If this parameter is omitted, only valid records are returned. If set to false, revoked records are returned.'),
+  agentId?: string(name='agentId', description='The agent ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='agent-001'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return per page. Default value: 50. Valid values: 1 to 100.', example='50'),
+  nextToken?: string(name='nextToken', description='The token for the next page. Omit this parameter for the first query. To query the next page, use the value returned in the previous response and keep other filtering conditions unchanged.', example='eyJvZmZzZXQiOjEwfQ=='),
+  sessionId?: string(name='sessionId', description='The session ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='session-001'),
+  source?: string(name='source', description='The memory source used for filtering. Valid values: session_extraction, content_extraction, and direct.', example='session_extraction'),
+  teamId?: string(name='teamId', description='The business team ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='team-001'),
+  types?: string(name='types', description='The memory types used for filtering, passed as a JSON array string. Valid values: semantic, skill, user_profile, and session_summary. If this parameter is omitted or set to [], no filtering by type is applied.', example='["semantic"]'),
+  updatedAtFrom?: string(name='updatedAtFrom', description='The start time for filtering by update time, in RFC 3339 format with a time zone.', example='2026-09-23T10:00:00Z'),
+  updatedAtTo?: string(name='updatedAtTo', description='The end time for filtering by update time, in RFC 3339 format with a time zone.', example='2026-09-24T10:00:00Z'),
+  userId?: string(name='userId', description='The business user ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='user-001'),
+  valid?: boolean(name='valid', description='Specifies whether the memory is valid. A value of false indicates that the memory is revoked and is excluded from valid memory retrieval.'),
 }
 
 model ListMemoriesResponseBody = {
-  code?: string(name='code', description='The business status code.', example='SUCCESS'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
+  code?: string(name='code', description='The result code of the request.', example='SUCCESS'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code of the request result.', example='200'),
   items?: [ 
     {
       content?: {
-        text?: string(name='text', description='The memory text.
+        text?: string(name='text', description='The text content of the memory.
 
 This parameter is required.', example='The user likes hiking'),
-      }(name='content', description='The memory content.'),
-      createdAt?: string(name='createdAt', description='The creation time. The time is in RFC 3339 format. The Z at the end of the example indicates the UTC time zone.', example='2026-09-23T10:00:00Z'),
-      memoryId?: string(name='memoryId', description='The long-term memory ID.', example='mem-2f5f9c5a8d0e4c3b'),
-      metadata?: map[string]string(name='metadata', description='The memory metadata.', example='{"topic":"hiking"}'),
+      }(name='content', description='The main content of the memory.'),
+      createdAt?: string(name='createdAt', description='The creation time in RFC 3339 format with time zone.', example='2026-09-23T10:00:00Z'),
+      memoryId?: string(name='memoryId', description='The unique identifier of the memory.', example='mem-2f5f9c5a8d0e4c3b'),
+      metadata?: map[string]string(name='metadata', description='The string key-value tags set by the caller. A maximum of 16 tags are supported. A key can contain up to 64 Unicode characters, and a value can contain up to 1,024 Unicode characters. Empty strings are allowed. Nested objects or arrays are not supported.', example='{"topic":"hiking"}'),
       scope?: {
-        agentId?: string(name='agentId', description='The agent ID. The length is limited to 1 to 128 UTF-8 bytes. The value cannot contain a forward slash (/) or an asterisk (*). This field is not returned if the memory is not associated with an agent ID.', example='agent-001'),
-        sessionId?: string(name='sessionId', description='The session ID. The length is limited to 1 to 128 UTF-8 bytes. The value cannot contain a forward slash (/) or an asterisk (*). This field is not returned if the memory is not associated with a session ID.', example='session-001'),
-        teamId?: string(name='teamId', description='The business team ID defined by the caller. This field cannot be empty when provided and can be up to 128 UTF-8 bytes in length.', example='team-001'),
-        userId?: string(name='userId', description='The user ID. The length is limited to 1 to 128 UTF-8 bytes. The value cannot contain a forward slash (/) or an asterisk (*). This field is not returned if the memory is not associated with a user ID.', example='user-001'),
-      }(name='scope', description='The memory scope.'),
-      source?: string(name='source', description='The source of the memory. Valid values:
-- session_extraction: Extracted from session events.
-- content_extraction: Extracted from text or messages.
-- direct: Written directly.', example='session_extraction'),
-      type?: string(name='type', description='The memory content type. Valid values:
-- semantic: Semantic memory.
-- skill: Skill.
-- user_profile: User preference.
-- session_summary: Session summary.', example='semantic'),
-      updatedAt?: string(name='updatedAt', description='The last update time. The time is in RFC 3339 format. The Z at the end of the example indicates the UTC time zone.', example='2026-09-23T10:05:00Z'),
-      valid?: boolean(name='valid', description='Indicates whether the memory is valid. A value of false indicates that the memory is revoked and is not included in valid memory retrieval.'),
+        agentId?: string(name='agentId', description='The agent ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='agent-001'),
+        sessionId?: string(name='sessionId', description='The session ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='session-001'),
+        teamId?: string(name='teamId', description='The business team ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='team-001'),
+        userId?: string(name='userId', description='The business user ID defined by the caller. It cannot be empty when provided and can contain up to 128 UTF-8 bytes.', example='user-001'),
+      }(name='scope', description='The business scope associated with the content. Each dimension is defined by the caller.'),
+      source?: string(name='source', description='The source of the memory. Valid values: session_extraction (extracted from session events), content_extraction (extracted from text or messages), and direct (written directly).', example='session_extraction'),
+      type?: string(name='type', description='The content type of the memory. Valid values: semantic (semantics), skill (skill), user_profile (user preference), and session_summary (session summary).', example='semantic'),
+      updatedAt?: string(name='updatedAt', description='The last update time in RFC 3339 format with time zone.', example='2026-09-23T10:05:00Z'),
+      valid?: boolean(name='valid', description='Specifies whether the memory is valid. A value of false indicates that the memory is revoked and is excluded from valid memory retrieval.'),
     }
-  ](name='items', description='The list of memories.'),
-  maxResults?: int32(name='maxResults', description='The maximum number of records per page.', example='50'),
-  message?: string(name='message', description='The response message.', example='success'),
-  nextToken?: string(name='nextToken', description='The pagination token for the next page.', example='eyJvZmZzZXQiOjEwfQ=='),
-  requestId?: string(name='requestId', description='The request ID.', example='01A00000-0000-0000-0000-000000000001'),
+  ](name='items', description='The records on the current page.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return per page. Default value: 50. Valid values: 1 to 100.', example='50'),
+  message?: string(name='message', description='The description of the request result.', example='success'),
+  nextToken?: string(name='nextToken', description='The pagination token for the next page. If this token is not returned, no more results are available.', example='eyJvZmZzZXQiOjEwfQ=='),
+  requestId?: string(name='requestId', description='The unique identifier of the request. Provide this value when troubleshooting issues.', example='01A00000-0000-0000-0000-000000000001'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
-  totalCount?: long(name='totalCount', description='The total number of records.', example='null'),
+  totalCount?: long(name='totalCount', description='The total number of records that meet the filter conditions. This field may be empty if statistics are not provided.', example='20'),
 }
 
 model ListMemoriesResponse = {
@@ -18360,9 +18350,9 @@ model ListMemoriesResponse = {
 }
 
 /**
- * @summary Performs a paged query on memories in a memory store. Supports paging and filtering by associate scope, content type, source, validity status, and update time. Unspecified scope dimensions are excluded from filtering. If valid is omitted, only valid memories are returned. If valid is set to false, revoked memories are returned.
+ * @summary Performs a paging query for memories in a memory store. You can filter memories by associate scope, content type, source, validity status, and update time. Unspecified scope dimensions are not used for filtering. If valid is omitted, only valid memories are returned. If valid is set to false, revoked memories are returned.
  *
- * @description Performs a paged query on long-term memory. Supports paging and filtering by `UserId`, `AgentId`, and `SessionId`.
+ * @description Performs a paging query for memories in a memory store. You can filter memories by associate scope, content type, source, validity status, and update time. Unspecified scope dimensions are not used for filtering. If valid is omitted, only valid memories are returned. If valid is set to false, revoked memories are returned.
  *
  * @param request ListMemoriesRequest
  * @param headers map
@@ -18425,9 +18415,9 @@ async function listMemoriesWithOptions(workspaceId: string, memoryStoreName: str
 }
 
 /**
- * @summary Performs a paged query on memories in a memory store. Supports paging and filtering by associate scope, content type, source, validity status, and update time. Unspecified scope dimensions are excluded from filtering. If valid is omitted, only valid memories are returned. If valid is set to false, revoked memories are returned.
+ * @summary Performs a paging query for memories in a memory store. You can filter memories by associate scope, content type, source, validity status, and update time. Unspecified scope dimensions are not used for filtering. If valid is omitted, only valid memories are returned. If valid is set to false, revoked memories are returned.
  *
- * @description Performs a paged query on long-term memory. Supports paging and filtering by `UserId`, `AgentId`, and `SessionId`.
+ * @description Performs a paging query for memories in a memory store. You can filter memories by associate scope, content type, source, validity status, and update time. Unspecified scope dimensions are not used for filtering. If valid is omitted, only valid memories are returned. If valid is set to false, revoked memories are returned.
  *
  * @param request ListMemoriesRequest
  * @return ListMemoriesResponse
@@ -18647,33 +18637,33 @@ async function listMemorySessionMessages(workspaceId: string, memoryStoreName: s
 }
 
 model ListMemorySessionsRequest {
-  agentId?: string(name='agentId', description='The agent ID. If you do not specify this parameter, all agents are matched. The value must be 1 to 128 UTF-8 bytes in length and cannot contain a forward slash (/) or an asterisk (*).', example='agent-001'),
-  maxResults?: int32(name='maxResults', description='The maximum number of records per page. Default value: 100. Valid values: 1 to 100.', example='100'),
-  nextToken?: string(name='nextToken', description='The pagination token for the next page.', example='eyJvZmZzZXQiOjEwMH0='),
-  teamId?: string(name='teamId', description='The business team ID defined by the caller.', example='team-001'),
-  userId?: string(name='userId', description='The user ID. If you do not specify this parameter, all users are matched. The value must be 1 to 128 UTF-8 bytes in length and cannot contain a forward slash (/) or an asterisk (*).', example='user-001'),
+  agentId?: string(name='agentId', description='The agent ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='agent-001'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return per page. Default value: 100. Valid values: 1 to 100.', example='100'),
+  nextToken?: string(name='nextToken', description='The token for the next page. Omit this parameter for the first query. To query the next page, use the value returned in the previous response and keep other filter conditions unchanged.', example='eyJvZmZzZXQiOjEwMH0='),
+  teamId?: string(name='teamId', description='The business team ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='team-001'),
+  userId?: string(name='userId', description='The business user ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='user-001'),
 }
 
 model ListMemorySessionsResponseBody = {
-  code?: string(name='code', description='The business status code.', example='SUCCESS'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
+  code?: string(name='code', description='The code of the request processing result.', example='SUCCESS'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code corresponding to the request processing result.', example='200'),
   items?: [ 
     {
-      agentId?: string(name='agentId', description='The agent ID. This field is not returned if the session is not associated with an agent ID.', example='agent-001'),
+      agentId?: string(name='agentId', description='The agent ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='agent-001'),
       createdAt?: string(name='createdAt', description='The creation time in RFC 3339 format with time zone.', example='2026-09-23T10:00:00Z'),
       metadata?: map[string]string(name='metadata', description='The string key-value tags set by the caller. A maximum of 16 tags are supported. A key can be up to 64 Unicode characters in length, and a value can be up to 1,024 Unicode characters in length. Empty strings are allowed. Nested objects or arrays are not supported.', example='{"topic":"hiking"}'),
-      sessionId?: string(name='sessionId', description='The session ID.', example='session-001'),
-      teamId?: string(name='teamId', description='The business team ID defined by the caller. If specified, the value cannot be empty and can be up to 128 UTF-8 bytes in length.', example='team-001'),
-      title?: string(name='title', description='The session title.', example='Travel plan'),
-      userId?: string(name='userId', description='The user ID. This field is not returned if the session is not associated with a user ID.', example='user-001'),
+      sessionId?: string(name='sessionId', description='The session ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='session-001'),
+      teamId?: string(name='teamId', description='The business team ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='team-001'),
+      title?: string(name='title', description='The title of the session.', example='Travel plan'),
+      userId?: string(name='userId', description='The business user ID defined by the caller. If specified, it cannot be empty and can be up to 128 UTF-8 bytes in length.', example='user-001'),
     }
-  ](name='items', description='The list of sessions.'),
-  maxResults?: int32(name='maxResults', description='The maximum number of records per page.', example='100'),
-  message?: string(name='message', description='The response message.', example='success'),
-  nextToken?: string(name='nextToken', description='The pagination token for the next page.', example='eyJvZmZzZXQiOjEwMH0='),
-  requestId?: string(name='requestId', description='The request ID.', example='01A00000-0000-0000-0000-000000000001'),
+  ](name='items', description='A record on the current page.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return per page. Default value: 100. Valid values: 1 to 100.', example='100'),
+  message?: string(name='message', description='The description of the request processing result.', example='success'),
+  nextToken?: string(name='nextToken', description='The token for the next page. If this parameter is not returned, no more results are available.', example='eyJvZmZzZXQiOjEwMH0='),
+  requestId?: string(name='requestId', description='The unique ID of the request. You can provide this value when troubleshooting call issues.', example='01A00000-0000-0000-0000-000000000001'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
-  totalCount?: long(name='totalCount', description='The total number of records.', example='null'),
+  totalCount?: long(name='totalCount', description='The total number of records that meet the filter conditions. This field may be empty if statistics are not provided.', example='20'),
 }
 
 model ListMemorySessionsResponse = {
@@ -18683,9 +18673,9 @@ model ListMemorySessionsResponse = {
 }
 
 /**
- * @summary Performs a paging query of sessions in a memory store. You can filter the sessions by user, team, or agent. Unspecified dimensions are not used for filtering.
+ * @summary Queries sessions in a memory store by using paging. You can filter sessions by user, team, or agent. Unspecified dimensions are not used for filtering.
  *
- * @description Performs a paging query of source sessions in a long-term memory store (MemoryStore). You can filter the sessions by UserId and AgentId.
+ * @description Queries sessions in a memory store by using paging. You can filter sessions by user, team, or agent. Unspecified dimensions are not used for filtering.
  *
  * @param request ListMemorySessionsRequest
  * @param headers map
@@ -18730,9 +18720,9 @@ async function listMemorySessionsWithOptions(workspaceId: string, memoryStoreNam
 }
 
 /**
- * @summary Performs a paging query of sessions in a memory store. You can filter the sessions by user, team, or agent. Unspecified dimensions are not used for filtering.
+ * @summary Queries sessions in a memory store by using paging. You can filter sessions by user, team, or agent. Unspecified dimensions are not used for filtering.
  *
- * @description Performs a paging query of source sessions in a long-term memory store (MemoryStore). You can filter the sessions by UserId and AgentId.
+ * @description Queries sessions in a memory store by using paging. You can filter sessions by user, team, or agent. Unspecified dimensions are not used for filtering.
  *
  * @param request ListMemorySessionsRequest
  * @return ListMemorySessionsResponse
@@ -20599,7 +20589,8 @@ async function listWorkspaces(request: ListWorkspacesRequest): ListWorkspacesRes
 
 model OfflineSkillRequest {
   body?: {
-    scope?: string(name='scope', description='The scope of the operation. Valid values: skill (the entire skill) and version (a specified version).', example='version'),
+    force?: boolean(name='force', description='Specifies whether to ignore associated agents and agent templates and forcibly take the skill offline.'),
+    scope?: string(name='scope', description='The operation scope. Valid values: skill (the entire skill) and version (a specified version).', example='version'),
     skillVersion?: string(name='skillVersion', description='The skill version number.', example='0.0.1'),
   }(name='body', description='The request body.'),
 }
@@ -23841,14 +23832,15 @@ async function updateCustomAgent(workspaceId: string, agentId: string, request: 
 
 model UpdateExternalAgentRequest {
   body?: {
-    description?: string(name='description', description='The description of the managed agent.', example='A code review agent that runs in the user environment'),
+    adoptRuntime?: string(name='adoptRuntime', description='The managed runtime. If this parameter is omitted, the saved value is retained. An explicit null or empty string is rejected by business validation. After the saved value and the request are merged, both the operating system and the runtime must be specified.', example='codex', nullable=true),
+    description?: string(name='description', description='The description of the managed agent.', example='A code review agent running in the user environment'),
     environment?: {
       credentialReferences?: [ 
         {
-          credentialId?: string(name='credentialId', description='The credential ID. This parameter is required when passing a credential reference item and is verified by the backend.', example='cred-example'),
+          credentialId?: string(name='credentialId', description='This parameter is required when a credential reference item is passed and is validated by the backend.', example='cred-example'),
         }
-      ](name='credentialReferences', description='The list of credential references. You must explicitly provide this list when passing the environment object, and it cannot be null. The list is replaced in its entirety. If you do not pass environment during an update, the original binding is retained. If you pass an empty list or set environment to null, the binding is cleared. Pass only the credential ID, not the actual key.'),
-    }(name='environment', description='The credential binding configuration. If you do not pass this parameter, the original binding is retained. If you pass an object, you must explicitly provide a non-null credentialReferences list, and the list is replaced in its entirety. If the list is empty or environment is null, the binding is cleared. Empty objects and objects that contain only common environment variables are invalid.'),
+      ](name='credentialReferences', description='When the environment object is passed, you must explicitly provide this list, and it cannot be null. The list is replaced in its entirety. If the environment parameter is not passed during an update, the original binding is retained. If an empty list is passed or the environment parameter is null, the binding is cleared. Pass only the credential ID, not the actual key.'),
+    }(name='environment', description='If this parameter is not passed, the original binding is retained. When an object is passed, you must explicitly provide a non-null credentialReferences list, and the list is replaced in its entirety. An empty list or a null environment clears the binding. Empty objects and objects containing only common environment variables are invalid.'),
     instruction?: string(name='instruction', description='The agent instruction, which is used to guide the behavior of the agent.', example='You are a code review assistant'),
     model?: {
       modelConnectionId?: string(name='modelConnectionId', description='The model connection ID.
@@ -23859,13 +23851,14 @@ This parameter is required.', example='mc-1'),
 This parameter is required.', example='qwen-max'),
       quota?: {
         enabled?: boolean(name='enabled', description='Specifies whether to enable the token quota. Default value: true. If you set this parameter to false, the quota is disabled and existing quota rules are deleted.', example='true'),
-        limitType?: string(name='limitType', description='The quota limit type. This parameter is required and verified by the backend when the quota is enabled. Fixed value: token.', example='token'),
-        periodType?: string(name='periodType', description='The statistical period of the quota. This parameter is required and verified by the backend when the quota is enabled. Valid values: day (daily) and month (monthly).', example='day'),
-        usageLimit?: long(name='usageLimit', description='The maximum number of tokens that can be consumed in a single period. This parameter is required and verified by the backend when the quota is enabled. The value must be greater than 0.', example='1000000'),
-      }(name='quota', description='The model token quota configuration. If you do not pass this parameter, no quota is configured.'),
+        limitType?: string(name='limitType', description='The quota limit type. This parameter is required and validated by the backend when the quota is enabled. Fixed value: token.', example='token'),
+        periodType?: string(name='periodType', description='The statistical period of the quota. This parameter is required and validated by the backend when the quota is enabled. Valid values: day (daily) and month (monthly).', example='day'),
+        usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single period. This parameter is required and validated by the backend when the quota is enabled. The value must be greater than 0.', example='1000000'),
+      }(name='quota', description='The model token quota configuration. If this parameter is not passed, no quota is configured.'),
     }(name='model', description='The model configuration. This parameter is available only when modelSource is set to PLATFORM.'),
-    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model itself, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
+    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model independently, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
     name?: string(name='name', description='The name of the managed agent.', example='my-external-agent'),
+    operatingSystem?: string(name='operatingSystem', description='The managed operating system, which can be updated to linux-macos or windows. If this parameter is omitted, the saved value is retained. An explicit null or empty string is rejected by business validation.', example='linux-macos', nullable=true),
     skills?: [ 
       {
         name?: string(name='name', description='The skill name.
@@ -23876,7 +23869,7 @@ This parameter is required.', example='code-analysis'),
         versionSelector?: {
           type?: string(name='type', description='The version selector type. Valid values: LABEL (by tag) and VERSION (by specific version).', example='LABEL'),
           value?: string(name='value', description='The selector value. When the type is LABEL, the value is the tag name, such as latest. When the type is VERSION, the value is the specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector, which supports LABEL tags and VERSION specific versions. If omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
+        }(name='versionSelector', description='The skill reference version selector, which supports LABEL tags and specific VERSION numbers. If this parameter is omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
       }
     ](name='skills', description='The list of skill configurations.'),
     template?: {
@@ -23900,17 +23893,19 @@ This parameter is required.', example='MCP'),
       }
     ](name='tools', description='The list of tool configurations.'),
   }(name='body', description='The request body.'),
-  clientToken?: string(name='clientToken', description='The reserved query parameter. The backend does not currently provide idempotence guarantees for deduplication or recovery of original acceptance results based on this identifier.', example='client-token-1'),
+  clientToken?: string(name='clientToken', description='The reserved query parameter. The backend does not currently provide idempotency guarantees for deduplication or restoration of original acceptance results based on this identifier.', example='client-token-1'),
 }
 
 model UpdateExternalAgentShrinkRequest {
   bodyShrink?: string(name='body', description='The request body.'),
-  clientToken?: string(name='clientToken', description='The reserved query parameter. The backend does not currently provide idempotence guarantees for deduplication or recovery of original acceptance results based on this identifier.', example='client-token-1'),
+  clientToken?: string(name='clientToken', description='The reserved query parameter. The backend does not currently provide idempotency guarantees for deduplication or restoration of original acceptance results based on this identifier.', example='client-token-1'),
 }
 
 model UpdateExternalAgentResponseBody = {
-  code?: string(name='code', description='The business status code. The value is SUCCESS for a successful request.', example='SUCCESS'),
+  code?: string(name='code', description='The business status code. A value of SUCCESS indicates success.', example='SUCCESS'),
   data?: {
+    adoptRuntime?: string(name='adoptRuntime', description='The runtime selected during onboarding. This field may be omitted in historical records.', example='codex'),
+    adoptionMode?: string(name='adoptionMode', description='The adoption mode, such as CONNECTED or COLLECTION_ONLY. This value is determined by the server.', example='CONNECTED'),
     agentId?: string(name='agentId', description='The managed agent ID.', example='agent-1'),
     configuredSkills?: [ 
       {
@@ -23918,23 +23913,23 @@ model UpdateExternalAgentResponseBody = {
 
 This parameter is required.', example='web-search'),
         sourceType?: string(name='sourceType', description='The skill source type. Valid values: REFERENCE (references AI Registry) and STATIC (statically provided with the package).', example='REFERENCE'),
-        version?: string(name='version', description='The legacy compatibility field. For new requests, use sourceType and versionSelector.', example='1.0.0'),
+        version?: string(name='version', description='The legacy compatibility field. Use sourceType and versionSelector for new requests.', example='1.0.0'),
         versionSelector?: {
           type?: string(name='type', description='The version selector type. Valid values: LABEL (by tag) and VERSION (by specific version).', example='LABEL'),
           value?: string(name='value', description='The selector value. When the type is LABEL, the value is the tag name, such as latest. When the type is VERSION, the value is the specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector, which supports LABEL tags and VERSION specific versions. If omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
+        }(name='versionSelector', description='The skill reference version selector, which supports LABEL tags and specific VERSION numbers. If this parameter is omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
       }
     ](name='configuredSkills', description='The explicitly configured skills.'),
     createMode?: string(name='createMode', description='The creation mode.', example='CUSTOM'),
     createdAt?: string(name='createdAt', description='The creation time in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
     deployType?: string(name='deployType', description='The deployment type.', example='SELF_HOSTED'),
-    description?: string(name='description', description='The description of the managed agent.', example='A code review agent that runs in the user environment'),
+    description?: string(name='description', description='The description of the managed agent.', example='A code review agent running in the user environment'),
     environment?: {
       credentialReferences?: [ 
         {
-          credentialId?: string(name='credentialId', description='The credential ID. This parameter is required when passing a credential reference item and is verified by the backend.', example='cred-example'),
+          credentialId?: string(name='credentialId', description='This parameter is required when a credential reference item is passed and is validated by the backend.', example='cred-example'),
         }
-      ](name='credentialReferences', description='The list of credential references. You must explicitly provide this list when passing the environment object, and it cannot be null. The list is replaced in its entirety. If you do not pass environment during an update, the original binding is retained. If you pass an empty list or set environment to null, the binding is cleared. Pass only the credential ID, not the actual key.'),
+      ](name='credentialReferences', description='When the environment object is passed, you must explicitly provide this list, and it cannot be null. The list is replaced in its entirety. If the environment parameter is not passed during an update, the original binding is retained. If an empty list is passed or the environment parameter is null, the binding is cleared. Pass only the credential ID, not the actual key.'),
     }(name='environment', description='The credential binding configuration.'),
     externalAgentStatus?: {
       heartbeatStatus?: string(name='heartbeatStatus', description='The heartbeat status. ONLINE indicates that the most recent heartbeat did not exceed the configured timeout threshold. STALE indicates that the heartbeat has timed out. UNKNOWN indicates that the heartbeat is missing or the format is invalid. Valid values:
@@ -23960,24 +23955,25 @@ This parameter is required.', example='web-search'),
         ruleStatus?: string(name='ruleStatus', description='The gateway quota rule status. This field is read-only and returned by the backend.', example='ACTIVE'),
         usageLimit?: long(name='usageLimit', description='The maximum number of tokens allowed to be consumed in a single period.', example='1000000'),
         usedAmount?: long(name='usedAmount', description='The number of tokens consumed in the current period. This field is read-only and returned by the backend.', example='12345'),
-      }(name='quota', description='The model token quota configuration and usage status for the current period. This field is empty if no quota is configured.'),
+      }(name='quota', description='The model token quota configuration and the quota usage status for the current period. This field is empty if no quota is configured.'),
     }(name='model', description='The model configuration. This parameter is available only when modelSource is set to PLATFORM.'),
-    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model itself, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
+    modelSource?: string(name='modelSource', description='The source of the model configuration. PLATFORM indicates that the platform parses and delivers the model configuration. RUNTIME indicates that the external runtime manages the model independently, and the model parameter cannot be passed at the same time. Valid values: PLATFORM (platform model) and RUNTIME (runtime model).', example='PLATFORM'),
     name?: string(name='name', description='The name of the managed agent.', example='my-external-agent'),
+    operatingSystem?: string(name='operatingSystem', description='The managed operating system, such as Linux, macOS, or Windows. This field may be omitted in historical records.', example='linux-macos'),
     regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
     runtime?: string(name='runtime', description='The runtime type reported by the managed agent.', example='qwenpaw'),
     skills?: [ 
       {
-        appliedVersion?: string(name='appliedVersion', description='The effective version applied at runtime. This field is read-only.', example='1.0.0'),
-        fromTemplate?: boolean(name='fromTemplate', description='Indicates whether the skill is from a fixed template. This field is read-only, and template items cannot be removed.', example='false'),
+        appliedVersion?: string(name='appliedVersion', description='The effective runtime version. This field is read-only.', example='1.0.0'),
+        fromTemplate?: boolean(name='fromTemplate', description='Indicates whether the skill is from a fixed template. This field is read-only. Template items cannot be removed.', example='false'),
         name?: string(name='name', description='The skill name.', example='code-analysis'),
         resolvedVersion?: string(name='resolvedVersion', description='The current target version. This field is read-only.', example='1.0.0'),
         sourceType?: string(name='sourceType', description='The skill source type. Valid values: REFERENCE (references AI Registry) and STATIC (statically provided with the package).', example='REFERENCE'),
-        version?: string(name='version', description='The current target version for compatibility with legacy clients. New clients use resolvedVersion and determine the effective runtime version based on appliedVersion.', example='1.0.0'),
+        version?: string(name='version', description='The current target version compatible with legacy clients. New clients use resolvedVersion and determine the effective runtime version based on appliedVersion.', example='1.0.0'),
         versionSelector?: {
           type?: string(name='type', description='The version selector type. Valid values: LABEL (by tag) and VERSION (by specific version).', example='LABEL'),
           value?: string(name='value', description='The selector value. When the type is LABEL, the value is the tag name, such as latest. When the type is VERSION, the value is the specific version number.', example='latest'),
-        }(name='versionSelector', description='The skill reference version selector, which supports LABEL tags and VERSION specific versions. If omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
+        }(name='versionSelector', description='The skill reference version selector, which supports LABEL tags and specific VERSION numbers. If this parameter is omitted, LABEL/latest is used. Selectors are not provided for STATIC sources.'),
       }
     ](name='skills', description='The list of skill configurations.'),
     status?: string(name='status', description='The status of the managed agent. Valid values: Creating, Running, Failed, Updating, Deleting, and Deleted.', example='Running'),
@@ -24004,7 +24000,7 @@ This parameter is required.', example='MCP'),
     updatedAt?: string(name='updatedAt', description='The update time in RFC 3339 format.', example='2026-01-01T00:00:00Z'),
     workspaceId?: string(name='workspaceId', description='The workspace ID.', example='ws-1'),
   }(name='data', description='The details of the updated managed agent.'),
-  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. The value is 200 for a successful request.', example='200'),
+  httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code. A value of 200 indicates success.', example='200'),
   message?: string(name='message', description='The request processing result message.', example='success'),
   requestId?: string(name='requestId', description='The request ID.', example='1a2b3c4d-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
   success?: boolean(name='success', description='Indicates whether the request is successful.'),
@@ -24019,13 +24015,13 @@ model UpdateExternalAgentResponse = {
 /**
  * @summary Updates the model source, instructions, tools, and skills of a managed agent, and processes the configuration asynchronously.
  *
- * @description Updates the model, instruction, tool, or skill configurations saved on the platform for a managed agent to adjust its capability configurations after integration.
+ * @description Updates the model, instruction, tool, or skill configurations saved on the platform side for a managed agent to adjust its capability configurations after onboarding.
  * ### Update rules
- * Provide at least one updatable field. Omitted top-level fields retain their original configurations. You can set description=null to clear the description. The tools and skills fields are replaced in their entirety upon submission. You must include the items that you want to retain. Pass [] to clear the corresponding explicit list.
- * ### Switch model sources
- * - To switch to PLATFORM, provide modelSource=PLATFORM and a valid model configuration, including the model connection ID and model name.
- * - To switch to RUNTIME, update the Settings to modelSource=RUNTIME and do not commit the platform model. The original platform model configuration is removed when the source is switched.
- * When a template is used, configurations that belong to the template, such as instructions, are read from the template. A successful update indicates that the request is accepted. Invoke [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) to query the configuration version and external accessed state. The clientToken parameter does not provide idempotence guarantees at this time.
+ * Provide at least one updatable field. Omitted top-level fields retain their original configurations. You can set description=null to clear the description. The tools and skills fields are replaced in their entirety upon submission. You must include the items that need to be retained. Pass [] to clear the corresponding explicit list.
+ * ### Switch model source
+ * - To switch to `PLATFORM`, provide `modelSource=PLATFORM` and a valid `model` configuration that includes the model connection ID and model name.
+ * - To switch to `RUNTIME`, set the Settings to `modelSource=RUNTIME` and do not commit the platform `model`. The original platform model configuration is removed upon the source switch.
+ * When a template is used, configurations associated with the template, such as instructions, are read from the template. A successful update indicates that the request is accepted. Invoke [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) to query the configuration version and external accessed state. The `clientToken` parameter does not currently provide idempotency guarantees.
  *
  * @param tmpReq UpdateExternalAgentRequest
  * @param headers map
@@ -24071,13 +24067,13 @@ async function updateExternalAgentWithOptions(workspaceId: string, agentId: stri
 /**
  * @summary Updates the model source, instructions, tools, and skills of a managed agent, and processes the configuration asynchronously.
  *
- * @description Updates the model, instruction, tool, or skill configurations saved on the platform for a managed agent to adjust its capability configurations after integration.
+ * @description Updates the model, instruction, tool, or skill configurations saved on the platform side for a managed agent to adjust its capability configurations after onboarding.
  * ### Update rules
- * Provide at least one updatable field. Omitted top-level fields retain their original configurations. You can set description=null to clear the description. The tools and skills fields are replaced in their entirety upon submission. You must include the items that you want to retain. Pass [] to clear the corresponding explicit list.
- * ### Switch model sources
- * - To switch to PLATFORM, provide modelSource=PLATFORM and a valid model configuration, including the model connection ID and model name.
- * - To switch to RUNTIME, update the Settings to modelSource=RUNTIME and do not commit the platform model. The original platform model configuration is removed when the source is switched.
- * When a template is used, configurations that belong to the template, such as instructions, are read from the template. A successful update indicates that the request is accepted. Invoke [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) to query the configuration version and external accessed state. The clientToken parameter does not provide idempotence guarantees at this time.
+ * Provide at least one updatable field. Omitted top-level fields retain their original configurations. You can set description=null to clear the description. The tools and skills fields are replaced in their entirety upon submission. You must include the items that need to be retained. Pass [] to clear the corresponding explicit list.
+ * ### Switch model source
+ * - To switch to `PLATFORM`, provide `modelSource=PLATFORM` and a valid `model` configuration that includes the model connection ID and model name.
+ * - To switch to `RUNTIME`, set the Settings to `modelSource=RUNTIME` and do not commit the platform `model`. The original platform model configuration is removed upon the source switch.
+ * When a template is used, configurations associated with the template, such as instructions, are read from the template. A successful update indicates that the request is accepted. Invoke [GetExternalAgent](https://api.aliyun.com/document/AgentCore/2026-08-04/GetExternalAgent) to query the configuration version and external accessed state. The `clientToken` parameter does not currently provide idempotency guarantees.
  *
  * @param request UpdateExternalAgentRequest
  * @return UpdateExternalAgentResponse
