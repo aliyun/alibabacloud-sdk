@@ -773,6 +773,174 @@ model AlertRuleV2 {
   workspace?: string(name='workspace', description='The workspace.', example='workspace-test'),
 }
 
+model AlertTargetConflictCandidate {
+  candidateRef?: string(name='candidateRef', description='绑定当前结果版本和 ObjectKey 的不透明引用，不是长期业务 ID 或授权凭据。'),
+  gmtModified?: string(name='gmtModified', description='ISO 8601 格式，包含时区；按实际数据库时区和精度解释，不是 DTS 追平时间，可为空。'),
+  identifier?: string(name='identifier', description='新检测原样保存并返回本候选的原标识变体，不脱敏，不用于替代不透明 ObjectKey。'),
+  name?: string(name='name', description='新检测原样保存并返回候选名称，不脱敏；按纯文本展示，不执行其中的 HTML。'),
+  observedAt?: string(name='observedAt', description='ISO 8601 格式，包含时区；本次检测最后完整观察该候选的时间。'),
+  originKind?: string(name='originKind', description='例如 DIRECT_WEBHOOK、CONTACT_CALLBACK；区分独立对象与联系人派生产物。'),
+  origins?: [
+    AlertTargetConflictOrigin
+  ](name='origins', description='等价候选可以保留多个原点；新检测的原点业务标识与名称原样保存并返回，不脱敏，不返回物理行 ID。'),
+  source?: string(name='source', description='CMS、ARMS 或 OBS；是结果元数据，不是可选择检测范围的客户入参。'),
+}
+
+model AlertTargetConflictCountsByType {
+  alertRobot?: long(name='alertRobot', description='The number of conflicting objects of the ALERT_ROBOT type.', example='1'),
+  contact?: long(name='contact', description='The number of conflicting objects of the CONTACT type.', example='3'),
+  contactGroup?: long(name='contactGroup', description='The number of conflicting objects of the CONTACT_GROUP type.', example='2'),
+  webhook?: long(name='webhook', description='The number of conflicting objects of the WEBHOOK type.', example='4'),
+}
+
+model AlertTargetConflictCurrentResult {
+  conflictCount?: long(name='conflictCount', description='The number of deduplicated conflicts by target identity in the current successful result. A value of zero does not indicate the absence of quality prompts.', example='12'),
+  countsByType?: AlertTargetConflictCountsByType(name='countsByType', description='The number of deduplicated conflicts calculated separately for the four object types, without aggregating comparison pairs and conflict tags.'),
+  dataBasis?: string(name='dataBasis', description='The data basis. CURRENT_UNIFIED_DB_AT_DETECTION indicates the unified database read during detection execution, rather than a historical dry run or the current configuration for each query.', example='CURRENT_UNIFIED_DB_AT_DETECTION'),
+  publishedAt?: string(name='publishedAt', description='The time when this result was atomically published in ISO 8601 format, including the time zone.', example='2026-11-17T17:02:10+08:00'),
+  qualityIssueCount?: long(name='qualityIssueCount', description='The total number of configuration quality prompts independent of content conflicts. You can retrieve these prompts by paginating through the CONFIG_QUALITY list.', example='3'),
+  readCompletedAt?: string(name='readCompletedAt', description='The end time of the read interval for the current round in ISO 8601 format, including the time zone. A single instantaneous snapshot for the entire account is not guaranteed.', example='2026-11-17T17:02:07+08:00'),
+  readStartedAt?: string(name='readStartedAt', description='The start time of the read interval for the current round in ISO 8601 format, including the time zone.', example='2026-11-17T17:00:02+08:00'),
+  resultVersion?: string(name='resultVersion', description='The opaque version of the latest successfully published result. It can only match the current result and cannot be used for historical browsing.', example='example-d2'),
+  ruleVersion?: string(name='ruleVersion', description='The fixed comparison rule version that generated this successful result.', example='compare-rule-2026-11-01'),
+  scope?: AlertTargetConflictScope(name='scope', description='The detection scope. The fixed scope for the current phase is CMS/ARMS compared against OBS. sourceSystems and objectTypes are string arrays, and the two scope markers are Boolean values, excluding scheduling.'),
+}
+
+model AlertTargetConflictDetail {
+  candidates?: [
+    AlertTargetConflictCandidate
+  ](name='candidates', description='所有检测时保存的候选；新检测的业务标识与名称原样返回，不脱敏，保留同源多值与原点。'),
+  conflictKinds?: [ string ](name='conflictKinds', description='来源间、来源与目标、同源候选差异的非互斥标签。'),
+  conflictSources?: [ string ](name='conflictSources', description='参与冲突的 CMS、ARMS、OBS 来源标签。'),
+  differenceFields?: [ string ](name='differenceFields', description='检测时保存的差异字段名或路径；新检测保留动态键原文，不脱敏。'),
+  fieldRows?: [
+    AlertTargetConflictFieldRow
+  ](name='fieldRows', description='本次详情页的字段行；新检测的字段值与路径不脱敏，保留原值及类型；页大小及游标在响应顶层 MaxResults、NextToken，TotalCount 是所选比较对和视图的字段行总数。'),
+  objectKey?: string(name='objectKey', description='当前成功结果中的稳定不透明目标身份键。'),
+  objectType?: string(name='objectType', description='CONTACT、CONTACT_GROUP、ALERT_ROBOT 或 WEBHOOK。'),
+  observedAt?: string(name='observedAt', description='ISO 8601 格式，包含时区；本身份最后完整观察时间，不是当前配置时间。'),
+  pairs?: [
+    AlertTargetConflictPair
+  ](name='pairs', description='通过 Pair 或左右 CandidateRef 选择已保存比较对，不能选择其他对象或版本中的引用。'),
+  prediction?: AlertTargetConflictPrediction(name='prediction', description='检测阶段保存的预判，不在详情查询时重新计算。'),
+  view?: string(name='view', description='DIFFERENCES 仅差异字段；COMPARED_FIELDS 全部比较白名单字段；新检测不屏蔽这些字段中的业务值，不新增或支持 RAW 视图。'),
+}
+
+model AlertTargetConflictDetection {
+  completedAt?: string(name='completedAt', description='ISO 8601 格式，包含时区；检测成功或失败的结束时间，运行中为空。'),
+  detectionId?: string(name='detectionId', description='最近一次检测的不透明标识，不是查询任意历史任务的凭据。'),
+  evaluatedCount?: long(name='evaluatedCount', description='允许同一身份被重复评估，不等于最终去重对象数。'),
+  failure?: AlertTargetConflictFailure(name='failure', description='失败时返回安全码和通用说明；不包含 SQL、原始配置、凭证或解析 cause，其他状态可为空。', nullable=true),
+  phase?: string(name='phase', description='READ_AND_COMPARE：读取与比较；FINALIZE：冻结结果并汇总；PUBLISH：原子发布。排队时可为空。'),
+  processedRows?: long(name='processedRows', description='进度计数，不是独立对象总量，不用于计算精确百分比。'),
+  queuedAt?: string(name='queuedAt', description='ISO 8601 格式，包含时区；表示持久接纳时间，不表示已开始读取。'),
+  readCompletedAt?: string(name='readCompletedAt', description='ISO 8601 格式，包含时区；读取未完成时为空。'),
+  readStartedAt?: string(name='readStartedAt', description='ISO 8601 格式，包含时区；不是整户一致性快照时间。'),
+  startedAt?: string(name='startedAt', description='ISO 8601 格式，包含时区；尚未开始时为空。'),
+  state?: string(name='state', description='QUEUED：已持久接纳；RUNNING：检测中；SUCCESS：完整检测并发布成功，不表示无冲突；FAILED：检测失败，上次成功结果保持不变。'),
+}
+
+model AlertTargetConflictFailure {
+  code?: string(name='code', description='检测阶段的安全失败码，不是接口调用错误码。'),
+  message?: string(name='message', description='安全通用失败说明，不包含客户配置、SQL、URL 或凭证。'),
+}
+
+model AlertTargetConflictFieldRow {
+  different?: boolean(name='different', description='按检测时的真实内容比较；旧结果即使两侧遮罩值相同，本字段仍可能为 true。'),
+  fieldRef?: string(name='fieldRef', description='用于定位保存字段行的不透明引用；与 pathSegments 中的字段路径原文分开，不是业务值。'),
+  label?: string(name='label', description='检测时保存的字段标签；新检测不脱敏，供纯文本渲染。'),
+  left?: AlertTargetConflictFieldValue(name='left', description='保存的左侧候选字段存在性、显示值和历史兼容遮罩标志；新检测保留原值及类型，masked 固定为 false。'),
+  pathSegments?: [ string ](name='pathSegments', description='检测时保存的字段路径段，包含静态字段名与动态键原文；新检测不脱敏，不替换为安全别名。'),
+  right?: AlertTargetConflictFieldValue(name='right', description='保存的右侧候选字段存在性、显示值和历史兼容遮罩标志；新检测保留原值及类型，masked 固定为 false。'),
+}
+
+model AlertTargetConflictFieldValue {
+  candidateRef?: string(name='candidateRef', description='该值所属候选的 CandidateRef。'),
+  displayValue?: any(name='displayValue', description='兼容原值字段，按检测时类型返回；POP 出参映射可能省略 null 键。新检测优先使用 displayValueJson 恢复精确原值，不能从省略键推定 null 或空集合。旧结果可能仍为已脱敏值，需重新检测。', nullable=true),
+  displayValueJson?: string(name='displayValueJson', description='可选的原值承载字段，仅 present=true、masked=false 且原路径可精确回查的新检测值提供。内容是一个完整 JSON 值的序列化字符串：null 为字符串 null，空串为两个引号，数组和对象保持结构，数字保持精度。解码后是候选原值，不是显示文案；不得用普通浮点解析损坏高精度数值。旧结果、不可回查的子路径和派生比较视图不提供，必要时使用已保存完整根字段；字段缺失不能补空值。此字段不改变 different、字段存在性或策略结论。'),
+  masked?: boolean(name='masked', description='历史兼容字段；新代码生成的检测结果不脱敏，固定为 false。旧结果可能为 true，需新代码部署后重新检测才能生成未脱敏结果；true 不表示字段缺失。'),
+  present?: boolean(name='present', description='false 表示字段不存在；true 表示字段存在，包括值为 null；遮罩状态由 masked 表示。'),
+}
+
+model AlertTargetConflictOrigin {
+  gmtModified?: string(name='gmtModified', description='The modification time in ISO 8601 format, including the time zone. This is not the synchronization completion time and can be empty.', example='2026-11-17T17:00:02+08:00'),
+  identifier?: string(name='identifier', description='The original business identifier of the origin, which is saved and returned as-is for newly detected objects without masking. The physical row ID is not returned.', example='cms-contact-1001'),
+  name?: string(name='name', description='The original name of the origin, which is saved and returned as-is for newly detected objects without masking and displayed as plain text.', example='On-call contact'),
+  originKind?: string(name='originKind', description='The origin type of the independent or derived object, such as DIRECT_WEBHOOK or CONTACT_CALLBACK.', example='CMS_CONTACT'),
+}
+
+model AlertTargetConflictPair {
+  conflictKind?: string(name='conflictKind', description='The conflict category. SOURCE_SOURCE_DIFFERENCE indicates differences between sources. SOURCE_TARGET_DIFFERENCE indicates differences between the source and OBS. SAME_SOURCE_DIFFERENCE indicates differences between candidates from the same source.', example='SOURCE_SOURCE_DIFFERENCE'),
+  differenceFields?: [ string ](name='differenceFields', description='The names or paths of the difference fields saved during detection. New detections retain the original text of dynamic keys without masking.'),
+  leftCandidateRef?: string(name='leftCandidateRef', description='The CandidateRef in the Candidates array.', example='opaque-cms-1'),
+  pair?: string(name='pair', description='The opaque identifier of the saved comparison pair, which can be used as the Pair parameter in detail requests. It is valid only within the current result version and ObjectKey.', example='pair-0001'),
+  rightCandidateRef?: string(name='rightCandidateRef', description='The CandidateRef in the Candidates array.', example='opaque-obs-1'),
+}
+
+model AlertTargetConflictPolicyPreview {
+  action?: string(name='action', description='The expected action. Valid values: CREATE_OBS, UPDATE_OBS, KEEP_OBS, and REQUIRES_REVIEW. The value is null when the action cannot be determined. An approved branch with an unmodifiable type is KEEP_OBS, accompanied by a TYPE_IMMUTABLE_KEEP_OBS warning.', example='UPDATE_OBS', nullable=true),
+  desiredCandidateRefs?: [ string ](name='desiredCandidateRefs', description='The desired policy candidate references. This is an array of actual strings that completely retains the equivalent candidate references of the desired configuration, bound to the same object in the current version. The value can be null when it cannot be determined. It is not stringified or replaced with actual retained references.', nullable=true),
+  desiredSource?: string(name='desiredSource', description='The desired configuration source that can be determined, such as CMS, ARMS, or OBS. This is used to distinguish from the actual result where content equivalence prevents writing or type constraints retain OBS. The value is null when it is not determined.', example='OBS', nullable=true),
+  fallbackPolicy?: string(name='fallbackPolicy', description='The fallback policy. The value is KEEP_LATEST when the fallback is used. The value is null when no fallback is used. Default values are not added to mask pending states.', example='KEEP_LATEST', nullable=true),
+  fallbackUsed?: boolean(name='fallbackUsed', description='Specifies whether the fallback for a missing preferred source is used. This is a Boolean value. The value is true only when the complete input confirms that the preferred source is missing. If the preferred source exists but is contradictory, fails to parse, or is unwritable, it is not treated as a missing fallback.', example='false'),
+  objectKey?: string(name='objectKey', description='The opaque target identity key in the current result, which is associated with the object from the original List or Get operation. It is not a bare identifier, physical row ID, or authorization credential.', example='opaque-example-contact-key'),
+  objectType?: string(name='objectType', description='The object type, such as CONTACT, CONTACT_GROUP, ALERT_ROBOT, or WEBHOOK. Schedules are not included. The same identifier with different types or custom types are treated as independent identities.', example='CONTACT'),
+  observedAt?: string(name='observedAt', description='The observation time in ISO 8601 format, including the time zone. This is the last complete evaluation time for this identity. Switching policies does not update this time.', example='2026-11-17T17:00:02+08:00'),
+  preferredSource?: string(name='preferredSource', description='The preferred policy source, which corresponds to CMS, ARMS, or OBS. The value is null when KEEP_LATEST has no single preference or cannot be determined. The CMS source enumeration is not changed to CMS1.0.', example='CMS', nullable=true),
+  qualityWarning?: string(name='qualityWarning', description='The configuration quality warning. This is the security warning code, such as CONFIG_QUALITY or TYPE_IMMUTABLE_KEEP_OBS. The value is null when there is no warning. A determinable retention policy does not imply that quality issues are resolved.', example='The OBS candidate lacks a name, which may affect O&M identification after retention', nullable=true),
+  reason?: string(name='reason', description='The preview reason. This is the security decision code saved by the backend, such as PREFERRED_SOURCE_PRESENT, PREFERRED_SOURCE_ABSENT, CONTENT_EQUAL, DIRECT_ROBOT_PREFERRED, SAME_SOURCE_DIFFERENCE, SAME_SOURCE_TIME_AMBIGUOUS, or RESULT_REDETECTION_REQUIRED. The replication policy algorithm is not executed on the page.', example='The Webhook URLs of the CMS and OBS candidates are inconsistent. CMS is retained according to the policy'),
+  retainedCandidateRefs?: [ string ](name='retainedCandidateRefs', description='The expected retained candidate references. This is an array of actual strings that retains all equivalent origins. The references must belong to the same object candidate set in the current result. The value can be null when it cannot be determined. An empty array does not indicate successful deletion and is not converted to a JSON string.', nullable=true),
+  retainedSource?: string(name='retainedSource', description='The expected actual retained configuration source, such as CMS, ARMS, or OBS. KEEP_OBS points to the OBS that is actually kept without being written. This indicates the configuration source rather than the physical authoritative table. The value is null when it cannot be determined.', example='CMS', nullable=true),
+  state?: string(name='state', description='The preview state. Valid values: AVAILABLE: The decision can be accurately expressed. UNAVAILABLE: The basis is missing or the candidate is pending, and the first one is not arbitrarily selected. NOT_ENABLED: The capability is not enabled. AVAILABLE does not imply that the entire account is migrated or that VERIFY has passed.', example='AVAILABLE'),
+}
+
+model AlertTargetConflictPrediction {
+  action?: string(name='action', description='The predicted action. Valid values: CREATE_OBS, UPDATE_OBS, KEEP_OBS, and REQUIRES_REVIEW. This parameter is returned only when the prediction is available.', example='UPDATE_OBS'),
+  reason?: string(name='reason', description='The predicted reason, such as TARGET_ABSENT, CONTENT_EQUAL, SOURCE_NEWER, TYPE_IMMUTABLE, or SAME_SOURCE_TIME_AMBIGUOUS. This is a security rule code.', example='The preferred source CMS for the policy has available candidates'),
+  selectedCandidateRef?: string(name='selectedCandidateRef', description='The security reference of the selected candidate. This parameter is empty when no candidate is selected.', example='opaque-cms-1'),
+  selectedSource?: string(name='selectedSource', description='The selected source. This parameter is returned only when the algorithm can definitively select a complete source. The priority of CMS is higher than that of ARMS. A lower-priority source is not used as a fallback when the selection is unresolved.', example='CMS'),
+  state?: string(name='state', description='The prediction state. Valid values:
+- AVAILABLE: Predictable.
+- UNAVAILABLE: Unresolved due to identical source content or sequence order, and no candidate is selected.
+- NOT_ENABLED: The capability is not enabled.', example='AVAILABLE'),
+}
+
+model AlertTargetConflictQualityIssue {
+  candidateRef?: string(name='candidateRef', description='The security candidate reference where the configuration quality issue occurs.', example='opaque-obs-1'),
+  fieldRef?: string(name='fieldRef', description='The secure opaque reference to the associated field, which can be empty.', example='name'),
+  identifier?: string(name='identifier', description='The business identifier saved and returned as-is by the new detection without masking.', example='obs-contact-2002'),
+  issueCode?: string(name='issueCode', description='The security configuration quality rule code, which does not include the original configuration or parsing exceptions.', example='MISSING_NAME'),
+  issueKey?: string(name='issueKey', description='The opaque quality prompt key bound to the current version.', example='qi-0001'),
+  message?: string(name='message', description='The general security description, which does not include URLs, dynamic sensitive keys, credentials, or original configurations.', example='The candidate is missing a name, which may affect O&M identification if retained'),
+  name?: string(name='name', description='The object name saved and returned as-is by the new detection without masking and displayed in plain text.', example='oncall-backup'),
+  objectKey?: string(name='objectKey', description='The opaque key associated with the target identity, which does not prove that this object simultaneously has content conflicts.', example='opaque-example-contact-key'),
+  objectType?: string(name='objectType', description='The object type. Valid values: CONTACT, CONTACT_GROUP, ALERT_ROBOT, and WEBHOOK.', example='CONTACT'),
+  observedAt?: string(name='observedAt', description='The complete observation time when this prompt is generated, in ISO 8601 format including the time zone.', example='2026-11-17T17:00:02+08:00'),
+  originKind?: string(name='originKind', description='The security origin type that distinguishes independent objects from contact derivatives.', example='OBS_CONTACT'),
+  source?: string(name='source', description='The CMS or ARMS source read in the current round or its derivatives, which does not drive OBS-only quality scans.', example='OBS'),
+}
+
+model AlertTargetConflictScope {
+  objectTypes?: [ string ](name='objectTypes', description='固定为 CONTACT、CONTACT_GROUP、ALERT_ROBOT、WEBHOOK，字符串数组，不含排班。'),
+  snapshotConsistentAcrossDetection?: boolean(name='snapshotConsistentAcrossDetection', description='布尔值，本期不承诺整户单瞬间快照，读取起止时间仍单独提供。'),
+  sourceSystems?: [ string ](name='sourceSystems', description='固定为 CMS、ARMS，类型为字符串数组。'),
+  targetSystem?: string(name='targetSystem', description='固定为 OBS，表示 CMS 2.0 对照对象。'),
+  workspaceFiltered?: boolean(name='workspaceFiltered', description='布尔值，本期固定账号完整范围，不按工作空间过滤。'),
+}
+
+model AlertTargetConflictSummary {
+  candidates?: [
+    AlertTargetConflictCandidate
+  ](name='candidates', description='The complete candidate array saved during detection. Business identifiers and names from new detections are returned as-is without masking. Multiple items from the same source are allowed, and source-to-single-value mapping overrides are not used.'),
+  conflictKinds?: [ string ](name='conflictKinds', description='The non-mutually exclusive tags, including inter-source, source-to-target, and same-source candidate differences.'),
+  conflictSources?: [ string ](name='conflictSources', description='The CMS, ARMS, and OBS source tags involved in the conflict.'),
+  differenceFields?: [ string ](name='differenceFields', description='The difference field names or paths saved during detection. The original text of dynamic keys from new detections is retained without masking.'),
+  objectKey?: string(name='objectKey', description='The stable and opaque target identity key, which is not a raw identifier, content hash, or authorization credential.', example='opaque-example-contact-key'),
+  objectType?: string(name='objectType', description='The object type, such as CONTACT, CONTACT_GROUP, ALERT_ROBOT, or WEBHOOK. Schedules are not included.', example='CONTACT'),
+  observedAt?: string(name='observedAt', description='The observation time in ISO 8601 format with time zone, indicating the last complete evaluation time for this identity.', example='2026-11-17T17:00:02+08:00'),
+  prediction?: AlertTargetConflictPrediction(name='prediction', description='The prediction saved along with the detection. When disabled, the state is NOT_ENABLED.'),
+}
+
 model ApmCompositeCompareConfig {
   aggregate?: string(name='aggregate', description='The aggregate functions.
 
@@ -1815,9 +1983,9 @@ This parameter is required.', example='CREATE'),
   actionIntegrationConfig?: ActionIntegrationConfig(name='actionIntegrationConfig', description='The action integration configuration.', example='{"enabled":true,"actions":[]}'),
   annotations?: map[string]string(name='annotations', description='The annotations.', example='{"summary":"CPU usage exceeds 90%"}'),
   armsIntegrationConfig?: ArmsIntegrationConfig(name='armsIntegrationConfig', description='The ARMS integration configuration.', example='{"enabled":false}'),
-  bizSource?: string(name='bizSource', description='The business source. This parameter is optional. Valid values include managed_service_for_prometheus, umodel, application_insights, cloud_monitoring, and sls. Specify this parameter as needed for CREATE, UPDATE, and PATCH operations.', example='示例值'),
+  bizSource?: string(name='bizSource', description='The business source. This parameter is optional. Valid values include managed_service_for_prometheus, umodel, application_insights, cloud_monitoring, and sls. Specify this parameter as needed for CREATE, UPDATE, and PATCH operations.', example='Example value'),
   conditionConfig?: ConditionConfigUnified(name='conditionConfig', description='The aggregated condition configuration.', example='{"type":"PROMETHEUS_SIMPLE_CONDITION","durationSecs":0,"severity":"CRITICAL"}'),
-  contentTemplate?: string(name='contentTemplate', description='The content template.', example='实例 {{instance}} CPU 使用率超过 {{threshold}}%'),
+  contentTemplate?: string(name='contentTemplate', description='The content template.', example='The CPU usage of instance {{instance}} exceeds {{threshold}}%'),
   datasourceConfig?: DatasourceConfigUnified(name='datasourceConfig', description='The aggregated data source configuration.', example='{"type":"PROMETHEUS","instanceId":"prom-cn-hangzhou-xxxxx"}'),
   displayName?: string(name='displayName', description='The display name.', example='test'),
   drillEvalTime?: long(name='drillEvalTime', description='The alert drill time, specified as a UNIX timestamp in milliseconds. This parameter is required by the backend when drillMode is set to ONE_SHOT. The time cannot be later than the current time and cannot be more than 90 days before the current time.', example='1783728000000'),
@@ -4431,6 +4599,125 @@ async function createBizTrace(request: CreateBizTraceRequest): CreateBizTraceRes
   return createBizTraceWithOptions(request, headers, runtime);
 }
 
+model CreateChatRequest {
+  action?: string(name='action', description='The operation type. Valid values: create (default), reconnect, and stop.', example='create'),
+  digitalEmployeeName?: string(name='digitalEmployeeName', description='The name of the digital employee.', example='test'),
+  messages?: [ 
+    {
+      contents?: [ 
+        {
+          type?: string(name='type', description='The content type.', example='text'),
+          value?: string(name='value', description='The value of the content.', example='test'),
+        }
+      ](name='contents', description='The array of text or multimodal content.'),
+      messageId?: string(name='messageId', description='The unique identifier of the current message.', example='message_id02'),
+      role?: string(name='role', description='The role of the message.', example='system'),
+      tools?: [  map[string]any ](name='tools', description='The list of tool invocations.'),
+    }
+  ](name='messages', description='The list of messages.'),
+  threadId?: string(name='threadId', description='The ID of the conversation thread.', example='thread_id01'),
+  variables?: map[string]any(name='variables', description='The list of variables.', example='{
+  "workspace": "test",
+  "region": "cn-beijing",
+  "project": "test",
+  "language": "zh",
+  "timeZone": "Asia/Shanghai",
+  "timeStamp": "1768893948",
+  "startTime": 1768887171,
+  "endTime": 1768890771,
+  "skill": "trace"
+}'),
+}
+
+model CreateChatResponseBody = {
+  messages?: [ 
+    {
+      agents?: [  map[string]any ](name='agents', description='The list of agents.'),
+      artifacts?: [  map[string]any ](name='artifacts', description='The artifact output information.'),
+      callId?: string(name='callId', description='The call ID of the current node.', example='call_search_001'),
+      contents?: [  map[string]any ](name='contents', description='The array of message content.'),
+      detail?: string(name='detail', description='The detailed information, such as the tool progress description.', example='test'),
+      events?: [  map[string]any ](name='events', description='The list of events.'),
+      parentCallId?: string(name='parentCallId', description='The call ID of the parent node.', example='sess_abc123'),
+      role?: string(name='role', description='The role of the message.', example='tool'),
+      seq?: int32(name='seq', description='The event sequence number. The value increments to ensure the order of events.', example='1'),
+      timestamp?: string(name='timestamp', description='The UNIX timestamp in seconds.', example='1765000005'),
+      tools?: [  map[string]any ](name='tools', description='The array of tool invocations.'),
+      type?: string(name='type', description='The special event type, such as done, error, or heartbeat.', example='done'),
+      version?: string(name='version', description='The message version number.', example='v0.1.0'),
+    }
+  ](name='messages', description='The list of messages.'),
+  requestId?: string(name='requestId', description='The unique identifier of the request.', example='0CEC5375-XXXX-XXXX-XXXX-9A629907C1F0'),
+  traceId?: string(name='traceId', description='The global identifier for tracking the request.', example='21504600000008405622576e3b48'),
+}
+
+model CreateChatResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateChatResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a conversation.
+ *
+ * @description Initiates a conversation.
+ *
+ * @param request CreateChatRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateChatResponse
+ */
+async function createChatWithOptions(request: CreateChatRequest, headers: map[string]string, runtime: Util.RuntimeOptions): CreateChatResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.action)) {
+    body['action'] = request.action;
+  }
+  if (!Util.isUnset(request.digitalEmployeeName)) {
+    body['digitalEmployeeName'] = request.digitalEmployeeName;
+  }
+  if (!Util.isUnset(request.messages)) {
+    body['messages'] = request.messages;
+  }
+  if (!Util.isUnset(request.threadId)) {
+    body['threadId'] = request.threadId;
+  }
+  if (!Util.isUnset(request.variables)) {
+    body['variables'] = request.variables;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateChat',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/chat`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a conversation.
+ *
+ * @description Initiates a conversation.
+ *
+ * @param request CreateChatRequest
+ * @return CreateChatResponse
+ */
+async function createChat(request: CreateChatRequest): CreateChatResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return createChatWithOptions(request, headers, runtime);
+}
+
 model CreateCloudResourceResponseBody = {
   requestId?: string(name='requestId', description='The request ID.', example='264C3E89-XXXX-XXXX-XXXX-CE9C2196C7DC'),
 }
@@ -5647,6 +5934,117 @@ async function createMaintainWindow(request: CreateMaintainWindowRequest): Creat
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return createMaintainWindowWithOptions(request, headers, runtime);
+}
+
+model CreateManagedCollectorRequest {
+  clientToken?: string(name='clientToken', description='The idempotency token. This parameter is required for create and update requests that are not dry runs. The token must be 1 to 64 characters in length and can contain only printable ASCII characters. Use the same token when you retry the same request, and use a new token for different configuration changes.', example='collector-create-20261210-001'),
+  dryRun?: boolean(name='dryRun', description='Specifies whether to perform only a control plane dry run. Valid values:
+- true: Only the dry run result is returned. The instance is not created or updated.
+- false: The actual changes are processed.
+Default value: false.', example='false'),
+  name?: string(name='name', description='The name of the managed Collector instance.', example='production-otel-collector'),
+  spec?: {
+    collectorVersion?: string(name='collectorVersion', description='The open source version number of the Collector. Valid values are returned by the ListManagedCollectorRuntimeVersions operation in the current region. When you switch versions, you must also submit a complete configYaml that matches the target version.', example='0.165.0'),
+    configYaml?: string(name='configYaml', description='The complete native YAML string used by this version of the Collector. The UTF-8 encoded string cannot exceed 256 KiB in size. The OTLP receiver protocol must be consistent with the selected protocols. The trace pipeline can reference the platform-injected otlp_grpc or arms exporter.', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n'),
+    network?: {
+      protocols?: [ string ](name='protocols', description='The set of enabled OTLP receiver protocols. Valid values include grpc and http, which correspond to ports 4317 and 4318, respectively.', example='["grpc", "http"]'),
+      resourceProfile?: string(name='resourceProfile', description='The resource specifications for running the Collector. Currently, only standard is supported. If this parameter is omitted, the platform standard specifications are used.', example='standard'),
+      securityGroupId?: string(name='securityGroupId', description='The ID of the security group in the customer VPC. The security group must belong to the specified vpcId. Configure appropriate network rules based on the receiver protocols and access sources.', example='sg-uf6abcdefghijklmnopqr'),
+      tlsSecretRef?: string(name='tlsSecretRef', description='The reference name of the authorized mutual TLS credentials for the OTLP receiver. Use a reference that can be resolved by the platform. Do not submit the certificate or private key content in this parameter.', example='collector-tls'),
+      vSwitchId?: string(name='vSwitchId', description='The ID of the vSwitch in the customer VPC. The vSwitch is used to allocate the IP address of the elastic network interface (ENI) that connects to the customer network. The vSwitch must belong to the specified vpcId.', example='vsw-uf6abcdefghijklmnopqr'),
+      vpcId?: string(name='vpcId', description='The ID of the customer VPC. The VPC must be the same as the VPC to which the vSwitch and security group belong, and the region must be the same as the instance region.', example='vpc-uf6abcdefghijklmnopqr'),
+    }(name='network', description='The customer VPC, vSwitch, security group, OTLP receiver protocols, and TLS credential references used by the instance.'),
+  }(name='spec', description='The initial runtime version, complete native YAML, and customer network configuration of the instance.'),
+  telemetry?: {
+    enabled?: boolean(name='enabled', description='Specifies whether to deliver Collector self-monitoring logs and metrics to the specified customer SLS project. Valid values:
+- true: Enabled.
+- false: Disabled.', example='false'),
+    project?: string(name='project', description='The name of the destination SLS project for customer self-monitoring logs and metrics. When delivery is enabled, use an existing and authorized project under the current account.', example='collector-telemetry-example'),
+    regionId?: string(name='regionId', description='The region ID of the destination SLS project for self-monitoring. The region ID must be the same as the actual region of the specified project.', example='cn-shanghai'),
+  }(name='telemetry', description='The configuration or result of delivering Collector self-monitoring logs and metrics to a customer Simple Log Service (SLS) project.'),
+}
+
+model CreateManagedCollectorResponseBody = {
+  collectorId?: string(name='collectorId', description='The instance identity of the managed Collector. This value is returned by the create operation. Use the same instance identity for query, update, and delete operations.', example='mc-0123456789abcdef0123456789abcdef'),
+  requestId?: string(name='requestId', description='The unique identifier of the request. This ID is used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  revision?: long(name='revision', description='The revision number of the instance, which indicates the instance change revision accepted by the control plane. When you update the instance, pass the current value obtained from the query operation to expectedVersion.', example='1'),
+  status?: string(name='status', description='Instance status of the instance. Valid values: Creating, Running, Updating, Failed, Deleting, and Deleted. Instance status after an operation is accepted does not indicate that the asynchronous deployment or cleanup is complete.', example='Creating'),
+  validation?: {
+    listenersChange?: boolean(name='listenersChange', description='Indicates whether this change involves listener adjustments for the private network receiver protocols. Valid values:
+- true: Adjustment is required.
+- false: Adjustment is not required.', example='false'),
+    podReplacement?: boolean(name='podReplacement', description='Indicates whether this change involves workload replacement. Valid values:
+- true: Replacement is required.
+- false: Replacement is not required.', example='true'),
+    valid?: boolean(name='valid', description='Indicates whether the control plane dry run is passed. A value of true indicates that the dry run is passed. The dry run does not start the Collector and does not replace the configuration compatibility verification after the target open source version is run.', example='true'),
+  }(name='validation', description='The control plane dry run result. This parameter is returned only for dry run requests and does not start the Collector.'),
+}
+
+model CreateManagedCollectorResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateManagedCollectorResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a managed OpenTelemetry Collector in a specified workspace, and configures the runtime version, native YAML, customer VPC private endpoint, and optional self-monitoring delivery.
+ *
+ * @description Creates a managed OpenTelemetry Collector in a specified workspace, and configures the runtime version, native YAML, customer VPC private endpoint, and optional self-monitoring delivery.
+ *
+ * @param request CreateManagedCollectorRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateManagedCollectorResponse
+ */
+async function createManagedCollectorWithOptions(workspace: string, request: CreateManagedCollectorRequest, headers: map[string]string, runtime: Util.RuntimeOptions): CreateManagedCollectorResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.clientToken)) {
+    body['clientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.dryRun)) {
+    body['dryRun'] = request.dryRun;
+  }
+  if (!Util.isUnset(request.name)) {
+    body['name'] = request.name;
+  }
+  if (!Util.isUnset(request.spec)) {
+    body['spec'] = request.spec;
+  }
+  if (!Util.isUnset(request.telemetry)) {
+    body['telemetry'] = request.telemetry;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'CreateManagedCollector',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/workspace/${OpenApiUtil.getEncodeParam(workspace)}/managedcollector`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a managed OpenTelemetry Collector in a specified workspace, and configures the runtime version, native YAML, customer VPC private endpoint, and optional self-monitoring delivery.
+ *
+ * @description Creates a managed OpenTelemetry Collector in a specified workspace, and configures the runtime version, native YAML, customer VPC private endpoint, and optional self-monitoring delivery.
+ *
+ * @param request CreateManagedCollectorRequest
+ * @return CreateManagedCollectorResponse
+ */
+async function createManagedCollector(workspace: string, request: CreateManagedCollectorRequest): CreateManagedCollectorResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return createManagedCollectorWithOptions(workspace, request, headers, runtime);
 }
 
 model CreateMemoryStoreRequest {
@@ -7120,6 +7518,70 @@ async function deleteAlertActions(request: DeleteAlertActionsRequest): DeleteAle
   return deleteAlertActionsWithOptions(request, headers, runtime);
 }
 
+model DeleteAlertEventIntegrationPolicyRequest {
+  workspace?: string(name='workspace', description='The workspace name.', example='workspace-test'),
+}
+
+model DeleteAlertEventIntegrationPolicyResponseBody = {
+  alertEventIntegrationPolicyId?: string(name='alertEventIntegrationPolicyId', description='The integration ID.', example='11ebd9ef8b614829bcb492af2c941a3f'),
+  requestId?: string(name='requestId', description='The request ID.', example='123-0F43-23423-AC43-34234'),
+}
+
+model DeleteAlertEventIntegrationPolicyResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteAlertEventIntegrationPolicyResponseBody(name='body'),
+}
+
+/**
+ * @summary Deletes an integration.
+ *
+ * @description Deletes an integration based on the specified integration ID.
+ *
+ * @param request DeleteAlertEventIntegrationPolicyRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeleteAlertEventIntegrationPolicyResponse
+ */
+async function deleteAlertEventIntegrationPolicyWithOptions(alertEventIntegrationPolicyId: string, request: DeleteAlertEventIntegrationPolicyRequest, headers: map[string]string, runtime: Util.RuntimeOptions): DeleteAlertEventIntegrationPolicyResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DeleteAlertEventIntegrationPolicy',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/alertEventIntegrationPolicies/${OpenApiUtil.getEncodeParam(alertEventIntegrationPolicyId)}`,
+    method = 'DELETE',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Deletes an integration.
+ *
+ * @description Deletes an integration based on the specified integration ID.
+ *
+ * @param request DeleteAlertEventIntegrationPolicyRequest
+ * @return DeleteAlertEventIntegrationPolicyResponse
+ */
+async function deleteAlertEventIntegrationPolicy(alertEventIntegrationPolicyId: string, request: DeleteAlertEventIntegrationPolicyRequest): DeleteAlertEventIntegrationPolicyResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return deleteAlertEventIntegrationPolicyWithOptions(alertEventIntegrationPolicyId, request, headers, runtime);
+}
+
 model DeleteAlertNotifyTemplatesRequest {
   alertNotifyTemplateIds?: [ string ](name='alertNotifyTemplateIds', description='The IDs of the notification templates.
 
@@ -8197,6 +8659,72 @@ async function deleteMaintainWindow(maintainWindowId: string, request: DeleteMai
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return deleteMaintainWindowWithOptions(maintainWindowId, request, headers, runtime);
+}
+
+model DeleteManagedCollectorRequest {
+}
+
+model DeleteManagedCollectorResponseBody = {
+  collectorId?: string(name='collectorId', description='The instance identity of the managed Collector. This value is returned by the create operation. Use the same instance identity for query, update, and delete operations.', example='mc-0123456789abcdef0123456789abcdef'),
+  requestId?: string(name='requestId', description='The unique ID of the request, used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  revision?: long(name='revision', description='The instance revision number, which indicates the instance change revision accepted by the control plane. When updating the instance, pass the current value obtained from the query to expectedVersion.', example='1'),
+  status?: string(name='status', description='Instance status of the instance. Valid values:
+- Creating: The instance is being created.
+- Running: The instance is running.
+- Updating: The instance is being updated.
+- Failed: The instance failed.
+- Deleting: The instance is being deleted.
+- Deleted: The instance is deleted.
+Instance status returned after an operation is accepted does not indicate that the asynchronous deployment or cleanup is complete.', example='Deleting'),
+}
+
+model DeleteManagedCollectorResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteManagedCollectorResponseBody(name='body'),
+}
+
+/**
+ * @summary Accepts the deletion request for a specified managed Collector and asynchronously cleans up the workloads and private endpoints of the instance.
+ *
+ * @description Accepts the deletion request for a specified managed Collector and asynchronously cleans up the workloads and private endpoints of the instance.
+ *
+ * @param request DeleteManagedCollectorRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeleteManagedCollectorResponse
+ */
+async function deleteManagedCollectorWithOptions(workspace: string, collectorId: string, request: DeleteManagedCollectorRequest, headers: map[string]string, runtime: Util.RuntimeOptions): DeleteManagedCollectorResponse {
+  Util.validateModel(request);
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApi.Params{
+    action = 'DeleteManagedCollector',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/workspace/${OpenApiUtil.getEncodeParam(workspace)}/managedcollector/${OpenApiUtil.getEncodeParam(collectorId)}`,
+    method = 'DELETE',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Accepts the deletion request for a specified managed Collector and asynchronously cleans up the workloads and private endpoints of the instance.
+ *
+ * @description Accepts the deletion request for a specified managed Collector and asynchronously cleans up the workloads and private endpoints of the instance.
+ *
+ * @param request DeleteManagedCollectorRequest
+ * @return DeleteManagedCollectorResponse
+ */
+async function deleteManagedCollector(workspace: string, collectorId: string, request: DeleteManagedCollectorRequest): DeleteManagedCollectorResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return deleteManagedCollectorWithOptions(workspace, collectorId, request, headers, runtime);
 }
 
 model DeleteMemoriesRequest {
@@ -11549,6 +12077,94 @@ async function getDeliveryTask(taskId: string, request: GetDeliveryTaskRequest):
   return getDeliveryTaskWithOptions(taskId, request, headers, runtime);
 }
 
+model GetDigitalEmployeeSkillRequest {
+  version?: string(name='version', description='The historical version number.', example='1770386951147366810'),
+}
+
+model GetDigitalEmployeeSkillResponseBody = {
+  createTime?: string(name='createTime', description='The creation time.
+
+Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-02-06T14:09:11Z'),
+  description?: string(name='description', description='The description of the skill.', example='test'),
+  displayName?: string(name='displayName', description='The display name of the skill.', example='test'),
+  enable?: boolean(name='enable', description='Indicates whether the skill is enabled.', example='true'),
+  files?: [ 
+    {
+      content?: string(name='content', description='The content of the file.', example='---
+name: skill
+description: description
+---
+
+# skill 
+
+skill test'),
+      name?: string(name='name', description='The name of the file.', example='SKILL.md'),
+    }
+  ](name='files', description='The list of skill files.'),
+  remark?: string(name='remark', description='The remarks.', example='remark'),
+  requestId?: string(name='requestId', description='Id of the request', example='8FDE2569-626B-5176-9844-28877A*****'),
+  skillName?: string(name='skillName', description='The name of the skill.', example='test'),
+  updateTime?: string(name='updateTime', description='The update time.
+
+Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-02-06T14:09:11Z'),
+  version?: string(name='version', description='The version number.', example='1770386951147366810'),
+}
+
+model GetDigitalEmployeeSkillResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetDigitalEmployeeSkillResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves the details of a skill.
+ *
+ * @description Retrieves a skill.
+ *
+ * @param request GetDigitalEmployeeSkillRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetDigitalEmployeeSkillResponse
+ */
+async function getDigitalEmployeeSkillWithOptions(name: string, skillName: string, request: GetDigitalEmployeeSkillRequest, headers: map[string]string, runtime: Util.RuntimeOptions): GetDigitalEmployeeSkillResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.version)) {
+    query['version'] = request.version;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetDigitalEmployeeSkill',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/digitalEmployee/${OpenApiUtil.getEncodeParam(name)}/skill/${OpenApiUtil.getEncodeParam(skillName)}`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves the details of a skill.
+ *
+ * @description Retrieves a skill.
+ *
+ * @param request GetDigitalEmployeeSkillRequest
+ * @return GetDigitalEmployeeSkillResponse
+ */
+async function getDigitalEmployeeSkill(name: string, skillName: string, request: GetDigitalEmployeeSkillRequest): GetDigitalEmployeeSkillResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getDigitalEmployeeSkillWithOptions(name, skillName, request, headers, runtime);
+}
+
 model GetEntityPortraitRequest {
   dims?: string(name='dims', description='The comma-separated cognitive dimension identifiers. If you do not specify this parameter, all dimensions are returned. Valid values:
 - user_input: User input. Facts provided by the user, which serve as the foundation for other dimensions.
@@ -11988,6 +12604,70 @@ async function getEntityStoreData(workspace: string, request: GetEntityStoreData
   return getEntityStoreDataWithOptions(workspace, request, headers, runtime);
 }
 
+model GetIncidentRequest {
+  workspace?: string(name='workspace', description='The workspace ID.', example='workspace-test'),
+}
+
+model GetIncidentResponseBody = {
+  data?: IncidentForView(name='data', description='The incident details object.', example='3'),
+  requestId?: string(name='requestId', description='The request ID.', example='8FDE2569-626B-5176-9844-28877A*****'),
+}
+
+model GetIncidentResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetIncidentResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves the details of an incident.
+ *
+ * @description Retrieves the details of a specified incident.
+ *
+ * @param request GetIncidentRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetIncidentResponse
+ */
+async function getIncidentWithOptions(uuid: string, request: GetIncidentRequest, headers: map[string]string, runtime: Util.RuntimeOptions): GetIncidentResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetIncident',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/incident/${OpenApiUtil.getEncodeParam(uuid)}/get`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves the details of an incident.
+ *
+ * @description Retrieves the details of a specified incident.
+ *
+ * @param request GetIncidentRequest
+ * @return GetIncidentResponse
+ */
+async function getIncident(uuid: string, request: GetIncidentRequest): GetIncidentResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getIncidentWithOptions(uuid, request, headers, runtime);
+}
+
 model GetIntegrationPolicyRequest {
 }
 
@@ -12250,6 +12930,116 @@ async function getMaintainWindow(maintainWindowId: string, request: GetMaintainW
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return getMaintainWindowWithOptions(maintainWindowId, request, headers, runtime);
+}
+
+model GetManagedCollectorRequest {
+  includeConfig?: boolean(name='includeConfig', description='Specifies whether to return the effective native YAML. If you set this parameter to true, collector.configYaml is returned. Default value: false, which indicates that the configuration body is not returned.', example='true'),
+}
+
+model GetManagedCollectorResponseBody = {
+  collector?: {
+    armsExportEnabled?: boolean(name='armsExportEnabled', description='Indicates whether the current effective configuration references and enables the platform ARMS trace exporter. A value of true indicates that the exporter is enabled. A value of false indicates that the exporter is disabled. This value does not indicate that the target workspace has successfully received and stored the data.', example='true'),
+    collectorId?: string(name='collectorId', description='The instance identity of the managed collector. This value is returned by the create operation. Use the same instance identity for query, update, and delete operations.', example='mc-0123456789abcdef0123456789abcdef'),
+    collectorVersion?: string(name='collectorVersion', description='The open-source version number of the collector. Valid values are returned by ListManagedCollectorRuntimeVersions in the current region. When switching versions, submit the complete configYaml that matches the target version at the same time.', example='0.165.0'),
+    configYaml?: string(name='configYaml', description='The effective native YAML of the customer. This is returned only by GetManagedCollector when includeConfig is set to true and an effective configuration exists. List queries do not return the configuration content.', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n'),
+    endpoint?: {
+      host?: string(name='host', description='The private OTLP access address of the instance, which can be a private IP address or a domain name. The client uses this return value and the protocol ports in ports to connect. The actual address is subject to the instance return value.', example='10.0.1.10'),
+      ports?: map[string]long(name='ports', description='The mapping from enabled OTLP protocols to TCP port numbers. grpc corresponds to 4317, and http corresponds to 4318.', example='{"grpc":4317,"http":4318}'),
+      tlsServerName?: string(name='tlsServerName', description='The server name used by the client to verify the TLS certificate of the receiver. It is used in conjunction with the private access address.', example='collector.example.com'),
+    }(name='endpoint', description='The private access address, protocol ports, and TLS server name provided by the instance to the customer VPC.'),
+    lastChange?: {
+      reason?: string(name='reason', description='The reason for the result or the desensitized diagnostic information. This field can be empty if there is no diagnostic reason.', example='ConfigurationRestored'),
+      result?: string(name='result', description='The result of the latest runtime configuration change. Valid values: Pending, Succeeded, and Failed. If the instance has rolled back to the previous version and continues to run, the result of the failed change remains Failed.', example='Succeeded'),
+      revision?: long(name='revision', description='The instance revision number, which indicates the instance change revision accepted by the control plane. Pass the current value obtained from the query to expectedVersion during an update.', example='1'),
+    }(name='lastChange', description='The accepted revision, processing result, and desensitized reason of the latest runtime configuration change.'),
+    name?: string(name='name', description='The name of the managed collector instance.', example='production-otel-collector'),
+    network?: {
+      protocols?: [ string ](name='protocols', description='The enabled OTLP receiving protocols, which can include grpc and http, corresponding to ports 4317 and 4318 respectively.', example='["grpc", "http"]'),
+      resourceProfile?: string(name='resourceProfile', description='The resource profile for running the collector. Currently, standard is supported. If omitted, the platform standard profile is used.', example='standard'),
+      securityGroupId?: string(name='securityGroupId', description='The ID of the security group in the customer VPC. The security group must belong to the specified VPC and have corresponding network rules configured based on the receiving protocols and access sources.', example='sg-uf6abcdefghijklmnopqr'),
+      tlsSecretRef?: string(name='tlsSecretRef', description='The reference name of the authorized mutual TLS credentials for the OTLP receiver. Use a reference that can be resolved by the platform. Do not submit the certificate or private key content in this parameter.', example='collector-tls'),
+      vSwitchId?: string(name='vSwitchId', description='The ID of the vSwitch in the customer VPC, which is used to allocate the ENI address for accessing the customer network. The vSwitch must belong to the specified VPC.', example='vsw-uf6abcdefghijklmnopqr'),
+      vpcId?: string(name='vpcId', description='The ID of the customer VPC. The VPC must be the same as the vSwitch and security group, and the region must be the same as the instance region.', example='vpc-uf6abcdefghijklmnopqr'),
+    }(name='network', description='The customer VPC, vSwitch, security group, OTLP receiving protocols, and TLS credential references used by the instance.'),
+    regionId?: string(name='regionId', description='The Alibaba Cloud region ID.', example='cn-shanghai'),
+    revision?: long(name='revision', description='The instance revision number, which indicates the instance change revision accepted by the control plane. Pass the current value obtained from the query to expectedVersion during an update.', example='1'),
+    status?: string(name='status', description='The instance status. Valid values: Creating, Running, Updating, Failed, Deleting, and Deleted. The status after an operation is accepted does not indicate that the asynchronous deployment or cleanup is complete.', example='Running'),
+    telemetry?: {
+      enabled?: boolean(name='enabled', description='Specifies whether to deliver collector self-monitoring logs and metrics to the specified customer Simple Log Service project. A value of true indicates that the delivery is enabled. A value of false indicates that the delivery is disabled.', example='false'),
+      logs?: {
+        deliveryStatus?: string(name='deliveryStatus', description='The self-monitoring delivery status. Valid values: Disabled, Pending, Active, and Failed. The latest successful delivery time is separately indicated by lastDeliveredAt.', example='Active'),
+        lastDeliveredAt?: string(name='lastDeliveredAt', description='The time when data was last successfully delivered, in UTC ISO 8601 format, such as 2026-12-10T02:00:00Z. This field can be empty if no successful delivery has been observed.', example='2026-12-10T02:00:00Z'),
+        reason?: string(name='reason', description='The desensitized reason why self-monitoring delivery has not succeeded or failed. This field can be empty during normal delivery.', example='WaitingForLogSample'),
+        store?: string(name='store', description='The name of the target storage maintained by the platform in the specified customer project. Logs are stored in a Logstore, and metrics are stored in a MetricStore. The actual return value prevails.', example='managed-collector-logs-0123456789abcdef'),
+      }(name='logs', description='The target storage, status, success time, and diagnostic reason for self-monitoring log delivery.'),
+      metrics?: {
+        deliveryStatus?: string(name='deliveryStatus', description='The self-monitoring delivery status. Valid values: Disabled, Pending, Active, and Failed. The latest successful delivery time is separately indicated by lastDeliveredAt.', example='Active'),
+        lastDeliveredAt?: string(name='lastDeliveredAt', description='The time when data was last successfully delivered, in UTC ISO 8601 format, such as 2026-12-10T02:00:00Z. This field can be empty if no successful delivery has been observed.', example='2026-12-10T02:00:00Z'),
+        reason?: string(name='reason', description='The desensitized reason why self-monitoring delivery has not succeeded or failed. This field can be empty during normal delivery.', example='WaitingForLogSample'),
+        store?: string(name='store', description='The name of the target storage maintained by the platform in the specified customer project. Logs are stored in a Logstore, and metrics are stored in a MetricStore. The actual return value prevails.', example='managed-collector-logs-0123456789abcdef'),
+      }(name='metrics', description='The target storage, status, success time, and diagnostic reason for the delivery of self-monitoring monitoring metrics.'),
+      project?: string(name='project', description='The name of the target Simple Log Service project for customer self-monitoring logs and metrics. When delivery is enabled, use an existing and authorized project under the current account.', example='collector-telemetry-example'),
+      regionId?: string(name='regionId', description='The region ID of the target Simple Log Service project for self-monitoring. It must be the same as the actual region of the specified project.', example='cn-shanghai'),
+    }(name='telemetry', description='The configuration or result of delivering collector self-monitoring logs and metrics to the customer Simple Log Service project.'),
+    vpcId?: string(name='vpcId', description='The ID of the customer VPC. The VPC must be the same as the vSwitch and security group, and the region must be the same as the instance region.', example='vpc-uf6abcdefghijklmnopqr'),
+    workspace?: string(name='workspace', description='The name of the workspace. The workspace must exist under the current account and in the requested region. For the default workspace, use default.', example='default'),
+  }(name='collector', description='The running status, effective configuration, and private network access information of the specified instance.'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which is used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+}
+
+model GetManagedCollectorResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetManagedCollectorResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the status, current revision, effective version, private endpoint, and self-monitoring delivery results of a specified managed Collector, and optionally retrieves the effective native YAML.
+ *
+ * @description Queries the status, current revision, effective version, private endpoint, and self-monitoring delivery results of a specified managed Collector, and optionally retrieves the effective native YAML.
+ *
+ * @param request GetManagedCollectorRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetManagedCollectorResponse
+ */
+async function getManagedCollectorWithOptions(workspace: string, collectorId: string, request: GetManagedCollectorRequest, headers: map[string]string, runtime: Util.RuntimeOptions): GetManagedCollectorResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.includeConfig)) {
+    query['includeConfig'] = request.includeConfig;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetManagedCollector',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/workspace/${OpenApiUtil.getEncodeParam(workspace)}/managedcollector/${OpenApiUtil.getEncodeParam(collectorId)}`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the status, current revision, effective version, private endpoint, and self-monitoring delivery results of a specified managed Collector, and optionally retrieves the effective native YAML.
+ *
+ * @description Queries the status, current revision, effective version, private endpoint, and self-monitoring delivery results of a specified managed Collector, and optionally retrieves the effective native YAML.
+ *
+ * @param request GetManagedCollectorRequest
+ * @return GetManagedCollectorResponse
+ */
+async function getManagedCollector(workspace: string, collectorId: string, request: GetManagedCollectorRequest): GetManagedCollectorResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getManagedCollectorWithOptions(workspace, collectorId, request, headers, runtime);
 }
 
 model GetMemoriesRequest {
@@ -13781,6 +14571,102 @@ async function getSubscription(subscriptionId: string, request: GetSubscriptionR
   return getSubscriptionWithOptions(subscriptionId, request, headers, runtime);
 }
 
+model GetThreadDataRequest {
+  maxResults?: long(name='maxResults', description='The maximum number of session data records to return. Maximum value: 100.', example='1'),
+  nextToken?: string(name='nextToken', description='The pagination cursor.', example='xxxxxxxxxx'),
+}
+
+model GetThreadDataResponseBody = {
+  data?: [ 
+    {
+      messages?: [ 
+        {
+          agents?: [  map[string]any ](name='agents', description='The list of invoked agents.'),
+          artifacts?: [  map[string]any ](name='artifacts', description='The artifact output information.'),
+          callId?: string(name='callId', description='The current execution ID.', example='3b5287b7176360'),
+          contents?: [  map[string]any ](name='contents', description='The content information.'),
+          detail?: string(name='detail', description='The message details.', example='context of model exceed'),
+          events?: [  map[string]any ](name='events', description='The list of events.'),
+          parentCallId?: string(name='parentCallId', description='The execution ID of the parent level.', example='3b5287b7176360'),
+          role?: string(name='role', description='The role of the message initiator.', example='user'),
+          seq?: int32(name='seq', description='The sequence number of the message.', example='0'),
+          timestamp?: string(name='timestamp', description='The timestamp in nanoseconds.', example='1768702985000000000'),
+          tools?: [  map[string]any ](name='tools', description='The list of tools used.'),
+          type?: string(name='type', description='The specific type of the message.', example='task_finished'),
+          version?: string(name='version', description='The version number of the message data.', example='v0.1.0'),
+        }
+      ](name='messages', description='The list of messages in the session.'),
+      requestId?: string(name='requestId', description='The request ID of the current message request.
+The first request ID in the root data.', example='8FDE2569-626B-5176-9844-28877A*****'),
+      traceId?: string(name='traceId', description='The trace ID of the current message request.
+The first trace ID in the root data.', example='3b5287b717636040171772050d0095'),
+    }
+  ](name='data', description='The message data.'),
+  digitalEmployeeName?: string(name='digitalEmployeeName', description='The name of the digital employee.', example='test'),
+  maxResults?: long(name='maxResults', description='The maximum number of results.', example='1'),
+  nextToken?: string(name='nextToken', description='The pagination cursor.', example='xxxxxxxxx'),
+  requestId?: string(name='requestId', description='Id of the request', example='8FDE2569-626B-5176-9844-28877A*****'),
+  threadId?: string(name='threadId', description='The thread ID.', example='thread_id01'),
+}
+
+model GetThreadDataResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetThreadDataResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves session data.
+ *
+ * @description Retrieves session data.
+ *
+ * @param request GetThreadDataRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetThreadDataResponse
+ */
+async function getThreadDataWithOptions(name: string, threadId: string, request: GetThreadDataRequest, headers: map[string]string, runtime: Util.RuntimeOptions): GetThreadDataResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'GetThreadData',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/digitalEmployee/${OpenApiUtil.getEncodeParam(name)}/thread/${OpenApiUtil.getEncodeParam(threadId)}/data`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves session data.
+ *
+ * @description Retrieves session data.
+ *
+ * @param request GetThreadDataRequest
+ * @return GetThreadDataResponse
+ */
+async function getThreadData(name: string, threadId: string, request: GetThreadDataRequest): GetThreadDataResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getThreadDataWithOptions(name, threadId, request, headers, runtime);
+}
+
 model GetUmodelRequest {
 }
 
@@ -14596,6 +15482,107 @@ async function listAlertActions(request: ListAlertActionsRequest): ListAlertActi
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return listAlertActionsWithOptions(request, headers, runtime);
+}
+
+model ListAlertEventIntegrationPoliciesRequest {
+  alertEventIntegrationPolicyId?: string(name='alertEventIntegrationPolicyId', description='The ID of the integration.', example='123123123123123'),
+  alertEventIntegrationPolicyName?: string(name='alertEventIntegrationPolicyName', description='The name of the integration.', example='IntegrationName'),
+  direction?: string(name='direction', description='The sort order. Valid values:
+
+- **asc**: Ascending order.
+- **desc**: Descending order.
+
+> A forward query indicates that the results are sorted in ascending order of time.', example='asc'),
+  enable?: boolean(name='enable', description='Specifies whether the integration is enabled.', example='true'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return in a single request.', example='10'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx'),
+  orderBy?: string(name='orderBy', description='The field by which to sort the results.', example='enable'),
+  workspace?: string(name='workspace', description='The name of the workspace.', example='workspace-test'),
+}
+
+model ListAlertEventIntegrationPoliciesResponseBody = {
+  alertEventIntegrationPolicyList?: [
+    AlertEventIntegrationPolicyForView
+  ](name='alertEventIntegrationPolicyList', description='The list of integrations.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results returned.', example='10'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxx'),
+  requestId?: string(name='requestId', description='The request ID.', example='264C3E89-BE6E-5F82-A484-CE9C2196C7DC'),
+}
+
+model ListAlertEventIntegrationPoliciesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListAlertEventIntegrationPoliciesResponseBody(name='body'),
+}
+
+/**
+ * @summary Lists integrations.
+ *
+ * @description Queries a list of integrations.
+ *
+ * @param request ListAlertEventIntegrationPoliciesRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListAlertEventIntegrationPoliciesResponse
+ */
+async function listAlertEventIntegrationPoliciesWithOptions(request: ListAlertEventIntegrationPoliciesRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListAlertEventIntegrationPoliciesResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.alertEventIntegrationPolicyId)) {
+    query['alertEventIntegrationPolicyId'] = request.alertEventIntegrationPolicyId;
+  }
+  if (!Util.isUnset(request.alertEventIntegrationPolicyName)) {
+    query['alertEventIntegrationPolicyName'] = request.alertEventIntegrationPolicyName;
+  }
+  if (!Util.isUnset(request.direction)) {
+    query['direction'] = request.direction;
+  }
+  if (!Util.isUnset(request.enable)) {
+    query['enable'] = request.enable;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.orderBy)) {
+    query['orderBy'] = request.orderBy;
+  }
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListAlertEventIntegrationPolicies',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/alertEventIntegrationPolicies`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Lists integrations.
+ *
+ * @description Queries a list of integrations.
+ *
+ * @param request ListAlertEventIntegrationPoliciesRequest
+ * @return ListAlertEventIntegrationPoliciesResponse
+ */
+async function listAlertEventIntegrationPolicies(request: ListAlertEventIntegrationPoliciesRequest): ListAlertEventIntegrationPoliciesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listAlertEventIntegrationPoliciesWithOptions(request, headers, runtime);
 }
 
 model ListAlertHistoriesRequest {
@@ -16134,6 +17121,397 @@ async function listDeliveryTasks(request: ListDeliveryTasksRequest): ListDeliver
   return listDeliveryTasksWithOptions(request, headers, runtime);
 }
 
+model ListDigitalEmployeeSkillsRequest {
+  maxResults?: int32(name='maxResults', description='The maximum number of records to return for the current request.', example='10'),
+  nextToken?: string(name='nextToken', description='The token for the next page. A null value indicates that no additional pages are available.', example='sjC5rekx93Ew7K7VcmI3wkBZBYQ-GphB2ilQu3zJCGxoZuicwyJznfo2riTjr-lq'),
+  skillName?: string(name='skillName', description='The name of the skill.', example='test'),
+}
+
+model ListDigitalEmployeeSkillsResponseBody = {
+  maxResults?: int32(name='maxResults', description='The maximum number of returned results.', example='10'),
+  nextToken?: string(name='nextToken', description='The token for the next query.', example='sjC5rekx93Ew7K7VcmI3wkBZBYQ-GphB2ilQu3zJCGxoZuicwyJznfo2riTjr-lq'),
+  requestId?: string(name='requestId', description='Id of the request', example='0CEC5375-XXXX-XXXX-XXXX-9A629907C1F0'),
+  skills?: [ 
+    {
+      createTime?: string(name='createTime', description='The creation time.
+
+Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-02-06T14:09:11Z'),
+      description?: string(name='description', description='The description.', example='test'),
+      displayName?: string(name='displayName', description='The display name of the skill.', example='test'),
+      enable?: boolean(name='enable', description='Indicates whether the skill is enabled.', example='true'),
+      skillName?: string(name='skillName', description='The name of the skill.', example='test'),
+      updateTime?: string(name='updateTime', description='The update time.
+
+Use the UTC time format: yyyy-MM-ddTHH:mm:ssZ', example='2026-02-06T14:09:11Z'),
+    }
+  ](name='skills', description='The list of skills.'),
+  total?: long(name='total', description='The total number of records.', example='15'),
+}
+
+model ListDigitalEmployeeSkillsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListDigitalEmployeeSkillsResponseBody(name='body'),
+}
+
+/**
+ * @summary Lists skills.
+ *
+ * @description Lists skills.
+ *
+ * @param request ListDigitalEmployeeSkillsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListDigitalEmployeeSkillsResponse
+ */
+async function listDigitalEmployeeSkillsWithOptions(name: string, request: ListDigitalEmployeeSkillsRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListDigitalEmployeeSkillsResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.skillName)) {
+    query['skillName'] = request.skillName;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListDigitalEmployeeSkills',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/digitalEmployee/${OpenApiUtil.getEncodeParam(name)}/skills`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Lists skills.
+ *
+ * @description Lists skills.
+ *
+ * @param request ListDigitalEmployeeSkillsRequest
+ * @return ListDigitalEmployeeSkillsResponse
+ */
+async function listDigitalEmployeeSkills(name: string, request: ListDigitalEmployeeSkillsRequest): ListDigitalEmployeeSkillsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listDigitalEmployeeSkillsWithOptions(name, request, headers, runtime);
+}
+
+model ListEventLabelCacheKeysRequest {
+  key?: string(name='key', description='The tag key.', example='instanceId'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results to return per page.', example='100'),
+  workspace?: string(name='workspace', description='The workspace.', example='workspace-test'),
+}
+
+model ListEventLabelCacheKeysResponseBody = {
+  keys?: [ string ](name='keys', description='The list of all matched tag keys.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results returned for the current request.', example='100'),
+  requestId?: string(name='requestId', description='The unique ID of the request.', example='E5B1D3D4-BB28-5996-8AD2-***********'),
+}
+
+model ListEventLabelCacheKeysResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListEventLabelCacheKeysResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the list of event tag cache keys.
+ *
+ * @param request ListEventLabelCacheKeysRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListEventLabelCacheKeysResponse
+ */
+async function listEventLabelCacheKeysWithOptions(request: ListEventLabelCacheKeysRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListEventLabelCacheKeysResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.key)) {
+    query['key'] = request.key;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListEventLabelCacheKeys',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/label/keys`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the list of event tag cache keys.
+ *
+ * @param request ListEventLabelCacheKeysRequest
+ * @return ListEventLabelCacheKeysResponse
+ */
+async function listEventLabelCacheKeys(request: ListEventLabelCacheKeysRequest): ListEventLabelCacheKeysResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listEventLabelCacheKeysWithOptions(request, headers, runtime);
+}
+
+model ListEventLabelCacheValuesRequest {
+  key?: string(name='key', description='The tag key.
+
+This parameter is required.', example='instanceId'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results to return.', example='10'),
+  value?: string(name='value', description='The value to match.', example='i-123'),
+  workspace?: string(name='workspace', description='The workspace.', example='workspace-test'),
+}
+
+model ListEventLabelCacheValuesResponseBody = {
+  maxResults?: int32(name='maxResults', description='The maximum number of results returned for the current request.', example='100'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, used for troubleshooting.', example='8FDE2569-626B-5176-9844-28877A*****'),
+  values?: [ string ](name='values', description='The list of all matching tag values.'),
+}
+
+model ListEventLabelCacheValuesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListEventLabelCacheValuesResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the list of cached event tag values.
+ *
+ * @param request ListEventLabelCacheValuesRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListEventLabelCacheValuesResponse
+ */
+async function listEventLabelCacheValuesWithOptions(request: ListEventLabelCacheValuesRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListEventLabelCacheValuesResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.key)) {
+    query['key'] = request.key;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.value)) {
+    query['value'] = request.value;
+  }
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListEventLabelCacheValues',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/label/values`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the list of cached event tag values.
+ *
+ * @param request ListEventLabelCacheValuesRequest
+ * @return ListEventLabelCacheValuesResponse
+ */
+async function listEventLabelCacheValues(request: ListEventLabelCacheValuesRequest): ListEventLabelCacheValuesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listEventLabelCacheValuesWithOptions(request, headers, runtime);
+}
+
+model ListIncidentsRequest {
+  arrayIndex?: string(name='arrayIndex', description='The array node index.', example='0'),
+  endTime?: long(name='endTime', description='The effective end time.', example='1762949372000'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results to return for the current request.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx'),
+  operator?: string(name='operator', description='The comparison operator that determines how to match tag values.', example='lessThan'),
+  owner?: string(name='owner', description='The memory owner.', example='test'),
+  participant?: string(name='participant', description='The account ID of the participant.', example='user-contact-001'),
+  planId?: string(name='planId', description='The ID of the backup plan.', example='1300000107'),
+  relatedIncidentUuid?: string(name='relatedIncidentUuid', description='The UUID of the associated incident.', example='The UUID of the target incident to disassociate.'),
+  resourceDomain?: string(name='resourceDomain', description='The resource product, such as ECS.', example='ECS'),
+  resourceEntityId?: string(name='resourceEntityId', description='The ID of the resource entity.', example='i-bp1234567890abcdef'),
+  resourceEntityType?: string(name='resourceEntityType', description='The resource entity type.', example='ACS::ECS::Instance'),
+  resourceProps?: string(name='resourceProps', description='The list of resource properties.', example='[{"resourceDomain":"ECS"}]'),
+  resourceTags?: string(name='resourceTags', description='The resource tags.', example='[{"key":"env","value":"prod"}]'),
+  rootCauseCategory?: string(name='rootCauseCategory', description='The root cause category.', example='CONFIGURATION_ERROR'),
+  severity?: string(name='severity', description='The severity level.', example='P1'),
+  solution?: string(name='solution', description='The Solutions description.', example='Recovered after restarting the service'),
+  startTime?: long(name='startTime', description='The effective start time.', example='1764296003000'),
+  state?: string(name='state', description='The collector state.', example='None'),
+  tags?: string(name='tags', description='The array of tags.', example='[{"key":"biz_line","value":"02 Cloud Payment Gateway"}]'),
+  textIndex?: string(name='textIndex', description='The text node index.', example='0'),
+  title?: string(name='title', description='The session title.', example='testLive'),
+  workspace?: string(name='workspace', description='The name of the workspace.
+
+This parameter is required.', example='workspace-test'),
+}
+
+model ListIncidentsResponseBody = {
+  incidentList?: [
+    IncidentForView
+  ](name='incidentList', description='The incident list data.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of records returned for the current request.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxx'),
+  requestId?: string(name='requestId', description='Id of the request', example='8FDE2569-626B-5176-9844-28877A*****'),
+  total?: long(name='total', description='The total number of entries.', example='5'),
+}
+
+model ListIncidentsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListIncidentsResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the incident list.
+ *
+ * @description Queries the incident list.
+ *
+ * @param request ListIncidentsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListIncidentsResponse
+ */
+async function listIncidentsWithOptions(request: ListIncidentsRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListIncidentsResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.arrayIndex)) {
+    query['arrayIndex'] = request.arrayIndex;
+  }
+  if (!Util.isUnset(request.endTime)) {
+    query['endTime'] = request.endTime;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.operator)) {
+    query['operator'] = request.operator;
+  }
+  if (!Util.isUnset(request.owner)) {
+    query['owner'] = request.owner;
+  }
+  if (!Util.isUnset(request.participant)) {
+    query['participant'] = request.participant;
+  }
+  if (!Util.isUnset(request.planId)) {
+    query['planId'] = request.planId;
+  }
+  if (!Util.isUnset(request.relatedIncidentUuid)) {
+    query['relatedIncidentUuid'] = request.relatedIncidentUuid;
+  }
+  if (!Util.isUnset(request.resourceDomain)) {
+    query['resourceDomain'] = request.resourceDomain;
+  }
+  if (!Util.isUnset(request.resourceEntityId)) {
+    query['resourceEntityId'] = request.resourceEntityId;
+  }
+  if (!Util.isUnset(request.resourceEntityType)) {
+    query['resourceEntityType'] = request.resourceEntityType;
+  }
+  if (!Util.isUnset(request.resourceProps)) {
+    query['resourceProps'] = request.resourceProps;
+  }
+  if (!Util.isUnset(request.resourceTags)) {
+    query['resourceTags'] = request.resourceTags;
+  }
+  if (!Util.isUnset(request.rootCauseCategory)) {
+    query['rootCauseCategory'] = request.rootCauseCategory;
+  }
+  if (!Util.isUnset(request.severity)) {
+    query['severity'] = request.severity;
+  }
+  if (!Util.isUnset(request.solution)) {
+    query['solution'] = request.solution;
+  }
+  if (!Util.isUnset(request.startTime)) {
+    query['startTime'] = request.startTime;
+  }
+  if (!Util.isUnset(request.state)) {
+    query['state'] = request.state;
+  }
+  if (!Util.isUnset(request.tags)) {
+    query['tags'] = request.tags;
+  }
+  if (!Util.isUnset(request.textIndex)) {
+    query['textIndex'] = request.textIndex;
+  }
+  if (!Util.isUnset(request.title)) {
+    query['title'] = request.title;
+  }
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListIncidents',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/incident`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the incident list.
+ *
+ * @description Queries the incident list.
+ *
+ * @param request ListIncidentsRequest
+ * @return ListIncidentsResponse
+ */
+async function listIncidents(request: ListIncidentsRequest): ListIncidentsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listIncidentsWithOptions(request, headers, runtime);
+}
+
 model ListIntegrationPoliciesRequest {
   addonName?: string(name='addonName', description='The add-on name.', example='cs-default'),
   bindResourceId?: string(name='bindResourceId', description='The ID of the bound resource.', example='622d27c2e87d49debceeebc7c642610e'),
@@ -17178,6 +18556,213 @@ async function listMaintainWindows(request: ListMaintainWindowsRequest): ListMai
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return listMaintainWindowsWithOptions(request, headers, runtime);
+}
+
+model ListManagedCollectorRuntimeVersionsRequest {
+  maxResults?: int32(name='maxResults', description='The maximum number of versions to return on the current page. Default value: 20. If the value is 0, the default value is used. If the value is greater than 100, a maximum of 100 versions are returned.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token returned from the previous page. Do not specify this parameter for the first query.', example='MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDowLjE2NS4w'),
+}
+
+model ListManagedCollectorRuntimeVersionsResponseBody = {
+  items?: [ 
+    {
+      collectorVersion?: string(name='collectorVersion', description='The open-source version number of the Collector. Valid values are returned by the ListManagedCollectorRuntimeVersions operation in the current region. When you switch versions, you must also submit a complete configYaml that matches the target version.', example='0.165.0'),
+      components?: [ string ](name='components', description='The list of component names supported by the current Collector version.', example='["otlp"]'),
+      exampleYaml?: string(name='exampleYaml', description='The initial native YAML example for this version. Before creating an instance, adjust the example based on the actual receiving protocol and data processing requirements, and submit it as configYaml.', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n'),
+      recommended?: boolean(name='recommended', description='Specifies whether the Collector version is recommended in the current region. A value of true indicates that the version is recommended. A value of false indicates other available versions.', example='true'),
+    }
+  ](name='items', description='The query results on the current page. To query the next page, use the nextToken value in the response.'),
+  maxResults?: int32(name='maxResults', description='The actual page size used. If this parameter is omitted or set to 0, the default value 20 is used. The maximum value is 100.', example='20'),
+  nextToken?: string(name='nextToken', description='An empty value indicates that no more pages are available.', example='MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDowLjE2NS4w'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which is used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+}
+
+model ListManagedCollectorRuntimeVersionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListManagedCollectorRuntimeVersionsResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs a paging query for the available Collector versions, recommendation marks, initial YAML examples, and supported components in the current region.
+ *
+ * @description Performs a paging query for the available Collector versions, recommendation marks, initial YAML examples, and supported components in the current region.
+ *
+ * @param request ListManagedCollectorRuntimeVersionsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListManagedCollectorRuntimeVersionsResponse
+ */
+async function listManagedCollectorRuntimeVersionsWithOptions(workspace: string, request: ListManagedCollectorRuntimeVersionsRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListManagedCollectorRuntimeVersionsResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListManagedCollectorRuntimeVersions',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/workspace/${OpenApiUtil.getEncodeParam(workspace)}/managedcollector/runtime/versions`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Performs a paging query for the available Collector versions, recommendation marks, initial YAML examples, and supported components in the current region.
+ *
+ * @description Performs a paging query for the available Collector versions, recommendation marks, initial YAML examples, and supported components in the current region.
+ *
+ * @param request ListManagedCollectorRuntimeVersionsRequest
+ * @return ListManagedCollectorRuntimeVersionsResponse
+ */
+async function listManagedCollectorRuntimeVersions(workspace: string, request: ListManagedCollectorRuntimeVersionsRequest): ListManagedCollectorRuntimeVersionsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listManagedCollectorRuntimeVersionsWithOptions(workspace, request, headers, runtime);
+}
+
+model ListManagedCollectorsRequest {
+  maxResults?: int32(name='maxResults', description='The maximum number of instances to return per page. Default value: 20. A value of 0 indicates the default value. A value greater than 100 is treated as 100.', example='20'),
+  name?: string(name='name', description='Filters instances by name. If you omit this parameter, instances are not filtered by name.', example='production-otel-collector'),
+  nextToken?: string(name='nextToken', description='The pagination token. Do not specify this parameter in the first request. For subsequent requests, use the nextToken value returned from the previous response. Make sure that the account, region, workspace, and filter conditions remain the same. An empty response indicates that no more pages exist. The example only demonstrates the encoding format. Do not manually construct the token for actual requests.', example='MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDptYy0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZg'),
+  status?: string(name='status', description='The instance status. Valid values: Creating, Running, Updating, Failed, Deleting, and Deleted. A status returned after an operation is accepted does not indicate that the asynchronous deployment or cleanup is complete.', example='Running'),
+  vpcId?: string(name='vpcId', description='The ID of the virtual private cloud (VPC). The VPC must be the same as the VPC to which the vSwitch and security group belong, and the region must be the same as the region of the instance.', example='vpc-uf6abcdefghijklmnopqr'),
+}
+
+model ListManagedCollectorsResponseBody = {
+  items?: [ 
+    {
+      armsExportEnabled?: boolean(name='armsExportEnabled', description='Indicates whether the current active configuration references and enables the platform ARMS trace exporter. A value of true indicates that the exporter is enabled. A value of false indicates that the exporter is disabled. This value does not indicate whether the target workspace has successfully received and stored the data.', example='true'),
+      collectorId?: string(name='collectorId', description='The identity of the managed Collector instance. This value is returned by the create operation. Use the same instance identity for query, update, and delete operations.', example='mc-0123456789abcdef0123456789abcdef'),
+      collectorVersion?: string(name='collectorVersion', description='The open-source version number of the Collector. Valid values are returned by the ListManagedCollectorRuntimeVersions operation in the current region. When switching versions, submit the complete configYaml that matches the target version at the same time.', example='0.165.0'),
+      configYaml?: string(name='configYaml', description='The active native YAML configuration provided by the customer. This is returned only by the GetManagedCollector operation when includeConfig is set to true and an active configuration exists. List queries do not return the configuration content.', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n'),
+      endpoint?: {
+        host?: string(name='host', description='The private OTLP access address of the instance, which can be a private IP address or a domain name. The client uses this value and the protocol ports in ports to establish a connection. The actual address is subject to the value returned by the instance.', example='10.0.1.10'),
+        ports?: map[string]long(name='ports', description='The mapping from enabled OTLP protocols to TCP port numbers. The grpc protocol corresponds to port 4317, and the http protocol corresponds to port 4318.', example='{"grpc":4317,"http":4318}'),
+        tlsServerName?: string(name='tlsServerName', description='The server name used by the client to validate the TLS certificate of the receiver. This is used in conjunction with the private access address.', example='collector.example.com'),
+      }(name='endpoint', description='The private access address, protocol ports, and TLS server name provided by the instance to the customer VPC.'),
+      lastChange?: {
+        reason?: string(name='reason', description='The reason for the result or the desensitized diagnostic information. This field can be empty if no diagnostic reason is available.', example='ConfigurationRestored'),
+        result?: string(name='result', description='The result of the latest runtime configuration change. Valid values: Pending, Succeeded, and Failed. If the instance has rolled back to the previous version and continues to run, the result of the failed change remains Failed.', example='Succeeded'),
+        revision?: long(name='revision', description='The instance revision number, which indicates the revision of instance changes accepted by the control plane. When updating the instance, pass the current value obtained from a query to expectedVersion.', example='1'),
+      }(name='lastChange', description='The accepted revision, processing result, and desensitized reason for the latest runtime configuration change.'),
+      name?: string(name='name', description='The name of the managed Collector instance.', example='production-otel-collector'),
+      network?: {
+        protocols?: [ string ](name='protocols', description='The set of enabled OTLP receiving protocols. Valid values include grpc and http, which correspond to ports 4317 and 4318, respectively.', example='["grpc", "http"]'),
+        resourceProfile?: string(name='resourceProfile', description='The resource profile for running the Collector. Currently, only standard is supported. If omitted, the platform standard profile is used.', example='standard'),
+        securityGroupId?: string(name='securityGroupId', description='The ID of the security group in the customer VPC. It must belong to the specified vpcId and have appropriate network rules configured based on the receiving protocols and access sources.', example='sg-uf6abcdefghijklmnopqr'),
+        tlsSecretRef?: string(name='tlsSecretRef', description='The reference name of the authorized mutual TLS credentials for the OTLP receiver. Use a reference that can be resolved by the platform. Do not submit the certificate or private key content in this parameter.', example='collector-tls'),
+        vSwitchId?: string(name='vSwitchId', description='The ID of the vSwitch in the customer VPC. This vSwitch is used to allocate network interface addresses for accessing the customer network. It must belong to the specified vpcId.', example='vsw-uf6abcdefghijklmnopqr'),
+        vpcId?: string(name='vpcId', description='The ID of the virtual private cloud (VPC). The VPC must be the same as the VPC to which the vSwitch and security group belong, and the region must be the same as the region of the instance.', example='vpc-uf6abcdefghijklmnopqr'),
+      }(name='network', description='The customer VPC, vSwitch, security group, OTLP receiving protocols, and TLS credential references used by the instance.'),
+      regionId?: string(name='regionId', description='The Alibaba Cloud region ID.', example='cn-shanghai'),
+      revision?: long(name='revision', description='The instance revision number, which indicates the revision of instance changes accepted by the control plane. When updating the instance, pass the current value obtained from a query to expectedVersion.', example='1'),
+      status?: string(name='status', description='Instance status of the instance. Valid values: Creating, Running, Updating, Failed, Deleting, and Deleted. Instance status after an operation is accepted does not indicate that the asynchronous deployment or cleanup is complete.', example='Running'),
+      telemetry?: {
+        enabled?: boolean(name='enabled', description='Specifies whether to deliver Collector self-monitoring logs and metrics to the specified customer SLS project. A value of true indicates that the delivery is enabled. A value of false indicates that the delivery is disabled.', example='false'),
+        logs?: {
+          deliveryStatus?: string(name='deliveryStatus', description='The self-monitoring delivery status. Valid values: Disabled, Pending, Active, and Failed. The time of the latest successful delivery is separately indicated by lastDeliveredAt.', example='Active'),
+          lastDeliveredAt?: string(name='lastDeliveredAt', description='The time when data was last successfully delivered, in UTC ISO 8601 format, such as 2026-12-10T02:00:00Z. This field can be empty if no successful delivery has been observed.', example='2026-12-10T02:00:00Z'),
+          reason?: string(name='reason', description='The desensitized reason why self-monitoring delivery has not succeeded or failed. This field can be empty during normal delivery.', example='WaitingForLogSample'),
+          store?: string(name='store', description='The name of the target store maintained by the platform in the specified customer project. The store is a Logstore for logs and a MetricStore for metrics. The actual value returned prevails.', example='managed-collector-logs-0123456789abcdef'),
+        }(name='logs', description='The target storage, status, success time, and diagnostic reason for self-monitoring log delivery.'),
+        metrics?: {
+          deliveryStatus?: string(name='deliveryStatus', description='The self-monitoring delivery status. Valid values: Disabled, Pending, Active, and Failed. The time of the latest successful delivery is separately indicated by lastDeliveredAt.', example='Active'),
+          lastDeliveredAt?: string(name='lastDeliveredAt', description='The time when data was last successfully delivered, in UTC ISO 8601 format, such as 2026-12-10T02:00:00Z. This field can be empty if no successful delivery has been observed.', example='2026-12-10T02:00:00Z'),
+          reason?: string(name='reason', description='The desensitized reason why self-monitoring delivery has not succeeded or failed. This field can be empty during normal delivery.', example='WaitingForLogSample'),
+          store?: string(name='store', description='The name of the target store maintained by the platform in the specified customer project. The store is a Logstore for logs and a MetricStore for metrics. The actual value returned prevails.', example='managed-collector-logs-0123456789abcdef'),
+        }(name='metrics', description='The target storage, status, success time, and diagnostic reason for the delivery of monitoring metrics for self-monitoring.'),
+        project?: string(name='project', description='The name of the target SLS project for customer self-monitoring logs and metrics. When delivery is enabled, use an existing and authorized project under the current account.', example='collector-telemetry-example'),
+        regionId?: string(name='regionId', description='The region ID of the target SLS project for self-monitoring. This must match the actual region of the specified project.', example='cn-shanghai'),
+      }(name='telemetry', description='The configuration or result of delivering Collector self-monitoring logs and metrics to the customer Simple Log Service (SLS) project.'),
+      vpcId?: string(name='vpcId', description='The ID of the virtual private cloud (VPC). The VPC must be the same as the VPC to which the vSwitch and security group belong, and the region must be the same as the region of the instance.', example='vpc-uf6abcdefghijklmnopqr'),
+      workspace?: string(name='workspace', description='The name of the workspace. The workspace must exist in the current account and the requested region. To use the default workspace, set this parameter to default.', example='default'),
+    }
+  ](name='items', description='The query results on the current page. To query the next page, use the nextToken value in the response.'),
+  maxResults?: int32(name='maxResults', description='The actual page size used. If omitted or set to 0, the default value 20 is used. The maximum value is 100.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token. Do not specify this parameter in the first request. For subsequent requests, use the nextToken value returned from the previous response. Make sure that the account, region, workspace, and filter conditions remain the same. An empty response indicates that no more pages exist. The example only demonstrates the encoding format. Do not manually construct the token for actual requests.', example='MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDptYy0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZg'),
+  requestId?: string(name='requestId', description='The unique identifier of the request. This ID is used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+}
+
+model ListManagedCollectorsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListManagedCollectorsResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs a paging query of managed Collector instances in a specified workspace, and supports filtering by name, VPC, and status.
+ *
+ * @description Performs a paging query of managed Collector instances in a specified workspace. Supports filtering by name, VPC, and status.
+ *
+ * @param request ListManagedCollectorsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListManagedCollectorsResponse
+ */
+async function listManagedCollectorsWithOptions(workspace: string, request: ListManagedCollectorsRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListManagedCollectorsResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.name)) {
+    query['name'] = request.name;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.status)) {
+    query['status'] = request.status;
+  }
+  if (!Util.isUnset(request.vpcId)) {
+    query['vpcId'] = request.vpcId;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListManagedCollectors',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/workspace/${OpenApiUtil.getEncodeParam(workspace)}/managedcollector`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Performs a paging query of managed Collector instances in a specified workspace, and supports filtering by name, VPC, and status.
+ *
+ * @description Performs a paging query of managed Collector instances in a specified workspace. Supports filtering by name, VPC, and status.
+ *
+ * @param request ListManagedCollectorsRequest
+ * @return ListManagedCollectorsResponse
+ */
+async function listManagedCollectors(workspace: string, request: ListManagedCollectorsRequest): ListManagedCollectorsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listManagedCollectorsWithOptions(workspace, request, headers, runtime);
 }
 
 model ListMemoryStoresRequest {
@@ -18609,6 +20194,100 @@ async function listTagResources(request: ListTagResourcesRequest): ListTagResour
   return listTagResourcesWithOptions(request, headers, runtime);
 }
 
+model ListTransformersRequest {
+  direction?: string(name='direction', description='The sort order of the returned versions. Valid values:
+asc: Ascending order. 
+desc: Descending order.', example='asc'),
+  enable?: boolean(name='enable', description='Specifies whether the event transformer is enabled.', example='false'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results per page.', example='10'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx'),
+  orderBy?: string(name='orderBy', description='The field by which to sort the results.', example='id'),
+  transformerId?: string(name='transformerId', description='The ID of the event transformer.', example='1123123123123'),
+  transformerName?: string(name='transformerName', description='The name of the event transformer.', example='Test event transformer'),
+  workspace?: string(name='workspace', description='The name of the workspace.', example='workspace-test'),
+}
+
+model ListTransformersResponseBody = {
+  maxResults?: int32(name='maxResults', description='The maximum number of results per page.', example='10'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx'),
+  requestId?: string(name='requestId', description='Id of the request', example='111111-222-333-1111-33333'),
+  transformerList?: [
+    TransformerForView
+  ](name='transformerList', description='The list of event transformers.'),
+}
+
+model ListTransformersResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListTransformersResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries event transformers.
+ *
+ * @param request ListTransformersRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListTransformersResponse
+ */
+async function listTransformersWithOptions(request: ListTransformersRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListTransformersResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.direction)) {
+    query['direction'] = request.direction;
+  }
+  if (!Util.isUnset(request.enable)) {
+    query['enable'] = request.enable;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.orderBy)) {
+    query['orderBy'] = request.orderBy;
+  }
+  if (!Util.isUnset(request.transformerId)) {
+    query['transformerId'] = request.transformerId;
+  }
+  if (!Util.isUnset(request.transformerName)) {
+    query['transformerName'] = request.transformerName;
+  }
+  if (!Util.isUnset(request.workspace)) {
+    query['workspace'] = request.workspace;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListTransformers',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/transformers`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries event transformers.
+ *
+ * @param request ListTransformersRequest
+ * @return ListTransformersResponse
+ */
+async function listTransformers(request: ListTransformersRequest): ListTransformersResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listTransformersWithOptions(request, headers, runtime);
+}
+
 model ListUserNotifyHistoriesRequest {
   batchId?: string(name='batchId', description='The notification batch ID. Used to filter the notification history for the same delivery batch.', example='3fa85f64-5717-4562-b3fc-2c963f66afa7'),
   bizSource?: string(name='bizSource', description='**[Deprecated]** This is an internal reserved parameter used only for business source filtering in internal platform scenarios. Do not specify this parameter in external calls.', example='arms', deprecated=true),
@@ -19832,6 +21511,88 @@ async function reflectEntityPortrait(workspace: string, entityType: string, enti
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return reflectEntityPortraitWithOptions(workspace, entityType, entityId, request, headers, runtime);
+}
+
+model RenderAlertMetricRequest {
+  filterValues?: [
+    AlertRuleAlertMetricInputFilterValue
+  ](name='filterValues', description='The filter condition values.'),
+  paramValues?: [
+    AlertRuleAlertMetricInputParamValue
+  ](name='paramValues', description='The actual values of the parameters. This parameter is required if user input is involved, such as INPUT_PARAM or SELECT_PARAM types. Read-only text parameters of the TEXT_PARAM type do not need to be provided.'),
+}
+
+model RenderAlertMetricShrinkRequest {
+  filterValuesShrink?: string(name='filterValues', description='The filter condition values.'),
+  paramValuesShrink?: string(name='paramValues', description='The actual values of the parameters. This parameter is required if user input is involved, such as INPUT_PARAM or SELECT_PARAM types. Read-only text parameters of the TEXT_PARAM type do not need to be provided.'),
+}
+
+model RenderAlertMetricResponseBody = {
+  alertMetricId?: string(name='alertMetricId', description='The input metric ID used to confirm the request source.', example='metric-group-123'),
+  expr?: string(name='expr', description='The rendered complete query expression that can be directly executed.', example='avg(container_cpu_usage_seconds_total{instance="i-abc123", region="cn-hangzhou"}) by (pod)'),
+  requestId?: string(name='requestId', description='The unique ID of the request.', example='0CEC5375-C554-562B-A65F-*****'),
+}
+
+model RenderAlertMetricResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: RenderAlertMetricResponseBody(name='body'),
+}
+
+/**
+ * @summary Renders CloudMonitor 2.0 alert metrics.
+ *
+ * @param tmpReq RenderAlertMetricRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return RenderAlertMetricResponse
+ */
+async function renderAlertMetricWithOptions(alertMetricId: string, tmpReq: RenderAlertMetricRequest, headers: map[string]string, runtime: Util.RuntimeOptions): RenderAlertMetricResponse {
+  Util.validateModel(tmpReq);
+  var request = new RenderAlertMetricShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!Util.isUnset(tmpReq.filterValues)) {
+    request.filterValuesShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.filterValues, 'filterValues', 'json');
+  }
+  if (!Util.isUnset(tmpReq.paramValues)) {
+    request.paramValuesShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.paramValues, 'paramValues', 'json');
+  }
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.filterValuesShrink)) {
+    query['filterValues'] = request.filterValuesShrink;
+  }
+  if (!Util.isUnset(request.paramValuesShrink)) {
+    query['paramValues'] = request.paramValuesShrink;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'RenderAlertMetric',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/alertMetrics/${OpenApiUtil.getEncodeParam(alertMetricId)}/render`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Renders CloudMonitor 2.0 alert metrics.
+ *
+ * @param request RenderAlertMetricRequest
+ * @return RenderAlertMetricResponse
+ */
+async function renderAlertMetric(alertMetricId: string, request: RenderAlertMetricRequest): RenderAlertMetricResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return renderAlertMetricWithOptions(alertMetricId, request, headers, runtime);
 }
 
 model ResendVerifyActivateRequest {
@@ -22042,6 +23803,113 @@ async function updateMaintainWindow(maintainWindowId: string, request: UpdateMai
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return updateMaintainWindowWithOptions(maintainWindowId, request, headers, runtime);
+}
+
+model UpdateManagedCollectorRequest {
+  clientToken?: string(name='clientToken', description='幂等令牌，非预检的创建和修改请求须提供。长度为 1 至 64 个可见 ASCII 字符；同一请求重试时沿用原值，不同配置变更使用新值。', example='collector-create-20261210-001'),
+  collectorVersion?: string(name='collectorVersion', description='Collector 开源版本号。可选值由当前地域的 ListManagedCollectorRuntimeVersions 返回；切换版本时同时提交与目标版本匹配的完整 configYaml。', example='0.165.0'),
+  configYaml?: string(name='configYaml', description='该版本 Collector 使用的完整原生 YAML 字符串，UTF-8 编码不超过 256 KiB。OTLP receiver 协议须与选定的 protocols 一致；Trace pipeline 可引用平台注入的 otlp_grpc/arms exporter。', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n'),
+  dryRun?: boolean(name='dryRun', description='是否仅执行管控预检。true 只返回预检结果，不创建或更新实例；false 受理实际变更，默认 false。', example='false'),
+  expectedVersion?: long(name='expectedVersion', description='并发校验的实例修订号。先调用 GetManagedCollector 取得 collector.revision，再将该值原样传入；修订不匹配时本次修改不会受理。', example='1'),
+  protocols?: [ string ](name='protocols', description='已开启的 OTLP 接收协议集合，可包含 grpc 和 http，分别对应 4317、4318 端口。', example='["grpc", "http"]'),
+  restorePrevious?: boolean(name='restorePrevious', description='是否恢复上一版运行配置。true 时不与 collectorVersion、configYaml、protocols 或 tlsSecretRef 的新值同时提交；默认 false。', example='false'),
+  telemetry?: {
+    enabled?: boolean(name='enabled', description='是否向指定客户 SLS Project 投递 Collector 自监控日志和指标。true 表示开启，false 表示关闭。', example='false'),
+    project?: string(name='project', description='客户自监控日志和指标的目标 SLS Project 名称。开启投递时使用当前账号下已存在、已授权的 Project。', example='collector-telemetry-example'),
+    regionId?: string(name='regionId', description='自监控目标 SLS Project 所在的地域 ID；应与指定 Project 的实际地域一致。', example='cn-shanghai'),
+  }(name='telemetry', description='Collector 自监控日志和指标向客户 SLS Project 投递的配置或结果。'),
+  tlsSecretRef?: string(name='tlsSecretRef', description='已授权的 OTLP 接收端双向 TLS 凭证引用名称。使用平台可解析的引用，不在本参数中提交证书或私钥正文。', example='collector-tls'),
+}
+
+model UpdateManagedCollectorResponseBody = {
+  collectorId?: string(name='collectorId', description='托管 Collector 实例标识。创建接口返回该值；查询、修改和删除时使用同一实例标识。', example='mc-0123456789abcdef0123456789abcdef'),
+  requestId?: string(name='requestId', description='本次请求的唯一标识，用于定位服务端请求和排查问题。', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  revision?: long(name='revision', description='实例修订号，表示管控已受理的实例变更修订。修改时将查询得到的当前值传入 expectedVersion。', example='1'),
+  status?: string(name='status', description='实例状态：Creating（创建中）、Running（运行中）、Updating（更新中）、Failed（失败）、Deleting（删除中）、Deleted（已删除）。操作受理后的状态不代表异步部署或清理已经完成。', example='Updating'),
+  validation?: {
+    listenersChange?: boolean(name='listenersChange', description='本次变更是否涉及私网接收协议的监听调整。true 表示需要调整，false 表示不需要。', example='false'),
+    podReplacement?: boolean(name='podReplacement', description='本次变更是否涉及工作负载替换。true 表示需要替换，false 表示不需要。', example='true'),
+    valid?: boolean(name='valid', description='本次管控预检是否通过。true 表示通过；预检不启动 Collector，也不替代目标开源版本运行后的配置兼容性验证。', example='true'),
+  }(name='validation', description='管控预检结果；仅 dryRun 请求返回，不启动 Collector。'),
+}
+
+model UpdateManagedCollectorResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateManagedCollectorResponseBody(name='body'),
+}
+
+/**
+ * @summary 修改托管 Collector 实例
+ *
+ * @description 修改指定实例的原生 YAML、开源版本、OTLP 接收协议、TLS 凭证引用或客户自监控投递配置，也可请求恢复上一版运行配置。
+ *
+ * @param request UpdateManagedCollectorRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return UpdateManagedCollectorResponse
+ */
+async function updateManagedCollectorWithOptions(workspace: string, collectorId: string, request: UpdateManagedCollectorRequest, headers: map[string]string, runtime: Util.RuntimeOptions): UpdateManagedCollectorResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.clientToken)) {
+    body['clientToken'] = request.clientToken;
+  }
+  if (!Util.isUnset(request.collectorVersion)) {
+    body['collectorVersion'] = request.collectorVersion;
+  }
+  if (!Util.isUnset(request.configYaml)) {
+    body['configYaml'] = request.configYaml;
+  }
+  if (!Util.isUnset(request.dryRun)) {
+    body['dryRun'] = request.dryRun;
+  }
+  if (!Util.isUnset(request.expectedVersion)) {
+    body['expectedVersion'] = request.expectedVersion;
+  }
+  if (!Util.isUnset(request.protocols)) {
+    body['protocols'] = request.protocols;
+  }
+  if (!Util.isUnset(request.restorePrevious)) {
+    body['restorePrevious'] = request.restorePrevious;
+  }
+  if (!Util.isUnset(request.telemetry)) {
+    body['telemetry'] = request.telemetry;
+  }
+  if (!Util.isUnset(request.tlsSecretRef)) {
+    body['tlsSecretRef'] = request.tlsSecretRef;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'UpdateManagedCollector',
+    version = '2024-03-30',
+    protocol = 'HTTPS',
+    pathname = `/workspace/${OpenApiUtil.getEncodeParam(workspace)}/managedcollector/${OpenApiUtil.getEncodeParam(collectorId)}`,
+    method = 'PUT',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 修改托管 Collector 实例
+ *
+ * @description 修改指定实例的原生 YAML、开源版本、OTLP 接收协议、TLS 凭证引用或客户自监控投递配置，也可请求恢复上一版运行配置。
+ *
+ * @param request UpdateManagedCollectorRequest
+ * @return UpdateManagedCollectorResponse
+ */
+async function updateManagedCollector(workspace: string, collectorId: string, request: UpdateManagedCollectorRequest): UpdateManagedCollectorResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return updateManagedCollectorWithOptions(workspace, collectorId, request, headers, runtime);
 }
 
 model UpdateMemoryRequest {
