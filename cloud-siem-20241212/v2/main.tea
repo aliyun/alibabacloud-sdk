@@ -807,9 +807,8 @@ model CreateDataSetRequest {
   dataSetFieldKeyName?: string(name='DataSetFieldKeyName', description='The name of the unique key for the dataset.
 
 This parameter is required.', example='ip'),
-  dataSetFileName?: string(name='DataSetFileName', description='The name of the uploaded dataset file.
-
-This parameter is required.', example='cloudsiem-dataset/1358117679873357_17433*****.csv'),
+  dataSetFieldNames?: string(name='DataSetFieldNames', description='The JSON string array used to create an empty dataset. The array can contain up to 10 unique fields and must include DataSetFieldKeyName. This parameter is required if no file is uploaded.', example='["key","value"]'),
+  dataSetFileName?: string(name='DataSetFileName', description='The name of the uploaded dataset file.', example='cloudsiem-dataset/1358117679873357_17433*****.csv'),
   dataSetName?: string(name='DataSetName', description='The name of the dataset.
 
 This parameter is required.', example='lmftest'),
@@ -821,29 +820,29 @@ This parameter is required.', example='lmftest'),
 - preset: Preset.', example='custom'),
   ipWhitelistRecognizers?: [ 
     {
-      autoRecognizeStatus?: string(name='AutoRecognizeStatus', description='The automatic recognition status. Valid values:
+      autoRecognizeStatus?: string(name='AutoRecognizeStatus', description='The status of automatic recognition. Valid values:
 - enabled: Enabled.
 - disabled: Disabled.', example='enabled'),
       ipWhitelistRecognizerType?: string(name='IpWhitelistRecognizerType', description='The type of IP address recognized by the recognizer. Valid values:
-- sas_vulnerability_scanner_ip: IP addresses of the Security Center vulnerability web scanner.
-- waf_back_source_ip: Back-to-origin IP addresses of Web Application Firewall (WAF).
-- ddos_back_source_ip: Back-to-origin IP addresses of Anti-DDoS.
-- esa_back_source_ip: Back-to-origin node IP addresses of Edge Security Acceleration (ESA).
-- ecs_public_ip: Public IP addresses of cloud server instances, specifically public IP addresses of Elastic Compute Service (ECS) instances.
-- slb_public_ip: Public IP addresses of Server Load Balancer (SLB) instances.
-- vpc_eip: Elastic IP addresses (EIPs).
-- cdn_back_source_ip: Back-to-origin IP addresses of Content Delivery Network (CDN).
-- ga_back_source_ip: Back-to-origin IP addresses of Global Accelerator (GA).', example='waf_back_source_ip'),
-      recognizeScope?: string(name='RecognizeScope', description='The recognition scope. Valid values:
-- current_account: Current account only.
-- rd_accounts: Multiple accounts.', example='current_account'),
+- sas_vulnerability_scanner_ip: the IP addresses of the Security Center vulnerability web scanner.
+- waf_back_source_ip: the back-to-origin IP addresses of Web Application Firewall (WAF).
+- ddos_back_source_ip: the back-to-origin IP addresses of Anti-DDoS.
+- esa_back_source_ip: the back-to-origin IP addresses of Edge Secure Acceleration (ESA) nodes.
+- ecs_public_ip: the public IP addresses of Elastic Compute Service (ECS) instances.
+- slb_public_ip: the public IP addresses of load balancing SLB instances.
+- vpc_eip: the elastic IP addresses (EIPs).
+- cdn_back_source_ip: the back-to-origin IP addresses of Alibaba Cloud Content Delivery Network (CDN).
+- ga_back_source_ip: the back-to-origin IP addresses of Global Accelerator (GA).', example='waf_back_source_ip'),
+      recognizeScope?: string(name='RecognizeScope', description='The scope of recognition. Valid values:
+- current_account: Only the current account.
+- rd_accounts: Accounts in the resource directory.', example='current_account'),
     }
   ](name='IpWhitelistRecognizers', description='The list of recognizers.'),
   lang?: string(name='Lang', description='The language of the response message. Valid values:
 - **zh** (default): Chinese.
 - **en**: English.
-Note: This parameter is actually required. If you omit this parameter, the API returns a 400 error with the message "The specified Lang can not be empty."', example='zh'),
-  regionId?: string(name='RegionId', description='The region where the data management center for threat analysis is located. Select the region of the management center based on the region where your assets are located. Valid values:
+Note: This parameter is actually required. If it is omitted, the API returns a 400 error: "The specified Lang can not be empty."', example='zh'),
+  regionId?: string(name='RegionId', description='The region where the data management center of Threat Analysis is located. Select the region of the management center based on the region where your assets are located. Valid values:
 - cn-hangzhou: Assets are located in the Chinese mainland.
 - ap-southeast-1: Assets are located outside the Chinese mainland.', example='cn-hangzhou'),
   roleFor?: long(name='RoleFor', description='The ID of the user whose perspective the administrator switches to.', example='113091674488****'),
@@ -853,7 +852,7 @@ model CreateDataSetResponseBody = {
   dataSetRecordStatistic?: {
     dataSetId?: string(name='DataSetId', description='The ID of the dataset.', example='dataset-qt0n8246gs9nackg****'),
     newDataSetRecordCount?: int32(name='NewDataSetRecordCount', description='The number of new dataset records.', example='6'),
-  }(name='DataSetRecordStatistic', description='The dataset creation result.'),
+  }(name='DataSetRecordStatistic', description='The result of the dataset creation.'),
   requestId?: string(name='RequestId', description='The ID of the request.', example='9AAA9ED9-78F4-5021-86DC-D51C7511****'),
 }
 
@@ -879,6 +878,9 @@ async function createDataSetWithOptions(request: CreateDataSetRequest, runtime: 
   }
   if (!$isNull(request.dataSetFieldKeyName)) {
     body['DataSetFieldKeyName'] = request.dataSetFieldKeyName;
+  }
+  if (!$isNull(request.dataSetFieldNames)) {
+    body['DataSetFieldNames'] = request.dataSetFieldNames;
   }
   if (!$isNull(request.dataSetFileName)) {
     body['DataSetFileName'] = request.dataSetFileName;
@@ -936,6 +938,83 @@ async function createDataSetWithOptions(request: CreateDataSetRequest, runtime: 
 async function createDataSet(request: CreateDataSetRequest): CreateDataSetResponse {
   var runtime = new $RuntimeOptions{};
   return createDataSetWithOptions(request, runtime);
+}
+
+model CreateDataSetRecordRequest {
+  clientToken?: string(name='ClientToken', description='The optional request token. The operation checks for duplicate records based on the primary key of the dataset.', example='tf-t0-3-create-record'),
+  dataSetId?: string(name='DataSetId', description='The ID of the dataset to which the record is written.
+
+This parameter is required.', example='dataset-demo'),
+  dataSetRecordValues?: string(name='DataSetRecordValues', description='The JSON object string, which must contain the primary key field of the dataset and its value.
+
+This parameter is required.', example='{"key":"tf-t0-3-record","value":"demo"}'),
+  lang?: string(name='Lang', description='The language type. Valid values: zh (Chinese) and en (English).', example='zh'),
+}
+
+model CreateDataSetRecordResponseBody = {
+  data?: string(name='Data', description='The primary key value of the created record.', example='tf-t0-3-record'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='B32A6AC4-9D33-4A2B-89D4-9116B51E7F50'),
+}
+
+model CreateDataSetRecordResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateDataSetRecordResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a record in a specified dataset.
+ *
+ * @description Creates a record in a specified dataset.
+ *
+ * @param request CreateDataSetRecordRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return CreateDataSetRecordResponse
+ */
+@context("createDataSetRecordWithContext")
+async function createDataSetRecordWithOptions(request: CreateDataSetRecordRequest, runtime: $RuntimeOptions): CreateDataSetRecordResponse {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.clientToken)) {
+    body['ClientToken'] = request.clientToken;
+  }
+  if (!$isNull(request.dataSetId)) {
+    body['DataSetId'] = request.dataSetId;
+  }
+  if (!$isNull(request.dataSetRecordValues)) {
+    body['DataSetRecordValues'] = request.dataSetRecordValues;
+  }
+  if (!$isNull(request.lang)) {
+    body['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'CreateDataSetRecord',
+    version = '2024-12-12',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a record in a specified dataset.
+ *
+ * @description Creates a record in a specified dataset.
+ *
+ * @param request CreateDataSetRecordRequest
+ * @return CreateDataSetRecordResponse
+ */
+async function createDataSetRecord(request: CreateDataSetRecordRequest): CreateDataSetRecordResponse {
+  var runtime = new $RuntimeOptions{};
+  return createDataSetRecordWithOptions(request, runtime);
 }
 
 model CreateDataSourceRequest {
@@ -6443,7 +6522,8 @@ model ListDataSetRecordsRequest {
   dataSetId?: string(name='DataSetId', description='The ID of the dataset.
 
 This parameter is required.', example='dataset-nhcrmjpx1zsorlaq****'),
-  filter?: string(name='Filter', description='The JSON string for field fuzzy match. Example:
+  dataSetRecordId?: string(name='DataSetRecordId', description='The ID of the dataset record.', example='tf-t0-3-record'),
+  filter?: string(name='Filter', description='The fuzzy match filter for fields. The value is a JSON string. Example:
 {"field1":"value1","field2":"value2"}', example='{"field1":"value1","field2":"value2"}'),
   lang?: string(name='Lang', description='The language of the response message. Valid values:
 - **zh** (default): Chinese.
@@ -6451,20 +6531,16 @@ This parameter is required.', example='dataset-nhcrmjpx1zsorlaq****'),
   maxResults?: int32(name='MaxResults', description='The maximum number of results to return per query when you use the NextToken parameter. Valid values: 1 to 100. Default value: 50.', example='50'),
   nextToken?: string(name='NextToken', description='The token used to start the next query.', example='AAAAAUqcj6VO4E3ECWIrFczs****'),
   order?: string(name='Order', description='The sort direction. Valid values:
-- "desc" (default): Descending order.
-- "asc": Ascending order.', example='desc'),
-  orderField?: string(name='OrderField', description='The field by which to sort. Valid values:
-- "updatetime" (default): Update time.
-- "createtime": Creation time.', example='updatetime'),
-  pageNumber?: int32(name='PageNumber', description='The current page number.
-
-This parameter is required.', example='1'),
-  pageSize?: int32(name='PageSize', description='The number of entries to return on each page.
-
-This parameter is required.', example='10'),
-  regionId?: string(name='RegionId', description='The region where the data management center for threat analysis is located. Select the region of the management center based on the region where your assets are located. Valid values:
+- desc (default)
+- asc', example='desc'),
+  orderField?: string(name='OrderField', description='The field by which to sort the results. Valid values:
+- updatetime (default)
+- createtime', example='updatetime'),
+  pageNumber?: int32(name='PageNumber', description='The current page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries to return on each page.', example='10'),
+  regionId?: string(name='RegionId', description='The region where the data management center for Threat Analysis is located. Select the region of the management center based on the region where your assets are located. Valid values:
 - cn-hangzhou: Assets are located in the Chinese mainland.
-- ap-southeast-1: Assets are located outside the Chinese mainland.', example='cn-hangzhou'),
+- ap-southeast-1: Assets are located outside China.', example='cn-hangzhou'),
   roleFor?: long(name='RoleFor', description='The ID of the user whose perspective the administrator switches to.', example='113091674488****'),
 }
 
@@ -6506,6 +6582,9 @@ async function listDataSetRecordsWithOptions(request: ListDataSetRecordsRequest,
   var body : map[string]any = {};
   if (!$isNull(request.dataSetId)) {
     body['DataSetId'] = request.dataSetId;
+  }
+  if (!$isNull(request.dataSetRecordId)) {
+    body['DataSetRecordId'] = request.dataSetRecordId;
   }
   if (!$isNull(request.filter)) {
     body['Filter'] = request.filter;
