@@ -7005,7 +7005,7 @@ model CreateImportTaskRequest {
   dbInstanceId?: string(name='DbInstanceId', description='The instance ID.
 
 This parameter is required.', example='rm-bp1u*****ggm7j9j'),
-  estimatedSize?: int32(name='EstimatedSize', description='The estimated data size. Unit: GB.', example='1000'),
+  estimatedSize?: int32(name='EstimatedSize', description='The estimated data space. Unit: GB.', example='1000'),
   host?: string(name='Host', description='The IP address of the source MySQL host. ApsaraDB RDS accesses this IP address to retrieve backups.
 
 This parameter is required.', example='172.20.246.90'),
@@ -7016,15 +7016,15 @@ This parameter is required.', example='OEF5JjVOM2pzZXFKRw=='),
   port?: int32(name='Port', description='The port of the source MySQL database.
 
 This parameter is required.', example='3306'),
-  regionId?: string(name='RegionId', description='The region ID. You can call the [DescribeRegions](https://help.aliyun.com/document_detail/610399.html) operation to query the region ID.
+  regionId?: string(name='RegionId', description='The region ID. You can call [DescribeRegions](https://help.aliyun.com/document_detail/610399.html) to query the region ID.
 
 This parameter is required.', example='cn-hangzhou'),
   sourceInstanceId?: string(name='SourceInstanceId', description='The instance ID of the source cloud instance.', example='i-bp1fe296n52ub3chezpg'),
   sourcePlatform?: string(name='SourcePlatform', description='The type of the source cloud instance.', example='ECS'),
-  streamPort?: int32(name='StreamPort', description='The streaming port used to transfer backups.
+  streamPort?: int32(name='StreamPort', description='The streaming port used to transmit backups.
 
 This parameter is required.', example='9999'),
-  user?: string(name='User', description='The source MySQL account. The account must have the permissions to create backups and configure replication. Refer to the following SQL statements for granting permissions:
+  user?: string(name='User', description='The source MySQL account. The account must have the permissions to create backups and set up replication. Refer to the following SQL statements for authorization:
 ```
 -- MySQL 5.7
 mysql> CREATE USER \\"myadmin\\"@\\"%\\" IDENTIFIED BY \\"s3cret\\";
@@ -7058,7 +7058,7 @@ model CreateImportTaskResponse = {
 /**
  * @summary Creates a data import task.
  *
- * @description Creates a data import task to import data into an ApsaraDB RDS for MySQL instance that uses native replication.
+ * @description Creates a data import task to import data to an ApsaraDB RDS for MySQL instance that uses native replication.
  *
  * @param request CreateImportTaskRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -7123,7 +7123,7 @@ async function createImportTaskWithOptions(request: CreateImportTaskRequest, run
 /**
  * @summary Creates a data import task.
  *
- * @description Creates a data import task to import data into an ApsaraDB RDS for MySQL instance that uses native replication.
+ * @description Creates a data import task to import data to an ApsaraDB RDS for MySQL instance that uses native replication.
  *
  * @param request CreateImportTaskRequest
  * @return CreateImportTaskResponse
@@ -13681,6 +13681,98 @@ async function describeAuditLogSchema(request: DescribeAuditLogSchemaRequest): D
   return describeAuditLogSchemaWithOptions(request, runtime);
 }
 
+model DescribeAuditStoragePriceRequest {
+  assumedStorageGB?: float(name='AssumedStorageGB', description='The assumed storage capacity for estimation, in GB. 1 GB = 2^30 bytes. Valid values: 0 to 1000000000, with up to 9 decimal places. If this parameter is not specified, the latest billable usage sample is used. If no sample is available, the estimated cost is not returned.', example='1.5'),
+  DBInstanceId?: string(name='DBInstanceId', description='The instance ID. The instance must be an ApsaraDB RDS for MySQL instance that is owned by or authorized for the current caller. The region is determined by the endpoint. Example: rm-example.
+
+This parameter is required.', example='rm-example'),
+  estimateHours?: int32(name='EstimateHours', description='The estimation duration, in hours. Valid values: 1 to 8760. Default value: 24. This parameter specifies the estimation interval when the capacity remains constant, not the actual billing cycle.', example='720'),
+}
+
+model DescribeAuditStoragePriceResponseBody = {
+  billable?: boolean(name='Billable', description='The billing eligibility frozen for the hour to which the sample belongs. This field is returned only when a usage sample exists and does not indicate the current activation status.', example='true'),
+  billableStorageBytes?: long(name='BillableStorageBytes', description='The billable storage bytes in the latest sample. If AssumedStorageGB is not specified, this value is divided by 2^30 to serve as the estimated capacity. This is not a billing amount.', example='1073741824'),
+  currency?: string(name='Currency', description='The currency of the catalog price. Valid values: CNY for the Chinese site and USD for the international site. The currency is determined by the site of the calling account and the actual quote, and is not converted based on the browser language.', example='CNY'),
+  DBInstanceId?: string(name='DBInstanceId', description='The ID of the queried instance.', example='rm-example'),
+  estimateHours?: int32(name='EstimateHours', description='The estimation duration for this request, in hours. Default value: 24. Valid values: 1 to 8760.', example='720'),
+  estimateSource?: string(name='EstimateSource', description='The source of the estimated capacity. Valid values:
+- ASSUMED: Uses the AssumedStorageGB value from the request.
+- LATEST_SAMPLE: Uses the latest billable usage sample.
+- NONE: No estimated capacity is available, and the cost is not returned.', example='ASSUMED'),
+  estimatedCost?: string(name='EstimatedCost', description='The linear estimated cost when the capacity remains constant, represented as a decimal string. The value is calculated as EstimatedStorageGB × UnitPrice × EstimateHours, and the currency is specified by Currency. This is not a billed or discounted price. This field is omitted if the price is unavailable or no capacity is available.', example='0.27'),
+  estimatedStorageGB?: string(name='EstimatedStorageGB', description='The capacity used for this estimation, represented as a decimal string, in GB. If EstimateSource is ASSUMED, this is the requested value. If EstimateSource is LATEST_SAMPLE, this is BillableStorageBytes divided by 2^30. This field is omitted if no capacity is available.', example='1.5'),
+  hourEndUtc?: long(name='HourEndUtc', description='The end time of the hour to which the usage belongs. The value is a UTC UNIX timestamp in seconds.', example='1796914800'),
+  hourStartUtc?: long(name='HourStartUtc', description='The start time of the hour to which the usage belongs. The value is a UTC UNIX timestamp in seconds.', example='1796911200'),
+  priceStatus?: string(name='PriceStatus', description='The price availability status. Valid values:
+- AVAILABLE: The catalog unit price is retrieved.
+- UNAVAILABLE: The price is temporarily unavailable. When the value is UNAVAILABLE, the Currency, UnitPrice, PriceUnit, and EstimatedCost fields are omitted, and a zero price is not returned. The retrieved usage fields are still retained.', example='AVAILABLE'),
+  priceUnit?: string(name='PriceUnit', description='The unit of the catalog unit price. Valid values: CNY/(GB*hour) and USD/(GB*hour). 1 GB = 2^30 bytes.', example='CNY/(GB*hour)'),
+  regionId?: string(name='RegionId', description='The region where the instance resides. This region is consistent with the RDS endpoint used for the current request.', example='cn-beijing'),
+  requestId?: string(name='RequestId', description='The request ID.', example='00000000-0000-0000-0000-000000000000'),
+  sampleFinishedAtUtc?: long(name='SampleFinishedAtUtc', description='The actual completion time of the sampling. The value is a UTC UNIX timestamp in seconds.', example='1796915894'),
+  sampleStartedAtUtc?: long(name='SampleStartedAtUtc', description='The actual start time of the sampling. The value is a UTC UNIX timestamp in seconds.', example='1796915892'),
+  sealedAtUtc?: long(name='SealedAtUtc', description='The time when the billing settlement for the hour to which the usage belongs is completed. The value is a UTC UNIX timestamp in seconds.', example='1796915903'),
+  storageBytes?: long(name='StorageBytes', description='The total physical storage bytes of all data files in the latest sample. This field is not returned if no sample is available. This is not a cost value.', example='1073741824'),
+  unitPrice?: string(name='UnitPrice', description='The catalog unit price for SQL asset storage, represented as a decimal string. For the unit, see PriceUnit. This is not the discounted transaction price.', example='0.00025'),
+  usageStatus?: string(name='UsageStatus', description='The usage sample status. Valid values:
+- PENDING: No sample has been collected. This does not indicate zero usage.
+- CURRENT: The latest sample.
+- STALE: The latest sample has expired.', example='CURRENT'),
+}
+
+model DescribeAuditStoragePriceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DescribeAuditStoragePriceResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the actual SQL asset storage catalog unit price, the latest storage usage sample, and the estimated cost for an ApsaraDB RDS for MySQL instance at a constant capacity.
+ *
+ * @param request DescribeAuditStoragePriceRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DescribeAuditStoragePriceResponse
+ */
+async function describeAuditStoragePriceWithOptions(request: DescribeAuditStoragePriceRequest, runtime: Util.RuntimeOptions): DescribeAuditStoragePriceResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.assumedStorageGB)) {
+    query['AssumedStorageGB'] = request.assumedStorageGB;
+  }
+  if (!Util.isUnset(request.DBInstanceId)) {
+    query['DBInstanceId'] = request.DBInstanceId;
+  }
+  if (!Util.isUnset(request.estimateHours)) {
+    query['EstimateHours'] = request.estimateHours;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'DescribeAuditStoragePrice',
+    version = '2014-08-15',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the actual SQL asset storage catalog unit price, the latest storage usage sample, and the estimated cost for an ApsaraDB RDS for MySQL instance at a constant capacity.
+ *
+ * @param request DescribeAuditStoragePriceRequest
+ * @return DescribeAuditStoragePriceResponse
+ */
+async function describeAuditStoragePrice(request: DescribeAuditStoragePriceRequest): DescribeAuditStoragePriceResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return describeAuditStoragePriceWithOptions(request, runtime);
+}
+
 model DescribeAuditStorageUsageRequest {
   DBInstanceId?: string(name='DBInstanceId', description='The instance ID.
 
@@ -19233,9 +19325,9 @@ model DescribeDBInstancesRequest {
 * **Standard**: standard access mode
 * **Safe**: database proxy mode
 
-By default, instances of all access modes are returned.', example='Standard'),
+By default, instances with all access modes are returned.', example='Standard'),
   connectionString?: string(name='ConnectionString', description='The endpoint of the instance. You can use this endpoint to query the corresponding instance.', example='rm-uf6wjk5****.mysql.rds.aliyuncs.com'),
-  DBInstanceClass?: string(name='DBInstanceClass', description='The instance specifications. For more information, see [Instance specifications](https://help.aliyun.com/document_detail/26312.html).', example='rds.mys2.small'),
+  DBInstanceClass?: string(name='DBInstanceClass', description='The instance class. For more information, see [Instance classes](https://help.aliyun.com/document_detail/26312.html).', example='rds.mys2.small'),
   DBInstanceId?: string(name='DBInstanceId', description='The instance ID.', example='rm-uf6wjk5****'),
   DBInstanceStatus?: string(name='DBInstanceStatus', description='The instance status. For more information, see [Instance statuses](https://help.aliyun.com/document_detail/26315.html).', example='Running'),
   DBInstanceType?: string(name='DBInstanceType', description='The instance type. Valid values:
@@ -19271,7 +19363,7 @@ By default, instances of all network types are returned.', example='Classic'),
 
 Default value: **30**.
 > If you specify this parameter, the **PageSize** and **PageNumber** parameters become invalid.', example='30'),
-  nextToken?: string(name='NextToken', description='The pagination token. The value is the **NextToken** parameter value returned from the previous call to the **DescribeDBInstances** operation. If the results are paginated, you can pass this value in the next call to retrieve the next page of results.', example='o7PORW5o2TJg****'),
+  nextToken?: string(name='NextToken', description='The pagination token. The value is the **NextToken** parameter value returned from the previous call to the **DescribeDBInstances** operation. If the results are displayed on multiple pages, you can pass this value in the next call to display the next page.', example='o7PORW5o2TJg****'),
   ownerAccount?: string(name='OwnerAccount'),
   ownerId?: long(name='OwnerId'),
   pageNumber?: int32(name='PageNumber', description='The page number. Valid values: any integer greater than 0 and less than or equal to the maximum integer value.
@@ -19290,8 +19382,8 @@ This parameter is required.', example='cn-hangzhou'),
   resourceGroupId?: string(name='ResourceGroupId', description='The resource group ID.', example='rg-acfmy****'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount'),
   resourceOwnerId?: long(name='ResourceOwnerId'),
-  searchKey?: string(name='SearchKey', description='The search key. You can perform a fuzzy search based on the instance ID or description.', example='rm-uf6w'),
-  tags?: string(name='Tags', description='The tags that are bound to the instances you want to query, including TagKey and TagValue. You can specify up to 5 tag key-value pairs at a time in the following format: {"key1":"value1","key2":"value2"...}. If an instance matches any of the specified tags, the instance information is returned.', example='{"key1":"value1"}'),
+  searchKey?: string(name='SearchKey', description='The search keyword. You can perform a fuzzy search based on the instance ID or description.', example='rm-uf6w'),
+  tags?: string(name='Tags', description='The tags that are bound to the instances you want to query, including tag keys and tag values. You can specify up to 5 tag key-value pairs at a time in the following format: {"key1":"value1","key2":"value2"...}. If an instance matches any of the specified tags, the instance information is returned.', example='{"key1":"value1"}'),
   vSwitchId?: string(name='VSwitchId', description='The vSwitch ID.', example='vsw-uf6adz52c2p****'),
   vpcId?: string(name='VpcId', description='The VPC ID.', example='vpc-uf6f7l4fg90****'),
   zoneId?: string(name='ZoneId', description='The zone ID.', example='cn-hangzhou-a'),
@@ -19371,7 +19463,7 @@ model DescribeDBInstancesResponseBody = {
     }
   ](name='DBInstance')
   }(name='Items'),
-  nextToken?: string(name='NextToken', description='The pagination token. If the response is paginated, you can pass this value to the **NextToken** parameter in the next call to retrieve the next page of results.', example='o7PORW5o2TJg****'),
+  nextToken?: string(name='NextToken', description='The pagination token. If the response is paginated, you can pass this value to the **NextToken** parameter in the next call to retrieve the next page.', example='o7PORW5o2TJg****'),
   pageNumber?: int32(name='PageNumber', description='The page number.
 > If you specify the **MaxResults** or **NextToken** parameter, this parameter returns only **1** and can be ignored.', example='1'),
   pageRecordCount?: int32(name='PageRecordCount', description='The number of instances on the current page.', example='10'),
@@ -19390,10 +19482,10 @@ model DescribeDBInstancesResponse = {
  * @summary Queries ApsaraDB RDS instances.
  *
  * @description ### Supported engines
- * - RDS MySQL
- * - RDS PostgreSQL
- * - RDS SQL Server
- * - RDS MariaDB
+ * - ApsaraDB RDS for MySQL
+ * - ApsaraDB RDS for PostgreSQL
+ * - ApsaraDB RDS for SQL Server
+ * - ApsaraDB RDS for MariaDB
  *
  * @param request DescribeDBInstancesRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -19525,10 +19617,10 @@ async function describeDBInstancesWithOptions(request: DescribeDBInstancesReques
  * @summary Queries ApsaraDB RDS instances.
  *
  * @description ### Supported engines
- * - RDS MySQL
- * - RDS PostgreSQL
- * - RDS SQL Server
- * - RDS MariaDB
+ * - ApsaraDB RDS for MySQL
+ * - ApsaraDB RDS for PostgreSQL
+ * - ApsaraDB RDS for SQL Server
+ * - ApsaraDB RDS for MariaDB
  *
  * @param request DescribeDBInstancesRequest
  * @return DescribeDBInstancesResponse
@@ -34414,35 +34506,35 @@ model ImportUserBackupFileRequest {
   backupFile?: string(name='BackupFile', description='The JSON array that describes the information about the backup file in the OSS bucket. Example:
 `{"Bucket":"test", "Object":"test/test_db_employees.xb","Location":"ap-southeast-1"}`
 
-The following list describes the parameters in the array:
+Parameters in the array:
 * **Bucket**: the name of the OSS bucket where the backup file is stored. You can call the [GetBucket](https://help.aliyun.com/document_detail/31965.html) operation to query the bucket name.
 * **Object**: the detailed path of the directory where the backup file is stored. You can call the [GetObject](https://help.aliyun.com/document_detail/31980.html) operation to query the object path.
-* **Location**: the region ID of the OSS bucket. You can call the [GetBucketLocation](https://help.aliyun.com/document_detail/31967.html) operation to query the region ID.
+* **Location**: the ID of the region where the OSS bucket is located. You can call the [GetBucketLocation](https://help.aliyun.com/document_detail/31967.html) operation to query the region ID.
 
-This parameter is required when **Mode** is set to **oss**. For **Location**, enter the region ID of the OSS bucket. You can call the GetBucketLocation operation to query the region ID.', example='{"Bucket":"test", "Object":"test/test_db_employees.xb","Location":"ap-southeast-1"}'),
+This parameter is required when **Mode** is set to **oss**. Set **Location** to the ID of the region where the OSS bucket is located. You can call the GetBucketLocation operation to query the region ID.', example='{"Bucket":"test", "Object":"test/test_db_employees.xb","Location":"ap-southeast-1"}'),
   bucketRegion?: string(name='BucketRegion', description='The region ID of the OSS bucket where the backup file of the self-managed MySQL 5.7 database is stored. You can call the DescribeRegions operation to query the most recent region list.', example='cn-hangzhou'),
   buildReplication?: boolean(name='BuildReplication', description='Specifies whether to automatically set up replication. Valid values:
 - true: Yes. The `MasterInfo` parameter is required.
 - false: No.
 
-> This parameter takes effect only for native replication instances. You must specify the `DBInstanceId` parameter when you call the operation.', example='true'),
+> This parameter takes effect only for native replication instances. You must specify the `DBInstanceId` parameter when you call this operation.', example='true'),
   comment?: string(name='Comment', description='The description of the user backup to be imported.', example='BackupTest'),
   DBInstanceId?: string(name='DBInstanceId', description='The instance ID.', example='rm-uf6wjk5****'),
   engineVersion?: string(name='EngineVersion', description='The version of the MySQL database. Valid values: **5.7** and **8.0**.', example='5.7'),
-  masterInfo?: string(name='MasterInfo', description='The case-sensitive JSON array that contains the primary node information for setting up MySQL replication. Example:
+  masterInfo?: string(name='MasterInfo', description='The case-sensitive JSON array that provides the primary node information for setting up MySQL replication. Example:
 
 ```
 {"masterIp":"172.20.xx.xx","masterPort":"3306","masterUser":"replica","masterPassword":"W33uopkehBQ="}
 
 ```
 
-The following list describes the parameters in the array:
+Parameters in the array:
 - `masterIp`: the IP address of the primary node.
 - `masterPort`: the port of the primary node.
 - `masterUser`: the replication account of the primary node.
 - `masterPassword`: the password of the replication account of the primary node. The password must be Base64-encoded.
 
-> This parameter takes effect only for native replication instances. You must specify the `DBInstanceId` parameter when you call the operation.', example='{"masterIp":"172.20.xx.xx","masterPort":"3306","masterUser":"replica","masterPassword":"W33uopkehBQ="}'),
+> This parameter takes effect only for native replication instances. You must specify the `DBInstanceId` parameter when you call this operation.', example='{"masterIp":"172.20.xx.xx","masterPort":"3306","masterUser":"replica","masterPassword":"W33uopkehBQ="}'),
   mode?: string(name='Mode', description='The import mode. Valid values:
 
 - oss: Downloads and imports the backup from OSS.
@@ -34450,8 +34542,8 @@ The following list describes the parameters in the array:
   ownerId?: long(name='OwnerId'),
   regionId?: string(name='RegionId', description='The region ID of the ApsaraDB RDS instance. You can call the DescribeRegions operation to query the most recent region list.
 
-> * The value of this parameter is the region ID where you want to create the ApsaraDB RDS instance.
-> * The value must be the same as the value of the **BucketRegion** parameter.
+> * Set this parameter to the ID of the region where you want to create the ApsaraDB RDS instance.
+> * The value of this parameter must be the same as the value of the **BucketRegion** parameter.
 
 This parameter is required.', example='cn-hangzhou'),
   resourceGroupId?: string(name='ResourceGroupId', description='The ID of the resource group. You can call the DescribeDBInstanceAttribute operation to query the resource group ID.', example='rg-acfmy****'),
@@ -34465,22 +34557,21 @@ This parameter is required.', example='cn-hangzhou'),
   sourceInfo?: string(name='SourceInfo', description='The case-sensitive JSON array that provides the source information of the full backup. Example:
 
 ```
-{"sourceIp":"172.20.xx
-.xx","sourcePort":"9999"}
+{"sourceIp":"172.20.xx.xx","sourcePort":"9999"}
 
 ```
 
-The following list describes the parameters in the array:
+Parameters in the array:
 
-- `sourceIp`: the source IP address.
+- `sourceIp`: the IP address of the source.
 
 - `sourcePort`: the port listened by Netcat on the source.
 
-> This parameter takes effect only for native replication instances. You must specify the `DBInstanceId` parameter when you call the operation.', example='{"sourceIp":"172.20.xx.xx","sourcePort":"9999"}'),
+> This parameter takes effect only for native replication instances. You must specify the `DBInstanceId` parameter when you call this operation.', example='{"sourceIp":"172.20.xx.xx","sourcePort":"9999"}'),
   zoneId?: string(name='ZoneId', description='The zone ID. You can call the DescribeRegions operation to query the most recent zone list.
 
 > * After you specify a zone, the system creates a snapshot within seconds in the zone, which significantly reduces the time required to import the backup.
-> * When you call the CreateDBInstance operation to create an instance by using the user backup, the instance is created in this zone.', example='cn-hangzhou-b'),
+> * When you call the CreateDBInstance operation to create an instance by using the user backup, the new instance is created in this zone.', example='cn-hangzhou-b'),
 }
 
 model ImportUserBackupFileResponseBody = {
@@ -34496,14 +34587,14 @@ model ImportUserBackupFileResponse = {
 }
 
 /**
- * @summary Imports the backup data of a self-managed MySQL 5.7 database to ApsaraDB RDS by using data import.
+ * @summary Performs a data import of the backup data of a self-managed MySQL 5.7 database to ApsaraDB RDS.
  *
- * @description ### Supported database engines
+ * @description ### Supported engines
  * - ApsaraDB RDS for MySQL
  * ### Feature description
- * A user backup is a full backup of a self-managed MySQL database. You can restore a user backup to the cloud.
+ * A user backup is a full backup of a self-managed MySQL database. You can restore user backups to the cloud.
  * ### Precautions
- * **To call this operation, you must meet the following requirements:**
+ * **To call this operation, you must meet the following conditions:**
  * * You have used XtraBackup to back up the self-managed MySQL 5.7 or 8.0 database, and the backup file name ends with `_qp.xb`. For more information, see [Migrate full data from a self-managed MySQL 5.7 or 8.0 database to the cloud](https://help.aliyun.com/document_detail/251779.html).
  * * You have uploaded the backup file of the self-managed MySQL 5.7 or 8.0 database to an OSS bucket in the corresponding region. For more information, see [Migrate full data from a self-managed MySQL 5.7 or 8.0 database to the cloud](https://help.aliyun.com/document_detail/251779.html).
  *
@@ -34583,14 +34674,14 @@ async function importUserBackupFileWithOptions(request: ImportUserBackupFileRequ
 }
 
 /**
- * @summary Imports the backup data of a self-managed MySQL 5.7 database to ApsaraDB RDS by using data import.
+ * @summary Performs a data import of the backup data of a self-managed MySQL 5.7 database to ApsaraDB RDS.
  *
- * @description ### Supported database engines
+ * @description ### Supported engines
  * - ApsaraDB RDS for MySQL
  * ### Feature description
- * A user backup is a full backup of a self-managed MySQL database. You can restore a user backup to the cloud.
+ * A user backup is a full backup of a self-managed MySQL database. You can restore user backups to the cloud.
  * ### Precautions
- * **To call this operation, you must meet the following requirements:**
+ * **To call this operation, you must meet the following conditions:**
  * * You have used XtraBackup to back up the self-managed MySQL 5.7 or 8.0 database, and the backup file name ends with `_qp.xb`. For more information, see [Migrate full data from a self-managed MySQL 5.7 or 8.0 database to the cloud](https://help.aliyun.com/document_detail/251779.html).
  * * You have uploaded the backup file of the self-managed MySQL 5.7 or 8.0 database to an OSS bucket in the corresponding region. For more information, see [Migrate full data from a self-managed MySQL 5.7 or 8.0 database to the cloud](https://help.aliyun.com/document_detail/251779.html).
  *
@@ -42886,9 +42977,9 @@ async function modifyInstanceAutoRenewalAttribute(request: ModifyInstanceAutoRen
 }
 
 model ModifyInstanceCrossBackupPolicyRequest {
-  backupEnabled?: string(name='BackupEnabled', description='Specifies whether to enable the overall cross-region backup switch, which includes data backup and log backup. Valid values:
-* **0**: disabled.
-* **1**: enabled.
+  backupEnabled?: string(name='BackupEnabled', description='Specifies whether to enable the global cross-region backup switch for both data and log backups. Valid values:
+* **0**: disables the global cross-region backup switch.
+* **1**: enables the global cross-region backup switch.
 
 >When you enable cross-region backup, you must specify the destination region ID.', example='1'),
   crossBackupRegion?: string(name='CrossBackupRegion', description='The ID of the destination region for cross-region backups.', example='cn-shanghai'),
@@ -42896,11 +42987,11 @@ model ModifyInstanceCrossBackupPolicyRequest {
   DBInstanceId?: string(name='DBInstanceId', description='The instance ID.
 
 This parameter is required.', example='rm-uf6wjk5****'),
-  logBackupEnabled?: string(name='LogBackupEnabled', description='Specifies whether to enable the cross-region log backup switch. Valid values:
-* **0**: disabled.
-* **1**: enabled.
+  logBackupEnabled?: string(name='LogBackupEnabled', description='Specifies whether to enable cross-region log backup. Valid values:
+* **0**: disables cross-region log backup.
+* **1**: enables cross-region log backup.
 
->You can configure this parameter only when the overall cross-region backup switch is enabled.', example='1'),
+>You can configure this parameter only when the global cross-region backup switch is enabled.', example='1'),
   ownerId?: long(name='OwnerId'),
   regionId?: string(name='RegionId', description='The region ID of the source instance. You can call the DescribeRegions operation to query region IDs.
 
@@ -42908,11 +42999,11 @@ This parameter is required.', example='cn-hangzhou'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount'),
   resourceOwnerId?: long(name='ResourceOwnerId'),
   retentType?: int32(name='RetentType', description='The retention method for cross-region backups. Valid value: **1**, which indicates that backups are retained based on a specified retention period.', example='1'),
-  retention?: int32(name='Retention', description='The number of days to retain cross-region backups. Valid values: **7 to 1825**.', example='7'),
+  retention?: int32(name='Retention', description='The retention period of cross-region backups. Valid values: **7** to **1825**. Unit: days.', example='7'),
 }
 
 model ModifyInstanceCrossBackupPolicyResponseBody = {
-  backupEnabled?: string(name='BackupEnabled', description='The status of the overall cross-region backup switch. Valid values:
+  backupEnabled?: string(name='BackupEnabled', description='The status of the global cross-region backup switch. Valid values:
 * **Disable**: disabled.
 * **Enable**: enabled.', example='Enable'),
   crossBackupRegion?: string(name='CrossBackupRegion', description='The ID of the destination region for cross-region backups.', example='cn-shanghai'),
@@ -42922,9 +43013,9 @@ model ModifyInstanceCrossBackupPolicyResponseBody = {
 * **Disable**: disabled.
 * **Enable**: enabled.', example='Enable'),
   regionId?: string(name='RegionId', description='The region ID of the source instance. You can call the [DescribeRegions](https://help.aliyun.com/document_detail/26243.html) operation to query region IDs.', example='cn-hangzhou'),
-  requestId?: string(name='RequestId', description='The ID of the request.', example='50A6059D-6DBB-46C6-A851-1EE93C9013CF'),
+  requestId?: string(name='RequestId', description='The request ID.', example='50A6059D-6DBB-46C6-A851-1EE93C9013CF'),
   retentType?: int32(name='RetentType', description='The retention method for cross-region backups. Default value: **1**, which indicates that backups are retained based on a specified retention period.', example='1'),
-  retention?: int32(name='Retention', description='The number of days to retain cross-region backups. Valid values: **7 to 1825**.', example='15'),
+  retention?: int32(name='Retention', description='The retention period of cross-region backups. Valid values: **7** to **1825**. Unit: days.', example='15'),
 }
 
 model ModifyInstanceCrossBackupPolicyResponse = {
@@ -42937,11 +43028,12 @@ model ModifyInstanceCrossBackupPolicyResponse = {
  * @summary Modifies the cross-region backup settings of an ApsaraDB RDS instance.
  *
  * @description ### Supported database engines
- * - ApsaraDB RDS for MySQL
+ * - ApsaraDB RDS for MySQL instances with local SSDs
  * - ApsaraDB RDS for PostgreSQL
  * - ApsaraDB RDS for SQL Server
+ * >For ApsaraDB RDS for MySQL cloud disk instances, you can modify cross-region backup policies only in the console. This API operation is not supported.
  * ### Related documentation
- * >Notice: Before you call this operation, carefully read the documentation to ensure that you fully understand the prerequisites and impacts.</notice>
+ * >Notice: Before you call this operation, carefully read the feature documentation to ensure that you fully understand the prerequisites and the impacts of the operation.
  * - [Cross-region backup for ApsaraDB RDS for MySQL](https://help.aliyun.com/document_detail/120824.html)
  * - [Cross-region backup for ApsaraDB RDS for PostgreSQL](https://help.aliyun.com/document_detail/206671.html)
  * - [Cross-region backup for ApsaraDB RDS for SQL Server](https://help.aliyun.com/document_detail/187923.html)
@@ -43007,11 +43099,12 @@ async function modifyInstanceCrossBackupPolicyWithOptions(request: ModifyInstanc
  * @summary Modifies the cross-region backup settings of an ApsaraDB RDS instance.
  *
  * @description ### Supported database engines
- * - ApsaraDB RDS for MySQL
+ * - ApsaraDB RDS for MySQL instances with local SSDs
  * - ApsaraDB RDS for PostgreSQL
  * - ApsaraDB RDS for SQL Server
+ * >For ApsaraDB RDS for MySQL cloud disk instances, you can modify cross-region backup policies only in the console. This API operation is not supported.
  * ### Related documentation
- * >Notice: Before you call this operation, carefully read the documentation to ensure that you fully understand the prerequisites and impacts.</notice>
+ * >Notice: Before you call this operation, carefully read the feature documentation to ensure that you fully understand the prerequisites and the impacts of the operation.
  * - [Cross-region backup for ApsaraDB RDS for MySQL](https://help.aliyun.com/document_detail/120824.html)
  * - [Cross-region backup for ApsaraDB RDS for PostgreSQL](https://help.aliyun.com/document_detail/206671.html)
  * - [Cross-region backup for ApsaraDB RDS for SQL Server](https://help.aliyun.com/document_detail/187923.html)
