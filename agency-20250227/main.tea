@@ -92,20 +92,20 @@ function getEndpoint(productId: string, regionId: string, endpointRule: string, 
 
 model CustomerNoteCreateRequest {
   contactInformation?: string(name='ContactInformation', description='The contact information.', example='13833333333'),
-  contactName?: string(name='ContactName', description='The contact name.', example='Zhang San'),
+  contactName?: string(name='ContactName', description='The name of the contact.', example='Zhang San'),
   customerName?: string(name='CustomerName', description='The customer name.', example='XXXX Co., Ltd'),
   customerUid?: string(name='CustomerUid', description='The customer UID.', example='1647796581073291'),
-  noteContent?: string(name='NoteContent', description='The note content.', example='Routine customer visit to discuss the agent implementation plan for the customer'),
-  touchDate?: long(name='TouchDate', description='The contact time (timestamp, in milliseconds).', example='1784266662000'),
+  noteContent?: string(name='NoteContent', description='The content of the note.', example='Routine customer visit to discuss the agent development plan for the customer'),
+  touchDate?: long(name='TouchDate', description='The contact time. The value is a timestamp in milliseconds.', example='1784266662000'),
 }
 
 model CustomerNoteCreateResponseBody = {
-  accessDeniedDetail?: string(name='AccessDeniedDetail', description='The access denied details returned by the POP API when RAM permissions are missing.', example='{}'),
+  accessDeniedDetail?: string(name='AccessDeniedDetail', description='The details about the access denial returned by the POP API when the RAM user does not have the required permissions.', example='{}'),
   code?: string(name='Code', description='The status code.', example='200'),
-  data?: long(name='Data', description='The returned data.', example='true'),
+  data?: long(name='Data', description='The ID of the created note.', example='123456'),
   httpStatusCode?: int32(name='HttpStatusCode', description='The HTTP status code returned by the POP API.', example='200'),
   message?: string(name='Message', description='The message returned for the request.', example='Success'),
-  msg?: string(name='Msg', description='Same as Message.', example='Success'),
+  msg?: string(name='Msg', description='The message. Same as Message.', example='Success'),
   requestId?: string(name='RequestId', description='The request ID.', example='A9B725C7-3DBD-576B-AC91-F6F22AB99A77'),
 }
 
@@ -435,9 +435,9 @@ model GetBillDetailFileListRequest {
 This parameter is required.', example='202502'),
   ossAccessKeyId?: string(name='OssAccessKeyId', description='The AccessKey ID used to upload files to OSS.', example='yourAccessKeyID'),
   ossAccessKeySecret?: string(name='OssAccessKeySecret', description='The AccessKey secret used to upload files to OSS.', example='yourAccessKeySecret'),
-  ossBucketName?: string(name='OssBucketName', description='The OSS bucket.', example='yourBucketName'),
+  ossBucketName?: string(name='OssBucketName', description='The name of the OSS bucket.', example='yourBucketName'),
   ossEndpoint?: string(name='OssEndpoint', description='The endpoint of the region where the OSS bucket for file sharing is located.', example='http://oss-cn-beijing.aliyuncs.com'),
-  ossRegion?: string(name='OssRegion', description='The region where the OSS bucket is located.', example='cn-beijing'),
+  ossRegion?: string(name='OssRegion', description='The region to which the current OSS bucket belongs.', example='cn-beijing'),
   ossSecurityToken?: string(name='OssSecurityToken', description='The STS token used to upload files to OSS.', example='yourSecurityToken'),
 }
 
@@ -448,17 +448,17 @@ model GetBillDetailFileListResponseBody = {
       billMonth?: string(name='BillMonth', description='The billing month.', example='202502'),
       fileName?: string(name='FileName', description='The file name.', example='Bill202502021112'),
       fileUrl?: string(name='FileUrl', description='The file URL.', example='aps.ailyun.com/file/download?resourceId=1234&type=1'),
-      status?: string(name='Status', description='The OSS file push status. Valid values:
+      status?: string(name='Status', description='The push status of the OSS file. Valid values:
 - 1: Pending.
 - 2: Processing.
 - 3: Completed.', example='3'),
-      type?: string(name='Type', description='The type. Valid values: Customer Acquisition, Channel Expansion.', example='Channel Expansion'),
+      type?: string(name='Type', description='The type, such as customer acquisition or channel expansion.', example='Channel expansion'),
     }
   ](name='Data', description='The returned data.'),
   message?: string(name='Message', description='The message.', example='Success'),
-  msg?: string(name='Msg', description='Same as Message.', example='Success'),
+  msg?: string(name='Msg', description='The message. This parameter is the same as the Message parameter.', example='Success'),
   requestId?: string(name='RequestId', description='Id of the request', example='210bc4b416874189683843905d9f9a'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model GetBillDetailFileListResponse = {
@@ -468,7 +468,13 @@ model GetBillDetailFileListResponse = {
 }
 
 /**
- * @summary Queries the bill export file of a China partner for a specific billing cycle. The system pushes the file to the OSS bucket specified by the partner.
+ * @summary Queries the bill export file for a specific billing cycle of a domestic partner and pushes the file to the OSS bucket specified by the partner.
+ *
+ * @description 1. You must call this operation by using an Alibaba Cloud account (Alibaba Cloud UID).
+ * 2. The caller must be a valid ecosystem distribution partner.
+ * 3. If you call this operation multiple times for the same billing cycle within the minimum interval (8 hours by default), the system returns the previously generated file and does not export it again.
+ * 4. If a generated file is matched for a historical billing cycle (3 months by default), the system reuses the file and does not export it again.
+ * 5. Billing cycle range: Only billing cycles within a specific number of recent months (12 months by default) are supported.
  *
  * @param request GetBillDetailFileListRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -516,7 +522,13 @@ async function getBillDetailFileListWithOptions(request: GetBillDetailFileListRe
 }
 
 /**
- * @summary Queries the bill export file of a China partner for a specific billing cycle. The system pushes the file to the OSS bucket specified by the partner.
+ * @summary Queries the bill export file for a specific billing cycle of a domestic partner and pushes the file to the OSS bucket specified by the partner.
+ *
+ * @description 1. You must call this operation by using an Alibaba Cloud account (Alibaba Cloud UID).
+ * 2. The caller must be a valid ecosystem distribution partner.
+ * 3. If you call this operation multiple times for the same billing cycle within the minimum interval (8 hours by default), the system returns the previously generated file and does not export it again.
+ * 4. If a generated file is matched for a historical billing cycle (3 months by default), the system reuses the file and does not export it again.
+ * 5. Billing cycle range: Only billing cycles within a specific number of recent months (12 months by default) are supported.
  *
  * @param request GetBillDetailFileListRequest
  * @return GetBillDetailFileListResponse
@@ -1323,5 +1335,211 @@ async function getSubPartnerOrderListWithOptions(tmpReq: GetSubPartnerOrderListR
 async function getSubPartnerOrderList(request: GetSubPartnerOrderListRequest): GetSubPartnerOrderListResponse {
   var runtime = new Util.RuntimeOptions{};
   return getSubPartnerOrderListWithOptions(request, runtime);
+}
+
+model VisitDetailRequest {
+  visitId?: long(name='VisitId', description='The visit ID.', example='1234'),
+}
+
+model VisitDetailResponseBody = {
+  accessDeniedDetail?: string(name='AccessDeniedDetail', description='The details of the access denial. This parameter is returned by the POP API when the RAM user does not have the required permissions.', example='None'),
+  code?: string(name='Code', description='The status code.', example='200'),
+  data?: {
+    checkInTime?: string(name='CheckInTime', description='The check-in time.', example='2026-11-01 10:00:01'),
+    creatorId?: long(name='CreatorId', description='The RAM UID of the visitor.', example='1210309446492139'),
+    creatorName?: string(name='CreatorName', description='The name of the visitor.', example='Zhang San'),
+    customerAccount?: string(name='CustomerAccount', description='The account of the customer.', example='test_123'),
+    customerName?: string(name='CustomerName', description='The name of the customer.', example='XXXX Co., Ltd'),
+    customerUid?: long(name='CustomerUid', description='The UID of the customer.', example='1271202085096245'),
+    noteList?: [ 
+      {
+        bizProgress?: string(name='BizProgress', description='The business progress.', example='None'),
+        contacts?: string(name='Contacts', description='The contact.', example='Zhang San'),
+        noteId?: string(name='NoteId', description='The ID of the note.', example='4211963'),
+        noteTime?: string(name='NoteTime', description='The time when the note was created.', example='2026-11-01 11:00:01'),
+        phoneNumber?: string(name='PhoneNumber', description='The phone number.', example='18518886666'),
+        pushPlan?: string(name='PushPlan', description='The plan for the next step.', example='Conduct a POC test'),
+      }
+    ](name='NoteList', description='The list of visit notes. This list is retrieved from the Devata visit basic service and is empty if the query fails.'),
+    partnerUid?: long(name='PartnerUid', description='The UID of the primary account of the partner to which the customer belongs.', example='1112332432'),
+    status?: int32(name='Status', description='The status of the visit note. Valid values:
+- 2: Pending recording.
+- 3: Recorded.', example='3'),
+    visitAddress?: string(name='VisitAddress', description='The address of the visit.', example='XXXX, Chaoyang District, Beijing'),
+    visitDate?: string(name='VisitDate', description='The date of the visit.', example='2026-11-01'),
+    visitId?: long(name='VisitId', description='The visit ID.', example='1234'),
+    visitTitle?: string(name='VisitTitle', description='The title of the visit.', example='Routine visit'),
+  }(name='Data', description='The returned data.', example='{}'),
+  httpStatusCode?: int32(name='HttpStatusCode', description='The HTTP status code returned by the POP API.', example='200'),
+  message?: string(name='Message', description='The prompt message.', example='success'),
+  msg?: string(name='Msg', description='The prompt message. This parameter is the same as Message.', example='success'),
+  requestId?: string(name='RequestId', description='The request ID.', example='56379CD4-4405-56CD-B6F7-3ED9C60E8E1D'),
+}
+
+model VisitDetailResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: VisitDetailResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the details of a visit.
+ *
+ * @param request VisitDetailRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return VisitDetailResponse
+ */
+async function visitDetailWithOptions(request: VisitDetailRequest, runtime: Util.RuntimeOptions): VisitDetailResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.visitId)) {
+    body['VisitId'] = request.visitId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'VisitDetail',
+    version = '2025-02-27',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the details of a visit.
+ *
+ * @param request VisitDetailRequest
+ * @return VisitDetailResponse
+ */
+async function visitDetail(request: VisitDetailRequest): VisitDetailResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return visitDetailWithOptions(request, runtime);
+}
+
+model VisitListRequest {
+  creatorName?: string(name='CreatorName', description='The name of the visitor.', example='abc'),
+  customerName?: string(name='CustomerName', description='The customer name. Fuzzy match is supported. This parameter is optional.', example='XXXX Co., Ltd'),
+  customerUid?: long(name='CustomerUid', description='The customer UID. This parameter is optional.', example='5625862916391497'),
+  pageNum?: int32(name='PageNum', description='The page number. Pages start from 1. Default value: 1.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 20. Maximum value: 100.', example='10'),
+  status?: int32(name='Status', description='The status of the visit note.
+- 2: No note recorded.
+- 3: Note recorded.', example='2'),
+  visitBeginDate?: string(name='VisitBeginDate', description='The lower limit of the visit plan start date. Format: yyyy-MM-dd. This parameter is optional.', example='2026-01-01'),
+  visitEndDate?: string(name='VisitEndDate', description='The upper limit of the visit plan start date. Format: yyyy-MM-dd. This parameter is optional.', example='2026-10-01'),
+  visitId?: long(name='VisitId', description='The visit ID. Exact match is supported. This parameter is optional.', example='1234'),
+}
+
+model VisitListResponseBody = {
+  accessDeniedDetail?: string(name='AccessDeniedDetail', description='The details of the access denial. This parameter is returned when the RAM user does not have the required permissions.', example='{}'),
+  code?: string(name='Code', description='The status code of the response. A value of 200 indicates success.', example='200'),
+  data?: [ 
+    {
+      checkInTime?: string(name='CheckInTime', description='The check-in time.', example='2026-01-01 10:00:00'),
+      creatorId?: long(name='CreatorId', description='The RAM UID of the visitor.', example='234332212221'),
+      creatorName?: string(name='CreatorName', description='The name of the visitor.', example='Zhang San'),
+      customerAccount?: string(name='CustomerAccount', description='The customer account.', example='test_123'),
+      customerName?: string(name='CustomerName', description='The customer name.', example='XXXX Co., Ltd'),
+      customerUid?: long(name='CustomerUid', description='The customer UID.', example='1271202085096245'),
+      evolveId?: long(name='EvolveId', description='The ID of the note associated with this visit.', example='12345'),
+      evolveTime?: string(name='EvolveTime', description='The time when the note is recorded.', example='2026-01-01 10:00:00'),
+      partnerUid?: long(name='PartnerUid', description='The partner UID.', example='1112332432'),
+      status?: int32(name='Status', description='The status of the visit note.
+- 2: No note recorded.
+- 3: Note recorded.', example='3'),
+      visitAddress?: string(name='VisitAddress', description='The visit address.', example='XXX, Chaoyang District, Beijing'),
+      visitDate?: string(name='VisitDate', description='The visit date.', example='2026-01-01'),
+      visitId?: long(name='VisitId', description='The visit ID.', example='1234'),
+      visitTitle?: string(name='VisitTitle', description='The visit title.', example='Routine visit'),
+      visitType?: int32(name='VisitType', description='The visit scenario.', example='1'),
+    }
+  ](name='Data', description='The returned data.', example='[]'),
+  httpStatusCode?: int32(name='HttpStatusCode', description='The HTTP status code returned by the API.', example='200'),
+  message?: string(name='Message', description='The result message.', example='success'),
+  msg?: string(name='Msg', description='The prompt message. This parameter is the same as Message.', example='SUCCESS'),
+  pageNo?: int32(name='PageNo', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The page size.', example='10'),
+  requestId?: string(name='RequestId', description='RequestId', example='01A017C1-5A89-56EB-B652-E7FA2EF6164A'),
+  total?: int32(name='Total', description='The total number of entries.', example='10'),
+}
+
+model VisitListResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: VisitListResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs a paged query on the visit list with paging support.
+ *
+ * @param request VisitListRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return VisitListResponse
+ */
+async function visitListWithOptions(request: VisitListRequest, runtime: Util.RuntimeOptions): VisitListResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.creatorName)) {
+    query['CreatorName'] = request.creatorName;
+  }
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.customerName)) {
+    body['CustomerName'] = request.customerName;
+  }
+  if (!Util.isUnset(request.customerUid)) {
+    body['CustomerUid'] = request.customerUid;
+  }
+  if (!Util.isUnset(request.pageNum)) {
+    body['PageNum'] = request.pageNum;
+  }
+  if (!Util.isUnset(request.pageSize)) {
+    body['PageSize'] = request.pageSize;
+  }
+  if (!Util.isUnset(request.status)) {
+    body['Status'] = request.status;
+  }
+  if (!Util.isUnset(request.visitBeginDate)) {
+    body['VisitBeginDate'] = request.visitBeginDate;
+  }
+  if (!Util.isUnset(request.visitEndDate)) {
+    body['VisitEndDate'] = request.visitEndDate;
+  }
+  if (!Util.isUnset(request.visitId)) {
+    body['VisitId'] = request.visitId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'VisitList',
+    version = '2025-02-27',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Performs a paged query on the visit list with paging support.
+ *
+ * @param request VisitListRequest
+ * @return VisitListResponse
+ */
+async function visitList(request: VisitListRequest): VisitListResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return visitListWithOptions(request, runtime);
 }
 
