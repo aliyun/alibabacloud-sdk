@@ -116,15 +116,16 @@ model DataFilter {
 }
 
 model Evaluator {
-  config?: map[string]any(name='config', description='The runtime configuration of the evaluator. For inline LLM evaluators, this must include configurations such as prompt. When referencing an existing evaluator, this parameter is typically not required and should only be specified when runtime parameters such as version need to be set.', example='{"version":"1.0.0"}'),
-  evaluatorRef?: string(name='evaluatorRef', description='The reference name of a registered evaluator. When specified, the evaluator definition is loaded by this reference with higher priority. Both built-in evaluators and custom evaluators are supported.', example='Builtin.agent_task_completion'),
-  filters?: map[string]any(name='filters', description='The evaluator-level data filter conditions. These take effect together with the task-level dataFilter.query.', example='{"query":"serviceName=\\"checkout-service\\""}'),
-  name?: string(name='name', description='The evaluator name. Required for inline evaluators when evaluatorRef is not specified. The evaluatorRef or name must be unique within the same task.', example='agent_task_completion'),
-  resultName?: string(name='resultName', description='The field name for the evaluation result. Required for inline evaluators. When referencing an existing evaluator, the metricName defined in the evaluator definition is used if this parameter is not specified.', example='agent_task_completion'),
-  resultType?: string(name='resultType', description='The evaluation result type. Required for inline evaluators. When referencing an existing evaluator, defaults to score if not specified.', example='score'),
-  type?: string(name='type', description='The evaluator type. Defaults to LLM if not specified. Inline CODE evaluators are not currently supported. For the CODE type, reference a previously created evaluator by using evaluatorRef.', example='AGENT'),
-  variableExtractorMapping?: map[string]EvaluatorVariableExtractorMappingValue(name='variableExtractorMapping', description='The variable extraction rule mapping that maps evaluator variables to a portion of the content within an evaluation data field. This is applicable when the variable value is not the entire field but a subset of the field content. This parameter shares the same variable name key space as variableMapping. Each variable can use only one of the two. Duplicate configurations cause an error. When referencing an existing evaluator, the variable names must exist in the evaluator definition. Call ListTraceFieldExtractionsPreview to perform a trial run for validation before saving.'),
-  variableMapping?: map[string]string(name='variableMapping', description='The variable mapping that maps evaluator variables to evaluation data fields. Required for LLM/AGENT inline evaluators. When referencing an existing evaluator, the variable names must exist in the evaluator definition.', example='{"input":"trace.input","output":"trace.output","agent_trajectory":"trace.agent_trajectory"}'),
+  config?: map[string]any(name='config', description='The runtime configuration of the evaluator. For inline LLM evaluators, configurations such as prompt must be included. This parameter is usually not specified when referencing an existing evaluator, unless runtime parameters such as the version need to be specified.', example='{"version":"1.0.0"}'),
+  evaluatorRef?: string(name='evaluatorRef', description='The reference name of a registered evaluator. If specified, the evaluator definition is loaded based on this reference first. Both built-in and custom evaluators are supported.', example='Builtin.agent_task_completion'),
+  filters?: map[string]any(name='filters', description='The evaluator-level data filtering conditions. These conditions take effect together with the task-level dataFilter.query.', example='{"query":"serviceName=\\"checkout-service\\""}'),
+  name?: string(name='name', description='The name of the evaluator. This parameter is required for inline evaluators when evaluatorRef is not specified. The evaluatorRef or name must be unique within the same task.', example='agent_task_completion'),
+  resultName?: string(name='resultName', description='The field name of the evaluation result. This parameter is required for inline evaluators. If not specified when referencing an existing evaluator, the metricName in the evaluator definition is used.', example='agent_task_completion'),
+  resultType?: string(name='resultType', description='The type of the evaluation result. This parameter is required for inline evaluators. If not specified when referencing an existing evaluator, the default value is score.', example='score'),
+  type?: string(name='type', description='The type of the evaluator. Default value: LLM. Inline CODE evaluators are not supported. For the CODE type, reference an existing evaluator by using evaluatorRef.', example='AGENT'),
+  variableExtractorMapping?: map[string]EvaluatorVariableExtractorMappingValue(name='variableExtractorMapping', description='The mapping relationship of variable extraction rules, which maps evaluator variables to a portion of the evaluation data field content. This is applicable when the variable value is a small segment of the field content rather than the entire field. This parameter shares the same variable name key space with variableMapping. You can only choose one of them for the same variable. Duplicate configurations cause an error. When referencing an existing evaluator, the variable names must exist in the evaluator definition. You can call ListTraceFieldExtractionsPreview to run a test and verify the configuration before saving it.'),
+  variableMapping?: map[string]string(name='variableMapping', description='The variable mapping relationship, which maps evaluator variables to evaluation data fields. This parameter is required for inline LLM or AGENT evaluators. When referencing an existing evaluator, the variable names must exist in the evaluator definition.', example='{"input":"trace.input","output":"trace.output","agent_trajectory":"trace.agent_trajectory"}'),
+  variableValueMapping?: map[string]string(name='variableValueMapping', description='The fixed literal mapping of evaluator variables. The key is the variable name declared in the variables of the evaluator configuration, and the value is the string passed directly to the evaluator. For multi-select variables, encode the values of the selected options as a JSON array string, such as `{"check_items":"[\\"PIC-01\\",\\"DLG-02\\"]"}`.', example='{"check_items":"[\\"PIC-01\\",\\"DLG-02\\"]"}'),
 }
 
 model ExperimentConfig {
@@ -333,9 +334,9 @@ model SelectedDataStrategy {
 }
 
 model EvaluatorVariableExtractorMappingValue = {
-  originField?: string(name='originField', description='The evaluation data field from which content is extracted. The extraction expression is applied to the content of this field. Required when saving with the evaluation task. For the trial run API, this parameter can be omitted and the backend derives it from the expression. Multiple variables can share the same source field.', example='trace.output'),
-  type?: string(name='type', description='The extraction method. jsonpath extracts values from the JSON content of the field by using JSONPath. regex performs regular expression matching on the full text of the field. When capturing groups are present, the first capturing group is returned. When no capturing group is present, the entire match is returned.', example='jsonpath'),
-  expression?: string(name='expression', description='The extraction expression. Its meaning is determined by type. When type is jsonpath, specify a JSONPath expression. You can use either a relative path relative to originField (such as $.order.expected) or an absolute path from the root (such as $trace.output.order.expected). When type is regex, specify a regular expression. Note that backslashes must be escaped in JSON. The expression syntax is validated upon saving. For regular expressions, RE2 compatibility is additionally validated. Patterns such as lookahead assertions, lookbehind assertions, backreferences, named groups, atomic groups, and possessive quantifiers are rejected.', example='$.order.expected'),
+  originField?: string(name='originField', description='The evaluation data field to be extracted. The extraction expression applies to the content of this field. This parameter is required when saving the evaluation task. It can be omitted in the test run API and is inferred by the backend from the expression. Multiple variables can share the same source field.', example='trace.output'),
+  type?: string(name='type', description='The extraction method. jsonpath indicates that values are retrieved from the JSON content of the field by using JSONPath. regex indicates that regular expression matching is performed on the full text of the field. If capturing groups are included, the first capturing group is retrieved. If no capturing groups are included, the entire matched segment is retrieved.', example='jsonpath'),
+  expression?: string(name='expression', description='The extraction expression. The meaning is determined by type. If type is jsonpath, enter a JSONPath. You can write a relative path relative to originField (such as $.order.expected) or an absolute path starting from the root (such as $trace.output.order.expected). If type is regex, enter a regular expression. Note that backslashes must be escaped in JSON. The expression syntax is verified when saving. For regular expressions, RE2 compatibility is additionally verified. Syntax such as lookaheads, lookbehinds, backreferences, named groups, atomic groups, and possessive quantifiers is rejected.', example='$.order.expected'),
 }
 
 model MetaSchemaValue = {
@@ -354,13 +355,13 @@ model AddAuditConversionSourceResponse = {
  * @summary Adds an audit transformation object to the list.
  *
  * @description ## Request description
- * - PUT /agentspace/{agentSpace}/audit/sources/{type}/{instanceID}. This operation requires only three mandatory path parameters. It does not require a JSON request body or query parameters.
- * - Resources are isolated by the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
+ * - PUT /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} contains only three required path parameters. It does not include a JSON request body or query parameters.
+ * - Isolation is based on the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
  * - If type is set to gateway, only configJson.audit_enabled_gateway_instances is modified. If type is set to trace, only configJson.audit_enabled_trace_apps is modified. Other fields in the configuration are retained.
- * - You can select up to 100 different objects for each list. The total number of UTF-8 bytes for all IDs after normalization cannot exceed 8,192. If the list limit is exceeded after the addition, a 400 InvalidParameter.Config error is returned. The limits are verified by the backend.
+ * - Each list can contain up to 100 different objects. The total number of UTF-8 bytes for all IDs after normalization cannot exceed 8,192. If the list limit is exceeded after the addition, a 400 InvalidParameter.Config error is returned. These limits are verified by the backend.
  * - An HTTP 204 response with no response body indicates that the member is already in the selected state. The configuration is written upon the first addition. Repeated additions also return 204 without duplicate writes.
- * - The addition only modifies the list membership and does not indicate the synchronous start of a transformation task. The coordinator subsequently processes task changes asynchronously. A 204 response does not mean that the task has started or is running healthily.
- * - The error response is ErrorResponse, which includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
+ * - The addition only modifies the list membership and does not indicate the synchronous start of a transformation task. The coordinator subsequently processes task changes asynchronously. A 204 response does not mean that the task has started or is running normally.
+ * - The error response is an ErrorResponse object containing requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
  *
  * @param request AddAuditConversionSourceRequest
  * @param headers map
@@ -390,13 +391,13 @@ async function addAuditConversionSourceWithOptions(agentSpace: string, type: str
  * @summary Adds an audit transformation object to the list.
  *
  * @description ## Request description
- * - PUT /agentspace/{agentSpace}/audit/sources/{type}/{instanceID}. This operation requires only three mandatory path parameters. It does not require a JSON request body or query parameters.
- * - Resources are isolated by the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
+ * - PUT /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} contains only three required path parameters. It does not include a JSON request body or query parameters.
+ * - Isolation is based on the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
  * - If type is set to gateway, only configJson.audit_enabled_gateway_instances is modified. If type is set to trace, only configJson.audit_enabled_trace_apps is modified. Other fields in the configuration are retained.
- * - You can select up to 100 different objects for each list. The total number of UTF-8 bytes for all IDs after normalization cannot exceed 8,192. If the list limit is exceeded after the addition, a 400 InvalidParameter.Config error is returned. The limits are verified by the backend.
+ * - Each list can contain up to 100 different objects. The total number of UTF-8 bytes for all IDs after normalization cannot exceed 8,192. If the list limit is exceeded after the addition, a 400 InvalidParameter.Config error is returned. These limits are verified by the backend.
  * - An HTTP 204 response with no response body indicates that the member is already in the selected state. The configuration is written upon the first addition. Repeated additions also return 204 without duplicate writes.
- * - The addition only modifies the list membership and does not indicate the synchronous start of a transformation task. The coordinator subsequently processes task changes asynchronously. A 204 response does not mean that the task has started or is running healthily.
- * - The error response is ErrorResponse, which includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
+ * - The addition only modifies the list membership and does not indicate the synchronous start of a transformation task. The coordinator subsequently processes task changes asynchronously. A 204 response does not mean that the task has started or is running normally.
+ * - The error response is an ErrorResponse object containing requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
  *
  * @param request AddAuditConversionSourceRequest
  * @return AddAuditConversionSourceResponse
@@ -1619,16 +1620,16 @@ async function createExperimentRun(agentSpace: string, request: CreateExperiment
 }
 
 model CreateGymRequest {
-  config?: map[string]any(name='config', description='The type-specific extended configuration, which is merged by explicit sub-fields.', example='{}'),
+  config?: map[string]any(name='config', description='The extended configuration related to the gym type. The configuration is merged based on explicit sub-fields.', example='{}'),
   description?: string(name='description', description='The description of the gym. The description can be up to 512 characters in length.', example='Linux gym for the Q&A bot'),
   displayName?: string(name='displayName', description='The display name of the gym. The name must be 1 to 128 characters in length.
 
 This parameter is required.', example='Q&A bot gym'),
-  gymId?: string(name='gymId', description='The canonical lowercase UUIDv4 of the gym, which is immutable after creation. If omitted, it is generated by the server.', example='550e8400-e29b-41d4-a716-446655440001'),
+  gymId?: string(name='gymId', description='The canonical lowercase UUIDv4 of the gym. This ID is immutable after creation and is generated by the server if omitted.', example='550e8400-e29b-41d4-a716-446655440001'),
   type?: string(name='type', description='The type of the gym. This parameter is required and immutable after creation. Currently, only local_gym is supported.
 
 This parameter is required.', example='local_gym'),
-  clientToken?: string(name='clientToken', description='The optional idempotency token, which can contain up to 64 ASCII characters.', example='gym-request-001'),
+  clientToken?: string(name='clientToken', description='The optional idempotency token, which can be up to 64 ASCII characters in length.', example='gym-request-001'),
 }
 
 model CreateGymResponseBody = {
@@ -2773,11 +2774,11 @@ async function deleteExperimentRun(agentSpace: string, recordId: string, request
 }
 
 model DeleteGymRequest {
-  force?: boolean(name='force', description='Specifies whether to skip the occupation check before deletion. Default value: false. If there are in-flight tasks or unrestored baselines, a 409 GymInUse error is returned.', example='false'),
+  force?: boolean(name='force', description='Specifies whether to skip the occupancy check before deletion. Default value: false. If there are in-progress tasks or unrestored baselines, a 409 GymInUse error is returned.', example='false'),
 }
 
 model DeleteGymResponseBody = {
-  deleted?: boolean(name='deleted', description='Indicates whether the gym is deleted. true is returned if the deletion succeeds or the gym does not exist.', example='true'),
+  deleted?: boolean(name='deleted', description='Indicates whether the deletion was successful or the target no longer exists. A value of true is returned in both cases.', example='true'),
   gymId?: string(name='gymId', description='The ID of the deleted gym.', example='550e8400-e29b-41d4-a716-446655440001'),
   requestId?: string(name='requestId', description='The request ID.', example='9ACFB10A-1B2C-4D4E-8F6A-7B8C9D0E1F2A'),
 }
@@ -2942,6 +2943,63 @@ async function deletePipeline(agentSpace: string, pipelineName: string, request:
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return deletePipelineWithOptions(agentSpace, pipelineName, request, headers, runtime);
+}
+
+model DeletePipelineDraftRequest {
+}
+
+model DeletePipelineDraftResponseBody = {
+  deleted?: boolean(name='deleted', description='Indicates whether a record was actually deleted. A value of true indicates that the record was deleted. A value of false indicates that the draft did not exist.', example='true'),
+  requestId?: string(name='requestId', description='The request ID used to trace this call.', example='9ACFB10A-1B2C-4D4E-8F60-0123456789AB'),
+}
+
+model DeletePipelineDraftResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeletePipelineDraftResponseBody(name='body'),
+}
+
+/**
+ * @summary Deletes a historical user pipeline draft.
+ *
+ * @description Deletes a single draft or published snapshot in a specified AgentSpace by draft ID. If the draft does not exist, the operation still returns a success response and uses the deleted field to indicate whether a record was actually deleted.
+ *
+ * @param request DeletePipelineDraftRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DeletePipelineDraftResponse
+ */
+async function deletePipelineDraftWithOptions(agentSpace: string, draftId: string, request: DeletePipelineDraftRequest, headers: map[string]string, runtime: Util.RuntimeOptions): DeletePipelineDraftResponse {
+  Util.validateModel(request);
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApi.Params{
+    action = 'DeletePipelineDraft',
+    version = '2026-05-20',
+    protocol = 'HTTPS',
+    pathname = `/agentspace/${OpenApiUtil.getEncodeParam(agentSpace)}/pipeline-drafts/${OpenApiUtil.getEncodeParam(draftId)}`,
+    method = 'DELETE',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Deletes a historical user pipeline draft.
+ *
+ * @description Deletes a single draft or published snapshot in a specified AgentSpace by draft ID. If the draft does not exist, the operation still returns a success response and uses the deleted field to indicate whether a record was actually deleted.
+ *
+ * @param request DeletePipelineDraftRequest
+ * @return DeletePipelineDraftResponse
+ */
+async function deletePipelineDraft(agentSpace: string, draftId: string, request: DeletePipelineDraftRequest): DeletePipelineDraftResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return deletePipelineDraftWithOptions(agentSpace, draftId, request, headers, runtime);
 }
 
 model DescribeRegionsRequest {
@@ -3226,12 +3284,12 @@ model GetAuditConversionSourceRequest {
 }
 
 model GetAuditConversionSourceResponseBody = {
-  id?: string(name='id', description='The normalized ID of the transformation object.
+  id?: string(name='id', description='The normalized ID of the conversion object.
 
 This parameter is required.', example='cluster-A'),
-  selected?: boolean(name='selected', description='Indicates whether the object is included in the transformation list of the current type. Valid values:
-- true: The object is included.
-- false: The object is not included. If no audit configuration exists, false is returned. This does not indicate whether the object is online or the task is healthy.
+  selected?: boolean(name='selected', description='Indicates whether the object is included in the conversion list of the current type. Valid values:
+- true: Included.
+- false: Not included. If no audit configuration exists, false is returned. This does not indicate that the object is online or the task is healthy.
 
 This parameter is required.', example='true'),
 }
@@ -3243,13 +3301,13 @@ model GetAuditConversionSourceResponse = {
 }
 
 /**
- * @summary Queries whether an audit transformation object is selected.
+ * @summary Queries whether an audit conversion object is selected.
  *
  * @description ## Request description
  * - GET /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} contains only three required path parameters. It does not include a JSON request body or query parameters.
  * - Isolates data by the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
- * - Reads only the transformation list of the corresponding type. It does not create audit configurations or check whether the transformation object is online or the transformation task is healthy.
- * - An HTTP 200 response returns id and selected, but does not include requestId. If the object is not selected or the current AgentSpace does not have an audit configuration, selected is set to false instead of returning a 404 error.
+ * - Reads only the conversion list of the corresponding type. It does not create audit configurations or check whether the conversion object is online or the conversion task is healthy.
+ * - An HTTP 200 response returns the id and selected fields, excluding requestId. If the object is not selected or the current AgentSpace does not have an audit configuration, selected is set to false instead of returning a 404 error.
  * - An error response is an ErrorResponse object that includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
  *
  * @param request GetAuditConversionSourceRequest
@@ -3277,13 +3335,13 @@ async function getAuditConversionSourceWithOptions(agentSpace: string, type: str
 }
 
 /**
- * @summary Queries whether an audit transformation object is selected.
+ * @summary Queries whether an audit conversion object is selected.
  *
  * @description ## Request description
  * - GET /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} contains only three required path parameters. It does not include a JSON request body or query parameters.
  * - Isolates data by the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
- * - Reads only the transformation list of the corresponding type. It does not create audit configurations or check whether the transformation object is online or the transformation task is healthy.
- * - An HTTP 200 response returns id and selected, but does not include requestId. If the object is not selected or the current AgentSpace does not have an audit configuration, selected is set to false instead of returning a 404 error.
+ * - Reads only the conversion list of the corresponding type. It does not create audit configurations or check whether the conversion object is online or the conversion task is healthy.
+ * - An HTTP 200 response returns the id and selected fields, excluding requestId. If the object is not selected or the current AgentSpace does not have an audit configuration, selected is set to false instead of returning a 404 error.
  * - An error response is an ErrorResponse object that includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
  *
  * @param request GetAuditConversionSourceRequest
@@ -3994,10 +4052,10 @@ model GetExperimentPlanRequest {
 }
 
 model GetExperimentPlanResponseBody = {
-  config?: map[string]any(name='config', description='The experiment-level common configuration. The evaluation.scoringCount field specifies the number of evaluation times for each data item.', example='{"evaluation":{"scoringCount":3}}'),
+  config?: map[string]any(name='config', description='The experiment-level common configuration. The evaluation.scoringCount field indicates the number of evaluations per data item.', example='{"evaluation":{"scoringCount":3}}'),
   createdAt?: long(name='createdAt', description='The creation time. The value is a UNIX timestamp in milliseconds.', example='1782816000000'),
   datasetId?: string(name='datasetId', description='The ID of the associated dataset.', example='arms_customer_agent_level1'),
-  description?: string(name='description', description='The description.', example='Compare the checkout Agent baseline with the optimized version'),
+  description?: string(name='description', description='The description.', example='Compare the checkout agent baseline with the optimized version'),
   evaluators?: [
     Evaluator
   ](name='evaluators', description='The list of evaluators.', example='[{"evaluatorRef": "Builtin.agent_task_completion"}]'),
@@ -4006,7 +4064,7 @@ model GetExperimentPlanResponseBody = {
     ExperimentConfig
   ](name='experiments', description='The list of experiment configurations.', example='[{"label": "A", "name": "baseline", "modelName": "qwen-max"}]'),
   input?: map[string]any(name='input', description='Optional.', example='{"question": "How do I get a refund?"}'),
-  pipelineName?: string(name='pipelineName', description='The name of the associated data processing pipeline. This field is empty if no pipeline is associated.', example='dify-log'),
+  pipelineName?: string(name='pipelineName', description='The name of the associated data processing pipeline. This parameter is empty if no pipeline is associated.', example='dify-log'),
   planId?: string(name='planId', description='The ID of the experiment plan.', example='exp-plan-0242d983f5d340fd8479cf2c19eb279e'),
   planName?: string(name='planName', description='The name of the experiment plan.', example='arms_agent_experiment'),
   querySql?: string(name='querySql', description='The custom query SQL clause in partial dataset mode.', example='status=\\"OK\\"'),
@@ -4025,7 +4083,7 @@ model GetExperimentPlanResponse = {
 /**
  * @summary Queries an experiment plan.
  *
- * @description Calls GetExperimentPlan to retrieve the complete configuration of a specified experiment plan, including experiment groups, data sources, evaluators, and timestamps.
+ * @description Retrieves the complete configuration of a specified experiment plan, including experiment groups, data sources, evaluators, and timestamps.
  *
  * @param request GetExperimentPlanRequest
  * @param headers map
@@ -4054,7 +4112,7 @@ async function getExperimentPlanWithOptions(agentSpace: string, planId: string, 
 /**
  * @summary Queries an experiment plan.
  *
- * @description Calls GetExperimentPlan to retrieve the complete configuration of a specified experiment plan, including experiment groups, data sources, evaluators, and timestamps.
+ * @description Retrieves the complete configuration of a specified experiment plan, including experiment groups, data sources, evaluators, and timestamps.
  *
  * @param request GetExperimentPlanRequest
  * @return GetExperimentPlanResponse
@@ -4128,7 +4186,7 @@ model GetGymRequest {
 }
 
 model GetGymResponseBody = {
-  gym?: Gym(name='gym', description='The gym details. The asset snapshot content is returned based on the value of the includeAssets parameter.'),
+  gym?: Gym(name='gym', description='The gym details. The asset snapshot body is returned based on the value of includeAssets.'),
   requestId?: string(name='requestId', description='The request ID.', example='9ACFB10A-1B2C-4D4E-8F6A-7B8C9D0E1F2A'),
 }
 
@@ -4470,6 +4528,69 @@ async function getPipeline(agentSpace: string, pipelineName: string, request: Ge
   return getPipelineWithOptions(agentSpace, pipelineName, request, headers, runtime);
 }
 
+model GetPipelineDraftRequest {
+}
+
+model GetPipelineDraftResponseBody = {
+  createTime?: string(name='createTime', description='The time when the draft was created, in UTC RFC 3339 format.', example='2026-12-10T02:00:00Z'),
+  draftId?: string(name='draftId', description='The unique identifier of the draft. For published snapshots, use published:<pipelineName>.', example='published:my-pipeline'),
+  draftType?: string(name='draftType', description='The draft type. DRAFT indicates an unpublished draft, and PUBLISHED indicates a published snapshot.', example='PUBLISHED'),
+  payload?: any(name='payload', description='The full JSON content of the draft, used to restore the editing state.', example='{"version":1,"taskId":"task-uuid-1","scope":{"regionId":"cn-hangzhou","agentSpaceName":"my-agent-space","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create"},"rowModel":"trace","fieldRecords":{},"createdAt":1796868000000,"updatedAt":1796868300000}'),
+  pipelineName?: string(name='pipelineName', description='The name of the associated pipeline. An empty string is returned for new drafts.', example='my-pipeline'),
+  requestId?: string(name='requestId', description='The request ID used to trace this call.', example='9ACFB10A-1B2C-4D4E-8F60-0123456789AB'),
+  summary?: any(name='summary', description='The lightweight JSON summary used to display the draft, which includes information such as the source, number of fields, and timestamps.', example='{"rowModel":"trace","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create","totalFields":0,"pickerRecordCount":0,"previewNames":"","hasEntryState":false,"createdAt":1796868000000,"updatedAt":1796868300000}'),
+  updateTime?: string(name='updateTime', description='The time when the draft was last saved, in UTC RFC 3339 format.', example='2026-12-10T02:05:00Z'),
+}
+
+model GetPipelineDraftResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetPipelineDraftResponseBody(name='body'),
+}
+
+/**
+ * @summary Retrieves the details of a single pipeline draft, including the full payload.
+ *
+ * @description Queries a single draft or published snapshot in a specified AgentSpace by draft ID and returns the summary and full draft content. Returns a 404 error if the draft does not exist.
+ *
+ * @param request GetPipelineDraftRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetPipelineDraftResponse
+ */
+async function getPipelineDraftWithOptions(agentSpace: string, draftId: string, request: GetPipelineDraftRequest, headers: map[string]string, runtime: Util.RuntimeOptions): GetPipelineDraftResponse {
+  Util.validateModel(request);
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApi.Params{
+    action = 'GetPipelineDraft',
+    version = '2026-05-20',
+    protocol = 'HTTPS',
+    pathname = `/agentspace/${OpenApiUtil.getEncodeParam(agentSpace)}/pipeline-drafts/${OpenApiUtil.getEncodeParam(draftId)}`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Retrieves the details of a single pipeline draft, including the full payload.
+ *
+ * @description Queries a single draft or published snapshot in a specified AgentSpace by draft ID and returns the summary and full draft content. Returns a 404 error if the draft does not exist.
+ *
+ * @param request GetPipelineDraftRequest
+ * @return GetPipelineDraftResponse
+ */
+async function getPipelineDraft(agentSpace: string, draftId: string, request: GetPipelineDraftRequest): GetPipelineDraftResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getPipelineDraftWithOptions(agentSpace, draftId, request, headers, runtime);
+}
+
 model GetPipelineRunRequest {
 }
 
@@ -4732,16 +4853,16 @@ model InvokeGymActionRequest {
   action?: string(name='action', description='The name of the gym action. Currently, only smoke is supported, which asynchronously triggers a cloud smoke test.
 
 This parameter is required.', example='smoke'),
-  params?: map[string]any(name='params', description='The extended parameters for the action. When the action is set to smoke, the following parameters are supported: sampleInput (a JSON object or string) and force (a Boolean value, default value: false).', example='{"sampleInput":{"query":"Return the connectivity self-check response"},"force":false}'),
-  triggerId?: string(name='triggerId', description='The optional trigger ID for the action. The ID must be 1 to 64 characters in length and is deduplicated within 24 hours. If you omit this parameter, the server generates the ID.', example='smoke-001'),
-  clientToken?: string(name='clientToken', description='The optional client token for idempotency. The token can contain up to 64 ASCII characters.', example='gym-action-001'),
+  params?: map[string]any(name='params', description='The extended parameters related to the action. When the action is smoke, sampleInput (a JSON object or string) and force (a Boolean value, default value: false) are supported.', example='{"sampleInput":{"query":"Return a connectivity self-check response"},"force":false}'),
+  triggerId?: string(name='triggerId', description='The optional trigger ID for the action. It must be 1 to 64 characters in length and is deduplicated within 24 hours. If you do not specify this parameter, the server generates a trigger ID.', example='smoke-001'),
+  clientToken?: string(name='clientToken', description='The optional idempotency token, which can contain up to 64 ASCII characters.', example='gym-action-001'),
 }
 
 model InvokeGymActionResponseBody = {
   action?: string(name='action', description='The name of the accepted gym action.', example='smoke'),
   gym?: Gym(name='gym', description='The snapshot of the gym resource after the action is accepted. The assets are omitted.'),
   requestId?: string(name='requestId', description='The request ID.', example='9ACFB10A-1B2C-4D4E-8F6A-7B8C9D0E1F2A'),
-  triggerId?: string(name='triggerId', description='The trigger ID for the action. You can use this ID to query the execution results in the gym.actions list of the GetGym response.', example='smoke-001'),
+  triggerId?: string(name='triggerId', description='The trigger ID of the current action. You can use this ID to query the execution result in the gym.actions list of the GetGym response.', example='smoke-001'),
 }
 
 model InvokeGymActionResponse = {
@@ -5769,14 +5890,14 @@ async function listExperimentPlans(agentSpace: string, request: ListExperimentPl
 }
 
 model ListExperimentRunsRequest {
-  datasetId?: string(name='datasetId', description='Filters the results by exact dataset ID.', example='arms_customer_agent_level1'),
-  experimentName?: string(name='experimentName', description='Filters the results by fuzzy match of the name in the experiment configuration.', example='experimentA'),
+  datasetId?: string(name='datasetId', description='Filters records by exact dataset ID.', example='arms_customer_agent_level1'),
+  experimentName?: string(name='experimentName', description='Filters records by fuzzy match on the name in the experiment configuration.', example='experimentA'),
   maxResults?: int32(name='maxResults', description='Optional. For pagination, use `page` and `pageSize`.', example='20'),
   nextToken?: string(name='nextToken', description='Optional. For pagination, use `page` and `pageSize`.', example='eyJwYWdlIjoxfQ=='),
-  page?: int32(name='page', description='The page number. Pages start from 0. Default value: 0.', example='0'),
+  page?: int32(name='page', description='The page number, starting from 0. Default value: 0.', example='0'),
   pageSize?: int32(name='pageSize', description='The number of entries per page. Default value: 20.', example='10'),
-  planName?: string(name='planName', description='Filters the results by fuzzy match of the experiment plan name.', example='arms_agent_experiment'),
-  status?: string(name='status', description='Filters the results by status.', example='evaluating'),
+  planName?: string(name='planName', description='Filters records by fuzzy match on the experiment plan name.', example='arms_agent_experiment'),
+  status?: string(name='status', description='Filters records by status.', example='evaluating'),
 }
 
 model ListExperimentRunsResponseBody = {
@@ -5798,9 +5919,9 @@ model ListExperimentRunsResponse = {
 }
 
 /**
- * @summary Queries a list of experiment runs.
+ * @summary Queries the list of experiment runs.
  *
- * @description Calls ListExperimentRuns to query the experiment execution records of the current account in a specified AgentSpace. Supports filtering by status, dataset, plan name, and experiment name, and pagination by using `page` and `pageSize`.
+ * @description Calls ListExperimentRuns to query the experiment execution records of the current account in a specified AgentSpace. You can filter records by status, dataset, plan name, and experiment name, and use `page` and `pageSize` for pagination.
  *
  * @param request ListExperimentRunsRequest
  * @param headers map
@@ -5854,9 +5975,9 @@ async function listExperimentRunsWithOptions(agentSpace: string, request: ListEx
 }
 
 /**
- * @summary Queries a list of experiment runs.
+ * @summary Queries the list of experiment runs.
  *
- * @description Calls ListExperimentRuns to query the experiment execution records of the current account in a specified AgentSpace. Supports filtering by status, dataset, plan name, and experiment name, and pagination by using `page` and `pageSize`.
+ * @description Calls ListExperimentRuns to query the experiment execution records of the current account in a specified AgentSpace. You can filter records by status, dataset, plan name, and experiment name, and use `page` and `pageSize` for pagination.
  *
  * @param request ListExperimentRunsRequest
  * @return ListExperimentRunsResponse
@@ -5868,22 +5989,22 @@ async function listExperimentRuns(agentSpace: string, request: ListExperimentRun
 }
 
 model ListGymsRequest {
-  desiredState?: string(name='desiredState', description='The desired O&M state used for filtering. Valid values: active, draining, and disabled.', example='active'),
+  desiredState?: string(name='desiredState', description='Filters gyms by desired O&M state. Valid values: active, draining, and disabled.', example='active'),
   keyword?: string(name='keyword', description='The keyword used to match the displayName or gymId. Maximum length: 64 characters.', example='Q&A'),
-  maxResults?: int32(name='maxResults', description='The maximum number of training gyms to return per page. Valid values: 1 to 100. Default value: 50.', example='50'),
+  maxResults?: int32(name='maxResults', description='The maximum number of gyms to return per page. Valid values: 1 to 100. Default value: 50.', example='50'),
   nextToken?: string(name='nextToken', description='The pagination token returned from the previous request. Omit this parameter for the first request.', example='MTIzNDU2Nzg5MA=='),
-  status?: string(name='status', description='The running status used for filtering. The value is case-insensitive. Valid values: pending, online, degraded, and offline.', example='online'),
-  type?: string(name='type', description='The type of the training gym used for filtering. Currently, only local_gym is supported.', example='local_gym'),
+  status?: string(name='status', description='Filters gyms by running status. The value is case-insensitive. Valid values: pending, online, degraded, and offline.', example='online'),
+  type?: string(name='type', description='Filters gyms by type. Currently, only local_gym is supported.', example='local_gym'),
 }
 
 model ListGymsResponseBody = {
   gyms?: [
     Gym
-  ](name='gyms', description='The basic information about the training gyms on the current page. Deep-level fields such as params and result in config, assets, and actions are omitted.'),
-  maxResults?: int32(name='maxResults', description='The maximum number of items per page used in the current query.', example='50'),
-  nextToken?: string(name='nextToken', description='The pagination token for the next page. A valid value is returned only when more matching results exist.', example='MTIzNDU2Nzg5MA=='),
+  ](name='gyms', description='The basic information about the gyms on the current page. Deep-level fields such as params and result in config, assets, and actions are omitted.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of items per page used in this query.', example='50'),
+  nextToken?: string(name='nextToken', description='The token for the next page. A valid value is returned only when more matching results exist.', example='MTIzNDU2Nzg5MA=='),
   requestId?: string(name='requestId', description='The request ID.', example='9ACFB10A-1B2C-4D4E-8F6A-7B8C9D0E1F2A'),
-  totalCount?: int32(name='totalCount', description='The total number of training gyms that meet all filter conditions.', example='1'),
+  totalCount?: int32(name='totalCount', description='The total number of gyms that meet all filter conditions.', example='1'),
 }
 
 model ListGymsResponse = {
@@ -5893,7 +6014,7 @@ model ListGymsResponse = {
 }
 
 /**
- * @summary Queries a list of training gyms.
+ * @summary Queries a list of gyms.
  *
  * @param request ListGymsRequest
  * @param headers map
@@ -5941,7 +6062,7 @@ async function listGymsWithOptions(agentSpace: string, request: ListGymsRequest,
 }
 
 /**
- * @summary Queries a list of training gyms.
+ * @summary Queries a list of gyms.
  *
  * @param request ListGymsRequest
  * @return ListGymsResponse
@@ -6154,6 +6275,93 @@ async function listOptimizeTasks(agentSpace: string, request: ListOptimizeTasksR
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return listOptimizeTasksWithOptions(agentSpace, request, headers, runtime);
+}
+
+model ListPipelineDraftsRequest {
+  draftType?: string(name='draftType', description='The draft type. Valid values: DRAFT (unpublished drafts) and PUBLISHED (published snapshots). Default value: DRAFT.', example='DRAFT'),
+  maxResults?: int32(name='maxResults', description='The maximum number of drafts to return in this request. Default value: 20. Maximum value: 50. If you set this parameter to 0, the default value is used. If you set this parameter to a value greater than 50, the maximum value 50 is used.', example='20'),
+  nextToken?: string(name='nextToken', description='The reserved pagination parameter. The current version does not support pagination. Omit this parameter.', example='""'),
+  pipelineName?: string(name='pipelineName', description='The name of the associated pipeline. If this parameter is not specified or is empty, newly created drafts are queried.', example='my-pipeline'),
+}
+
+model ListPipelineDraftsResponseBody = {
+  drafts?: [ 
+    {
+      createTime?: string(name='createTime', description='The time when the draft was created. The time is in the UTC RFC 3339 format.', example='2026-12-10T02:00:00Z'),
+      draftId?: string(name='draftId', description='The unique identifier of the draft. For published snapshots, the value is in the published:<pipelineName> format.', example='published:my-pipeline'),
+      draftType?: string(name='draftType', description='The draft type. Valid values: DRAFT and PUBLISHED.', example='PUBLISHED'),
+      pipelineName?: string(name='pipelineName', description='The name of the associated pipeline. An empty string is returned for newly created drafts.', example='my-pipeline'),
+      summary?: any(name='summary', description='The lightweight JSON summary used to display the draft, which includes information such as the source, number of fields, and time.', example='{"rowModel":"trace","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create","totalFields":0,"pickerRecordCount":0,"previewNames":"","hasEntryState":false,"createdAt":1796868000000,"updatedAt":1796868300000}'),
+      updateTime?: string(name='updateTime', description='The time when the draft was last saved. The time is in the UTC RFC 3339 format.', example='2026-12-10T02:05:00Z'),
+    }
+  ](name='drafts', description='The list of draft summaries.'),
+  maxResults?: int32(name='maxResults', description='The maximum number of results returned in this request.', example='20'),
+  nextToken?: string(name='nextToken', description='The reserved token for the next page. The current version always returns an empty string.', example='""'),
+  requestId?: string(name='requestId', description='The request ID.', example='9ACFB10A-1B2C-3D4E-5F6G-7H8I9J0K1L2M'),
+}
+
+model ListPipelineDraftsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListPipelineDraftsResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries pipeline draft summaries. You can filter the results by the associated pipeline name and draft type.
+ *
+ * @description Queries draft or published snapshot summaries for a specified AgentSpace by associated pipeline name and draft type. The list does not return the full draft content.
+ *
+ * @param request ListPipelineDraftsRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListPipelineDraftsResponse
+ */
+async function listPipelineDraftsWithOptions(agentSpace: string, request: ListPipelineDraftsRequest, headers: map[string]string, runtime: Util.RuntimeOptions): ListPipelineDraftsResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.draftType)) {
+    query['draftType'] = request.draftType;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.pipelineName)) {
+    query['pipelineName'] = request.pipelineName;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListPipelineDrafts',
+    version = '2026-05-20',
+    protocol = 'HTTPS',
+    pathname = `/agentspace/${OpenApiUtil.getEncodeParam(agentSpace)}/pipeline-drafts`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries pipeline draft summaries. You can filter the results by the associated pipeline name and draft type.
+ *
+ * @description Queries draft or published snapshot summaries for a specified AgentSpace by associated pipeline name and draft type. The list does not return the full draft content.
+ *
+ * @param request ListPipelineDraftsRequest
+ * @return ListPipelineDraftsResponse
+ */
+async function listPipelineDrafts(agentSpace: string, request: ListPipelineDraftsRequest): ListPipelineDraftsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return listPipelineDraftsWithOptions(agentSpace, request, headers, runtime);
 }
 
 model ListPipelineRunsRequest {
@@ -6781,6 +6989,88 @@ async function previewPipeline(agentSpace: string, request: PreviewPipelineReque
   return previewPipelineWithOptions(agentSpace, request, headers, runtime);
 }
 
+model PutPipelineDraftRequest {
+  draftType?: string(name='draftType', description='The draft type. DRAFT indicates an unpublished draft, and PUBLISHED indicates a published snapshot. If omitted, the default value is DRAFT.', example='PUBLISHED'),
+  payload?: any(name='payload', description='The full JSON content of the draft used to restore the edit state. Maximum size: 2 MiB.', example='{"version":1,"taskId":"task-uuid-1","scope":{"regionId":"cn-hangzhou","agentSpaceName":"my-agent-space","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create"},"rowModel":"trace","fieldRecords":{},"createdAt":1796868000000,"updatedAt":1796868300000}'),
+  pipelineName?: string(name='pipelineName', description='The associated pipeline name. This parameter is required for PUBLISHED and must be omitted or set to an empty string for DRAFT.', example='my-pipeline'),
+  summary?: any(name='summary', description='The optional JSON summary used to display information such as the source and field count. Maximum size: 16 KiB. If omitted, the server extracts it from the full content.', example='{"rowModel":"trace","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create","totalFields":0,"pickerRecordCount":0,"previewNames":"","hasEntryState":false,"createdAt":1796868000000,"updatedAt":1796868300000}'),
+}
+
+model PutPipelineDraftResponseBody = {
+  createTime?: string(name='createTime', description='The creation time of the draft, in UTC RFC 3339 format.', example='2026-12-10T02:00:00Z'),
+  draftId?: string(name='draftId', description='The draft ID after saving. For published snapshots, the value is published:<pipelineName>.', example='published:my-pipeline'),
+  draftType?: string(name='draftType', description='The draft type after saving. DRAFT indicates an unpublished draft, and PUBLISHED indicates a published snapshot.', example='PUBLISHED'),
+  payload?: any(name='payload', description='The full JSON content of the draft after saving, used to restore the edit state.', example='{"version":1,"taskId":"task-uuid-1","scope":{"regionId":"cn-hangzhou","agentSpaceName":"my-agent-space","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create"},"rowModel":"trace","fieldRecords":{},"createdAt":1796868000000,"updatedAt":1796868300000}'),
+  pipelineName?: string(name='pipelineName', description='The associated pipeline name. An empty string is returned for newly created drafts.', example='my-pipeline'),
+  requestId?: string(name='requestId', description='The request ID used to trace this call.', example='9ACFB10A-1B2C-4D4E-8F60-0123456789AB'),
+  summary?: any(name='summary', description='The lightweight JSON summary after saving, used for list display.', example='{"rowModel":"trace","sourceProject":"demo-project","sourceLogstore":"demo-logstore","modeKey":"create","totalFields":0,"pickerRecordCount":0,"previewNames":"","hasEntryState":false,"createdAt":1796868000000,"updatedAt":1796868300000}'),
+  updateTime?: string(name='updateTime', description='The time when the draft was last saved, in UTC RFC 3339 format.', example='2026-12-10T02:05:00Z'),
+}
+
+model PutPipelineDraftResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: PutPipelineDraftResponseBody(name='body'),
+}
+
+/**
+ * @summary Saves or updates a single pipeline draft or published snapshot.
+ *
+ * @description Creates or updates a draft by draft ID in the specified AgentSpace. To save a published snapshot, provide the pipeline name and use published:<pipelineName> as the draft ID.
+ *
+ * @param request PutPipelineDraftRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return PutPipelineDraftResponse
+ */
+async function putPipelineDraftWithOptions(agentSpace: string, draftId: string, request: PutPipelineDraftRequest, headers: map[string]string, runtime: Util.RuntimeOptions): PutPipelineDraftResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.draftType)) {
+    body['draftType'] = request.draftType;
+  }
+  if (!Util.isUnset(request.payload)) {
+    body['payload'] = request.payload;
+  }
+  if (!Util.isUnset(request.pipelineName)) {
+    body['pipelineName'] = request.pipelineName;
+  }
+  if (!Util.isUnset(request.summary)) {
+    body['summary'] = request.summary;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'PutPipelineDraft',
+    version = '2026-05-20',
+    protocol = 'HTTPS',
+    pathname = `/agentspace/${OpenApiUtil.getEncodeParam(agentSpace)}/pipeline-drafts/${OpenApiUtil.getEncodeParam(draftId)}`,
+    method = 'PUT',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Saves or updates a single pipeline draft or published snapshot.
+ *
+ * @description Creates or updates a draft by draft ID in the specified AgentSpace. To save a published snapshot, provide the pipeline name and use published:<pipelineName> as the draft ID.
+ *
+ * @param request PutPipelineDraftRequest
+ * @return PutPipelineDraftResponse
+ */
+async function putPipelineDraft(agentSpace: string, draftId: string, request: PutPipelineDraftRequest): PutPipelineDraftResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return putPipelineDraftWithOptions(agentSpace, draftId, request, headers, runtime);
+}
+
 model RemoveAuditConversionSourceRequest {
 }
 
@@ -6793,12 +7083,12 @@ model RemoveAuditConversionSourceResponse = {
  * @summary Removes an audit transformation object from the list.
  *
  * @description ## Request description
- * - DELETE /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} contains only three required path parameters. It does not include a JSON request body or query parameters.
+ * - DELETE /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} includes only three required path parameters and does not include a JSON request body or query parameters.
  * - Data is isolated by the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
  * - If type is set to gateway, only the ID in configJson.audit_enabled_gateway_instances is removed. If type is set to trace, only the ID in configJson.audit_enabled_trace_apps is removed. Other configuration fields are retained.
- * - An HTTP 204 response with no response body indicates that the member is already in the unselected state. Repeated calls when the member is unselected also return 204 instead of 404. If the current AgentSpace does not have an audit configuration, no new configuration is created for the delete operation.
- * - The removal operation only modifies the membership of the list and does not synchronously stop the transformation task. After the actual change occurs, the coordinator asynchronously processes the task changes.
- * - The error response is an ErrorResponse object that includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
+ * - An HTTP 204 response with no response body indicates that the member is already in the unselected state. Repeated calls when the member is unselected also return 204 instead of 404. If the current AgentSpace does not have an audit configuration, a new configuration is not created for the delete operation.
+ * - The removal operation only modifies the list membership and does not synchronously stop the transformation task. After the change takes effect, the coordinator asynchronously processes the task changes.
+ * - The error response is an ErrorResponse object that includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through from the backend as-is.
  *
  * @param request RemoveAuditConversionSourceRequest
  * @param headers map
@@ -6828,12 +7118,12 @@ async function removeAuditConversionSourceWithOptions(agentSpace: string, type: 
  * @summary Removes an audit transformation object from the list.
  *
  * @description ## Request description
- * - DELETE /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} contains only three required path parameters. It does not include a JSON request body or query parameters.
+ * - DELETE /agentspace/{agentSpace}/audit/sources/{type}/{instanceID} includes only three required path parameters and does not include a JSON request body or query parameters.
  * - Data is isolated by the complete tenant key consisting of user_id, agent_space, and region_id. The agentSpace parameter is obtained from the path. The user ID and region are obtained from the trusted identity headers of the gateway. The region header is X-Acs-System-Region-Id and cannot be overridden by the request body or query parameters. The service verifies the access permissions and region matching for the AgentSpace.
  * - If type is set to gateway, only the ID in configJson.audit_enabled_gateway_instances is removed. If type is set to trace, only the ID in configJson.audit_enabled_trace_apps is removed. Other configuration fields are retained.
- * - An HTTP 204 response with no response body indicates that the member is already in the unselected state. Repeated calls when the member is unselected also return 204 instead of 404. If the current AgentSpace does not have an audit configuration, no new configuration is created for the delete operation.
- * - The removal operation only modifies the membership of the list and does not synchronously stop the transformation task. After the actual change occurs, the coordinator asynchronously processes the task changes.
- * - The error response is an ErrorResponse object that includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through as-is from the backend.
+ * - An HTTP 204 response with no response body indicates that the member is already in the unselected state. Repeated calls when the member is unselected also return 204 instead of 404. If the current AgentSpace does not have an audit configuration, a new configuration is not created for the delete operation.
+ * - The removal operation only modifies the list membership and does not synchronously stop the transformation task. After the change takes effect, the coordinator asynchronously processes the task changes.
+ * - The error response is an ErrorResponse object that includes requestId (the value of the request ID header, which may be an empty string if missing), code, and message. Error HTTP status codes and response bodies are passed through from the backend as-is.
  *
  * @param request RemoveAuditConversionSourceRequest
  * @return RemoveAuditConversionSourceResponse
@@ -8341,16 +8631,16 @@ async function updateExperimentRun(agentSpace: string, recordId: string, request
 }
 
 model UpdateGymRequest {
-  config?: map[string]any(name='config', description='The type-specific extended configuration. Explicit subfields are merged.', example='{}'),
-  description?: string(name='description', description='The description of the gym. It can contain up to 512 characters.', example='Linux gym for the Q&A bot'),
+  config?: map[string]any(name='config', description='The type-specific extended configuration. The configuration is merged by explicit subfields.', example='{}'),
+  description?: string(name='description', description='The description of the gym. The description can be up to 512 characters in length.', example='Linux gym for the Q&A bot'),
   desiredState?: string(name='desiredState', description='The desired O&M state. Valid values: active, draining, and disabled.', example='draining'),
-  displayName?: string(name='displayName', description='The display name of the gym. It must be 1 to 128 characters in length.', example='Q&A bot gym'),
-  clientToken?: string(name='clientToken', description='The optional idempotency token. It can contain up to 64 ASCII characters.', example='gym-request-001'),
+  displayName?: string(name='displayName', description='The display name of the gym. The name must be 1 to 128 characters in length.', example='Q&A bot gym'),
+  clientToken?: string(name='clientToken', description='The optional idempotency token. The token can contain up to 64 ASCII characters.', example='gym-request-001'),
 }
 
 model UpdateGymResponseBody = {
-  gym?: Gym(name='gym', description='The updated gym resource. The assets field is omitted.'),
-  requestId?: string(name='requestId', description='The request ID.', example='9ACFB10A-1B2C-4D4E-8F6A-7B8C9D0E1F2A'),
+  gym?: Gym(name='gym', description='The updated gym resource. The assets are omitted.'),
+  requestId?: string(name='requestId', description='The ID of the request.', example='9ACFB10A-1B2C-4D4E-8F6A-7B8C9D0E1F2A'),
 }
 
 model UpdateGymResponse = {
