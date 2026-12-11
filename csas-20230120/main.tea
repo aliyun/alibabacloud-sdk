@@ -8902,22 +8902,63 @@ async function getDeviceGroup(request: GetDeviceGroupRequest): GetDeviceGroupRes
 }
 
 model GetDeviceOnlineHeatmapRequest {
-  date?: string(name='Date', description='The date to query, in the format yyyyMMdd with a fixed length of 8 characters. Online data is retained for only 8 days. Dates beyond the retention period return an empty list.
+  date?: string(name='Date', description='The date to query. The format is yyyyMMdd, and the length is fixed at 8 characters. Online data is retained for only 8 days. An empty list is returned for dates beyond the retention period.
 
 This parameter is required.', example='20260809'),
-  devTag?: string(name='DevTag', description='The terminal device ID.
+  devTag?: string(name='DevTag', description='The ID of the endpoint device.
 
 This parameter is required.', example='2987b3e0-8108-2f99-4d18-3b4f1c1****'),
-  saseUserId?: string(name='SaseUserId', description='The user ID. You can obtain this value from the following operations:
-- [ListUserDevices](~~ListUserDevices~~): Lists user terminal devices.
-- [GetUserDevice](~~GetUserDevice~~): Queries the details of a user terminal device.
+  saseUserId?: string(name='SaseUserId', description='The ID of the user. You can obtain the value from the following API operations:
+- [ListUserDevices](~~ListUserDevices~~): Queries user endpoint devices in batches.
+- [GetUserDevice](~~GetUserDevice~~): Queries the details of a user endpoint device.
 
 This parameter is required.', example='su_e8f218fb171edd167c2ad917d21f53148bdefc510ca1f3c3cc0249d3643d****'),
 }
 
 model GetDeviceOnlineHeatmapResponseBody = {
-  deviceOnlineHeatmap?: [[ long ]  ](name='DeviceOnlineHeatmap', description='The online time distribution.'),
-  requestId?: string(name='RequestId', description='Id of the request', example='D6707286-A50E-57B1-B2CF-EFAC59E850D8'),
+  deviceOnlineDetails?: [ 
+    {
+      appStatus?: string(name='AppStatus', description='The status of the endpoint client. Valid values:
+- **Online**: The client is online.
+- **Offline**: The client is offline.
+The online tick for the device in the heatmap may still be present when a device heartbeat is received.', example='Online'),
+      appVersion?: string(name='AppVersion', description='The version number of the SASE endpoint client.', example='4.8.0'),
+      autoLoginStatus?: string(name='AutoLoginStatus', description='The status of the client auto-login feature. Valid values:
+- **Enabled**: In effect.
+- **Disabled**: Not in effect.
+- **Unprovisioned**: Not provisioned.', example='Disabled'),
+      devTag?: string(name='DevTag', description='The ID of the user endpoint device associated with the heartbeat for the minute.', example='2987b3e0-8108-2f99-4d18-3b4f1c1****'),
+      devType?: string(name='DevType', description='The operating system type of the user endpoint device.', example='windows'),
+      dlpStatus?: string(name='DlpStatus', description='The status of the data loss prevention (DLP) feature. Valid values:
+- **Enabled**: In effect.
+- **Disabled**: Not in effect.
+- **Unprovisioned**: Not provisioned.
+- **Unauthorized**: Not authorized.', example='Enabled'),
+      edrStatus?: string(name='EdrStatus', description='The status of the anti-intrusion feature. Valid values:
+- **Enabled**: In effect.
+- **Disabled**: Not in effect. This value is also returned when the online status of endpoint protection cannot be obtained.', example='Disabled'),
+      hostname?: string(name='Hostname', description='The hostname of the user endpoint device.', example='DESKTOP-01'),
+      iaStatus?: string(name='IaStatus', description='The status of the Internet access feature. Valid values:
+- **Enabled**: In effect.
+- **Disabled**: Not in effect.
+- **Unprovisioned**: Not provisioned.', example='Disabled'),
+      minuteTs?: long(name='MinuteTs', description='The UNIX millisecond timestamp of the start of the minute. Online records are grouped into the query date based on UTC+8.', example='1786239000000'),
+      nacStatus?: string(name='NacStatus', description='The status of the network access control (NAC) feature. Valid values:
+- **Enabled**: In effect.
+- **Disabled**: Not in effect.
+- **Unprovisioned**: Not provisioned.', example='Enabled'),
+      paStatus?: string(name='PaStatus', description='The status of the private network access feature. Valid values:
+- **Enabled**: In effect.
+- **Disabled**: Not in effect.
+- **Unprovisioned**: Not provisioned.', example='Enabled'),
+      saseUserId?: string(name='SaseUserId', description='The ID of the SASE user associated with the heartbeat for the minute.', example='su_e8f218fb171edd167c2ad917d21f53148bdefc510ca1f3c3cc0249d3643d****'),
+      usedCpu?: double(name='UsedCpu', description='The CPU utilization, represented as a decimal from 0 to 1, with up to four decimal places. For example, 0.1429 indicates 14.29%. No value is available if no valid proportion is collected.', example='0.1429'),
+      usedMemory?: double(name='UsedMemory', description='The memory utilization, represented as a decimal from 0 to 1, with up to four decimal places. For example, 0.5313 indicates 53.13%. No value is available if no valid proportion is collected.', example='0.5313'),
+      username?: string(name='Username', description='The username associated with the heartbeat for the minute.', example='Mr. Wang'),
+    }
+  ](name='DeviceOnlineDetails', description='The minute-level heartbeat details of the user endpoint device, sorted in ascending order by minute timestamp. A maximum of one record is retained per minute for the same device. Some online minutes may only have heatmap ticks without heartbeat details. An empty array is returned if no heartbeat details exist within the query range.'),
+  deviceOnlineHeatmap?: [[ long ]  ](name='DeviceOnlineHeatmap', description='The distribution of online periods.'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='D6707286-A50E-57B1-B2CF-EFAC59E850D8'),
 }
 
 model GetDeviceOnlineHeatmapResponse = {
@@ -8927,7 +8968,7 @@ model GetDeviceOnlineHeatmapResponse = {
 }
 
 /**
- * @summary Queries the online time distribution of a specified terminal device on a specified date, aggregated by minute.
+ * @summary Queries the minute-level online time distribution for a specified endpoint device on a specified date.
  *
  * @param request GetDeviceOnlineHeatmapRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -8963,7 +9004,7 @@ async function getDeviceOnlineHeatmapWithOptions(request: GetDeviceOnlineHeatmap
 }
 
 /**
- * @summary Queries the online time distribution of a specified terminal device on a specified date, aggregated by minute.
+ * @summary Queries the minute-level online time distribution for a specified endpoint device on a specified date.
  *
  * @param request GetDeviceOnlineHeatmapRequest
  * @return GetDeviceOnlineHeatmapResponse
