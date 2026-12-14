@@ -30,6 +30,7 @@ init(configuration: ClientConfiguration){
     'ap-northeast-2' = 'metrics.ap-northeast-2.aliyuncs.com',
     'ap-northeast-1' = 'metrics.ap-northeast-1.aliyuncs.com',
     'ap-southeast-1' = 'metrics.ap-southeast-1.aliyuncs.com',
+    'ap-southeast-2' = 'metrics.ap-southeast-2.aliyuncs.com',
     'ap-southeast-3' = 'metrics.ap-southeast-3.aliyuncs.com',
     'ap-southeast-5' = 'metrics.ap-southeast-5.aliyuncs.com',
     'ap-southeast-6' = 'metrics.ap-southeast-6.aliyuncs.com',
@@ -42,6 +43,8 @@ init(configuration: ClientConfiguration){
     'cn-shanghai' = 'metrics.cn-shanghai.aliyuncs.com',
     'cn-hongkong' = 'metrics.cn-hongkong.aliyuncs.com',
     'cn-shenzhen' = 'metrics.cn-shenzhen.aliyuncs.com',
+    'cn-nanjing' = 'metrics.cn-nanjing.aliyuncs.com',
+    'cn-fuzhou' = 'metrics.cn-fuzhou.aliyuncs.com',
     'cn-chengdu' = 'metrics.cn-chengdu.aliyuncs.com',
     'cn-guangzhou' = 'metrics.cn-guangzhou.aliyuncs.com',
     'cn-huhehaote' = 'metrics.cn-huhehaote.aliyuncs.com',
@@ -49,8 +52,10 @@ init(configuration: ClientConfiguration){
     'us-southeast-1' = 'metrics.us-southeast-1.aliyuncs.com',
     'eu-west-1' = 'metrics.eu-west-1.aliyuncs.com',
     'eu-west-2' = 'metrics.eu-west-2.aliyuncs.com',
+    'eu-west-3' = 'metrics.eu-west-3.aliyuncs.com',
     'eu-central-1' = 'metrics.eu-central-1.aliyuncs.com',
     'us-east-1' = 'metrics.us-east-1.aliyuncs.com',
+    'sa-east-1' = 'metrics.sa-east-1.aliyuncs.com',
     'us-west-1' = 'metrics.us-west-1.aliyuncs.com',
     'na-south-1' = 'metrics.na-south-1.aliyuncs.com',
     'me-east-1' = 'metrics.me-east-1.aliyuncs.com',
@@ -770,16 +775,16 @@ model AlertRuleV2 {
 }
 
 model AlertTargetConflictCandidate {
-  candidateRef?: string(name='candidateRef', description='绑定当前结果版本和 ObjectKey 的不透明引用，不是长期业务 ID 或授权凭据。'),
-  gmtModified?: string(name='gmtModified', description='ISO 8601 格式，包含时区；按实际数据库时区和精度解释，不是 DTS 追平时间，可为空。'),
-  identifier?: string(name='identifier', description='新检测原样保存并返回本候选的原标识变体，不脱敏，不用于替代不透明 ObjectKey。'),
-  name?: string(name='name', description='新检测原样保存并返回候选名称，不脱敏；按纯文本展示，不执行其中的 HTML。'),
-  observedAt?: string(name='observedAt', description='ISO 8601 格式，包含时区；本次检测最后完整观察该候选的时间。'),
-  originKind?: string(name='originKind', description='例如 DIRECT_WEBHOOK、CONTACT_CALLBACK；区分独立对象与联系人派生产物。'),
+  candidateRef?: string(name='candidateRef', description='The opaque reference that binds the current result version and ObjectKey. It is not a long-term business ID or authorization credential.', example='BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA'),
+  gmtModified?: string(name='gmtModified', description='The replica modification time in ISO 8601 format, including the time zone. It is interpreted based on the actual database time zone and precision, is not the DTS catch-up time, and can be empty.', example='2026-11-17T09:00:02Z'),
+  identifier?: string(name='identifier', description='The original identifier variant of this candidate saved and returned as-is by the new detection. It is not masked and is not used to replace the opaque ObjectKey.', example='cms-contact-1001'),
+  name?: string(name='name', description='The candidate name saved and returned as-is by the new detection. It is not masked, is displayed as plain text, and does not execute any embedded HTML.', example='On-call contact'),
+  observedAt?: string(name='observedAt', description='The observation time in ISO 8601 format, including the time zone. It indicates the time when this candidate was last fully observed during the current detection.', example='2026-11-17T09:00:02Z'),
+  originKind?: string(name='originKind', description='The origin type, such as DIRECT_WEBHOOK or CONTACT_CALLBACK. It distinguishes independent objects from contact-derived artifacts.', example='DIRECT_CONTACT'),
   origins?: [
     AlertTargetConflictOrigin
-  ](name='origins', description='等价候选可以保留多个原点；新检测的原点业务标识与名称原样保存并返回，不脱敏，不返回物理行 ID。'),
-  source?: string(name='source', description='CMS、ARMS 或 OBS；是结果元数据，不是可选择检测范围的客户入参。'),
+  ](name='origins', description='The origin summary. Equivalent candidates can retain multiple origins. The business identifiers and names of the origins from the new detection are saved and returned as-is without data masking, and physical row IDs are not returned.'),
+  source?: string(name='source', description='The source of the candidate, such as CMS, ARMS, or OBS. This is result metadata, not a customer input parameter for selecting the detection scope.', example='CMS'),
 }
 
 model AlertTargetConflictCountsByType {
@@ -805,57 +810,65 @@ model AlertTargetConflictCurrentResult {
 model AlertTargetConflictDetail {
   candidates?: [
     AlertTargetConflictCandidate
-  ](name='candidates', description='所有检测时保存的候选；新检测的业务标识与名称原样返回，不脱敏，保留同源多值与原点。'),
-  conflictKinds?: [ string ](name='conflictKinds', description='来源间、来源与目标、同源候选差异的非互斥标签。'),
-  conflictSources?: [ string ](name='conflictSources', description='参与冲突的 CMS、ARMS、OBS 来源标签。'),
-  differenceFields?: [ string ](name='differenceFields', description='检测时保存的差异字段名或路径；新检测保留动态键原文，不脱敏。'),
+  ](name='candidates', description='The candidates saved during detection. Business identifiers and names from new detections are returned as-is without masking, preserving multi-values and origins from the same source.'),
+  conflictKinds?: [ string ](name='conflictKinds', description='The non-mutually exclusive labels for differences between sources, between source and target, and among candidates from the same source.'),
+  conflictSources?: [ string ](name='conflictSources', description='The source labels for CMS, ARMS, and OBS involved in the conflict.'),
+  differenceFields?: [ string ](name='differenceFields', description='The difference field names or paths saved during detection. The original text of dynamic keys in new detections is preserved without masking.'),
   fieldRows?: [
     AlertTargetConflictFieldRow
-  ](name='fieldRows', description='本次详情页的字段行；新检测的字段值与路径不脱敏，保留原值及类型；页大小及游标在响应顶层 MaxResults、NextToken，TotalCount 是所选比较对和视图的字段行总数。'),
-  objectKey?: string(name='objectKey', description='当前成功结果中的稳定不透明目标身份键。'),
-  objectType?: string(name='objectType', description='CONTACT、CONTACT_GROUP、ALERT_ROBOT 或 WEBHOOK。'),
-  observedAt?: string(name='observedAt', description='ISO 8601 格式，包含时区；本身份最后完整观察时间，不是当前配置时间。'),
+  ](name='fieldRows', description='The field rows for this details page. Field values and paths in new detections are not masked, preserving original values and types. The page size and cursor are located at the top level of the response as MaxResults and NextToken. TotalCount is the total number of field rows for the selected comparison pair and view.'),
+  objectKey?: string(name='objectKey', description='The stable and opaque target identity key in the current successful result.', example='opaque-example-contact-key'),
+  objectType?: string(name='objectType', description='The object type. Valid values: CONTACT, CONTACT_GROUP, ALERT_ROBOT, and WEBHOOK.', example='CONTACT'),
+  observedAt?: string(name='observedAt', description='The last complete observation time for this identity in ISO 8601 format with time zone. This is not the current configuration time.', example='2026-11-17T17:00:02+08:00'),
   pairs?: [
     AlertTargetConflictPair
-  ](name='pairs', description='通过 Pair 或左右 CandidateRef 选择已保存比较对，不能选择其他对象或版本中的引用。'),
-  prediction?: AlertTargetConflictPrediction(name='prediction', description='检测阶段保存的预判，不在详情查询时重新计算。'),
-  view?: string(name='view', description='DIFFERENCES 仅差异字段；COMPARED_FIELDS 全部比较白名单字段；新检测不屏蔽这些字段中的业务值，不新增或支持 RAW 视图。'),
+  ](name='pairs', description='The saved comparison pairs selected by Pair or left and right CandidateRef. References from other objects or versions cannot be selected.'),
+  prediction?: AlertTargetConflictPrediction(name='prediction', description='The prediction saved during the detection phase. It is not recalculated during details queries.'),
+  view?: string(name='view', description='The field view. Valid values: DIFFERENCES for difference fields only, and COMPARED_FIELDS for all compared whitelist fields. Business values in these fields are not masked in new detections. The RAW view is not added or supported.', example='DIFFERENCES'),
 }
 
 model AlertTargetConflictDetection {
-  completedAt?: string(name='completedAt', description='ISO 8601 格式，包含时区；检测成功或失败的结束时间，运行中为空。'),
-  detectionId?: string(name='detectionId', description='最近一次检测的不透明标识，不是查询任意历史任务的凭据。'),
-  evaluatedCount?: long(name='evaluatedCount', description='允许同一身份被重复评估，不等于最终去重对象数。'),
-  failure?: AlertTargetConflictFailure(name='failure', description='失败时返回安全码和通用说明；不包含 SQL、原始配置、凭证或解析 cause，其他状态可为空。'),
-  phase?: string(name='phase', description='READ_AND_COMPARE：读取与比较；FINALIZE：冻结结果并汇总；PUBLISH：原子发布。排队时可为空。'),
-  processedRows?: long(name='processedRows', description='进度计数，不是独立对象总量，不用于计算精确百分比。'),
-  queuedAt?: string(name='queuedAt', description='ISO 8601 格式，包含时区；表示持久接纳时间，不表示已开始读取。'),
-  readCompletedAt?: string(name='readCompletedAt', description='ISO 8601 格式，包含时区；读取未完成时为空。'),
-  readStartedAt?: string(name='readStartedAt', description='ISO 8601 格式，包含时区；不是整户一致性快照时间。'),
-  startedAt?: string(name='startedAt', description='ISO 8601 格式，包含时区；尚未开始时为空。'),
-  state?: string(name='state', description='QUEUED：已持久接纳；RUNNING：检测中；SUCCESS：完整检测并发布成功，不表示无冲突；FAILED：检测失败，上次成功结果保持不变。'),
+  completedAt?: string(name='completedAt', description='The time when the detection succeeded or failed, in ISO 8601 format with time zone. This field is empty while the detection is running.', example='2026-11-17T17:02:07+08:00'),
+  detectionId?: string(name='detectionId', description='The opaque identifier of the most recent detection. This is not a credential for querying arbitrary historical tasks.', example='det-20261117-0001'),
+  evaluatedCount?: long(name='evaluatedCount', description='The number of evaluations. The same identity can be evaluated multiple times, so this value does not equal the final number of deduplicated objects.', example='256'),
+  failure?: AlertTargetConflictFailure(name='failure', description='The sanitized failure description. When a failure occurs, a security code and a general description are returned. This does not include SQL statements, raw configurations, credentials, or parsed causes. This field can be empty for other states.'),
+  phase?: string(name='phase', description='The detection phase. Valid values:
+- READ_AND_COMPARE: Read and compare.
+- FINALIZE: Freeze results and summarize.
+- PUBLISH: Atomic publishing.
+This field can be empty when the detection is queued.', example='PUBLISH'),
+  processedRows?: long(name='processedRows', description='The progress count of processed source rows. This is not the total number of independent objects and cannot be used to calculate an exact percentage.', example='128'),
+  queuedAt?: string(name='queuedAt', description='The time when the detection was persistently accepted, in ISO 8601 format with time zone. This does not indicate that reading has started.', example='2026-11-17T17:00:02+08:00'),
+  readCompletedAt?: string(name='readCompletedAt', description='The time when reading was completed, in ISO 8601 format with time zone. This field is empty if reading is not completed.', example='2026-11-17T17:02:07+08:00'),
+  readStartedAt?: string(name='readStartedAt', description='The time when reading started, in ISO 8601 format with time zone. This is not the account-wide consistency snapshot time.', example='2026-11-17T17:00:02+08:00'),
+  startedAt?: string(name='startedAt', description='The time when the detection started, in ISO 8601 format with time zone. This field is empty if the detection has not started.', example='2026-11-17T17:00:02+08:00'),
+  state?: string(name='state', description='The detection status. Valid values:
+- QUEUED: Persistently accepted.
+- RUNNING: Detection in progress.
+- SUCCESS: Full detection and successful publishing. This does not indicate the absence of conflicts.
+- FAILED: Detection failed. The previous successful result remains unchanged.', example='SUCCESS'),
 }
 
 model AlertTargetConflictFailure {
-  code?: string(name='code', description='检测阶段的安全失败码，不是接口调用错误码。'),
-  message?: string(name='message', description='安全通用失败说明，不包含客户配置、SQL、URL 或凭证。'),
+  code?: string(name='code', description='The security failure code during the detection phase, which is not an API call error code.', example='DETECTION_READ_TIMEOUT'),
+  message?: string(name='message', description='The general security failure description, which does not contain customer configurations, SQL statements, URLs, or credentials.', example='The detection timed out while reading source data. Try again later'),
 }
 
 model AlertTargetConflictFieldRow {
-  different?: boolean(name='different', description='按检测时的真实内容比较；旧结果即使两侧遮罩值相同，本字段仍可能为 true。'),
-  fieldRef?: string(name='fieldRef', description='用于定位保存字段行的不透明引用；与 pathSegments 中的字段路径原文分开，不是业务值。'),
-  label?: string(name='label', description='检测时保存的字段标签；新检测不脱敏，供纯文本渲染。'),
-  left?: AlertTargetConflictFieldValue(name='left', description='保存的左侧候选字段存在性、显示值和历史兼容遮罩标志；新检测保留原值及类型，masked 固定为 false。'),
-  pathSegments?: [ string ](name='pathSegments', description='检测时保存的字段路径段，包含静态字段名与动态键原文；新检测不脱敏，不替换为安全别名。'),
-  right?: AlertTargetConflictFieldValue(name='right', description='保存的右侧候选字段存在性、显示值和历史兼容遮罩标志；新检测保留原值及类型，masked 固定为 false。'),
+  different?: boolean(name='different', description='Indicates whether the actual content differs based on the comparison at the time of detection. For legacy results, this field may still be true even if the masked values on both sides are identical.', example='true'),
+  fieldRef?: string(name='fieldRef', description='The opaque reference used to locate the saved field row. It is separate from the original field path text in pathSegments and is not a business value.', example='config.url'),
+  label?: string(name='label', description='The field label saved during detection. New detections are not masked and are used for plain text rendering.', example='Webhook URL'),
+  left?: AlertTargetConflictFieldValue(name='left', description='The saved existence, display value, and legacy-compatible masking flag of the left candidate field. New detections retain the original value and type, and the masked flag is fixed to false.'),
+  pathSegments?: [ string ](name='pathSegments', description='The field path segments saved during detection, which include static field names and original dynamic keys. New detections are not masked or replaced with secure aliases.'),
+  right?: AlertTargetConflictFieldValue(name='right', description='The saved existence, display value, and legacy-compatible masking flag of the right candidate field. New detections retain the original value and type, and the masked flag is fixed to false.'),
 }
 
 model AlertTargetConflictFieldValue {
-  candidateRef?: string(name='candidateRef', description='该值所属候选的 CandidateRef。'),
-  displayValue?: any(name='displayValue', description='兼容原值字段，按检测时类型返回；POP 出参映射可能省略 null 键。新检测优先使用 displayValueJson 恢复精确原值，不能从省略键推定 null 或空集合。旧结果可能仍为已脱敏值，需重新检测。'),
-  displayValueJson?: string(name='displayValueJson', description='可选的原值承载字段，仅 present=true、masked=false 且原路径可精确回查的新检测值提供。内容是一个完整 JSON 值的序列化字符串：null 为字符串 null，空串为两个引号，数组和对象保持结构，数字保持精度。解码后是候选原值，不是显示文案；不得用普通浮点解析损坏高精度数值。旧结果、不可回查的子路径和派生比较视图不提供，必要时使用已保存完整根字段；字段缺失不能补空值。此字段不改变 different、字段存在性或策略结论。'),
-  masked?: boolean(name='masked', description='历史兼容字段；新代码生成的检测结果不脱敏，固定为 false。旧结果可能为 true，需新代码部署后重新检测才能生成未脱敏结果；true 不表示字段缺失。'),
-  present?: boolean(name='present', description='false 表示字段不存在；true 表示字段存在，包括值为 null；遮罩状态由 masked 表示。'),
+  candidateRef?: string(name='candidateRef', description='The CandidateRef of the candidate to which this value belongs.', example='opaque-cms-1'),
+  displayValue?: any(name='displayValue', description='The compatible original value field, returned based on the type at the time of detection. The POP response parameter mapping may omit null keys. For new detections, use displayValueJson to restore the exact original value. Do not infer null or empty collections from omitted keys. Old results may still contain masked values and require re-detection.', example='https://example.com/webhook'),
+  displayValueJson?: string(name='displayValueJson', description='The optional field that carries the original value. This field is provided only for new detection values where present is true, masked is false, and the original path can be accurately traced. The content is a serialized string of a complete JSON value. For example, null is the literal string null, an empty string is two quotation marks, arrays and objects retain their structure, and numbers retain their precision. After decoding, it represents the candidate original value, not the display text. Do not use standard floating-point parsing to avoid corrupting high-precision numbers. This field is not provided for old results, untraceable sub-paths, and derived comparison views. If necessary, use the saved complete root field. Missing fields cannot be filled with null values. This field does not change different, field existence, or policy conclusions.', example='{"url":"https://example.com/webhook"}'),
+  masked?: boolean(name='masked', description='The historically compatible field. Detection results generated by new code are not masked, and this value is fixed to false. Old results may be true. Re-detection after new code deployment is required to generate unmasked results. A value of true does not indicate that the field is missing.', example='false'),
+  present?: boolean(name='present', description='Indicates whether the field exists. A value of false indicates that the field does not exist. A value of true indicates that the field exists, including when the value is null. The masking status is indicated by masked.', example='true'),
 }
 
 model AlertTargetConflictOrigin {
@@ -917,11 +930,11 @@ model AlertTargetConflictQualityIssue {
 }
 
 model AlertTargetConflictScope {
-  objectTypes?: [ string ](name='objectTypes', description='固定为 CONTACT、CONTACT_GROUP、ALERT_ROBOT、WEBHOOK，字符串数组，不含排班。'),
-  snapshotConsistentAcrossDetection?: boolean(name='snapshotConsistentAcrossDetection', description='布尔值，本期不承诺整户单瞬间快照，读取起止时间仍单独提供。'),
-  sourceSystems?: [ string ](name='sourceSystems', description='固定为 CMS、ARMS，类型为字符串数组。'),
-  targetSystem?: string(name='targetSystem', description='固定为 OBS，表示 CMS 2.0 对照对象。'),
-  workspaceFiltered?: boolean(name='workspaceFiltered', description='布尔值，本期固定账号完整范围，不按工作空间过滤。'),
+  objectTypes?: [ string ](name='objectTypes', description='The list of object types, which is fixed to CONTACT, CONTACT_GROUP, ALERT_ROBOT, and WEBHOOK, returned as a string array and excluding on-call schedules.'),
+  snapshotConsistentAcrossDetection?: boolean(name='snapshotConsistentAcrossDetection', description='The Boolean value that indicates whether a consistent snapshot is guaranteed during detection. For the current phase, an instantaneous snapshot for the entire account is not guaranteed, and the read start and end times are provided separately.', example='true'),
+  sourceSystems?: [ string ](name='sourceSystems', description='The list of source systems, which is fixed to CMS and ARMS and returned as a string array.'),
+  targetSystem?: string(name='targetSystem', description='The target system, which is fixed to OBS and represents the reference object for CMS 2.0.', example='OBS'),
+  workspaceFiltered?: boolean(name='workspaceFiltered', description='The Boolean value that indicates whether to filter by workspace. For the current phase, this is fixed to the full account scope and is not filtered by workspace.', example='true'),
 }
 
 model AlertTargetConflictSummary {
@@ -1235,11 +1248,11 @@ model CustomExtractionStrategy {
 }
 
 model DataStorageItem {
-  dataType?: string(name='dataType'),
-  project?: string(name='project'),
-  regionId?: string(name='regionId'),
-  storeName?: string(name='storeName'),
-  storeType?: string(name='storeType'),
+  dataType?: string(name='dataType', description='The category of the stored data. For example, trace indicates Tracing Analysis data, and metric indicates metric data.', example='trace'),
+  project?: string(name='project', description='The name of the Simple Log Service (SLS) project to which the data belongs.', example='proj-xtrace-xxxxx'),
+  regionId?: string(name='regionId', description='The ID of the region where the storage project is located.', example='cn-hangzhou'),
+  storeName?: string(name='storeName', description='The name of the store, which represents the name of a Logstore or Metricstore. The storage type is specified by storeType.', example='logstore-tracing'),
+  storeType?: string(name='storeType', description='The storage type. For example, logStore indicates a Logstore, and metricStore indicates a Metricstore.', example='logStore'),
 }
 
 model DatasourceConfigUnified {
@@ -3228,17 +3241,17 @@ model SubscriptionAndNotifyStrategyForView {
 }
 
 model SubscriptionConfig {
-  filterSetting?: FilterSetting(name='filterSetting', description='The event content filtering conditions.', example='{}'),
+  filterSetting?: FilterSetting(name='filterSetting', description='The event content filtering conditions.'),
   subscribeLegacyEvent?: boolean(name='subscribeLegacyEvent', description='Specifies whether to subscribe to legacy product events (events with an empty workspace from CMS 1.0, ARMS, or SLS). Valid values:
 - true: Subscribe.
 - false/null: Do not subscribe.', example='false'),
-  workspaceFilterSetting?: WorkspaceFilterSetting(name='workspaceFilterSetting', description='The cross-workspace event routing (global subscription) settings.', example='{}'),
+  workspaceFilterSetting?: WorkspaceFilterSetting(name='workspaceFilterSetting', description='The cross-workspace event routing (global subscription) settings.'),
 }
 
 model SubscriptionDetail {
-  filterSetting?: FilterSetting(name='filterSetting', description='The filter conditions for event content.', example='{}'),
+  filterSetting?: FilterSetting(name='filterSetting', description='The filter conditions for event content.'),
   subscribeLegacyEvent?: boolean(name='subscribeLegacyEvent', description='Specifies whether to subscribe to legacy product events (events with an empty workspace from CMS 1.0, ARMS, or SLS).', example='false'),
-  workspaceFilterSetting?: WorkspaceFilterSetting(name='workspaceFilterSetting', description='The cross-workspace event routing (global subscription) settings.', example='{}'),
+  workspaceFilterSetting?: WorkspaceFilterSetting(name='workspaceFilterSetting', description='The cross-workspace event routing (global subscription) settings.'),
 }
 
 model SubscriptionForModify {
@@ -4009,7 +4022,7 @@ model CreateChatRequest {
       tools?: [  map[string]any ](name='tools', description='The list of tool invocations.'),
     }
   ](name='messages', description='The list of messages.', position='Body'),
-  threadId?: string(name='threadId', description='The ID of the conversation thread.', example='thread_id01', position='Body'),
+  threadId?: string(name='threadId', description='The ID of the session thread.', example='thread_id01', position='Body'),
   variables?: map[string]any(name='variables', description='The list of variables.', example='{
   "workspace": "test",
   "region": "cn-beijing",
@@ -5570,14 +5583,14 @@ async function deleteAlertActions(request: DeleteAlertActionsRequest): DeleteAle
 
 model DeleteAlertEventIntegrationPolicyRequest {
   regionId?: string(name='regionId', position='Host'),
-  alertEventIntegrationPolicyId: string(name='alertEventIntegrationPolicyId', description='The integration ID.
+  alertEventIntegrationPolicyId: string(name='alertEventIntegrationPolicyId', description='The ID of the integration.
 
 This parameter is required.', example='11ebd9ef8b614829bcb492af2c941a3f', position='Path'),
-  workspace?: string(name='workspace', description='The workspace name.', example='workspace-test', position='Query'),
+  workspace?: string(name='workspace', description='The name of the workspace.', example='workspace-test', position='Query'),
 }
 
 model DeleteAlertEventIntegrationPolicyResponseBody = {
-  alertEventIntegrationPolicyId?: string(name='alertEventIntegrationPolicyId', description='The integration ID.', example='11ebd9ef8b614829bcb492af2c941a3f'),
+  alertEventIntegrationPolicyId?: string(name='alertEventIntegrationPolicyId', description='The ID of the integration.', example='11ebd9ef8b614829bcb492af2c941a3f'),
   requestId?: string(name='requestId', description='The request ID.', example='123-0F43-23423-AC43-34234'),
 }
 
@@ -8342,7 +8355,7 @@ async function getEntityStoreData(request: GetEntityStoreDataRequest): GetEntity
 
 model GetIncidentRequest {
   regionId?: string(name='regionId', position='Host'),
-  uuid: string(name='uuid', description='The unique UUID of the incident.
+  uuid: string(name='uuid', description='The unique UUID of the incident (path parameter).
 
 This parameter is required.', example='04779a183add4f2ca06ab440f16cc580', position='Path'),
   workspace?: string(name='workspace', description='The workspace ID.', example='workspace-test', position='Query'),
@@ -9375,10 +9388,10 @@ model GetServiceObservabilityResponseBody = {
     publicDomain?: string(name='publicDomain', description='The public network access address.', example='project-xtrace-xxxx-cn-hangzhou.cn-hangzhou.log.aliyuncs.com'),
   }(name='entryPointInfo', description='The endpoint and authentication information.'),
   feeType?: string(name='feeType', description='The billing type.', example='arms=serverless;xtrace=serverless'),
-  quotas?: map[string]string(name='quotas', description='The quota configurations.', example='{"arms_agent_hour":"48"}'),
+  quotas?: map[string]string(name='quotas', description='The quota configurations.'),
   regionId?: string(name='regionId', description='The region.', example='cn-hangzhou'),
   requestId?: string(name='requestId', description='The request ID.', example='4852B9B5-345C-5CBC-A15F-786D83ECCBBA'),
-  settings?: map[string]string(name='settings', description='The system configurations.', example='{"trace_aggregate":"enable"}'),
+  settings?: map[string]string(name='settings', description='The system configurations.'),
   status?: string(name='status', description='The resource initialization status.', example='Running'),
   type?: string(name='type', description='The application observability type.', example='apm'),
   workspace?: string(name='workspace', description='The workspace name.', example='default-cms-1654218***343050-cn-hangzhou'),
@@ -9507,8 +9520,8 @@ This parameter is required.', example='test', position='Path'),
   threadId: string(name='threadId', description='The thread ID.
 
 This parameter is required.', example='thread_id01', position='Path'),
-  maxResults?: long(name='maxResults', description='The maximum number of session data records to return. Maximum value: 100.', example='1', position='Query'),
-  nextToken?: string(name='nextToken', description='The pagination cursor.', example='xxxxxxxxxx', position='Query'),
+  maxResults?: long(name='maxResults', description='The maximum number of session data items to return. Maximum value: 100.', example='1', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination cursor.', example='thread-next-page-2', position='Query'),
 }
 
 model GetThreadDataResponseBody = {
@@ -9516,14 +9529,14 @@ model GetThreadDataResponseBody = {
     {
       messages?: [ 
         {
-          agents?: [  map[string]any ](name='agents', description='The list of invoked agents.'),
+          agents?: [  map[string]any ](name='agents', description='The list of called agents.'),
           artifacts?: [  map[string]any ](name='artifacts', description='The artifact output information.'),
           callId?: string(name='callId', description='The current execution ID.', example='3b5287b7176360'),
           contents?: [  map[string]any ](name='contents', description='The content information.'),
           detail?: string(name='detail', description='The message details.', example='context of model exceed'),
           events?: [  map[string]any ](name='events', description='The list of events.'),
           parentCallId?: string(name='parentCallId', description='The execution ID of the parent level.', example='3b5287b7176360'),
-          role?: string(name='role', description='The role of the message initiator.', example='user'),
+          role?: string(name='role', description='The role that initiated the message.', example='user'),
           seq?: int32(name='seq', description='The sequence number of the message.', example='0'),
           timestamp?: string(name='timestamp', description='The timestamp in nanoseconds.', example='1768702985000000000'),
           tools?: [  map[string]any ](name='tools', description='The list of tools used.'),
@@ -9531,15 +9544,15 @@ model GetThreadDataResponseBody = {
           version?: string(name='version', description='The version number of the message data.', example='v0.1.0'),
         }
       ](name='messages', description='The list of messages in the session.'),
-      requestId?: string(name='requestId', description='The request ID of the current message request.
+      requestId?: string(name='requestId', description='The ID of the current message request.
 The first request ID in the root data.', example='8FDE2569-626B-5176-9844-28877A*****'),
-      traceId?: string(name='traceId', description='The trace ID of the current message request.
+      traceId?: string(name='traceId', description='The ID of the current message request.
 The first trace ID in the root data.', example='3b5287b717636040171772050d0095'),
     }
   ](name='data', description='The message data.'),
   digitalEmployeeName?: string(name='digitalEmployeeName', description='The name of the digital employee.', example='test'),
   maxResults?: long(name='maxResults', description='The maximum number of results.', example='1'),
-  nextToken?: string(name='nextToken', description='The pagination cursor.', example='xxxxxxxxx'),
+  nextToken?: string(name='nextToken', description='The pagination cursor.', example='thread-next-page-2'),
   requestId?: string(name='requestId', description='Id of the request', example='8FDE2569-626B-5176-9844-28877A*****'),
   threadId?: string(name='threadId', description='The thread ID.', example='thread_id01'),
 }
@@ -10030,16 +10043,16 @@ async function listAlertActions(request: ListAlertActionsRequest): ListAlertActi
 model ListAlertEventIntegrationPoliciesRequest {
   regionId?: string(name='regionId', position='Host'),
   alertEventIntegrationPolicyId?: string(name='alertEventIntegrationPolicyId', description='The ID of the integration.', example='123123123123123', position='Query'),
-  alertEventIntegrationPolicyName?: string(name='alertEventIntegrationPolicyName', description='The name of the integration.', example='IntegrationName', position='Query'),
+  alertEventIntegrationPolicyName?: string(name='alertEventIntegrationPolicyName', description='The name of the integration.', example='Integration name', position='Query'),
   direction?: string(name='direction', description='The sort order. Valid values:
 
 - **asc**: Ascending order.
 - **desc**: Descending order.
 
-> A forward query indicates that the results are sorted in ascending order of time.', example='asc', position='Query'),
+> A forward query indicates that the results are sorted in ascending chronological order.', example='asc', position='Query'),
   enable?: boolean(name='enable', description='Specifies whether the integration is enabled.', example='true', position='Query'),
   maxResults?: int32(name='maxResults', description='The maximum number of records to return in a single request.', example='10', position='Query'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='OCAQV0pBqldexv7EidbIZw==', position='Query'),
   orderBy?: string(name='orderBy', description='The field by which to sort the results.', example='enable', position='Query'),
   workspace?: string(name='workspace', description='The name of the workspace.', example='workspace-test', position='Query'),
 }
@@ -10049,7 +10062,7 @@ model ListAlertEventIntegrationPoliciesResponseBody = {
     AlertEventIntegrationPolicyForView
   ](name='alertEventIntegrationPolicyList', description='The list of integrations.'),
   maxResults?: int32(name='maxResults', description='The maximum number of results returned.', example='10'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxx'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='OCAQV0pBqldexv7EidbIZw=='),
   requestId?: string(name='requestId', description='The request ID.', example='264C3E89-BE6E-5F82-A484-CE9C2196C7DC'),
 }
 
@@ -10860,7 +10873,7 @@ model ListDigitalEmployeeSkillsRequest {
 This parameter is required.', example='test', minLength=1, position='Path'),
   regionId?: string(name='RegionId', position='Host'),
   maxResults?: int32(name='maxResults', description='The maximum number of records to return for the current request.', example='10', maximum=100, position='Query'),
-  nextToken?: string(name='nextToken', description='The token for the next page. A null value indicates that no additional pages are available.', example='sjC5rekx93Ew7K7VcmI3wkBZBYQ-GphB2ilQu3zJCGxoZuicwyJznfo2riTjr-lq', position='Query'),
+  nextToken?: string(name='nextToken', description='The token for the next page. A null value indicates that no more pages are available.', example='sjC5rekx93Ew7K7VcmI3wkBZBYQ-GphB2ilQu3zJCGxoZuicwyJznfo2riTjr-lq', position='Query'),
   skillName?: string(name='skillName', description='The name of the skill.', example='test', position='Query'),
 }
 
@@ -10941,8 +10954,8 @@ This parameter is required.', example='instanceId', position='Query'),
 
 model ListEventLabelCacheValuesResponseBody = {
   maxResults?: int32(name='maxResults', description='The maximum number of results returned for the current request.', example='100'),
-  requestId?: string(name='requestId', description='The unique identifier of the request, used for troubleshooting.', example='8FDE2569-626B-5176-9844-28877A*****'),
-  values?: [ string ](name='values', description='The list of all matching tag values.'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which is used for troubleshooting.', example='8FDE2569-626B-5176-9844-28877A*****'),
+  values?: [ string ](name='values', description='The list of all matched tag values.'),
 }
 
 model ListEventLabelCacheValuesResponse = {
@@ -10965,26 +10978,26 @@ model ListIncidentsRequest {
   arrayIndex?: string(name='arrayIndex', description='The array node index.', example='0', position='Query'),
   endTime?: long(name='endTime', description='The effective end time.', example='1762949372000', position='Query'),
   maxResults?: int32(name='maxResults', description='The maximum number of results to return for the current request.', example='20', position='Query'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='aW5jaWRlbnQtbmV4dC1wYWdlLTI=', position='Query'),
   operator?: string(name='operator', description='The comparison operator that determines how to match tag values.', example='lessThan', position='Query'),
   owner?: string(name='owner', description='The memory owner.', example='test', position='Query'),
   participant?: string(name='participant', description='The account ID of the participant.', example='user-contact-001', position='Query'),
-  planId?: string(name='planId', description='The ID of the backup plan.', example='1300000107', position='Query'),
+  planId?: string(name='planId', description='The backup plan ID.', example='1300000107', position='Query'),
   relatedIncidentUuid?: string(name='relatedIncidentUuid', description='The UUID of the associated incident.', example='The UUID of the target incident to disassociate.', position='Query'),
   resourceDomain?: string(name='resourceDomain', description='The resource product, such as ECS.', example='ECS', position='Query'),
-  resourceEntityId?: string(name='resourceEntityId', description='The ID of the resource entity.', example='i-bp1234567890abcdef', position='Query'),
+  resourceEntityId?: string(name='resourceEntityId', description='The resource entity ID.', example='i-bp1234567890abcdef', position='Query'),
   resourceEntityType?: string(name='resourceEntityType', description='The resource entity type.', example='ACS::ECS::Instance', position='Query'),
   resourceProps?: string(name='resourceProps', description='The list of resource properties.', example='[{"resourceDomain":"ECS"}]', position='Query'),
   resourceTags?: string(name='resourceTags', description='The resource tags.', example='[{"key":"env","value":"prod"}]', position='Query'),
   rootCauseCategory?: string(name='rootCauseCategory', description='The root cause category.', example='CONFIGURATION_ERROR', position='Query'),
   severity?: string(name='severity', description='The severity level.', example='P1', position='Query'),
-  solution?: string(name='solution', description='The Solutions description.', example='Recovered after restarting the service', position='Query'),
+  solution?: string(name='solution', description='The solution description.', example='Normal operation is restored after restarting the service', position='Query'),
   startTime?: long(name='startTime', description='The effective start time.', example='1764296003000', position='Query'),
-  state?: string(name='state', description='The collector state.', example='None', position='Query'),
-  tags?: string(name='tags', description='The array of tags.', example='[{"key":"biz_line","value":"02 Cloud Payment Gateway"}]', position='Query'),
+  state?: string(name='state', description='The collector state.', example='triggered', position='Query'),
+  tags?: string(name='tags', description='The tag array.', example='[{"key":"biz_line","value":"02 Cloud Payment Gateway"}]', position='Query'),
   textIndex?: string(name='textIndex', description='The text node index.', example='0', position='Query'),
   title?: string(name='title', description='The session title.', example='testLive', position='Query'),
-  workspace: string(name='workspace', description='The name of the workspace.
+  workspace: string(name='workspace', description='The workspace name.
 
 This parameter is required.', example='workspace-test', position='Query'),
 }
@@ -10994,7 +11007,7 @@ model ListIncidentsResponseBody = {
     IncidentForView
   ](name='incidentList', description='The incident list data.'),
   maxResults?: int32(name='maxResults', description='The maximum number of records returned for the current request.', example='20'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxx'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='aW5jaWRlbnQtbmV4dC1wYWdlLTI='),
   requestId?: string(name='requestId', description='Id of the request', example='8FDE2569-626B-5176-9844-28877A*****'),
   total?: long(name='total', description='The total number of entries.', example='5'),
 }
@@ -11006,7 +11019,7 @@ model ListIncidentsResponse = {
 }
 
 /**
-  * @description Queries the incident list.
+  * @description Queries the list of incidents.
   * @param request  the request parameters of ListIncidents  ListIncidentsRequest
   * @return ListIncidentsResponse
  */
@@ -12403,24 +12416,24 @@ async function listTagResources(request: ListTagResourcesRequest): ListTagResour
 model ListTransformersRequest {
   regionId?: string(name='regionId', position='Host'),
   direction?: string(name='direction', description='The sort order of the returned versions. Valid values:
-asc: Ascending order. 
-desc: Descending order.', example='asc', position='Query'),
-  enable?: boolean(name='enable', description='Specifies whether the event transformer is enabled.', example='false', position='Query'),
-  maxResults?: int32(name='maxResults', description='The maximum number of results per page.', example='10', position='Query'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx', position='Query'),
-  orderBy?: string(name='orderBy', description='The field by which to sort the results.', example='id', position='Query'),
-  transformerId?: string(name='transformerId', description='The ID of the event transformer.', example='1123123123123', position='Query'),
-  transformerName?: string(name='transformerName', description='The name of the event transformer.', example='Test event transformer', position='Query'),
+- asc: Ascending order. 
+- desc: Descending order.', example='asc', position='Query'),
+  enable?: boolean(name='enable', description='Specifies whether the event processing flow is enabled.', example='false', position='Query'),
+  maxResults?: int32(name='maxResults', description='The page size.', example='10', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='OCAQV0pBqldexv7EidbIZw==', position='Query'),
+  orderBy?: string(name='orderBy', description='The sort field.', example='id', position='Query'),
+  transformerId?: string(name='transformerId', description='The ID of the event processing flow.', example='1123123123123', position='Query'),
+  transformerName?: string(name='transformerName', description='The name of the event processing flow.', example='Test processing flow', position='Query'),
   workspace?: string(name='workspace', description='The name of the workspace.', example='workspace-test', position='Query'),
 }
 
 model ListTransformersResponseBody = {
-  maxResults?: int32(name='maxResults', description='The maximum number of results per page.', example='10'),
-  nextToken?: string(name='nextToken', description='The pagination token.', example='xxxxxxxxxx'),
+  maxResults?: int32(name='maxResults', description='The page size.', example='10'),
+  nextToken?: string(name='nextToken', description='The pagination token.', example='OCAQV0pBqldexv7EidbIZw=='),
   requestId?: string(name='requestId', description='Id of the request', example='111111-222-333-1111-33333'),
   transformerList?: [
     TransformerForView
-  ](name='transformerList', description='The list of event transformers.'),
+  ](name='transformerList', description='The list of event processing flows.'),
 }
 
 model ListTransformersResponse = {
@@ -12570,6 +12583,93 @@ model ListUserNotifyHistoriesResponse = {
 async function listUserNotifyHistories(request: ListUserNotifyHistoriesRequest): ListUserNotifyHistoriesResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RESTFUL', 'ListUserNotifyHistories', 'GET', '/userHistories', 'json', false, 'json', request);
+}
+
+model ListWorkspaceAddonReleasesRequest {
+  workspace: string(name='workspace', description='The name of the workspace to query. The workspace must exist under the current account.
+
+This parameter is required.', example='default', position='Path'),
+  addonName: [ string ](name='addonName', description='The list of add-on names to query. You can specify 1 to 50 unique names.
+
+This parameter is required.', example='["cloud-acs-ecs-monitor"]', shrink='simple', position='Query'),
+  envType: string(name='envType', description='The environment type. You can specify only one environment type per query. All returned releases belong to this environment type.
+
+This parameter is required.', example='Cloud', position='Query'),
+  maxResults?: int32(name='maxResults', description='The maximum number of releases to return per page. If this parameter is omitted or set to 0, the default value 100 is used. The maximum value is 1000.', example='100', position='Query'),
+  nextToken?: string(name='nextToken', description='The pagination token. Do not specify this parameter for the first request. For subsequent requests, use the nextToken value returned from the previous page. An empty response indicates that no more pages are available. The example shows the format only. Do not construct the token manually.', example='MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDowLjE2NS4w', position='Query'),
+}
+
+model ListWorkspaceAddonReleasesResponseBody = {
+  nextToken?: string(name='nextToken', description='The pagination token for the next page. An empty value indicates that there are no more pages. The example shows the format only. Do not construct it manually.', example='MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDowLjE2NS4w'),
+  releases?: [ 
+    {
+      addonName?: string(name='addonName', description='The name of the add-on installed by this release.', example='cloud-acs-ecs-monitor'),
+      entityGroupId?: string(name='entityGroupId', description='The ID of the entity group used by this release to deliver data. The primary release and sub-releases installed in the same batch share this entity group.', example='eg-c61103c012345678'),
+      entityQueries?: [ 
+        {
+          entityType?: string(name='entityType', description='The Alibaba Cloud service entity type corresponding to this query, which is the same as the entity type bound to the add-on in the current environment.', example='acs.ecs.instance'),
+          spl?: string(name='spl', description='The SPL used to query this entity type. Filter conditions are retained in this statement.', example='.entity with(type=\\"acs.ecs.instance\\")'),
+        }
+      ](name='entityQueries', description='The statements used to query the workspace EntityStore and obtain the connected entities. Only queries that match the entity type bound to the add-on in the current environment are retained. This field is empty if no type is bound or the group does not contain this type.'),
+      envType?: string(name='envType', description='The environment type to which this release belongs, which is the same as the envType in the request.', example='Cloud'),
+      policyId?: string(name='policyId', description='The ID of the integration policy used to install this release.', example='env-0123456789abcdef'),
+      regionId?: string(name='regionId', description='The region where the release resides, which is the same as the endpoint region of this request.', example='cn-hangzhou'),
+      releaseId?: string(name='releaseId', description='The unique identifier of the add-on release.', example='a1b2c3d4-e5f6-7890-abcd-ef1234567890'),
+      releaseName?: string(name='releaseName', description='The name of the add-on release.', example='cloud-acs-ecs-monitor'),
+      status?: string(name='status', description='The installation result. A value of Ready indicates that the release is ready. A value of NotReady indicates that the release is not ready.', example='Ready'),
+      storages?: [ 
+        {
+          apiVersion?: string(name='apiVersion', description='The API version of the storage resource.', example='o11y.aliyun.dev/v1alpha1'),
+          kind?: string(name='kind', description='The kind of the storage resource. The value is fixed as StorageRequirement.', example='StorageRequirement'),
+          metadata?: {
+            name?: string(name='name', description='The name of the storage resource.', example='storage-prometheus'),
+            namespace?: string(name='namespace', description='The namespace of the storage resource.', example='default'),
+          }(name='metadata', description='The name and namespace of the storage resource.'),
+          spec?: {
+            entityId?: string(name='entityId', description='The entity ID when narrowed down to a single entity. This field is empty if no entity is specified.', example='i-bp1example'),
+            instance?: string(name='instance', description='The specified storage instance. For the Prometheus type, this is the Prometheus instance ID. For the log type, this is the LogStore name.', example='prom-0123456789abcdef'),
+            instanceName?: string(name='instanceName', description='The display name of the storage instance.', example='workspace-prometheus'),
+            project?: string(name='project', description='The project to which the logs or metrics belong.', example='cms-project'),
+            region?: string(name='region', description='The region where the storage instance resides.', example='cn-hangzhou'),
+            shareScope?: string(name='shareScope', description='The sharing scope of the storage. Valid values: Environment, Region, Workspace, and Custom. Policy and Environment are both shared at the environment level.', example='Workspace'),
+            storageType?: string(name='storageType', description='The storage type. Common values include Prometheus, LogStore, TraceStore, EventStore, EntityStore, ApmStore, and PrometheusCluster.', example='Prometheus'),
+            userId?: string(name='userId', description='The ID of the Alibaba Cloud account to which the storage belongs.', example='1234567890123456'),
+            workspace?: string(name='workspace', description='The name of the workspace to which the storage belongs.', example='default'),
+          }(name='spec', description='The expected storage type, sharing scope, region, and instance.'),
+          status?: {
+            instanceId?: string(name='instanceId', description='The actual storage instance ID. For the Prometheus type, this is the Prometheus instance ID.', example='prom-0123456789abcdef'),
+            interURL?: string(name='interURL', description='The public network access endpoint of the storage instance.', example='https://cn-hangzhou.arms.aliyuncs.com'),
+            intraURL?: string(name='intraURL', description='The internal network endpoint of the storage instance.', example='https://cn-hangzhou-intranet.arms.aliyuncs.com'),
+            name?: string(name='name', description='The name of the storage status record.', example='storage-prometheus'),
+            project?: string(name='project', description='The project to which data is actually written.', example='cms-project'),
+            promMetricStore?: string(name='promMetricStore', description='The name of the Prometheus metric store. This field is empty for non-Prometheus storage.', example='metricstore-example'),
+            region?: string(name='region', description='The region where the actual storage instance resides.', example='cn-hangzhou'),
+            storageType?: string(name='storageType', description='The actual storage type, which uses the same set of values as spec.storageType.', example='Prometheus'),
+            workspace?: string(name='workspace', description='The name of the workspace to which the actual storage belongs.', example='default'),
+          }(name='status', description='The actual status of the storage instance, including the instance ID, project, and access endpoints.'),
+        }
+      ](name='storages', description='The storage instances associated with this release.'),
+      workspace?: string(name='workspace', description='The name of the workspace to which this release belongs.', example='default'),
+    }
+  ](name='releases', description='The add-on releases on the current page. Use the nextToken value in the response to query the next page.'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which is used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  total?: long(name='total', description='The total number of releases that meet the query conditions, including those on subsequent pages that have not been returned.', example='1'),
+}
+
+model ListWorkspaceAddonReleasesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListWorkspaceAddonReleasesResponseBody(name='body'),
+}
+
+/**
+  * @description Queries installed add-on releases in the current region by workspace, add-on name, and environment type. Returns the release status, associated storage, and the entity query statement after intersecting with the entity types bound to the add-on.
+  * @param request  the request parameters of ListWorkspaceAddonReleases  ListWorkspaceAddonReleasesRequest
+  * @return ListWorkspaceAddonReleasesResponse
+ */
+async function listWorkspaceAddonReleases(request: ListWorkspaceAddonReleasesRequest): ListWorkspaceAddonReleasesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListWorkspaceAddonReleases', 'GET', '/workspaces/{workspace}/addon-releases', 'json', false, 'json', request);
 }
 
 model ListWorkspacesRequest {
@@ -13097,7 +13197,7 @@ async function reflectEntityPortrait(request: ReflectEntityPortraitRequest): Ref
 }
 
 model RenderAlertMetricRequest {
-  alertMetricId: string(name='alertMetricId', description='The metric group key used to filter metrics under the group.
+  alertMetricId: string(name='alertMetricId', description='The metric group key used to filter metrics within the group.
 
 This parameter is required.', example='metric-group-123', position='Path'),
   regionId?: string(name='RegionId', position='Host'),
@@ -13106,12 +13206,12 @@ This parameter is required.', example='metric-group-123', position='Path'),
   ](name='filterValues', description='The filter condition values.', shrink='json', position='Query'),
   paramValues?: [
     AlertRuleAlertMetricInputParamValue
-  ](name='paramValues', description='The actual values of the parameters. This parameter is required if user input is involved, such as INPUT_PARAM or SELECT_PARAM types. Read-only text parameters of the TEXT_PARAM type do not need to be provided.', shrink='json', position='Query'),
+  ](name='paramValues', description='The actual values of the parameters. This parameter is required if user input is involved, such as for INPUT_PARAM or SELECT_PARAM types. Read-only text parameters of the TEXT_PARAM type are not required.', shrink='json', position='Query'),
 }
 
 model RenderAlertMetricResponseBody = {
-  alertMetricId?: string(name='alertMetricId', description='The input metric ID used to confirm the request source.', example='metric-group-123'),
-  expr?: string(name='expr', description='The rendered complete query expression that can be directly executed.', example='avg(container_cpu_usage_seconds_total{instance="i-abc123", region="cn-hangzhou"}) by (pod)'),
+  alertMetricId?: string(name='alertMetricId', description='The input metric ID used to identify the request source.', example='metric-group-123'),
+  expr?: string(name='expr', description='The fully rendered query expression that can be directly executed.', example='avg(container_cpu_usage_seconds_total{instance="i-abc123", region="cn-hangzhou"}) by (pod)'),
   requestId?: string(name='requestId', description='The unique ID of the request.', example='0CEC5375-C554-562B-A65F-*****'),
 }
 
@@ -14333,37 +14433,43 @@ async function updateMaintainWindow(request: UpdateMaintainWindowRequest): Updat
 }
 
 model UpdateManagedCollectorRequest {
-  workspace: string(name='workspace', description='工作空间名称。须为当前账号和请求地域下已存在的工作空间，默认工作空间使用 default。
+  workspace: string(name='workspace', description='The name of the workspace. The workspace must already exist under the current account and in the requested region. Use default for the default workspace.
 
 This parameter is required.', example='default', position='Path'),
-  collectorId: string(name='collectorId', description='托管 Collector 实例标识。创建接口返回该值；查询、修改和删除时使用同一实例标识。
+  collectorId: string(name='collectorId', description='The identity of the managed Collector instance. This value is returned by the create operation. Use the same instance identity for query, update, and delete operations.
 
 This parameter is required.', example='mc-0123456789abcdef0123456789abcdef', position='Path'),
-  clientToken?: string(name='clientToken', description='幂等令牌，非预检的创建和修改请求须提供。长度为 1 至 64 个可见 ASCII 字符；同一请求重试时沿用原值，不同配置变更使用新值。', example='collector-create-20261210-001', position='Body'),
-  collectorVersion?: string(name='collectorVersion', description='Collector 开源版本号。可选值由当前地域的 ListManagedCollectorRuntimeVersions 返回；切换版本时同时提交与目标版本匹配的完整 configYaml。', example='0.165.0', position='Body'),
-  configYaml?: string(name='configYaml', description='该版本 Collector 使用的完整原生 YAML 字符串，UTF-8 编码不超过 256 KiB。OTLP receiver 协议须与选定的 protocols 一致；Trace pipeline 可引用平台注入的 otlp_grpc/arms exporter。', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n', position='Body'),
-  dryRun?: boolean(name='dryRun', description='是否仅执行管控预检。true 只返回预检结果，不创建或更新实例；false 受理实际变更，默认 false。', example='false', position='Body'),
-  expectedVersion?: long(name='expectedVersion', description='并发校验的实例修订号。先调用 GetManagedCollector 取得 collector.revision，再将该值原样传入；修订不匹配时本次修改不会受理。', example='1', position='Body'),
-  protocols?: [ string ](name='protocols', description='已开启的 OTLP 接收协议集合，可包含 grpc 和 http，分别对应 4317、4318 端口。', example='["grpc", "http"]', position='Body'),
-  restorePrevious?: boolean(name='restorePrevious', description='是否恢复上一版运行配置。true 时不与 collectorVersion、configYaml、protocols 或 tlsSecretRef 的新值同时提交；默认 false。', example='false', position='Body'),
+  clientToken?: string(name='clientToken', description='The idempotency token, which is required for create and update requests that are not dry runs. The token must be 1 to 64 printable ASCII characters in length. Use the original value when you retry the same request, and use a new value for different configuration changes.', example='collector-create-20261210-001', position='Body'),
+  collectorVersion?: string(name='collectorVersion', description='The open-source version number of the Collector. Valid values are returned by ListManagedCollectorRuntimeVersions in the current region. When you switch versions, submit the complete configYaml that matches the target version at the same time.', example='0.165.0', position='Body'),
+  configYaml?: string(name='configYaml', description='The complete native YAML string used by this version of the Collector. The UTF-8 encoded string cannot exceed 256 KiB. The OTLP receiver protocols must be consistent with the selected protocols. The trace pipeline can reference the platform-injected otlp_grpc or arms exporter.', example='receivers:\\n  otlp:\\n    protocols:\\n      grpc: {}\\n      http: {}\\nprocessors:\\n  batch: {}\\nservice:\\n  pipelines:\\n    traces:\\n      receivers: [otlp]\\n      processors: [batch]\\n      exporters: [otlp_grpc/arms]\\n', position='Body'),
+  dryRun?: boolean(name='dryRun', description='Specifies whether to perform only a control plane dry run. If you set this parameter to true, only the dry run result is returned, and no instance is created or updated. If you set this parameter to false, the actual changes are processed. Default value: false.', example='false', position='Body'),
+  expectedVersion?: long(name='expectedVersion', description='The instance revision number for concurrency validation. Call GetManagedCollector to obtain the collector.revision value and pass it as is. The update request is rejected if the revision does not match.', example='1', position='Body'),
+  protocols?: [ string ](name='protocols', description='The set of enabled OTLP receiver protocols. The set can include grpc and http, which correspond to ports 4317 and 4318, respectively.', example='["grpc", "http"]', position='Body'),
+  restorePrevious?: boolean(name='restorePrevious', description='Specifies whether to restore the previous running configuration. If you set this parameter to true, do not submit new values for collectorVersion, configYaml, protocols, or tlsSecretRef at the same time. Default value: false.', example='false', position='Body'),
   telemetry?: {
-    enabled?: boolean(name='enabled', description='是否向指定客户 SLS Project 投递 Collector 自监控日志和指标。true 表示开启，false 表示关闭。', example='false'),
-    project?: string(name='project', description='客户自监控日志和指标的目标 SLS Project 名称。开启投递时使用当前账号下已存在、已授权的 Project。', example='collector-telemetry-example'),
-    regionId?: string(name='regionId', description='自监控目标 SLS Project 所在的地域 ID；应与指定 Project 的实际地域一致。', example='cn-shanghai'),
-  }(name='telemetry', description='Collector 自监控日志和指标向客户 SLS Project 投递的配置或结果。', position='Body'),
-  tlsSecretRef?: string(name='tlsSecretRef', description='已授权的 OTLP 接收端双向 TLS 凭证引用名称。使用平台可解析的引用，不在本参数中提交证书或私钥正文。', example='collector-tls', position='Body'),
+    enabled?: boolean(name='enabled', description='Specifies whether to deliver Collector self-monitoring logs and metrics to the specified customer SLS project. Valid values:
+- true: Enabled.
+- false: Disabled.', example='false'),
+    project?: string(name='project', description='The name of the destination SLS project for customer self-monitoring logs and metrics. When delivery is enabled, use an existing and authorized project under the current account.', example='collector-telemetry-example'),
+    regionId?: string(name='regionId', description='The region ID of the destination SLS project for self-monitoring. This value must be consistent with the actual region of the specified project.', example='cn-shanghai'),
+  }(name='telemetry', description='The configuration or result of delivering Collector self-monitoring logs and metrics to a customer Simple Log Service (SLS) project.', position='Body'),
+  tlsSecretRef?: string(name='tlsSecretRef', description='The reference name of the authorized mutual TLS credentials for the OTLP receiver. Use a reference that can be resolved by the platform. Do not submit the certificate or private key content in this parameter.', example='collector-tls', position='Body'),
 }
 
 model UpdateManagedCollectorResponseBody = {
-  collectorId?: string(name='collectorId', description='托管 Collector 实例标识。创建接口返回该值；查询、修改和删除时使用同一实例标识。', example='mc-0123456789abcdef0123456789abcdef'),
-  requestId?: string(name='requestId', description='本次请求的唯一标识，用于定位服务端请求和排查问题。', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  revision?: long(name='revision', description='实例修订号，表示管控已受理的实例变更修订。修改时将查询得到的当前值传入 expectedVersion。', example='1'),
-  status?: string(name='status', description='实例状态：Creating（创建中）、Running（运行中）、Updating（更新中）、Failed（失败）、Deleting（删除中）、Deleted（已删除）。操作受理后的状态不代表异步部署或清理已经完成。', example='Updating'),
+  collectorId?: string(name='collectorId', description='The identity of the managed Collector instance. This value is returned by the create operation. Use the same instance identity for query, update, and delete operations.', example='mc-0123456789abcdef0123456789abcdef'),
+  requestId?: string(name='requestId', description='The unique ID of the request, which is used to locate server-side requests and troubleshoot issues.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  revision?: long(name='revision', description='The instance revision number, which indicates the instance change revision accepted by the control plane. Pass the current value obtained from a query to expectedVersion when you update the instance.', example='1'),
+  status?: string(name='status', description='Instance status of the instance. Valid values: Creating, Running, Updating, Failed, Deleting, and Deleted. Instance status after an operation is accepted does not indicate that the asynchronous deployment or cleanup is complete.', example='Updating'),
   validation?: {
-    listenersChange?: boolean(name='listenersChange', description='本次变更是否涉及私网接收协议的监听调整。true 表示需要调整，false 表示不需要。', example='false'),
-    podReplacement?: boolean(name='podReplacement', description='本次变更是否涉及工作负载替换。true 表示需要替换，false 表示不需要。', example='true'),
-    valid?: boolean(name='valid', description='本次管控预检是否通过。true 表示通过；预检不启动 Collector，也不替代目标开源版本运行后的配置兼容性验证。', example='true'),
-  }(name='validation', description='管控预检结果；仅 dryRun 请求返回，不启动 Collector。'),
+    listenersChange?: boolean(name='listenersChange', description='Specifies whether this change involves listener adjustments for the private network receiver protocols. Valid values:
+- true: Adjustment is required.
+- false: Adjustment is not required.', example='false'),
+    podReplacement?: boolean(name='podReplacement', description='Specifies whether this change involves workload replacement. Valid values:
+- true: Replacement is required.
+- false: Replacement is not required.', example='true'),
+    valid?: boolean(name='valid', description='Specifies whether the control plane dry run is passed. A value of true indicates that the dry run is passed. The dry run does not start the Collector or replace the configuration compatibility verification after the target open-source version runs.', example='true'),
+  }(name='validation', description='The control plane dry run result. This parameter is returned only for dry run requests and does not start the Collector.'),
 }
 
 model UpdateManagedCollectorResponse = {
@@ -14373,7 +14479,7 @@ model UpdateManagedCollectorResponse = {
 }
 
 /**
-  * @description 修改指定实例的原生 YAML、开源版本、OTLP 接收协议、TLS 凭证引用或客户自监控投递配置，也可请求恢复上一版运行配置。
+  * @description Modifies the native YAML, open-source version, OTLP receiver protocols, TLS credential references, or customer self-monitoring delivery configurations of a specified instance, or requests to restore the previous running configuration.
   * @param request  the request parameters of UpdateManagedCollector  UpdateManagedCollectorRequest
   * @return UpdateManagedCollectorResponse
  */
@@ -14728,10 +14834,10 @@ async function updatePrometheusUserSetting(request: UpdatePrometheusUserSettingR
 }
 
 model UpdatePrometheusViewRequest {
-  prometheusViewId: string(name='prometheusViewId', description='The instance ID of the Prometheus view graph instance.
+  prometheusViewId: string(name='prometheusViewId', description='The graph instance ID of the Prometheus view.
 
 This parameter is required.', example='rw-xxxxxxxx', position='Path'),
-  authFreeReadPolicy?: string(name='authFreeReadPolicy', description='The authentication-free read policy. IP CIDR blocks and VPC IDs are supported.', example='{
+  authFreeReadPolicy?: string(name='authFreeReadPolicy', description='The authentication-free read policy, which supports IP address ranges and VPC IDs.', example='{
   "SourceIp": [
     "192.168.1.0/24",
     "172.168.2.22"
@@ -14740,14 +14846,14 @@ This parameter is required.', example='rw-xxxxxxxx', position='Path'),
     "vpc-xx1",
     "vpc-xx2"
   ]
-}', deprecated='true', position='Body'),
-  enableAuthFreeRead?: boolean(name='enableAuthFreeRead', description='Specifies whether authentication-free read is supported.', example='true', deprecated='true', position='Body'),
+}', position='Body'),
+  enableAuthFreeRead?: boolean(name='enableAuthFreeRead', description='Specifies whether authentication-free read is supported.', example='true', position='Body'),
   enableAuthToken?: boolean(name='enableAuthToken', description='Specifies whether authToken is supported.', example='false', position='Body'),
   prometheusInstances?: [ 
     {
       prometheusInstanceId?: string(name='prometheusInstanceId', description='The instance ID.', example='c7ba84651c71e442c8d0653085d862164'),
       regionId?: string(name='regionId', description='The region.', example='cn-north-2-gov-1'),
-      userId?: string(name='userId', description='The user ID.', example='16727123456789'),
+      userId?: string(name='userId', description='The ID of the user.', example='16727123456789'),
     }
   ](name='prometheusInstances', description='The list of Prometheus instances.', position='Body'),
   prometheusViewName?: string(name='prometheusViewName', description='The name of the Prometheus view.', example='test-prom-view-name', position='Body'),
@@ -14756,7 +14862,7 @@ This parameter is required.', example='rw-xxxxxxxx', position='Path'),
 }
 
 model UpdatePrometheusViewResponseBody = {
-  prometheusViewId?: string(name='prometheusViewId', description='The instance ID of the Prometheus view graph instance.', example='rw-xxxxxx'),
+  prometheusViewId?: string(name='prometheusViewId', description='The graph instance ID of the Prometheus view.', example='rw-xxxxxx'),
   requestId?: string(name='requestId', description='Id of the request', example='64D964F5-76C7-19A2-9399-457744AB3619'),
 }
 
