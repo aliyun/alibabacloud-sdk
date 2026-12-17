@@ -855,29 +855,26 @@ async function addAppLoginMethod(request: AddAppLoginMethodRequest): AddAppLogin
 
 model AggregateAppDatabaseRecordsRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Specify a site that the current account has permissions to manage and for which standard CMS is initialized.', example='WS20261215090000000001', position='Query'),
-  distinctField?: string(name='DistinctField', description='The name of the field used to query distinct values. This parameter applies only to the distinct_values mode.', example='status', position='Query'),
-  filters?: [ map[string]any ](name='Filters', description='The list of filter conditions. Each condition specifies a field (Field), an operator (Op), and a comparison value (Value).', shrink='json', position='Query'),
-  groupBy?: [ string ](name='GroupBy', description='The list of grouping fields. You can specify up to two fields. This parameter is used only in group_agg mode.', shrink='json', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permissions to manage and that has been initialized with the standard CMS.', example='WS20261215090000000001', position='Query'),
+  distinctField?: string(name='DistinctField', description='The name of the field used to query distinct values. This parameter is only applicable to the distinct_values mode.', example='status', position='Query'),
+  filters?: [ map[string]any ](name='Filters', description='The filter conditions in JSON format.', shrink='json', position='Body'),
+  groupBy?: [ string ](name='GroupBy', description='The array of grouping fields.', shrink='json', position='Body'),
   includeDeleted?: boolean(name='IncludeDeleted', description='Specifies whether to include soft-deleted primary records. Default value: false.', example='false', position='Query'),
-  limit?: int32(name='Limit', description='The maximum number of rows to return in the aggregation results. Maximum value: 2000.', example='100', position='Query'),
-  metrics?: [  map[string]any ](name='Metrics', description='The list of aggregation metrics. The Op parameter supports count, min, and max. The Field parameter specifies the field to be aggregated, and the Alias parameter specifies the name of the result column.', shrink='json', position='Query'),
-  mode?: string(name='Mode', description='The statistical method. Valid values:
-- group_agg: Performs grouping and aggregation by field.
-- distinct_values: Queries values to deduplicate.
-- jsonb_specs_summary: Summarizes product specifications.', example='group_agg', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products represents products.', example='products', position='Query'),
+  limit?: int32(name='Limit', description='The maximum number of rows to return for the statistical results. Maximum value: 2000.', example='100', position='Query'),
+  metrics?: [ map[string]any ](name='Metrics', description='The array of aggregation metrics.', shrink='json', position='Body'),
+  mode?: string(name='Mode', description='The statistical method. group_agg performs grouping and aggregation by field, distinct_values queries deduplicate values, and jsonb_specs_summary summarizes item specifications.', example='group_agg', position='Query'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The available options depend on the operation. For example, products represents items.', example='products', position='Query'),
 }
 
 model AggregateAppDatabaseRecordsResponseBody = {
   code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
-    rows?: [  map[string]any ](name='Rows', description='The grouping and aggregation results. Each row contains the grouping fields and the metrics named by the Alias parameter.'),
-    specs?: [  map[string]any ](name='Specs', description='The list of available values summarized by product specification name.'),
+    rows?: [ map[string]any ](name='Rows', description='The grouping and aggregation results. Each row contains the grouping fields and metrics named by their aliases.'),
+    specs?: [ map[string]any ](name='Specs', description='The list of available values summarized by item specification name.'),
     values?: [ any ](name='Values', description='The list of distinct values for the specified field.'),
-  }(name='Data', description='The aggregation results of the site content records.'),
-  message?: string(name='Message', description='The error message returned when the request fails.', example='You do not have permissions to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+  }(name='Data', description='The results of aggregating site content records.'),
+  message?: string(name='Message', description='The error message returned when the request fails.', example='You do not have permission to access the target site'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
   success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
 }
 
@@ -893,7 +890,7 @@ model AggregateAppDatabaseRecordsResponse = {
  */
 async function aggregateAppDatabaseRecords(request: AggregateAppDatabaseRecordsRequest): AggregateAppDatabaseRecordsResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'AggregateAppDatabaseRecords', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'AggregateAppDatabaseRecords', 'POST', '/', 'json', true, 'form', request);
 }
 
 model AllocateSupabaseForAdminRequest {
@@ -1092,25 +1089,25 @@ async function batchCheckResourceMeasure(request: BatchCheckResourceMeasureReque
 
 model BatchUpdateAppDatabaseRecordsRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Specify a site that the current account has permissions to manage and for which standard CMS is initialized.', example='WS20261215090000000001', position='Query'),
-  expectedRevisions?: map[string]long(name='ExpectedRevisions', description='The mapping of record UUIDs to expected version numbers. When updating versioned records by using Ids, you must provide a version for each record.', example='{"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21":2}', shrink='json', position='Query'),
-  filters?: [ map[string]any ](name='Filters', description='Used only to clear placeholder data. Only one condition is allowed: is_sample equals true. In this case, set is_deleted to true in Patch and omit Ids.', shrink='json', position='Query'),
-  ids?: [ string ](name='Ids', description='The UUIDs of the records to be updated. This parameter is mutually exclusive with Filters.', shrink='json', position='Query'),
-  limit?: int32(name='Limit', description='The maximum number of records to process in this request. The maximum value is 200.', example='50', position='Query'),
-  patch?: map[string]any(name='Patch', description='Contains only the writable columns to be modified. Fields not specified retain their original values.', example='{"title":"Thickened recycled paper bag"}', shrink='json', position='Query'),
-  table?: string(name='Table', description='The name of the site content table in lowercase. The valid values depend on the operation. For example, products indicates commodities.', example='products', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Specify a site that the current account has permissions to manage and that has standard CMS initialized.', example='WS20261215090000000001', position='Query'),
+  expectedRevisions?: map[string]long(name='ExpectedRevisions', description='The mapping from primary keys to expected versions.', shrink='json', position='Body'),
+  filters?: [ map[string]any ](name='Filters', description='The filter conditions in JSON format. This parameter is mutually exclusive with ids. All matched records are updated.', shrink='json', position='Body'),
+  ids?: [ string ](name='Ids', description='The primary keys of the records to update. This parameter is mutually exclusive with filters.', shrink='json', position='Body'),
+  limit?: int32(name='Limit', description='The maximum number of records to process in this request. Maximum value: 200.', example='50', position='Query'),
+  patch?: map[string]any(name='Patch', description='The unified update payload in JSON format. The fields must be included in the write whitelist.', shrink='json', position='Body'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products indicates commodities.', example='products', position='Query'),
 }
 
 model BatchUpdateAppDatabaseRecordsResponseBody = {
   code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
-    affectedCount?: int32(name='AffectedCount', description='The number of records that are successfully updated.', example='1'),
-    failedItems?: [  map[string]any ](name='FailedItems', description='The list of records that fail to be updated, including the original index, record identifier, and cause of failure.'),
-    updatedIds?: [ string ](name='UpdatedIds', description='The UUIDs of the records that are successfully updated.'),
-  }(name='Data', description='The result of batch updating site content records.'),
-  message?: string(name='Message', description='The error message returned when the request fails.', example='No permissions to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
-  success?: boolean(name='Success', description='Indicates whether the request is successful. For batch operations, also check the processing result of each record.', example='true'),
+    affectedCount?: int32(name='AffectedCount', description='The number of records that were successfully updated.', example='1'),
+    failedItems?: [ map[string]any ](name='FailedItems', description='The list of records that failed to update, including the original sequence number, record identifier, and failure cause.'),
+    updatedIds?: [ string ](name='UpdatedIds', description='The UUIDs of the records that were successfully updated.'),
+  }(name='Data', description='The results of the batch update of site content records.'),
+  message?: string(name='Message', description='The error message returned when the request fails.', example='You do not have permissions to access the target site'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
 }
 
 model BatchUpdateAppDatabaseRecordsResponse = {
@@ -1125,30 +1122,30 @@ model BatchUpdateAppDatabaseRecordsResponse = {
  */
 async function batchUpdateAppDatabaseRecords(request: BatchUpdateAppDatabaseRecordsRequest): BatchUpdateAppDatabaseRecordsResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'BatchUpdateAppDatabaseRecords', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'BatchUpdateAppDatabaseRecords', 'POST', '/', 'json', true, 'form', request);
 }
 
 model BatchUpsertAppDatabaseRecordsRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permissions to manage and that has the standard CMS initialized.', example='WS20261215090000000001', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that is managed by the current account and has the standard CMS initialized.', example='WS20261215090000000001', position='Query'),
   conflictKey?: string(name='ConflictKey', description='The key used to determine whether a record already exists. Use external_sync_key for products, articles, cases, blogs, and media. Use type_slug for categories. Use relation_edge for content associations.', example='external_sync_key', position='Query'),
-  limit?: int32(name='Limit', description='The maximum number of records to process in this request. The maximum value is 200.', example='50', position='Query'),
-  onExisting?: string(name='OnExisting', description='The processing method when a valid record is matched. require_revision updates the record by version, and skip skips existing versioned records.', example='require_revision', position='Query'),
-  records?: [ map[string]any ](name='Records', description='Each element is a record that contains the fields corresponding to the conflict key. When an existing versioned record is matched and updated, provide ExpectedRevision in the element.', shrink='json', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The available options depend on the operation. For example, products represents items.', example='products', position='Query'),
+  limit?: int32(name='Limit', description='The maximum number of records to process in this request. Maximum value: 200.', example='50', position='Query'),
+  onExisting?: string(name='OnExisting', description='The action to take when an active record is matched. require_revision updates the record by version. skip skips existing versioned records.', example='require_revision', position='Query'),
+  records?: [ map[string]any ](name='Records', description='The array of records. The fields must be included in the write whitelist.', shrink='json', position='Body'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products represents products.', example='products', position='Query'),
 }
 
 model BatchUpsertAppDatabaseRecordsResponseBody = {
   code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
     failedCount?: int32(name='FailedCount', description='The number of records that failed to be processed.', example='0'),
-    results?: [  map[string]any ](name='Results', description='The processing results of individual records. Locate the input record by the original sequence number and determine whether it was successful based on the status.'),
-    skippedCount?: int32(name='SkippedCount', description='The number of records skipped according to the processing strategy.', example='1'),
+    results?: [ map[string]any ](name='Results', description='The processing result of each record. You can locate the input record by its original index and determine whether the operation was successful based on the status.'),
+    skippedCount?: int32(name='SkippedCount', description='The number of records skipped based on the processing policy.', example='1'),
     successCount?: int32(name='SuccessCount', description='The number of records that were successfully created or updated.', example='2'),
     totalCount?: int32(name='TotalCount', description='The total number of records submitted in this batch.', example='3'),
   }(name='Data', description='The results of batch creating or updating site content records.'),
   message?: string(name='Message', description='The error message returned when the request fails.', example='No permissions to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
   success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
 }
 
@@ -1164,7 +1161,7 @@ model BatchUpsertAppDatabaseRecordsResponse = {
  */
 async function batchUpsertAppDatabaseRecords(request: BatchUpsertAppDatabaseRecordsRequest): BatchUpsertAppDatabaseRecordsResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'BatchUpsertAppDatabaseRecords', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'BatchUpsertAppDatabaseRecords', 'POST', '/', 'json', true, 'form', request);
 }
 
 model BindAppDomainRequest {
@@ -1681,10 +1678,10 @@ function createAppChatWithResponseIterable(request: CreateAppChatRequest): itera
 
 model CreateAppDatabaseRecordRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that is managed by the current account and initialized with the standard CMS.', example='WS20261215090000000001', position='Query'),
-  clientToken?: string(name='ClientToken', description='The idempotency token used to identify a specific creation request. Keep the token and request content unchanged when you retry the request.', example='catalog-001-create-01', position='Query'),
-  record?: map[string]any(name='Record', description='The record to be created. The keys are writable column names, and the values must match the data types of the columns. To add a product, you must provide the title and slug.', example='{"title":"Recycled paper bag","slug":"paper-bag","status":"draft"}', shrink='json', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The valid values depend on the operation. For example, products represents product data.', example='products', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permission to manage and that has standard CMS initialized.', example='WS20261215090000000001', position='Query'),
+  clientToken?: string(name='ClientToken', description='The idempotency token used to identify the same creation request. Keep the token and request content unchanged when you retry the request.', example='catalog-001-create-01', position='Query'),
+  record?: map[string]any(name='Record', description='The record in JSON format. The fields must be included in the write whitelist.', shrink='json', position='Body'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The available options depend on the operation. For example, products refers to the products table.', example='products', position='Query'),
 }
 
 model CreateAppDatabaseRecordResponseBody = {
@@ -1695,7 +1692,7 @@ model CreateAppDatabaseRecordResponseBody = {
   }(name='Data', description='The result of creating the site content record.'),
   message?: string(name='Message', description='The error message returned when the request fails.', example='No permission to access the target site'),
   requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
+  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, you must also check the processing result of each record.', example='true'),
 }
 
 model CreateAppDatabaseRecordResponse = {
@@ -1710,7 +1707,7 @@ model CreateAppDatabaseRecordResponse = {
  */
 async function createAppDatabaseRecord(request: CreateAppDatabaseRecordRequest): CreateAppDatabaseRecordResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'CreateAppDatabaseRecord', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'CreateAppDatabaseRecord', 'POST', '/', 'json', true, 'form', request);
 }
 
 model CreateAppInstanceRequest {
@@ -2343,25 +2340,25 @@ async function createRbacRole(request: CreateRbacRoleRequest): CreateRbacRoleRes
 
 model DeleteAppDatabaseRecordRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permissions to manage and that has standard CMS initialized.', example='WS20261215090000000001', position='Query'),
-  checkReferences?: boolean(name='CheckReferences', description='Specifies whether to check reference relationships. This check is mandatory when deleting categories or single pages, and false is not allowed.', example='true', position='Query'),
-  expectedRevision?: long(name='ExpectedRevision', description='Required when modifying a record with a version number. Use the revision returned when reading the record. If a version conflict occurs, re-read the record first.', example='2', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permissions to manage and that has been initialized with the standard CMS.', example='WS20261215090000000001', position='Query'),
+  checkReferences?: boolean(name='CheckReferences', description='Specifies whether to check reference relationships. This parameter must be set to true when you delete categories or single pages.', example='true', position='Query'),
+  expectedRevision?: long(name='ExpectedRevision', description='Required when modifying a record that has a version number. Use the revision returned when you read the record. If a version conflict occurs, re-read the record first.', example='2', position='Query'),
   id?: string(name='Id', description='The UUID of the target record.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The available options depend on the operation. For example, products represents products.', example='products', position='Query'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The valid values depend on the operation. For example, products represents commodities.', example='products', position='Query'),
 }
 
 model DeleteAppDatabaseRecordResponseBody = {
   code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
-    alreadyDeleted?: boolean(name='AlreadyDeleted', description='Indicates whether the record was already soft deleted before the request. Repeated deletions do not update the version or deletion time.', example='false'),
-    deleted?: boolean(name='Deleted', description='Indicates whether a soft delete was performed in this request.', example='true'),
-    deletedAt?: string(name='DeletedAt', description='The time when the record was first soft deleted.', example='2026-12-15T08:30:20Z'),
+    alreadyDeleted?: boolean(name='AlreadyDeleted', description='Indicates whether the record was already soft-deleted before the request. Repeated deletions do not update the version or deletion time.', example='false'),
+    deleted?: boolean(name='Deleted', description='Indicates whether the soft delete operation is performed in the current request.', example='true'),
+    deletedAt?: string(name='DeletedAt', description='The time when the record was first soft-deleted.', example='2026-12-15T08:30:20Z'),
     id?: string(name='Id', description='The UUID of the processed record.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21'),
-    revision?: long(name='Revision', description='The record version number after the operation is completed, which can be used for the next version check.', example='3'),
+    revision?: long(name='Revision', description='The version number of the record after the operation is completed. You can use this version number for the next version check.', example='3'),
   }(name='Data', description='The result of soft deleting the site content record.'),
   message?: string(name='Message', description='The error message returned when the request fails.', example='No permission to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, you should also check the processing result of each record.', example='true'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful. For batch operations, also check the processing result of each record.', example='true'),
 }
 
 model DeleteAppDatabaseRecordResponse = {
@@ -3079,14 +3076,14 @@ This parameter is required.', example='WS20261216000000000001', position='Query'
 
 model GenerateAppInstanceShareUrlForPartnerResponseBody = {
   module?: {
-    expireTime?: long(name='ExpireTime', description='Returned only when the status is READY. The expiration time of the share URL, which is a UNIX timestamp in milliseconds.', example='1797436800000'),
-    failureReason?: string(name='FailureReason', description='The build failure description returned when the status is FAILED. You can use this description to provide feedback to the customer about the failure.', example='The current preview build failed. Generate the share preview again'),
-    publishOrderId?: long(name='PublishOrderId', description='The publish order ID of the current PC preview. Use this ID and the BizId of the same site to continue querying during the build process.', example='801234567890123456'),
+    expireTime?: long(name='ExpireTime', description='Returned only when the status is READY. The expiration time of the sharing URL. The value is a UNIX timestamp in milliseconds.', example='1797436800000'),
+    failureReason?: string(name='FailureReason', description='Returned when the status is FAILED. The description of the build failure, which can be used to provide feedback to the customer about the failure.', example='The current preview build failed. Regenerate the sharing preview'),
+    publishOrderId?: long(name='PublishOrderId', description='The publish order ID of the current PC preview. Use this ID and the BizId of the same site for subsequent queries during the build process.', example='801234567890123456'),
     shareUrl?: string(name='ShareUrl', description='Returned only when the status is READY. The complete PC build preview URL that contains the access token. Protect the access URL and token, and do not write them to logs.', example='https://preview.example.com/build/801234567890123456?token=demo-only'),
-    status?: string(name='Status', description='The build status. PUBLISHING indicates that the build is still in progress and you should continue to query by using the original ID. READY indicates that the preview is ready to be shared. FAILED indicates that the current build failed and you can read FailureReason for details.', example='READY'),
-    tempShortUrl?: string(name='TempShortUrl', description='Returned only when the status is READY. The temporary share short URL that points to the same build preview.', example='https://share.example.com/p/7qQ92mn'),
-  }(name='Module', description='The build status, original publish order ID, and conditionally returned share result of the PC share preview.'),
-  requestId?: string(name='RequestId', description='The unique identifier of the current OpenAPI request, which is used to troubleshoot the call result.', example='4F795B1E-6214-4B2F-8D98-308C1CD0A6DA'),
+    status?: string(name='Status', description='The build status. PUBLISHING indicates that the build is still in progress. Use the original ID for subsequent queries. READY indicates that the preview is ready to be shared. FAILED indicates that the current build failed. You can read FailureReason for details.', example='READY'),
+    tempShortUrl?: string(name='TempShortUrl', description='Returned only when the status is READY. The temporary sharing short URL that points to the same build preview.', example='https://share.example.com/p/7qQ92mn'),
+  }(name='Module', description='The build status, original publish order ID, and conditionally returned sharing result of the PC sharing preview.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the OpenAPI request, which is used to troubleshoot the call result.', example='4F795B1E-6214-4B2F-8D98-308C1CD0A6DA'),
 }
 
 model GenerateAppInstanceShareUrlForPartnerResponse = {
@@ -3323,23 +3320,23 @@ async function getAppConversationLockStatus(request: GetAppConversationLockStatu
 
 model GetAppDatabaseRecordRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permissions to manage and that has been initialized with the standard CMS.', example='WS20261215090000000001', position='Query'),
-  id?: string(name='Id', description='The UUID of the record. If you specify Id, you cannot specify LookupKey at the same time.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
-  include?: [ string ](name='Include', description='The associated data to return at the same time. For products, you can expand product_skus and product_category_links.', shrink='json', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Specify a site that the current account has permissions to manage and that is initialized with the standard CMS.', example='WS20261215090000000001', position='Query'),
+  id?: string(name='Id', description='The UUID of the record. You cannot specify both Id and LookupKey.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
+  include?: [ string ](name='Include', description='The array of allowed expanded association aliases.', shrink='json', position='Body'),
   includeDeleted?: boolean(name='IncludeDeleted', description='Specifies whether to include soft-deleted primary records. Default value: false.', example='false', position='Query'),
   includeDeletedChildren?: boolean(name='IncludeDeletedChildren', description='Specifies whether to include soft-deleted child records when expanding associated data. Default value: false.', example='false', position='Query'),
-  lookupKey?: map[string]any(name='LookupKey', description='Looks up a record by business key. You can query products by Slug or ExternalSyncKey. For categories, you must specify both CategoryType and Slug. You cannot specify this parameter and Id at the same time.', example='{"Slug":"paper-bag"}', shrink='json', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use lowercase table names. The valid values depend on the operation. For example, products represents products.', example='products', position='Query'),
+  lookupKey?: map[string]any(name='LookupKey', description='The unique business key in JSON format. Specify at least one of Id and LookupKey.', shrink='json', position='Body'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products represents products.', example='products', position='Query'),
 }
 
 model GetAppDatabaseRecordResponseBody = {
-  code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
+  code?: string(name='Code', description='The error code returned if the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
-    record?: map[string]any(name='Record', description='The record returned by this operation. The fields depend on the target table.', example='{"id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21","title":"Recycled paper bag","slug":"paper-bag","status":"draft","revision":3}'),
+    record?: map[string]any(name='Record', description='The record returned by the operation. The fields depend on the target table.', example='{"id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21","title":"Recycled paper bag","slug":"paper-bag","status":"draft","revision":3}'),
   }(name='Data', description='The result of querying a single site content record.'),
-  message?: string(name='Message', description='The error message returned when the request fails.', example='No permissions to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, you should also check the processing result of each record.', example='true'),
+  message?: string(name='Message', description='The error message returned if the request fails.', example='No permissions to access the target site'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
 }
 
 model GetAppDatabaseRecordResponse = {
@@ -3354,7 +3351,7 @@ model GetAppDatabaseRecordResponse = {
  */
 async function getAppDatabaseRecord(request: GetAppDatabaseRecordRequest): GetAppDatabaseRecordResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'GetAppDatabaseRecord', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'GetAppDatabaseRecord', 'POST', '/', 'json', true, 'form', request);
 }
 
 model GetAppDatabaseTableSchemasRequest {
@@ -8205,31 +8202,31 @@ async function pushResourceMeasure(request: PushResourceMeasureRequest): PushRes
 model QueryAppDatabaseRecordsRequest {
   regionId?: string(name='RegionId', position='Host'),
   bizId?: string(name='BizId', description='The business ID of the target site. Specify a site that the current account has permissions to manage and that has standard CMS initialized.', example='WS20261215090000000001', position='Query'),
-  cursor?: map[string]any(name='Cursor', description='The starting point for cursor pagination. Do not specify this parameter for the first query. For subsequent queries, pass the NextCursor value returned from the previous page exactly as it is, retaining the six decimal places for the UTC time.', example='{"UpdatedAt":"2026-12-15T08:30:20.123456Z","Id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21"}', shrink='json', position='Query'),
-  filters?: [ map[string]any ](name='Filters', description='The list of filter conditions. Each condition specifies a field, an operator, and a comparison value.', shrink='json', position='Query'),
-  include?: [ string ](name='Include', description='The associated data to return together with the main records. For products, you can expand product_skus and product_category_links.', shrink='json', position='Query'),
+  cursor?: map[string]any(name='Cursor', description='The cursor object that consists of UpdatedAt and Id.', shrink='json', position='Body'),
+  filters?: [ map[string]any ](name='Filters', description='The array of filters.', shrink='json', position='Body'),
+  include?: [ string ](name='Include', description='The array of relations to expand.', shrink='json', position='Body'),
   includeDeleted?: boolean(name='IncludeDeleted', description='Specifies whether to include soft-deleted primary records. Default value: false.', example='false', position='Query'),
   includeDeletedChildren?: boolean(name='IncludeDeletedChildren', description='Specifies whether to include soft-deleted child records when expanding associated data. Default value: false.', example='false', position='Query'),
-  needTotal?: boolean(name='NeedTotal', description='Specifies whether to calculate the total number of records that match the filter conditions. By default, this is calculated for offset pagination but not for cursor pagination.', example='true', position='Query'),
-  orderBy?: [  map[string]any ](name='OrderBy', description='The sorting rules for offset paging. The Direction property can be set to asc or desc. Cursor paging always sorts records by update time and primary key in ascending order.', shrink='json', position='Query'),
-  page?: int32(name='Page', description='The page number for offset pagination. Pages start from 1.', example='1', position='Query'),
-  pageSize?: int32(name='PageSize', description='The number of records per page. Default value: 20. The maximum value is 200 for offset pagination and 500 for cursor pagination.', example='20', position='Query'),
-  paginationMode?: string(name='PaginationMode', description='The pagination mode. Set the value to offset to query by page number, or cursor to query by cursor. Default value: offset.', example='offset', position='Query'),
-  select?: [ string ](name='Select', description='The list of field names to return. When synchronizing versioned records, include id, revision, and updated_at.', shrink='json', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products represents products.', example='products', position='Query'),
+  needTotal?: boolean(name='NeedTotal', description='Specifies whether to calculate the total number of records that meet the filter conditions. By default, standard pagination calculates the total number, whereas cursor pagination does not.', example='true', position='Query'),
+  orderBy?: [ map[string]any ](name='OrderBy', description='The sort array.', shrink='json', position='Body'),
+  page?: int32(name='Page', description='The page number for standard pagination. The value starts from 1.', example='1', position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of records per page. Default value: 20. The maximum value is 200 for standard pagination and 500 for cursor pagination.', example='20', position='Query'),
+  paginationMode?: string(name='PaginationMode', description='The pagination mode. offset queries by page number, and cursor queries by cursor. Default value: offset.', example='offset', position='Query'),
+  select?: [ string ](name='Select', description='The array of public API field projections.', shrink='json', position='Body'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products represents items.', example='products', position='Query'),
 }
 
 model QueryAppDatabaseRecordsResponseBody = {
   code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
     hasMore?: boolean(name='HasMore', description='Indicates whether a next page exists.', example='true'),
-    items?: [  map[string]any ](name='Items', description='The list of records on the current page. An empty list is returned if no records match the conditions.'),
-    nextCursor?: map[string]string(name='NextCursor', description='The cursor returned when a next page exists. It includes UpdatedAt and Id. Pass the entire object to the Cursor parameter in the next request.', example='{"UpdatedAt":"2026-12-15T08:30:20.123456Z","Id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21"}'),
-    page?: int32(name='Page', description='The current page number. This parameter is returned only for offset pagination.', example='1'),
-    pageSize?: int32(name='PageSize', description='The number of records per page used in the current query.', example='20'),
-    total?: long(name='Total', description='The total number of records that match the conditions. This parameter may not be returned if the total count is not requested.', example='45'),
+    items?: [ map[string]any ](name='Items', description='The list of records on the current page. An empty list is returned if no records match.'),
+    nextCursor?: map[string]string(name='NextCursor', description='The cursor returned when a next page exists. The cursor includes UpdatedAt and Id. Pass the entire object to the Cursor parameter in the next request.', example='{"UpdatedAt":"2026-12-15T08:30:20.123456Z","Id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21"}'),
+    page?: int32(name='Page', description='The current page number. This field is returned only for standard pagination.', example='1'),
+    pageSize?: int32(name='PageSize', description='The number of records per page used in this query.', example='20'),
+    total?: long(name='Total', description='The total number of records that meet the conditions. This field may not be returned if the total count is not requested.', example='45'),
   }(name='Data', description='The paging query results of site content records.'),
-  message?: string(name='Message', description='The error message returned when the request fails.', example='You are not authorized to access the target site'),
+  message?: string(name='Message', description='The error message returned when the request fails.', example='You do not have permissions to access the target site'),
   requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
   success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
 }
@@ -8246,7 +8243,7 @@ model QueryAppDatabaseRecordsResponse = {
  */
 async function queryAppDatabaseRecords(request: QueryAppDatabaseRecordsRequest): QueryAppDatabaseRecordsResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'QueryAppDatabaseRecords', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'QueryAppDatabaseRecords', 'POST', '/', 'json', true, 'form', request);
 }
 
 model QueryInspirationAccountDetailsRequest {
@@ -9787,28 +9784,28 @@ async function rollbackAppPluginVersion(request: RollbackAppPluginVersionRequest
 
 model SaveAppProductAtomicRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permissions to manage and that has the standard CMS initialized.', example='WS20261215090000000001', position='Query'),
-  categoryIds?: [ string ](name='CategoryIds', description='The list of product category UUIDs to associate.', shrink='json', position='Query'),
-  clientToken?: string(name='ClientToken', description='The idempotency token used to identify a specific creation request. Keep the token and request content unchanged during retries.', example='catalog-001-create-01', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the target site. Use a site that the current account has permission to manage and where the standard CMS is initialized.', example='WS20261215090000000001', position='Query'),
+  categoryIds?: [ string ](name='CategoryIds', description='The array of category UUIDs.', shrink='json', position='Body'),
+  clientToken?: string(name='ClientToken', description='The idempotency token used to identify the same creation request. Keep the token and request content unchanged during retries.', example='catalog-001-create-01', position='Query'),
   expectedRevision?: long(name='ExpectedRevision', description='Required when modifying a versioned record. Use the revision returned when reading the record. If a version conflict occurs, re-read the record first.', example='2', position='Query'),
-  externalSyncKey?: string(name='ExternalSyncKey', description='The synchronization identifier of the product in an external system. This identifier is used for subsequent lookups by business key.', example='catalog-001', position='Query'),
-  product?: map[string]any(name='Product', description='The writable fields of the product main record. Provide at least the title and slug when creating a product.', example='{"title":"Recycled paper bag","slug":"paper-bag","status":"draft"}', shrink='json', position='Query'),
-  productId?: string(name='ProductId', description='The UUID of the product to update. Provide this parameter along with ExpectedRevision when updating a product. Omit both parameters when creating a product.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
-  skus?: [ map[string]any ](name='Skus', description='The product specification details. Each object describes a SKU and uses fields such as sku_code, spec_key, and price.', shrink='json', position='Query'),
-  syncMode?: string(name='SyncMode', description='The child synchronization mode. Set to patch_children for partial updates or replace_children for full replacement. Provide all child items when performing a full replacement.', example='patch_children', position='Query'),
+  externalSyncKey?: string(name='ExternalSyncKey', description='The synchronization identifier of the product in the external system, used for subsequent lookups by business key.', example='catalog-001', position='Query'),
+  product?: map[string]any(name='Product', description='The product main record JSON.', shrink='json', position='Body'),
+  productId?: string(name='ProductId', description='The UUID of the product to update. Provide this parameter along with ExpectedRevision when updating a product. Omit both parameters when creating a new product.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
+  skus?: [ map[string]any ](name='Skus', description='The array of SKUs.', shrink='json', position='Body'),
+  syncMode?: string(name='SyncMode', description='The child synchronization mode. Use patch_children for partial updates and replace_children for full replacement. Provide all child items when performing a full replacement.', example='patch_children', position='Query'),
 }
 
 model SaveAppProductAtomicResponseBody = {
   code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
-    created?: boolean(name='Created', description='Indicates whether a record was created.', example='true'),
+    created?: boolean(name='Created', description='Indicates whether a new record was created.', example='true'),
     product?: map[string]any(name='Product', description='The saved product main record.', example='{"id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21","title":"Recycled paper bag","slug":"paper-bag","status":"draft","revision":3}'),
-    productCategoryLinks?: [  map[string]any ](name='ProductCategoryLinks', description='The product-category association records returned in this save operation.'),
-    productSkus?: [  map[string]any ](name='ProductSkus', description='The SKU records returned in this save operation.'),
-    revision?: long(name='Revision', description='The record version number after the operation is completed. You can use this version number for the next version check.', example='3'),
-  }(name='Data', description='The result of saving the product, its categories, and its specifications in a single transaction.'),
-  message?: string(name='Message', description='The error message returned when the request fails.', example='No permissions to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+    productCategoryLinks?: [ map[string]any ](name='ProductCategoryLinks', description='The product-category association records returned by this save operation.'),
+    productSkus?: [ map[string]any ](name='ProductSkus', description='The SKU records returned by this save operation.'),
+    revision?: long(name='Revision', description='The record version number after the operation is completed, which can be used for the next version check.', example='3'),
+  }(name='Data', description='The result of saving the product and its categories and specifications in a single transaction.'),
+  message?: string(name='Message', description='The error message returned when the request fails.', example='No permission to access the target site'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
   success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, also check the processing result of each record.', example='true'),
 }
 
@@ -9824,7 +9821,7 @@ model SaveAppProductAtomicResponse = {
  */
 async function saveAppProductAtomic(request: SaveAppProductAtomicRequest): SaveAppProductAtomicResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'SaveAppProductAtomic', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'SaveAppProductAtomic', 'POST', '/', 'json', true, 'form', request);
 }
 
 model SaveAppRequirementRequest {
@@ -10668,22 +10665,22 @@ async function updateAppCode(request: UpdateAppCodeRequest): UpdateAppCodeRespon
 
 model UpdateAppDatabaseRecordRequest {
   regionId?: string(name='RegionId', position='Host'),
-  bizId?: string(name='BizId', description='The business ID of the target site. Specify a site that the current account has permissions to manage and that is initialized with standard CMS.', example='WS20261215090000000001', position='Query'),
-  expectedRevision?: long(name='ExpectedRevision', description='Required when modifying a record with a revision number. Use the revision returned when you read the record. If a version conflict occurs, re-read the record first.', example='2', position='Query'),
-  id?: string(name='Id', description='The UUID of the target record.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
-  patch?: map[string]any(name='Patch', description='Contains only the writable columns that need to be modified. Fields that are not specified retain their original values.', example='{"title":"Thickened recycled paper bag"}', shrink='json', position='Query'),
-  table?: string(name='Table', description='The name of the site content table. Use a lowercase table name. The available options depend on the operation. For example, products represents products.', example='products', position='Query'),
+  bizId?: string(name='BizId', description='The business ID of the destination site. Specify a site that the current account has permissions to manage and that is initialized with standard CMS.', example='WS20261215090000000001', position='Query'),
+  expectedRevision?: long(name='ExpectedRevision', description='Required when you modify a record with a version number. Use the revision returned when you read the record. If a version conflict occurs, re-read the record first.', example='2', position='Query'),
+  id?: string(name='Id', description='The UUID of the destination record.', example='c45ac3e8-e885-4b8f-91c9-b5b9a3103c21', position='Query'),
+  patch?: map[string]any(name='Patch', description='The JSON payload for partially updating the record. The fields must be included in the write whitelist.', shrink='json', position='Body'),
+  table?: string(name='Table', description='The name of the site content table. Use lowercase letters for the table name. The valid values depend on the operation. For example, products represents products.', example='products', position='Query'),
 }
 
 model UpdateAppDatabaseRecordResponseBody = {
-  code?: string(name='Code', description='The error code returned when the request fails.', example='SITE_ACCESS_DENIED'),
+  code?: string(name='Code', description='The error code returned if the request fails.', example='SITE_ACCESS_DENIED'),
   data?: {
-    record?: map[string]any(name='Record', description='The record returned by this operation. The fields depend on the target table.', example='{"id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21","title":"Recycled paper bag","slug":"paper-bag","status":"draft","revision":3}'),
-    updated?: boolean(name='Updated', description='Indicates whether the record was updated by this request.', example='true'),
+    record?: map[string]any(name='Record', description='The record returned by the operation. The fields depend on the destination table.', example='{"id":"c45ac3e8-e885-4b8f-91c9-b5b9a3103c21","title":"Recycled paper bags","slug":"paper-bag","status":"draft","revision":3}'),
+    updated?: boolean(name='Updated', description='Indicates whether the record was updated by the request.', example='true'),
   }(name='Data', description='The result of updating the site content record.'),
-  message?: string(name='Message', description='The error message returned when the request fails.', example='No permission to access the target site'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, you should also check the processing result of each record.', example='true'),
+  message?: string(name='Message', description='The error message returned if the request fails.', example='You are not authorized to access the destination site'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='2BF206B1-8ACB-48D1-9578-3BEF56881FC9'),
+  success?: boolean(name='Success', description='Indicates whether the request was successful. For batch operations, you must also check the processing result of each record.', example='true'),
 }
 
 model UpdateAppDatabaseRecordResponse = {
@@ -10698,7 +10695,7 @@ model UpdateAppDatabaseRecordResponse = {
  */
 async function updateAppDatabaseRecord(request: UpdateAppDatabaseRecordRequest): UpdateAppDatabaseRecordResponse {
   @handler.validateRequestModel(request);
-  return @handler.do('RPC', 'UpdateAppDatabaseRecord', 'POST', '/', 'json', false, 'json', request);
+  return @handler.do('RPC', 'UpdateAppDatabaseRecord', 'POST', '/', 'json', true, 'form', request);
 }
 
 model UpdateAppFileRequest {
