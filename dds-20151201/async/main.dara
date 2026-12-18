@@ -82,6 +82,7 @@ init(configuration: ClientConfiguration){
     'cn-zhengzhou-nebula-1' = 'mongodb.aliyuncs.com',
     'eu-west-1-oxs' = 'mongodb.aliyuncs.com',
     'rus-west-1-pop' = 'mongodb.aliyuncs.com',
+    'cn-zhongwei' = 'mongodb.cn-zhongwei.aliyuncs.com',
     'cn-zhengzhou-jva' = 'mongodb.cn-zhengzhou-jva.aliyuncs.com',
     'cn-wuhan-lr' = 'mongodb.cn-wuhan-lr.aliyuncs.com',
     'cn-nanjing' = 'mongodb.cn-nanjing.aliyuncs.com',
@@ -89,8 +90,10 @@ init(configuration: ClientConfiguration){
     'cn-fuzhou' = 'mongodb.cn-fuzhou.aliyuncs.com',
     'ap-southeast-6' = 'mongodb.ap-southeast-6.aliyuncs.com',
     'ap-southeast-7' = 'mongodb.ap-southeast-7.aliyuncs.com',
+    'ap-southeast-8' = 'mongodb.ap-southeast-8.aliyuncs.com',
     'us-southeast-1' = 'mongodb.us-southeast-1.aliyuncs.com',
     'sa-east-1' = 'mongodb.sa-east-1.aliyuncs.com',
+    'eu-west-2' = 'mongodb.eu-west-2.aliyuncs.com',
     'na-south-1' = 'mongodb.na-south-1.aliyuncs.com',
     'me-central-1' = 'mongodb.me-central-1.aliyuncs.com',
     'cn-heyuan-acdr-1' = 'mongodb.cn-heyuan-acdr-1.aliyuncs.com',
@@ -400,32 +403,33 @@ async function checkServiceLinkedRole(request: CheckServiceLinkedRoleRequest): C
 
 model CreateAccountRequest {
   regionId?: string(name='RegionId', position='Host'),
-  accountDescription?: string(name='AccountDescription', description='The account description.
-
-- Regular expression: `^[a-zA-Z一-龥][a-zA-Z一-龥0-9_.-]{1,255}$`. The description must start with an English letter or Chinese character, followed by English letters, Chinese characters, digits, underscores (_), periods (.), or hyphens (-). The length must be 2 to 256 characters.
-- If the description is invalid, InvalidAccountDescription.Malformed is returned.', example='test', position='Query'),
+  accountDescription?: string(name='AccountDescription', description='The description of the account.
+- The description cannot start with `http://` or `https://` (case-insensitive).
+- It must start with a Chinese character or an English letter.
+- The description can contain Chinese characters, English letters, underscores (_), hyphens (-), and digits. It must be 2 to 256 characters in length.
+- Control characters are not allowed.', example='test', position='Query'),
   accountName: string(name='AccountName', description='The account name.
-- Regular expression: `^[a-z]+[a-z0-9|_]*[a-z0-9]+$`. The name must start with a lowercase letter, end with a lowercase letter or digit, and can contain lowercase letters, digits, and underscores (_). The length must be 2 to 16 characters.
-- The reserved name `root` (case-insensitive, built-in system account) cannot be used.
-- The name cannot start with `__cloud` (reserved prefix for system accounts).
-- If the name is invalid, `InvalidAccountName.Malformed` is returned.
+- Regular expression: `^[a-z]+[a-z0-9|_]*[a-z0-9]+$`. The name must start with a lowercase letter, end with a lowercase letter or a digit, and can contain lowercase letters, digits, and underscores (_). The name must be 2 to 16 characters in length.
+- The reserved name `root` is not allowed (case-insensitive). It is a built-in system account and cannot be recreated.
+- The name cannot start with `__cloud`, which is a reserved prefix for system accounts.
+- If the name is invalid, the `InvalidAccountName.Malformed` error is returned.
 
 This parameter is required.', example='admin1', position='Query'),
   accountPassword: string(name='AccountPassword', description='The account password.
-- The length must be 8 to 32 characters. It can contain uppercase letters, lowercase letters, digits, and the following special characters: `!@#$%^&*()_+-=`.
-- The password must contain at least **three** of the following four character types: uppercase letters, lowercase letters, digits, and special characters.
-- If the password is invalid, `InvalidAccountPassword.Malformed` is returned.
+- The password must be 8 to 32 characters in length. It can contain uppercase letters, lowercase letters, digits, and the following special characters: `!@#$%^&*()_+-=`.
+- The password must contain at least **three** of the following character types: uppercase letters, lowercase letters, digits, and special characters.
+- If the password is invalid, the `InvalidAccountPassword.Malformed` error is returned.
 
 
-> For information about how to handle special characters, see [How do I resolve the connection failure caused by special characters in the account name or password of a connection string?](https://help.aliyun.com/document_detail/471568.html)
+> For information about how to handle special characters, see [What do I do if a connection failure occurs because the account password in the connection string contains special characters?](https://help.aliyun.com/document_detail/471568.html)
 
 This parameter is required.', example='Test123456!', position='Query'),
-  characterType?: string(name='CharacterType', description='The account type.<br>Valid values:<br>- `normal`: replica set account. For a replica set instance, any value is processed as `normal`.<br>- `cs`: sharded cluster ConfigServer account.<br>- `db`: sharded cluster Shard direct connection account. For a sharded cluster instance, any value other than `cs` is processed as `db`.<br>Default value: `db`.', example='db', position='Query'),
-  DBInstanceId: string(name='DBInstanceId', description='The instance ID. For a sharded cluster instance, specify the sharded cluster ID. Account operations are executed from the perspective of the ConfigServer.
+  characterType?: string(name='CharacterType', description='The account type.<br>Valid values:<br>- `normal`: replica set account. For a replica set instance, any value specified is processed as `normal`.<br>- `cs`: ConfigServer account of a sharded cluster instance.<br>- `db`: Shard direct connection account of a sharded cluster instance. For a sharded cluster instance, any value other than `cs` is processed as `db`.<br>Default value: `db`.', example='db', position='Query'),
+  DBInstanceId: string(name='DBInstanceId', description='The instance ID. For a sharded cluster instance, specify the ID of the sharded cluster. Account operations are performed from the perspective of the ConfigServer.
 
 This parameter is required.', example='dds-uf6e9433e955xxxx', position='Query'),
   DBName?: string(name='DBName', description='The database to which the account belongs (authentication database).<br>
-Default value: `admin`.<br>Rules: If this parameter is left empty, the request is allowed and the downstream system processes it as `admin`. If this parameter is specified, the length must be 1 to 63 characters. The value cannot contain `/`, `\\`, `.`, spaces, `"`, or `$`, and cannot be `local`. Otherwise, `InvalidParameter` is returned.', example='admin', position='Query'),
+Default value: `admin`.<br>Rules: If this parameter is left empty, the request is allowed and the downstream system processes it as `admin`. If this parameter is specified, it must be 1 to 63 characters in length and cannot contain `/`, `\\`, `.`, spaces, `"`, or `$`. The value cannot be `local`. If the value is invalid, the `InvalidParameter` error is returned.', example='admin', position='Query'),
   ownerAccount?: string(name='OwnerAccount', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
@@ -433,16 +437,16 @@ Default value: `admin`.<br>Rules: If this parameter is left empty, the request i
   roles?: [ 
     {
       DBName?: string(name='DBName', description='The database to which the account belongs (authentication database).<br>
-Default value: `admin`.<br>Rules: If this parameter is left empty, the request is allowed and the downstream system processes it as `admin`. If this parameter is specified, the length must be 1 to 63 characters. The value cannot contain `/`, `\\`, `.`, spaces, `"`, or `$`, and cannot be `local`. Otherwise, `InvalidParameter` is returned.', example='admin'),
-      role?: string(name='Role', description='The role name. It can be a built-in role or a custom role created on the instance. For value rules, see [Roles parameter description](https://www.alibabacloud.com/help/en/mongodb/manage-database-accounts-through-the-console).', example='read'),
+Default value: `admin`.<br>Rules: If this parameter is left empty, the request is allowed and the downstream system processes it as `admin`. If this parameter is specified, it must be 1 to 63 characters in length and cannot contain `/`, `\\`, `.`, spaces, `"`, or `$`. The value cannot be `local`. If the value is invalid, the `InvalidParameter` error is returned.', example='admin'),
+      role?: string(name='Role', description='The role name. It can be a built-in role or a custom role created on the instance. For information about the value rules, see [Roles parameter description](https://www.alibabacloud.com/help/en/mongodb/manage-database-accounts-through-the-console).', example='read'),
     }
-  ](name='Roles', description='The list of authorization roles for the account. **Required for replica set and ConfigServer (cs) accounts**. **Prohibited for sharded cluster Shard direct connection (db) accounts**.
-- **Globally prohibited** (returns `InvalidRoles.NotAllowed`): `root`, `clusterAdmin`, `hostManager`, `clusterManager`, `__system`, `__queryableBackup`, and `restore`.
-- **Can be authorized to any database (including admin)**: `read`, `userAdmin`, and `enableSharding`.
-- **Can only be authorized to non-admin databases** (returns `InvalidRoles.InvalidDB` if authorized to admin): `readWrite`, `dbAdmin`, and `dbOwner`.
-- **Can only be authorized to the admin database**: `readAnyDatabase`, `readWriteAnyDatabase`, `userAdminAnyDatabase`, `dbAdminAnyDatabase`, `clusterMonitor`, `backup`, and `alibabaCloudAdmin`. (`alibabaCloudAdmin` is supported only for instances with kernel version 4.4 or later. For earlier versions, `InvalidRoles.NotAllowed` is returned.)
-- **Custom roles**: Roles other than the preceding ones are considered custom roles and must already exist in the instance (you can query them by calling DescribeAccountRoles). Otherwise, `InvalidRoles.NotFound` is returned. `Roles.N.DBName` must be the same as the database where the role is defined. Otherwise, `InvalidRoles.DBNotMatch` is returned.
-- If `Roles` is missing as a whole, `MissingRoles` is returned. If `Roles.N.Role` and `Roles.N.DBName` do not appear in pairs, `InvalidRoles.Malformed` is returned. If `Roles` is passed for a sharded cluster Shard direct connection account, `InvalidRoles.NotSupported` is returned.', position='Query'),
+  ](name='Roles', description='The list of authorization roles for the account. **Required for replica set and ConfigServer (cs) accounts**. **Must not be specified for Shard direct connection (db) accounts of sharded cluster instances**.
+- **Globally prohibited roles** (returns `InvalidRoles.NotAllowed`): `root`, `clusterAdmin`, `hostManager`, `clusterManager`, `__system`, `__queryableBackup`, and `restore`.
+- **Roles that can be authorized to any database (including admin)**: `read`, `userAdmin`, and `enableSharding`.
+- **Roles that can only be authorized to non-admin databases** (returns `InvalidRoles.InvalidDB` if authorized to the admin database): `readWrite`, `dbAdmin`, and `dbOwner`.
+- **Roles that can only be authorized to the admin database**: `readAnyDatabase`, `readWriteAnyDatabase`, `userAdminAnyDatabase`, `dbAdminAnyDatabase`, `clusterMonitor`, `backup`, and `alibabaCloudAdmin`. The `alibabaCloudAdmin` role is supported only for instances with kernel version 4.4 or later. For earlier versions, the `InvalidRoles.NotAllowed` error is returned.
+- **Custom roles**: Roles other than the preceding ones are considered custom roles. They must already exist in the instance (you can call the DescribeAccountRoles operation to query them). Otherwise, the `InvalidRoles.NotFound` error is returned. The `Roles.N.DBName` parameter must be set to the database where the role is defined. Otherwise, the `InvalidRoles.DBNotMatch` error is returned.
+- If the `Roles` parameter is missing entirely, the `MissingRoles` error is returned. If `Roles.N.Role` and `Roles.N.DBName` are not specified in pairs, the `InvalidRoles.Malformed` error is returned. If the `Roles` parameter is specified for a Shard direct connection (db) account of a sharded cluster instance, the `InvalidRoles.NotSupported` error is returned.', position='Query'),
 }
 
 model CreateAccountResponseBody = {
@@ -457,11 +461,10 @@ model CreateAccountResponse = {
 }
 
 /**
-  * @description - Supports **cloud disk** and **local disk** instances, and supports **replica set** and **sharded cluster** architectures.
-  * - Accounts use a non-persistent architecture, and account information is read from the instance in real time. During the transition period before an account is created, the account does not appear in the DescribeAccounts list. After the account is created, it directly appears in the Available state.
-  * - The combination of account name and database name (DBName) must be unique within the same instance. Creating a duplicate account is rejected.
-  * - The account name cannot use the system reserved name root (case-insensitive) or the reserved prefix __cloud.
-  * - The requirement for Roles depends on the instance architecture: it is **required** for replica set and sharded cluster ConfigServer (cs) accounts. It is **prohibited** for sharded cluster Shard direct connection (db) accounts (passing it returns InvalidRoles.NotSupported).
+  * @description - Supports **cloud disk** and **local disk** instances. Architecturally, it supports **replica set** and **sharded cluster** instances.
+  * - The combination of the account name and the database name (DBName) must be unique within the same instance. Attempts to create duplicate accounts are rejected.
+  * - The account name cannot be the system-reserved name `root` (case-insensitive) or start with the reserved prefix `__cloud`.
+  * - The requirement for the `Roles` parameter depends on the instance architecture: it is **required** for replica set instances and ConfigServer (cs) accounts of sharded cluster instances. It **must not be specified** for Shard direct connection (db) accounts of sharded cluster instances. If specified, the `InvalidRoles.NotSupported` error is returned.
   * @param request  the request parameters of CreateAccount  CreateAccountRequest
   * @return CreateAccountResponse
  */
@@ -1416,6 +1419,7 @@ model DescribeAccountRolesResponse = {
 }
 
 /**
+  * @description The control plane uses a short-lived cache. Repeated calls within a short period may not return real-time results.
   * @param request  the request parameters of DescribeAccountRoles  DescribeAccountRolesRequest
   * @return DescribeAccountRolesResponse
  */
@@ -1427,13 +1431,13 @@ async function describeAccountRoles(request: DescribeAccountRolesRequest): Descr
 model DescribeAccountsRequest {
   regionId?: string(name='RegionId', position='Host'),
   accountName?: string(name='AccountName', description='The account name.', example='root', position='Query'),
-  characterType?: string(name='CharacterType', description='The account type.', example='normal', position='Query'),
+  characterType?: string(name='CharacterType', description='The account type. For replica set instances, the value is normal. For sharded cluster instances, the value is cs or db.', example='normal、cs、db', position='Query'),
   DBInstanceId: string(name='DBInstanceId', description='The instance ID.
 
 This parameter is required.', example='dds-bp1fd530f271****', position='Query'),
-  DBName?: string(name='DBName', description='The filter condition for the database to which the account belongs. If this parameter is left empty, all accounts are returned. If this parameter is specified, only the accounts in the specified database are returned.
+  DBName?: string(name='DBName', description='The filter condition for the database to which the account belongs. If this parameter is left empty, all accounts are returned. If this parameter is specified, only accounts in the specified database are returned.
 
-> - Rule: When this parameter is not empty, the value must be 1 to 63 characters in length. It cannot contain `/`, `\\`, `.`, spaces, `"`, or `$`, and the value cannot be `local`. Otherwise, the `InvalidParameter` error is reported.', example='admin', position='Query'),
+> - Rule: If this parameter is not empty, it must be 1 to 63 characters in length. It cannot contain `/`, `\\`, `.`, spaces, `"`, or `$`, and the value cannot be `local`. Otherwise, the `InvalidParameter` error is returned.', example='admin', position='Query'),
   ownerAccount?: string(name='OwnerAccount', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
@@ -1471,8 +1475,7 @@ model DescribeAccountsResponse = {
 }
 
 /**
-  * @description - Accounts use an architecture where information is not stored in a central database, and account information is read from the instance in real time. External accounts (not stored in the central database) are returned through direct connection queries to the instance and displayed in the same way as internal accounts. The response includes the system account `root`.
-  * - If `DBName` is specified, only the accounts under this database are returned (filtered by the database to which the account belongs).
+  * @description The control plane uses a short-lived cache, so repeated calls within a short period may not return real-time data.
   * @param request  the request parameters of DescribeAccounts  DescribeAccountsRequest
   * @return DescribeAccountsResponse
  */
@@ -2948,12 +2951,12 @@ model DescribeDBInstanceAttributeRequest {
 This parameter is required.', example='dds-bp11483712c1****', position='Query'),
   engine?: string(name='Engine', description='The database engine. Set the value to **MongoDB**.', example='MongoDB', position='Query'),
   isDelete?: boolean(name='IsDelete', description='Specifies whether the instance is deleted. Valid values: 
-- **false**: The instance is running. Queries information about running instances.
-- **true**: The instance is deleted. Queries information about deleted instances.', example='false', position='Query'),
+- **false**: The instance is running. Queries the information of running instances.
+- **true**: The instance is deleted. Queries the information of deleted instances.', example='false', position='Query'),
   ownerAccount?: string(name='OwnerAccount', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceGroupId?: string(name='ResourceGroupId', description='The resource group ID. For more information about resource groups, see [View the basic information of a resource group](https://help.aliyun.com/document_detail/151181.html).
->This parameter is supported only on the Alibaba Cloud China site.', example='rg-acfmyiu4ekp****', position='Query'),
+> This parameter is supported only on the Alibaba Cloud China site.', example='rg-acfmyiu4ekp****', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
   securityToken?: string(name='SecurityToken', position='Query'),
@@ -3829,10 +3832,8 @@ model DescribeDatabasesResponse = {
 }
 
 /**
-  * @description - **Read-only API operation with synchronous responses** (not processed asynchronously).
-  * - The data source is a direct connection to the instance (`listDatabases`), and no metadata is persisted. The response includes the system databases `admin`, `local`, and `config`, which are returned as-is without filtering. The control plane uses a short-term cache, so repeated calls within a short period may not return real-time results.
-  * - Supports cloud disk and local disk instances.
-  * - If the `DBName` (the database to which the account belongs) field in the account creation form is implemented as a drop-down list, this API operation serves as the data source. The `local` database must be filtered out from the drop-down list because the backend prohibits creating accounts in the `local` database, whereas the `admin` database can be retained.
+  * @description - The control plane uses a short-term cache. Repeated calls within a short period may not return real-time results.
+  * - Cloud disk and local disk instances are supported.
   * @param request  the request parameters of DescribeDatabases  DescribeDatabasesRequest
   * @return DescribeDatabasesResponse
  */
@@ -4748,31 +4749,31 @@ async function describeParameters(request: DescribeParametersRequest): DescribeP
 }
 
 model DescribePriceRequest {
-  businessInfo?: string(name='BusinessInfo', description='The additional business information.', example='{"AccountPassword":"Pw123456","DBInstanceDescription":"test"}', position='Query'),
+  businessInfo?: string(name='BusinessInfo', description='The additional parameter for business information.', example='{"AccountPassword":"Pw123456","DBInstanceDescription":"test"}', position='Query'),
   commodityCode?: string(name='CommodityCode', description='The commodity code. Valid values:
-- **dds**: pay-as-you-go Replica Set Edition.
-- **badds**: subscription Replica Set Edition.
-- **dds_sharding**: pay-as-you-go Sharded Cluster Edition.
-- **badds_sharding**: subscription Sharded Cluster Edition.
-- **badds_sharding_intl**: subscription Sharded Cluster Edition (international site).
-- **dds_sharding_intl**: pay-as-you-go Sharded Cluster Edition (international site).
-- **badds_sharding_jp**: subscription Sharded Cluster Edition (Japan site).
-- **badds_intl**: subscription Replica Set Edition (international site).
-- **dds_intl**: pay-as-you-go Replica Set Edition (international site).', example='badds', position='Query'),
+- **dds**: Pay-as-you-go replica set instances.
+- **badds**: Subscription replica set instances.
+- **dds_sharding**: Pay-as-you-go sharded cluster instances.
+- **badds_sharding**: Subscription sharded cluster instances.
+- **badds_sharding_intl**: Subscription sharded cluster instances on the Alibaba Cloud International site.
+- **dds_sharding_intl**: Pay-as-you-go sharded cluster instances on the Alibaba Cloud International site.
+- **badds_sharding_jp**: Subscription sharded cluster instances on the Alibaba Cloud Japan site.
+- **badds_intl**: Subscription replica set instances on the Alibaba Cloud International site.
+- **dds_intl**: Pay-as-you-go replica set instances on the Alibaba Cloud International site.', example='badds', position='Query'),
   couponNo?: string(name='CouponNo', description='Specifies whether to use a coupon. Valid values:
 - **default** or **null** (default): Uses a coupon.
 - **youhuiquan_promotion_option_id_for_blank**: Does not use a coupon.', example='default', position='Query'),
-  DBInstances: string(name='DBInstances', description='The JSON-formatted string that contains multiple pieces of instance information. For metric descriptions and more JSON format examples, see [DBInstances metric description for the DescribePrice operation](https://help.aliyun.com/document_detail/197291.html).
+  DBInstances: string(name='DBInstances', description='The JSON-formatted string that contains multiple pieces of information about the instance. For metric descriptions and more JSON format examples, see [DBInstances metric description for the DescribePrice operation](https://help.aliyun.com/document_detail/197291.html).
 
 This parameter is required.', example='[ { "DBInstanceId":"dds-bp1b6e54e7cc****", "RegionId":"cn-hangzhou", "ZoneId":"cn-hangzhou-h", "Engine":"MongoDB", "EngineVersion":" 5.0", "DBInstanceClass":"mdb.shard.2x.xlarge.d", "DBInstanceStorage":30, "ChargeType":"PrePaid", "Period":1, "StorageType":"cloud_essd1" } ]', position='Query'),
-  ignoreExistingNodes?: boolean(name='IgnoreExistingNodes', description='Specifies whether to ignore the existing nodes of the instance. If you set this parameter to true, the existing nodes of the instance are not automatically populated, and the price is queried only based on the nodes specified in DBInstances. This is used to calculate refunds for node deletion. If you set this parameter to false or do not specify this parameter, the default behavior is maintained, and unspecified nodes are supplemented based on the current configurations of the instance.', position='Query'),
+  ignoreExistingNodes?: boolean(name='IgnoreExistingNodes', description='Specifies whether to ignore the existing nodes of the instance. A value of true indicates that the original nodes of the instance are not automatically populated, and the price is queried only based on the nodes specified in DBInstances. This is used to calculate refunds in node deletion scenarios. A value of false or an unspecified value indicates that the original behavior is maintained, and the unspecified nodes are populated based on the current configurations of the instance.', position='Query'),
   orderParamOut?: string(name='OrderParamOut', description='Specifies whether to return order parameters. Valid values:
 - **false** (default): Does not return order parameters.
 - **true**: Returns order parameters.', example='true', position='Query'),
   orderType: string(name='OrderType', description='The order type. Valid values:
 - **BUY**: Creates an instance.
 - **UPGRADE**: Modifies the configurations.
-- **RENEW**: Renews the instance.
+- **RENEW**: Renews an instance.
 
 This parameter is required.', example='BUY', position='Query'),
   ownerAccount?: string(name='OwnerAccount', position='Query'),
@@ -4787,7 +4788,7 @@ This parameter is required.', example='BUY', position='Query'),
 model DescribePriceResponseBody = {
   order?: {
     code?: string(name='Code', description='The order code.', example='""'),
-    contractActivity?: boolean(name='ContractActivity', description='Indicates whether a contract discount is applied.', example='false'),
+    contractActivity?: boolean(name='ContractActivity', description='Specifies whether a contract discount is applied.', example='false'),
     coupons?: {
       coupon?: [ 
       {
@@ -4812,8 +4813,8 @@ model DescribePriceResponseBody = {
       cheapStandAmount?: double(name='CheapStandAmount', description='The total price on the official website after the price reduction.', example='9*'),
       contractActivity?: {
         activityId?: long(name='ActivityId', description='The activity ID.', example='41120065996xxxxx'),
-        activityName?: string(name='ActivityName', description='The activity name.', example='Contract discount_entire order_xxx% off'),
-        finalFee?: double(name='FinalFee', description='The final price after the discount.', example='20522.4'),
+        activityName?: string(name='ActivityName', description='The activity name.', example='Contract discount_Entire order_xxx% off'),
+        finalFee?: double(name='FinalFee', description='The amount after discount.', example='20522.4'),
         finalPromFee?: double(name='FinalPromFee', description='The total discount amount.', example='3621.6'),
         optionCode?: string(name='OptionCode', description='The discount ID.', example='wanhua_activity'),
         optionIds?: {
@@ -4823,18 +4824,18 @@ model DescribePriceResponseBody = {
       }(name='ContractActivity', description='The contract discount.'),
       differential?: double(name='Differential', description='The price difference discount (displayed in the total order price).', example='0'),
       differentialName?: string(name='DifferentialName', description='The name of the price difference discount.', example='Sample discount'),
-      isContractActivity?: boolean(name='IsContractActivity', description='Indicates whether a contract discount is applied.', example='false'),
-      isShow?: string(name='IsShow', description='Specifies whether to display the price reduction margin.', example='true'),
+      isContractActivity?: boolean(name='IsContractActivity', description='Specifies whether a contract discount is applied.', example='false'),
+      isShow?: string(name='IsShow', description='Specifies whether to display the price reduction percentage.', example='true'),
       listPrice?: double(name='ListPrice', description='The list price.', example='1*'),
       monthPrice?: double(name='MonthPrice', description='The equivalent monthly price.', example='847.66'),
       originalStandAmount?: double(name='OriginalStandAmount', description='The original total price on the official website.', example='12*'),
     }(name='DepreciateInfo', description='The price reduction information.'),
     discountAmount?: string(name='DiscountAmount', description='The discount amount of the order.', example='322.4'),
-    isContractActivity?: boolean(name='IsContractActivity', description='Indicates whether a contract discount is applied.', example='false'),
-    message?: string(name='Message', description='The order message.', example='""'),
-    optionalPromotions?: string(name='OptionalPromotions', description='The list of promotion activity information.', example='"[{\\"activityCategory\\":\\"discount\\",\\"activityExtInfo\\":{\\"noUseYouhuiquan\\":\\"true\\",\\"activityId\\":\\"191156098xxxx\\",\\"activityExtraAttr\\":\\"{\\\\\\"forbiddenCpsProfit\\\\\\":\\\\\\"true\\\\\\",\\\\\\"forbiddenCouponsRestricted\\\\\\":\\\\\\"true\\\\\\",\\\\\\"forbiddenAmbassadorProfit\\\\\\":\\\\\\"true\\\\\\"}\\",\\"isActivityIdFromWanHuaTong\\":\\"true\\",\\"isContractActivity\\":\\"false\\"},\\"canPromFee\\":906130,\\"optionCode\\":\\"wanhua_activity\\",\\"promotionName\\":\\"FY24--MongoDB replica set--first purchase--1-year * discount--FT first purchase benefit\\",\\"promotionOptionNo\\":\\"19115609882xxxx\\",\\"promotionRuleIdList\\":[2091xxxx],\\"selected\\":true,\\"targetArticleItemCodes\\":[]},{\\"activityCategory\\":\\"discount\\",\\"activityExtInfo\\":{\\"activityId\\":\\"1018040010xxxxx\\",\\"wanHuaOrderExpireSec\\":\\"604800\\",\\"isActivityIdFromWanHuaTong\\":\\"true\\",\\"isContractActivity\\":\\"false\\"},\\"canPromFee\\":339799,\\"optionCode\\":\\"wanhua_activity\\",\\"promotionName\\":\\"FY24--MongoDB annual discount\\",\\"promotionOptionNo\\":\\"10180400107xxxxx\\",\\"promotionRuleIdList\\":[xxxxx],\\"selected\\":false,\\"targetArticleItemCodes\\":[]}]"'),
+    isContractActivity?: boolean(name='IsContractActivity', description='Specifies whether a contract discount is applied.', example='false'),
+    message?: string(name='Message', description='The order information.', example='""'),
+    optionalPromotions?: string(name='OptionalPromotions', description='The list of promotion activity information.', example='"[{\\"activityCategory\\":\\"discount\\",\\"activityExtInfo\\":{\\"noUseYouhuiquan\\":\\"true\\",\\"activityId\\":\\"191156098xxxx\\",\\"activityExtraAttr\\":\\"{\\\\\\"forbiddenCpsProfit\\\\\\":\\\\\\"true\\\\\\",\\\\\\"forbiddenCouponsRestricted\\\\\\":\\\\\\"true\\\\\\",\\\\\\"forbiddenAmbassadorProfit\\\\\\":\\\\\\"true\\\\\\"}\\",\\"isActivityIdFromWanHuaTong\\":\\"true\\",\\"isContractActivity\\":\\"false\\"},\\"canPromFee\\":906130,\\"optionCode\\":\\"wanhua_activity\\",\\"promotionName\\":\\"FY24--MongoDB Replica Set--First Purchase--1-Year * Discount--ft First Purchase Benefit\\",\\"promotionOptionNo\\":\\"19115609882xxxx\\",\\"promotionRuleIdList\\":[2091xxxx],\\"selected\\":true,\\"targetArticleItemCodes\\":[]},{\\"activityCategory\\":\\"discount\\",\\"activityExtInfo\\":{\\"activityId\\":\\"1018040010xxxxx\\",\\"wanHuaOrderExpireSec\\":\\"604800\\",\\"isActivityIdFromWanHuaTong\\":\\"true\\",\\"isContractActivity\\":\\"false\\"},\\"canPromFee\\":339799,\\"optionCode\\":\\"wanhua_activity\\",\\"promotionName\\":\\"FY24--MongoDB Annual Discount\\",\\"promotionOptionNo\\":\\"10180400107xxxxx\\",\\"promotionRuleIdList\\":[xxxxx],\\"selected\\":false,\\"targetArticleItemCodes\\":[]}]"'),
     originalAmount?: string(name='OriginalAmount', description='The original price of the order.', example='322.4'),
-    promDetailList?: string(name='PromDetailList', description='The matched promotion activities.', example='[{\\"finalPromFee\\":90xxx,\\"optionCode\\":\\"wanhua_activity\\",\\"promType\\":\\"discount\\",\\"promotionId\\":2091xxxx,\\"promotionName\\":\\"New users purchasing ApsaraDB for MongoDB replica set for 1 year enjoy * discount, limited to 1 instance\\"}]"'),
+    promDetailList?: string(name='PromDetailList', description='The matched promotion activities.', example='[{\\"finalPromFee\\":90xxx,\\"optionCode\\":\\"wanhua_activity\\",\\"promType\\":\\"discount\\",\\"promotionId\\":2091xxxx,\\"promotionName\\":\\"New users purchasing ApsaraDB for MongoDB Replica Set for 1 year enjoy a * discount, limited to 1 instance\\"}]"'),
     ruleIds?: {
       ruleId?: [ string ](name='RuleId')
     }(name='RuleIds'),
@@ -4843,9 +4844,9 @@ model DescribePriceResponseBody = {
     standPrice?: double(name='StandPrice', description='The discounted price.', example='0'),
     totalCostAmount?: double(name='TotalCostAmount', description='The aggregated price of the order.', example='483.14'),
     tradeAmount?: string(name='TradeAmount', description='The actual transaction price of the order.', example='0'),
-  }(name='Order', description='The order information list.'),
+  }(name='Order', description='The list of order information.'),
   orderParams?: string(name='OrderParams', description='The order parameters.
-> This parameter is returned only when the **OrderParamOut** parameter is set to **true**.', example='{\\"autoPay\\":false}"'),
+>This parameter is returned only when the **OrderParamOut** parameter is set to **true**.', example='{\\"autoPay\\":false}"'),
   requestId?: string(name='RequestId', description='The request ID.', example='27227A3D-6B86-56F3-9E03-9E60F001CE12'),
   rules?: {
     rule?: [ 
@@ -6201,9 +6202,10 @@ async function migrateToOtherZone(request: MigrateToOtherZoneRequest): MigrateTo
 model ModifyAccountDescriptionRequest {
   regionId?: string(name='RegionId', position='Host'),
   accountDescription: string(name='AccountDescription', description='The description of the account.
-- It cannot start with http:// or https://.
-- It must start with a letter or a Chinese character.
-- It can contain letters, Chinese characters, underscores (_), hyphens (-), and digits, and must be 2 to 256 characters in length.
+- It cannot start with http:// or https:// (case-insensitive).
+- It must start with a Chinese character or an English letter.
+- It can contain Chinese characters, English letters, underscores (_), hyphens (-), and digits, and must be 2 to 256 characters in length.
+- Control characters are not allowed.
 
 This parameter is required.', example='superadmin', position='Query'),
   accountName: string(name='AccountName', description='The name of the account whose description you want to modify.
@@ -6224,7 +6226,7 @@ This parameter is required.', example='dds-bp2356****', position='Query'),
 }
 
 model ModifyAccountDescriptionResponseBody = {
-  requestId?: string(name='RequestId', description='The request ID.', example='59DE9FC2-7B40-45CF-9011-7327A8A771A2'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='59DE9FC2-7B40-45CF-9011-7327A8A771A2'),
 }
 
 model ModifyAccountDescriptionResponse = {
@@ -6234,9 +6236,6 @@ model ModifyAccountDescriptionResponse = {
 }
 
 /**
-  * @description - **Asynchronous operation**: Returns `RequestId` to indicate that the request is accepted.
-  * - System account handling: The description of the `root` account can be modified (it is a database account, and the accounts table is updated, which is a standard online capability). The descriptions of system accounts with prefixes such as `__cloud` cannot be modified, and the `InvalidAccountName.Malformed` error is returned.
-  * - If the account does not exist or the `DBName` does not match, the `InvalidAccountName.NotFound` error is returned.
   * @param request  the request parameters of ModifyAccountDescription  ModifyAccountDescriptionRequest
   * @return ModifyAccountDescriptionResponse
  */
@@ -6662,33 +6661,32 @@ async function modifyBackupExpireTime(request: ModifyBackupExpireTimeRequest): M
 
 model ModifyBackupPolicyRequest {
   regionId?: string(name='RegionId', position='Host'),
-  backupInterval?: string(name='BackupInterval', description='The high-frequency backup frequency. Valid values:
+  backupInterval?: string(name='BackupInterval', description='The backup frequency of high-frequency backups. Valid values:
 
-- **-1**: Disables high-frequency backups.
-- **30**: Every 30 minutes.
-- **60**: Every 1 hour.
-- **120**: Every 2 hours.
-- **180**: Every 3 hours.
-- **240**: Every 4 hours.
-- **360**: Every 6 hours.
-- **480**: Every 8 hours.
-- **720**: Every 12 hours.
+- **-1**: disables high-frequency backup.
+- **30**: every 30 minutes.
+- **60**: every 1 hour.
+- **120**: every 2 hours.
+- **180**: every 3 hours.
+- **240**: every 4 hours.
+- **360**: every 6 hours.
+- **480**: every 8 hours.
+- **720**: every 12 hours.
 
-> - If **SnapshotBackupType** is set to **Standard**, this parameter must be set to **-1**.
-> - If **SnapshotBackupType** is set to **Flash** and this parameter is set to a value greater than 0, high-frequency backups take effect.', example='-1', position='Query'),
+>- If **SnapshotBackupType** is set to **Standard**, this parameter must be set to **-1**.
+>- If **SnapshotBackupType** is set to **Flash** and this parameter is set to a value greater than 0, high-frequency backup takes effect.', example='-1', position='Query'),
   backupRetentionPeriod?: long(name='BackupRetentionPeriod', description='The number of days for which full backups are retained.
 
-> - For users who created instances before September 10, 2021, the default retention period is 7 days.
-> - For new users who created instances on or after September 10, 2021, the default retention period is 30 days.', example='30', position='Query'),
-  backupRetentionPolicyOnClusterDeletion?: int32(name='BackupRetentionPolicyOnClusterDeletion', description='The backup data retention policy. Valid values:
+> - For users who registered before September 10, 2021, the default retention period is 7 days.
+> - For users who registered on or after September 10, 2021, the default retention period is 30 days.', example='30', position='Query'),
+  backupRetentionPolicyOnClusterDeletion?: int32(name='BackupRetentionPolicyOnClusterDeletion', description='The data retention policy for backups. Valid values:
 
-- 0: Deletes all backup sets of the instance immediately when the instance is released.
+- **0**: deletes all backup sets of the instance immediately after the instance is released.
+- **1**: automatically creates a backup when the instance is released and retains the backup set for long-term retention (LTR).
+- **2**: automatically creates a backup when the instance is released and retains all backup sets of the cluster for long-term retention (LTR).
 
-- 1: An automatic backup is performed when the instance is released, and the backup set is retained for long-term retention (LTR).
-- 2: An automatic backup is performed when the instance is released, and all backup sets of the cluster are retained for long-term retention (LTR).
-
-For more information, see [Long-term retention backups](https://help.aliyun.com/document_detail/2779111.html).', example='2', position='Query'),
-  crossBackupPeriod?: string(name='CrossBackupPeriod', description='The days of the week when cross-region backup is performed. Valid values:
+For more information, see [Long-term retention backup](https://help.aliyun.com/document_detail/2779111.html).', example='2', position='Query'),
+  crossBackupPeriod?: string(name='CrossBackupPeriod', description='The backup cycle for cross-region backup. Valid values:
 
 1. Monday: Monday.
 2. Tuesday: Tuesday.
@@ -6699,29 +6697,28 @@ For more information, see [Long-term retention backups](https://help.aliyun.com/
 7. Sunday: Sunday.
 
 > This parameter is required for cross-region backup.
-> - If you specify multiple values, separate them with commas (,).
-> - When the backup settings are set to standard backup, the value must be a subset of the PreferredBackupPeriod backup epoch.', example='Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday', position='Query'),
+> - Separate multiple values with commas (,).
+> - If the backup is set to standard backup, this value must be a subset of the backup cycle specified by PreferredBackupPeriod.', example='Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday', position='Query'),
   crossBackupType?: string(name='CrossBackupType', description='The operation policy for cross-region backup. Valid values:
 
-- update: Modifies the cross-region backup policy.
-- delete: Deletes the cross-region backup policy.
+- **update**: modifies the cross-region backup policy.
+- **delete**: deletes the cross-region backup policy.
 
 > This parameter is required for cross-region backup.', example='update', position='Query'),
-  crossLogRetentionType?: string(name='CrossLogRetentionType', description='The retention type for cross-region log backup. Valid values:
+  crossLogRetentionType?: string(name='CrossLogRetentionType', description='The retention type for cross-region log backups. Valid values:
 
-- delay: Retains backups for a specified period.
-- never: Never expires.
+- **delay**: retains backups for a specified period.
+- **never**: never expires.
 
 > This parameter is required for cross-region backup.', example='delay', position='Query'),
-  crossLogRetentionValue?: int32(name='CrossLogRetentionValue', description='The retention period for cross-region log backup. Valid values: 3 to 1825 days. The value must be less than or equal to the value of CrossRetentionValue.
+  crossLogRetentionValue?: int32(name='CrossLogRetentionValue', description='The retention period for cross-region log backups. Valid values: 3 to 1825 days. The value must be less than or equal to the value of CrossRetentionValue.
 
 
 > This parameter is required for cross-region backup.', example='3', position='Query'),
   crossRetentionType?: string(name='CrossRetentionType', description='The retention type for cross-region backup. Valid values:
 
-- delay: Retains backups for a specified period.
-
-- never: Never expires.
+- **delay**: retains backups for a specified period.
+- **never**: never expires.
 
 > This parameter is required for cross-region backup.', example='delay', position='Query'),
   crossRetentionValue?: int32(name='CrossRetentionValue', description='The retention period for cross-region backup. Valid values: 3 to 1825 days.
@@ -6737,22 +6734,22 @@ This parameter is required.', example='dds-bp16cb162771****', position='Query'),
 
 > This parameter is required for cross-region backup.', example='cn-hangzhou', position='Query'),
   enableBackupLog?: long(name='EnableBackupLog', description='Specifies whether to enable log backup. Valid values:
-- **0**: Disables log backup. This is the default value.
+- **0**: disables log backup. This is the default value.
 
-- **1**: Enables log backup.
->Notice: Sharded cluster instances do not support disabling log backup.</notice>', example='0', position='Query'),
+- **1**: enables log backup.
+>Notice: You cannot disable log backup for sharded cluster instances.', example='0', position='Query'),
   enableCrossLogBackup?: int32(name='EnableCrossLogBackup', description='Specifies whether to enable cross-region log backup.
 
 > This parameter is required for cross-region backup.
-> - 1: Enables cross-region log backup. This value is required for sharded cluster instances. For replica set instances, this value is required if you want to support cross-region point-in-time recovery.
-> - 0: Disables cross-region log backup.', example='1', position='Query'),
+> - 1: enables cross-region log backup. For sharded cluster instances, this parameter must be set to 1. For replica set instances, this parameter must be set to 1 if you want to support cross-region point-in-time recovery.
+> - 0: disables cross-region log backup.', example='1', position='Query'),
   highFrequencyBackupRetention?: long(name='HighFrequencyBackupRetention', description='The number of days for which high-frequency backups are retained. Before you use this parameter, make sure that the BackupInterval parameter is specified. Default value: 1.', example='1', position='Query'),
   instanceType?: string(name='InstanceType', description='The instance type. Valid values:
-- replicate 
-- sharding
+- **replicate**: replica set instance.
+- **sharding**: sharded cluster instance.
 
-> - This parameter is required when the backup recovery type is set to rebuilding a deleted instance.
-> - This parameter is required when the backup recovery type is set to cloning an instance from cross-region backup.', example='replicate', position='Query'),
+>- This parameter is required when the backup recovery type is set to rebuilding a deleted instance.
+>- This parameter is required when the backup recovery type is set to cloning from a cross-region backup.', example='replicate', position='Query'),
   logBackupRetentionPeriod?: long(name='LogBackupRetentionPeriod', description='The number of days for which log backups are retained. Default value: 7.
 
 Valid values: 7 to 730.', example='7', position='Query'),
@@ -6767,31 +6764,33 @@ Valid values: 7 to 730.', example='7', position='Query'),
 - **Saturday**: Saturday.
 - **Sunday**: Sunday.
 
->Notice: To ensure data security, back up your MongoDB data at least twice a week.</notice>
+>Notice: To ensure data security, back up your MongoDB instance at least twice a week.
 
-> If you specify multiple values, separate them with commas (,).', example='Monday,Wednesday,Friday,Sunday', position='Query'),
+
+> Separate multiple values with commas (,).', example='Monday,Wednesday,Friday,Sunday', position='Query'),
   preferredBackupTime?: string(name='PreferredBackupTime', description='The time period during which backups are performed. The format is <i>HH:mm</i>Z-<i>HH:mm</i>Z (UTC).
-> The time period is limited to 1 hour.', example='03:00Z-04:00Z', position='Query'),
+
+> The time window is limited to 1 hour.', example='03:00Z-04:00Z', position='Query'),
   preserveOneEachHour?: boolean(name='PreserveOneEachHour', description='Specifies whether to enable hourly sparse backup. Valid values:
 
-- true: If the backup frequency is set to minutes, all snapshots taken within 1 hour from the current time are retained. For snapshots taken more than 1 hour but within 24 hours from the current time, only the first snapshot taken after the hour is retained.
+- true: If the backup frequency is set to minutes, all snapshots taken within 1 hour before the current time are retained. For snapshots taken more than 1 hour but within 24 hours before the current time, only the first snapshot taken after each hour is retained.
 
 - false: All snapshots taken within the high-frequency backup retention period are retained.', example='true', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
   snapshotBackupType?: string(name='SnapshotBackupType', description='The snapshot backup type. Valid values:
 
-- **Flash**: Backup within seconds.
-- **Standard**: Standard backup. This is the default value.', example='Standard', position='Query'),
-  srcRegion?: string(name='SrcRegion', description='The region where the instance is deployed.
+- **Flash**: backup within seconds.
+- **Standard**: standard backup. This is the default value.', example='Standard', position='Query'),
+  srcRegion?: string(name='SrcRegion', description='The region where the instance resides.
 
 > 
-> - This parameter is required to recover deleted instances.
+> - This parameter is required to recover a deleted instance.
 > - This parameter is required for cross-region backup.', example='cn-beijing', position='Query'),
 }
 
 model ModifyBackupPolicyResponseBody = {
-  requestId?: string(name='RequestId', description='The ID of the request.', example='644A359C-B871-4DD3-97B5-ED91EF5809C2'),
+  requestId?: string(name='RequestId', description='The request ID.', example='644A359C-B871-4DD3-97B5-ED91EF5809C2'),
 }
 
 model ModifyBackupPolicyResponse = {
@@ -6801,7 +6800,7 @@ model ModifyBackupPolicyResponse = {
 }
 
 /**
-  * @description Cross-region backup is applicable only to replica set and sharded cluster instances that use cloud disks.
+  * @description Cross-region backup is supported only for replica set and sharded cluster instances that use cloud disks.
   * @param request  the request parameters of ModifyBackupPolicy  ModifyBackupPolicyRequest
   * @return ModifyBackupPolicyResponse
  */
@@ -7676,40 +7675,40 @@ async function modifyInstanceVpcAuthMode(request: ModifyInstanceVpcAuthModeReque
 
 model ModifyNodeSpecRequest {
   regionId?: string(name='RegionId', position='Host'),
-  alignPrimaryZone?: boolean(name='AlignPrimaryZone', description='Specifies whether to automatically align the primary node to the primary zone after operations such as configuration changes for multi-zone instances. If you choose not to align the node, one primary/secondary switchover (transient disconnection) is avoided. Default value: true (aligned).', position='Query'),
+  alignPrimaryZone?: boolean(name='AlignPrimaryZone', description='Specifies whether to automatically align the primary node to the primary zone after operations such as configuration changes for multi-zone instances. If you choose not to align the node, one primary/secondary switchover (transient disconnection) is reduced. Default value: true (aligned).', position='Query'),
   autoPay?: boolean(name='AutoPay', description='Specifies whether to enable automatic payment. Valid values:
-- **true** (default): Enables automatic payment. Make sure that your account has sufficient balance.
-- **false**: Disables automatic payment and requires manual payment.', example='true', position='Query'),
-  businessInfo?: string(name='BusinessInfo', description='The additional parameter that contains business information.', example='{“ActivityId":"000000000"}', position='Query'),
-  clientToken?: string(name='ClientToken', description='The client token that is used to ensure the idempotence of the request and prevent duplicate submissions. You can generate the value of this parameter on the client side. Make sure that the value is unique across different requests and contains a maximum of 64 ASCII characters. The value cannot contain non-ASCII characters.', example='ETnLKlblzczshOTUbOCz****', position='Query'),
+- **true**: enables automatic payment. Make sure that your account has sufficient balance. This is the default value.
+- **false**: disables automatic payment. You must manually pay the order.', example='true', position='Query'),
+  businessInfo?: string(name='BusinessInfo', description='The additional parameter for business information.', example='{“ActivityId":"000000000"}', position='Query'),
+  clientToken?: string(name='ClientToken', description='The client token that is used to ensure the idempotence of the request and prevent duplicate submissions. You can use the client to generate the value, but you must make sure that the value is unique among different requests. The token can contain only ASCII characters and cannot exceed 64 characters in length.', example='ETnLKlblzczshOTUbOCz****', position='Query'),
   couponNo?: string(name='CouponNo', description='Specifies whether to use a coupon. Valid values:
-- **default** or **null** (default): Uses a coupon.
-- **youhuiquan_promotion_option_id_for_blank**: Does not use a coupon.', example='default', position='Query'),
+- **default** or **null**: uses a coupon. This is the default value.
+- **youhuiquan_promotion_option_id_for_blank**: does not use a coupon.', example='default', position='Query'),
   DBInstanceId: string(name='DBInstanceId', description='The instance ID.
 
 This parameter is required.', example='dds-bp1c0b990184****', position='Query'),
   dryRun?: boolean(name='DryRun', description='Specifies whether to perform a dry run on the request. Valid values:
-- true: Performs a dry run without calling the operation. The system checks the request parameters, request format, service limits, and inventory. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
-- false (default): Sends the normal request and directly performs the operation after the request passes the check.', position='Query'),
+- true: performs a dry run without calling the operation. The system checks the request parameters, request format, service limits, and inventory. If the request fails the dry run, the corresponding error is returned. If the request passes the dry run, the DryRunOperation error code is returned.
+- false: sends a normal request. If the request passes the check, the operation is directly performed. This is the default value.', position='Query'),
   effectiveTime?: string(name='EffectiveTime', description='The effective period of the configuration change. Valid values: 
-- **Immediately** (default): The configuration change takes effect immediately.
+- **Immediately**: The configuration change immediately takes effect. This is the default value.
 - **MaintainTime**: The configuration change takes effect within the maintenance window of the instance.', example='Immediately', position='Query'),
   fromApp?: string(name='FromApp', description='The source of the request. Valid values:
-- **OpenApi**: The request is sent from OpenAPI.
+- **OpenApi**: The request is sent from OpenAPI Explorer.
 - **mongo_buy**: The request is sent from the console.', example='OpenApi', position='Query'),
-  nodeClass?: string(name='NodeClass', description='The specifications of the shard or mongos node. For more information, see [Instance specifications](https://help.aliyun.com/document_detail/57141.html).', example='dds.mongos.standard', position='Query'),
+  nodeClass?: string(name='NodeClass', description='The specifications of the shard or mongos node. For more information, see [Instance types](https://help.aliyun.com/document_detail/57141.html).', example='dds.mongos.standard', position='Query'),
   nodeId: string(name='NodeId', description='The ID of the shard or mongos node in the sharded cluster instance. You can call the [DescribeDBInstanceAttribute](https://help.aliyun.com/document_detail/62010.html) operation to query the node ID.
 
 > If you specify a shard node ID, you must also specify the **NodeStorage** parameter.
 
 This parameter is required.', example='s-bp143e1b1637****', position='Query'),
-  nodeStorage?: int32(name='NodeStorage', description='The storage space of the shard node. The step size is 10. Unit: GB.
+  nodeStorage?: int32(name='NodeStorage', description='The storage capacity of the shard node. The step size is 10 GB. Unit: GB.
 
-- Local SSD: **10** to **2000**.
-- PL1 ESSD: **20** to **16000**.', example='20', position='Query'),
+- For local SSDs, valid values are **10** to **2000**.
+- For PL1 ESSDs, valid values are **20** to **16000**.', example='20', position='Query'),
   orderType?: string(name='OrderType', description='The order type. Valid values:
-- **UPGRADE**: Upgrade.
-- **DOWNGRADE**: Downgrade.', example='UPGRADE', position='Query'),
+- **UPGRADE**: upgrade.
+- **DOWNGRADE**: downgrade.', example='UPGRADE', position='Query'),
   ownerAccount?: string(name='OwnerAccount', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   readonlyReplicas?: int32(name='ReadonlyReplicas', description='The number of read-only nodes in the shard node.
@@ -7720,13 +7719,13 @@ Valid values: **0** to **5**. The value must be an integer.', example='5', minim
   switchTime?: string(name='SwitchTime', description='The time when the configuration change is executed. Specify the time in the <i>yyyy-MM-dd</i>T<i>HH:mm:ss</i>Z format. The time must be in UTC.
 > **[Deprecated]** This parameter is deprecated. Use the EffectiveTime parameter instead.', example='2022-01-05T03:18:53Z', position='Query'),
   targetHiddenZoneId?: string(name='TargetHiddenZoneId', description='The destination hidden zone for zone migration.
->Notice: Only cloud disk instances are supported.</notice>', example='cn-hangzhou-j', position='Query'),
+>Notice: This parameter is supported only for cloud disk instances.</notice>', example='cn-hangzhou-j', position='Query'),
   targetSecondaryZoneId?: string(name='TargetSecondaryZoneId', description='The destination secondary zone for zone migration.
->Notice: Only cloud disk instances are supported.</notice>', example='cn-hangzhou-e', position='Query'),
-  targetVswitchId?: string(name='TargetVswitchId', description='The ID of the destination vSwitch for zone migration.
->Notice: Only cloud disk instances are supported.</notice>', example='vsw-xxxxxxxx', position='Query'),
+>Notice: This parameter is supported only for cloud disk instances.</notice>', example='cn-hangzhou-e', position='Query'),
+  targetVswitchId?: string(name='TargetVswitchId', description='The destination vSwitch ID for zone migration.
+>Notice: This parameter is supported only for cloud disk instances.</notice>', example='vsw-xxxxxxxx', position='Query'),
   targetZoneId?: string(name='TargetZoneId', description='The destination primary zone for zone migration.
->Notice: Only cloud disk instances are supported.</notice>', example='cn-hangzhou-h', position='Query'),
+>Notice: This parameter is supported only for cloud disk instances.</notice>', example='cn-hangzhou-h', position='Query'),
 }
 
 model ModifyNodeSpecResponseBody = {
@@ -7741,8 +7740,8 @@ model ModifyNodeSpecResponse = {
 }
 
 /**
-  * @description Before calling this operation, make sure that you fully understand the billing methods and <props="china">[pricing](https://www.aliyun.com/price/product#/mongodb/detail)<props="intl">[pricing](https://www.alibabacloud.com/zh/product/apsaradb-for-mongodb/pricing) of ApsaraDB for MongoDB.
-  * > This operation is applicable only to sharded cluster instances.
+  * @description Before you call this operation, make sure that you fully understand the billing methods and <props="china">[pricing](https://www.aliyun.com/price/product#/mongodb/detail)<props="intl">[pricing](https://www.alibabacloud.com/zh/product/apsaradb-for-mongodb/pricing) of ApsaraDB for MongoDB.
+  * > This operation applies only to sharded cluster instances.
   * @param request  the request parameters of ModifyNodeSpec  ModifyNodeSpecRequest
   * @return ModifyNodeSpecResponse
  */
@@ -7929,7 +7928,9 @@ async function modifyResourceGroup(request: ModifyResourceGroupRequest): ModifyR
 
 model ModifySecurityGroupConfigurationRequest {
   regionId?: string(name='RegionId', position='Host'),
-  DBInstanceId: string(name='DBInstanceId', description='The ID of the instance.
+  DBInstanceId: string(name='DBInstanceId', description='The ID of the instance. You can modify the security group configuration only when the instance is in the `Running` state. Before invoking this operation, you can invoke **DescribeDBInstanceAttribute** to query the instance status **DBInstanceStatus**.
+
+If the query result is `Running` but the modification still returns `OperationDenied.DBInstanceStatus`, check whether the instance is being migrated, restarted, or undergoing a configuration change. Wait for Related operations to complete, query the instance status again, and then retry.
 
 This parameter is required.', example='dds-bpxxxxxxxx', position='Query'),
   ownerAccount?: string(name='OwnerAccount', position='Query'),
@@ -7938,9 +7939,8 @@ This parameter is required.', example='dds-bpxxxxxxxx', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
   securityGroupId: string(name='SecurityGroupId', description='The ID of the ECS security group.
 
-> - You can bind up to 10 ECS security groups to an ApsaraDB for MongoDB instance.
->
-> - You can call the [DescribeSecurityGroup](https://help.aliyun.com/document_detail/25556.html) operation of ECS to query the security groups in the specified region.
+> - You can associate up to 10 ECS security groups with a single instance.
+> - You can call the ECS [DescribeSecurityGroup](https://help.aliyun.com/document_detail/25556.html) operation to query the security group IDs in the target region.
 
 This parameter is required.', example='sg-bpxxxxxxxx', position='Query'),
 }
@@ -7956,7 +7956,7 @@ model ModifySecurityGroupConfigurationResponse = {
 }
 
 /**
-  * @description > For a sharded cluster instance, the bound ECS security group takes effect only for mongos nodes.
+  * @description > For sharded cluster instances, the associated ECS security groups apply only to Mongos nodes.
   * @param request  the request parameters of ModifySecurityGroupConfiguration  ModifySecurityGroupConfigurationRequest
   * @return ModifySecurityGroupConfigurationResponse
  */
@@ -8254,7 +8254,7 @@ async function renewDBInstance(request: RenewDBInstanceRequest): RenewDBInstance
 
 model ResetAccountPasswordRequest {
   regionId?: string(name='RegionId', position='Host'),
-  accountName: string(name='AccountName', description='The name of the account whose password you want to reset. Set the value to **root**.
+  accountName: string(name='AccountName', description='The name of the account whose password you want to reset.
 
 This parameter is required.', example='root', position='Query'),
   accountPassword: string(name='AccountPassword', description='The new password.
@@ -8262,16 +8262,17 @@ This parameter is required.', example='root', position='Query'),
 - The password must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include `!@#$%^&*()_+-=`.
 - The password must be 8 to 32 characters in length.
 
-> For more information about how to handle special characters, see [What do I do if the connection fails because the username or password in the connection string contains special characters?](https://help.aliyun.com/document_detail/471568.html)
+> For information about how to handle special characters, see [How do I resolve the issue where a connection fails because the username or password in the connection string contains special characters?](https://help.aliyun.com/document_detail/471568.html)
 
 This parameter is required.', example='Ali!123456', position='Query'),
   characterType?: string(name='CharacterType', description='The role type of the instance.
+
 - If the instance is a sharded cluster instance, this parameter is required. Valid values: db and cs.
 - If the instance is a replica set instance, this parameter can be left empty or set to normal.', example='db', position='Query'),
   DBInstanceId: string(name='DBInstanceId', description='The instance ID.
 
 This parameter is required.', example='dds-bpxxxxxxxx', position='Query'),
-  DBName?: string(name='DBName', description='The database to which the account belongs.
+  DBName?: string(name='DBName', description='The name of the database to which the account belongs.
 
 - The name cannot contain the following characters: \\0, /, \\, ., space, ", and $.
 - The name cannot be local.', example='admin', position='Query'),
@@ -8292,10 +8293,6 @@ model ResetAccountPasswordResponse = {
 }
 
 /**
-  * @description - **Asynchronous operation**: Returns a `RequestId` to indicate that the request is accepted.
-  * - The backend verifies whether the account exists. For accounts in the database, the system queries the accounts table. For accounts outside the database, the system queries the instance directly by using a fail-closed mechanism. If the account does not exist or the `DBName` does not match the actual database where the account resides, `InvalidAccountName.NotFound` is returned.
-  * - System account handling: The password of the `root` account can be reset. This is a standard feature, and accounts in the database follow the original path. In scenarios outside the database, requests to reset the password of the `root` account or accounts with the `__cloud` prefix are rejected, and `IncorrectDBInstanceAccountMode` is returned.
-  * - For sharded cluster instances, `CharacterType` is **required** and must be set to `db` or `cs`. If you set this parameter to `normal` or leave it empty, `InvalidCharacterType` is returned.
   * @param request  the request parameters of ResetAccountPassword  ResetAccountPasswordRequest
   * @return ResetAccountPasswordResponse
  */
