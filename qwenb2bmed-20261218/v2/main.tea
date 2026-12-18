@@ -1,0 +1,608 @@
+/**
+ *
+ */
+import GatewayClient;
+import OpenApi;
+import OpenApi.OpenApiUtil;
+
+extends OpenApi;
+
+
+init(config: OpenApiUtil.Config){
+  super(config);
+  @productId = 'QwenB2BMed';
+  var gatewayClient = new GatewayClient();
+  @spi = gatewayClient;
+  @endpointRule = 'regional';
+  
+  checkConfig(config);
+  @endpoint = getEndpoint('qwenb2bmed', @regionId, @endpointRule, @network, @suffix, @endpointMap, @endpoint);
+}
+
+function getEndpoint(productId: string, regionId: string, endpointRule: string, network: string, suffix: string, endpointMap: map[string]string, endpoint: string) throws: string{
+  if (!$isNull(endpoint)) {
+    return endpoint;
+  }
+  
+  if (!$isNull(endpointMap) && !$isNull(endpointMap[regionId])) {
+    return endpointMap[regionId];
+  }
+  return OpenApiUtil.getEndpointRules(productId, regionId, endpointRule, network, suffix);
+}
+
+model MedicalAgentChatRequest {
+  appId?: string(name='appId', description='条件必填。凭据已绑定固定应用时可省略，填写时须与绑定值一致。未绑定时必填。若凭据限制了可用应用，请填写已获授权的应用标识，否则可自行命名。使用非空字符串，最长 256 个 UTF-16 代码单元，首尾不能有空白字符，不能含控制字符。', example='my-app'),
+  appScene?: string(name='appScene', description='可选字符串，省略不补值，原样传递；不作为鉴权身份。', example='medical-qa'),
+  historyOwner?: string(name='historyOwner', description='必填。GATEWAY 表示服务管理历史，CLIENT 表示您自行提供历史。同一会话保持一致。
+
+This parameter is required.', example='GATEWAY'),
+  requestId?: string(name='requestId', description='必填。与请求头 X-Request-Id 使用同一个值。限 1–128 位英文字母、数字、点、下划线和连字符，不含冒号。不能以 gw-ingress- 开头。
+
+This parameter is required.', example='med-agent-text-001'),
+  sessionId?: string(name='sessionId', description='必填。首次调用自行生成，同一会话续聊时复用。限 1–128 位英文字母、数字、点、下划线和连字符，不含冒号。
+
+This parameter is required.', example='med-agent-text-001-session'),
+  userInfo?: {
+    deviceId?: string(name='deviceId', description='可选字符串，最多 256 个 UTF-16 代码单元；媒体请求实际填写时须非空白且不含控制字符。', example='device-001'),
+    userId?: string(name='userId', description='可选，非空且最多 256 个 UTF-16 代码单元，首尾无空白且不含控制字符。', example='user-001'),
+    userIp?: string(name='userIp', description='可选字符串，省略不补值。', example='192.0.2.10'),
+    userName?: string(name='userName', description='可选字符串，省略不补值。', example='示例用户'),
+  }(name='userInfo', description='可选对象，省略用户身份保持匿名；显式提供时按凭据规则校验。'),
+  messages?: [ 
+    {
+      content?: any(name='content', description='必填。医疗问答可填文本或图文内容块。报告解读使用数组，同时提供非空文本块和 type 为 file_url 的文件块，PDF 地址填写在 fileUrl.url。
+
+This parameter is required.', example='体检报告中的血红蛋白这一项是什么意思？'),
+      role?: string(name='role', description='必填。本轮消息填 user，历史消息按对话顺序填写 user 或 assistant。
+
+This parameter is required.', example='user'),
+    }
+  ](name='messages', description='必填。按对话顺序提供非空消息数组，每项包含 role 和 content，最后一条为本轮 user 消息。
+
+This parameter is required.'),
+  deepthink?: string(name='deepthink', description='可选。支持深度思考的医疗问答使用字符串 "true" 开启，"false" 关闭。', example='false'),
+  directAgent?: string(name='directAgent', description='必填。医疗问答用 med_qa。体检报告解读用 medical_report，须已开通该能力，并在本轮提交文字问题和 PDF。
+
+This parameter is required.', example='med_qa'),
+  outputAudio?: boolean(name='outputAudio', description='可选。开通语音输出后，传布尔值 true 朗读回答。传 false 或省略时不请求音频。'),
+  responseStreaming?: boolean(name='responseStreaming', description='建议显式填写 JSON 布尔值。false 返回完整 JSON，true 返回 SSE。省略时，若服务收到的 Accept 包含 text/event-stream 或 X-DashScope-SSE 为 enable，则返回 SSE，否则返回完整 JSON。', example='false'),
+}
+
+model MedicalAgentChatResponseBody = {
+  audioFrames?: [ 
+    {
+      code?: string(name='code', description='音频失败帧（type 为 error）的错误码，与该帧 error.code 一致。正常音频帧不返回此字段。', example='SERVER_ERROR'),
+      data?: string(name='data', description='音频帧的 Base64 数据。末帧的值可以为空字符串。', example='AAEC'),
+      last?: boolean(name='last', description='true 表示本路音频的最后一帧。'),
+      message?: string(name='message', description='音频处理失败时按实际错误返回。', example='音频生成失败'),
+      requestId?: string(name='requestId', description='业务请求关联号', example='med-agent-text-001'),
+      type?: string(name='type', description='audio 表示音频，error 表示处理失败。', example='audio'),
+    }
+  ](name='audioFrames', description='可选的聚合音频帧列表。若返回音频，正常帧可含 type=audio、Base64 字符串 data 和布尔值 last，正常末帧的 data 可为空字符串。失败帧可含 type=error、code、requestId、last 和可选 message。各帧字段依类型而定。'),
+  communication?: {
+    requestId?: string(name='requestId', description='存在时与业务请求 ID 相同', example='med-agent-text-001'),
+    responseId?: long(name='responseId', description='业务响应帧标识。一次完整 JSON 聚合时可为 0。SSE 按事件到达顺序处理，responseId 无需连续。', example='1'),
+    sessionId?: string(name='sessionId', description='会话 ID', example='med-agent-text-001-session'),
+  }(name='communication', description='关联原请求及会话的标识。'),
+  data?: {
+    debug?: any(name='debug', description='可选业务调试信息，可为任意 JSON 值（含 null）。是否返回、返回时机和内容按实际执行结果，不保证每轮或结束事件必有；不用于判断业务完成。', example='null'),
+    extraInfo?: {
+      inputResources?: [ 
+        {
+          contentIndex?: int32(name='contentIndex', description='原请求本轮 content 数组的索引，从 0 开始。文本块也占用索引。', example='1'),
+          fileName?: string(name='fileName', description='上游提供时返回资源文件名。', example='report.png'),
+          resourceId?: string(name='resourceId', description='返回的输入资源标识，存在时可用于在业务记录中引用该资源。', example='ws_123'),
+          type?: string(name='type', description='资源类型，例如图片引用。', example='image'),
+          url?: string(name='url', description='返回的资源访问地址。客户端按实际返回值使用。', example='https://example.com/report.png'),
+        }
+      ](name='inputResources', description='可选的资源信息数组，通过 contentIndex 与请求中的内容块对应。未返回资源信息时可省略。'),
+    }(name='extraInfo', description='响应的可选补充信息。使用图片等资源时可读取 inputResources 中返回的对应资源信息。'),
+    messages?: [ 
+      {
+        content?: any(name='content', description='消息正文，具体结构随 mimeType 变化。流式快照可能包含到当前为止的完整正文，收到新快照时更新原内容，避免重复拼接。', example='血红蛋白用于携带氧气。解读报告时可结合报告上的参考范围。'),
+        metaData?: {
+          barTitle?: string(name='barTitle', description='状态栏进度消息可返回的标题。', example='问题分析中'),
+          content?: any(name='content', description='结构由元数据类型决定。bar_thinking 可含 body、status；bar_ref_source_inline 可含 query_list、docs、status。检索词与资料数组可能为空，资料对象字段随来源变化。', example='{"body":"正在分析用户的问题。","status":"processing"}'),
+          multiLoad?: [ 
+            {
+              content?: any(name='content', description='可选，结构随卡片类型变化。图文卡片可含资源列表。', example='{"list":[{"image_url":"https://example.com/image.jpg","image_width":"800","image_height":"600"}]}'),
+              sourceSeq?: string(name='sourceSeq', description='与正文中的卡片引用关联。相同标识代表同一卡片。', example='image_waterfall_1'),
+              type?: string(name='type', description='按类型选择卡片展示组件。', example='image_waterfall'),
+            }
+          ](name='multiLoad', description='正文卡片列表，可为空或省略。正文中的 [(sourceSeq)] 与相同 sourceSeq 的卡片关联，卡片 type 和 content 按实际返回解析，不把普通资料列表自行当作卡片。'),
+          sourceSeq?: string(name='sourceSeq', description='用于关联同一进度模块或正文卡片的可选标识，按实际值匹配状态更新。', example='bar_thinking_1'),
+          type?: string(name='type', description='用于区分进度模块，例如实际返回的 bar_thinking 或 bar_ref_source_inline；不保证每轮都有这些模块。', example='bar_thinking'),
+        }(name='metaData', description='可选的医疗进度或正文卡片信息，按所在消息的 mimeType 与实际返回类型解析。只需要正文时可忽略展示字段。'),
+        mimeType?: string(name='mimeType', description='该消息的内容类型，用于选择解析和展示方式。multi_load/iframe 表示正文；遇到应用不支持的类型，可跳过该消息。', example='multi_load/iframe'),
+        status?: string(name='status', description='当前消息的处理状态。complete 表示这条消息已完成；流式请求是否结束以 SSE 结束事件为准。', example='complete'),
+      }
+    ](name='messages', description='当前响应中的消息列表。读取消息的 mimeType、status 和 content。完整正文可通过 mimeType=multi_load/iframe 且 status=complete 的消息取得。'),
+  }(name='data', description='本次应答的业务数据，正文位于 messages。'),
+  error?: {
+    code?: any(name='code', description='服务返回字符串错误码。AUTHENTICATION_ERROR 表示鉴权失败，INVALID_REQUEST_ERROR 表示请求或会话状态无效，PERMISSION_ERROR 表示权限不足，QUOTA_EXCEED_ERROR 表示触及限额，SERVER_ERROR 表示服务异常。请按 code 判断，勿匹配 message 文案。', example='INVALID_REQUEST_ERROR'),
+    message?: string(name='message', description='业务错误的说明文本。', example='请求参数无效'),
+    requestId?: string(name='requestId', description='失败调用的业务请求关联号，用于定位问题。', example='med-agent-text-001'),
+  }(name='error', description='业务调用失败时返回。先检查 HTTP 状态和 error 对象。SSE 已开始时，HTTP 状态可保持 200，收到 event:error 即按失败处理。'),
+  requestId?: string(name='requestId', description='可选业务请求关联号；POP 请求号见 x-acs-request-id', example='med-agent-text-001'),
+}
+
+model MedicalAgentChatResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  id?: string(name='id'),
+  event?: string(name='event'),
+  body?: MedicalAgentChatResponseBody(name='body'),
+}
+
+/**
+ * @summary 向千问医疗 Agent 提问并获取回答
+ *
+ * @description ## 请求说明
+ * - 本接口面向千问健康 Agent，支持医疗健康问答及体检报告解读，使用阿里云 OpenAPI 鉴权，请求与响应均采用 JSON 格式。
+ * - 调用前需先通过 `QwenB2BMed / OpenService` 开通千问健康服务。
+ * ## 关键参数要点
+ * - **直达医疗 Agent**：`params.directAgent` 必填，支持 `med_qa`（医疗问答）以及已授权账号下的 `medical_report`（体检报告解读，支持图片/PDF 输入）。
+ * - **流式与深度思考**：`params.responseStreaming` 设为 `true` 可开启 SSE 流式返回（以 `complete` / `error` 事件结束）；`params.deepthink` 控制深度思考。
+ * - **会话与身份**：`communication.appId` 请填写业务应用标识，`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`（仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储）；建议保证单次请求的 `communication.requestId` 唯一，便于排查。
+ *
+ * @param request MedicalAgentChatRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return MedicalAgentChatResponse
+ */
+@sse(true)
+@context("medicalAgentChatWithSSECtx")
+async function medicalAgentChatWithSSE(request: MedicalAgentChatRequest, headers: map[string]string, runtime: $RuntimeOptions): asyncIterator[MedicalAgentChatResponse] {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.appId)) {
+    body['appId'] = request.appId;
+  }
+  if (!$isNull(request.appScene)) {
+    body['appScene'] = request.appScene;
+  }
+  if (!$isNull(request.historyOwner)) {
+    body['historyOwner'] = request.historyOwner;
+  }
+  if (!$isNull(request.requestId)) {
+    body['requestId'] = request.requestId;
+  }
+  if (!$isNull(request.sessionId)) {
+    body['sessionId'] = request.sessionId;
+  }
+  if (!$isNull(request.userInfo)) {
+    body['userInfo'] = request.userInfo;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'MedicalAgentChat',
+    version = '2026-12-18',
+    protocol = 'HTTPS',
+    pathname = `/v1/api/medicalQa`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  var sseResp = callSSEApi(params, req, runtime);
+  for (var resp : sseResp) {
+    if (!$isNull(resp.event) && !$isNull(resp.event.data)) {
+      var data = $object($JSON.parseJSON(resp.event.data));
+      yield {
+        statusCode = resp.statusCode,
+        headers = resp.headers,
+        id = resp.event.id,
+        event = resp.event.event,
+        body = data
+      };
+    }
+  }
+}
+/**
+ * @summary 向千问医疗 Agent 提问并获取回答
+ *
+ * @description ## 请求说明
+ * - 本接口面向千问健康 Agent，支持医疗健康问答及体检报告解读，使用阿里云 OpenAPI 鉴权，请求与响应均采用 JSON 格式。
+ * - 调用前需先通过 `QwenB2BMed / OpenService` 开通千问健康服务。
+ * ## 关键参数要点
+ * - **直达医疗 Agent**：`params.directAgent` 必填，支持 `med_qa`（医疗问答）以及已授权账号下的 `medical_report`（体检报告解读，支持图片/PDF 输入）。
+ * - **流式与深度思考**：`params.responseStreaming` 设为 `true` 可开启 SSE 流式返回（以 `complete` / `error` 事件结束）；`params.deepthink` 控制深度思考。
+ * - **会话与身份**：`communication.appId` 请填写业务应用标识，`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`（仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储）；建议保证单次请求的 `communication.requestId` 唯一，便于排查。
+ *
+ * @param request MedicalAgentChatRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return MedicalAgentChatResponse
+ */
+@context("medicalAgentChatWithContext")
+async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, headers: map[string]string, runtime: $RuntimeOptions): MedicalAgentChatResponse {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.appId)) {
+    body['appId'] = request.appId;
+  }
+  if (!$isNull(request.appScene)) {
+    body['appScene'] = request.appScene;
+  }
+  if (!$isNull(request.historyOwner)) {
+    body['historyOwner'] = request.historyOwner;
+  }
+  if (!$isNull(request.requestId)) {
+    body['requestId'] = request.requestId;
+  }
+  if (!$isNull(request.sessionId)) {
+    body['sessionId'] = request.sessionId;
+  }
+  if (!$isNull(request.userInfo)) {
+    body['userInfo'] = request.userInfo;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'MedicalAgentChat',
+    version = '2026-12-18',
+    protocol = 'HTTPS',
+    pathname = `/v1/api/medicalQa`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 向千问医疗 Agent 提问并获取回答
+ *
+ * @description ## 请求说明
+ * - 本接口面向千问健康 Agent，支持医疗健康问答及体检报告解读，使用阿里云 OpenAPI 鉴权，请求与响应均采用 JSON 格式。
+ * - 调用前需先通过 `QwenB2BMed / OpenService` 开通千问健康服务。
+ * ## 关键参数要点
+ * - **直达医疗 Agent**：`params.directAgent` 必填，支持 `med_qa`（医疗问答）以及已授权账号下的 `medical_report`（体检报告解读，支持图片/PDF 输入）。
+ * - **流式与深度思考**：`params.responseStreaming` 设为 `true` 可开启 SSE 流式返回（以 `complete` / `error` 事件结束）；`params.deepthink` 控制深度思考。
+ * - **会话与身份**：`communication.appId` 请填写业务应用标识，`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`（仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储）；建议保证单次请求的 `communication.requestId` 唯一，便于排查。
+ *
+ * @param request MedicalAgentChatRequest
+ * @return MedicalAgentChatResponse
+ */
+async function medicalAgentChat(request: MedicalAgentChatRequest): MedicalAgentChatResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return medicalAgentChatWithOptions(request, headers, runtime);
+}
+
+model MedicalModelInferenceRequest {
+  appId?: string(name='appId', description='条件必填。凭据已绑定固定应用时可省略，填写时须与绑定值一致。未绑定时必填。若凭据限制了可用应用，请填写已获授权的应用标识，否则可自行命名。使用非空字符串，最长 256 个 UTF-16 代码单元，首尾不能有空白字符，不能含控制字符。', example='my-app'),
+  appScene?: string(name='appScene', description='可选字符串，省略不补值，原样传递；不作为鉴权身份。', example='medical-qa'),
+  historyOwner?: string(name='historyOwner', description='必填。GATEWAY 表示服务管理历史，CLIENT 表示您自行提供历史。同一会话保持一致。
+
+This parameter is required.', example='GATEWAY'),
+  requestId?: string(name='requestId', description='必填。与请求头 X-Request-Id 使用同一个值。限 1–128 位英文字母、数字、点、下划线和连字符，不含冒号。不能以 gw-ingress- 开头。
+
+This parameter is required.', example='med-model-text-001'),
+  sessionId?: string(name='sessionId', description='必填。首次调用自行生成，同一会话续聊时复用。限 1–128 位英文字母、数字、点、下划线和连字符，不含冒号。
+
+This parameter is required.', example='med-model-text-001-session'),
+  userInfo?: {
+    deviceId?: string(name='deviceId', description='可选字符串，最多 256 个 UTF-16 代码单元；媒体请求实际填写时须非空白且不含控制字符。', example='device-001'),
+    userId?: string(name='userId', description='可选，非空且最多 256 个 UTF-16 代码单元，首尾无空白且不含控制字符。', example='user-001'),
+    userIp?: string(name='userIp', description='可选字符串，省略不补值。', example='192.0.2.10'),
+    userName?: string(name='userName', description='可选字符串，省略不补值。', example='示例用户'),
+  }(name='userInfo', description='可选对象，省略用户身份保持匿名；显式提供时按凭据规则校验。'),
+  messages?: [ 
+    {
+      content?: any(name='content', description='必填。首次调试可传非空文本，其他内容类型须符合所选服务的授权和格式要求。
+
+This parameter is required.', example='体检报告中的血红蛋白这一项是什么意思？'),
+      role?: string(name='role', description='必填。本轮消息填 user，历史消息按对话顺序填写 user 或 assistant。
+
+This parameter is required.', example='user'),
+    }
+  ](name='messages', description='必填。按对话顺序提供非空消息数组，每项包含 role 和 content，最后一条为本轮 user 消息。
+
+This parameter is required.'),
+  modelName?: string(name='modelName', description='必填。Plus 填 med_qwen4-vl-125，Flash 填 qwen3-vl-32-fec7xzpvec。每次请求选择一个已开通的模型。取值区分大小写，首尾不能有空白字符。
+
+This parameter is required.', example='med_qwen4-vl-125'),
+  outputAudio?: boolean(name='outputAudio', description='可选。开通语音输出后，传布尔值 true 朗读回答。传 false 或省略时不请求音频。'),
+  responseStreaming?: boolean(name='responseStreaming', description='建议显式填写 JSON 布尔值。false 返回完整 JSON，true 返回 SSE。省略时，若服务收到的 Accept 包含 text/event-stream 或 X-DashScope-SSE 为 enable，则返回 SSE，否则返回完整 JSON。', example='false'),
+}
+
+model MedicalModelInferenceResponseBody = {
+  audioFrames?: [ 
+    {
+      code?: string(name='code', description='音频失败帧（type 为 error）的错误码，与该帧 error.code 一致。正常音频帧不返回此字段。', example='SERVER_ERROR'),
+      data?: string(name='data', description='音频帧的 Base64 数据。末帧的值可以为空字符串。', example='AAEC'),
+      last?: boolean(name='last', description='true 表示本路音频的最后一帧。'),
+      message?: string(name='message', description='音频处理失败时按实际错误返回。', example='音频生成失败'),
+      requestId?: string(name='requestId', description='业务请求关联号', example='med-model-text-001'),
+      type?: string(name='type', description='audio 表示音频，error 表示处理失败。', example='audio'),
+    }
+  ](name='audioFrames', description='可选的聚合音频帧列表。若返回音频，正常帧可含 type=audio、Base64 字符串 data 和布尔值 last，正常末帧的 data 可为空字符串。失败帧可含 type=error、code、requestId、last 和可选 message。各帧字段依类型而定。'),
+  communication?: {
+    requestId?: string(name='requestId', description='存在时与业务请求 ID 相同', example='med-model-text-001'),
+    responseId?: long(name='responseId', description='业务响应帧标识。一次完整 JSON 聚合时可为 0。SSE 按事件到达顺序处理，responseId 无需连续。', example='1'),
+    sessionId?: string(name='sessionId', description='会话 ID', example='med-model-text-001-session'),
+  }(name='communication', description='关联原请求及会话的标识。'),
+  data?: {
+    debug?: any(name='debug', description='可选业务调试信息，可为任意 JSON 值（含 null）。是否返回、返回时机和内容按实际执行结果，不保证每轮或结束事件必有；不用于判断业务完成。', example='null'),
+    extraInfo?: {
+      inputResources?: [ 
+        {
+          contentIndex?: int32(name='contentIndex', description='原请求本轮 content 数组的索引，从 0 开始。文本块也占用索引。', example='1'),
+          fileName?: string(name='fileName', description='上游提供时返回资源文件名。', example='report.png'),
+          resourceId?: string(name='resourceId', description='返回的输入资源标识，存在时可用于在业务记录中引用该资源。', example='ws_123'),
+          type?: string(name='type', description='资源类型，例如图片引用。', example='image'),
+          url?: string(name='url', description='返回的资源访问地址。客户端按实际返回值使用。', example='https://example.com/report.png'),
+        }
+      ](name='inputResources', description='可选的资源信息数组，通过 contentIndex 与请求中的内容块对应。未返回资源信息时可省略。'),
+    }(name='extraInfo', description='响应的可选补充信息。使用图片等资源时可读取 inputResources 中返回的对应资源信息。'),
+    messages?: [ 
+      {
+        content?: any(name='content', description='消息正文，具体结构随 mimeType 变化。流式快照可能包含到当前为止的完整正文，收到新快照时更新原内容，避免重复拼接。', example='血红蛋白用于携带氧气。解读报告时可结合报告上的参考范围。'),
+        metaData?: {
+          barTitle?: string(name='barTitle', description='可选的消息附加标题，存在时按实际值使用。', example='问题分析中'),
+          content?: any(name='content', description='可选元数据内容，按实际返回类型解释。当前医疗模型不保证返回进度模块。', example='{"body":"正在分析用户的问题。","status":"processing"}'),
+          multiLoad?: [ 
+            {
+              content?: any(name='content', description='可选 JSON 内容，结构随实际附加项类型变化，不保证存在固定业务卡片。', example='{"list":[{"image_url":"https://example.com/image.jpg","image_width":"800","image_height":"600"}]}'),
+              sourceSeq?: string(name='sourceSeq', description='可选的附加项关联标识，存在时按实际值解释。', example='image_waterfall_1'),
+              type?: string(name='type', description='可选的附加项类型，遇到未识别类型可忽略该附加项。', example='image_waterfall'),
+            }
+          ](name='multiLoad', description='为兼容已有响应形状保留的可选列表，可为空或省略；当前医疗模型不保证生成 Agent 业务卡片。'),
+          sourceSeq?: string(name='sourceSeq', description='可选的消息关联标识，存在时按实际值使用；本模型接口不保证返回。', example='bar_thinking_1'),
+          type?: string(name='type', description='可选元数据类型，存在时按实际类型解释；不据此推断模型提供 Agent 过程能力。', example='bar_thinking'),
+        }(name='metaData', description='可选消息附加信息，按实际返回处理。当前医疗模型不承诺返回医疗 Agent 的检索进度、资料来源或业务卡片。'),
+        mimeType?: string(name='mimeType', description='该消息的内容类型，用于选择解析和展示方式。multi_load/iframe 表示正文；遇到应用不支持的类型，可跳过该消息。', example='multi_load/iframe'),
+        status?: string(name='status', description='当前消息的处理状态。complete 表示这条消息已完成；流式请求是否结束以 SSE 结束事件为准。', example='complete'),
+      }
+    ](name='messages', description='当前响应中的消息列表。读取消息的 mimeType、status 和 content。完整正文可通过 mimeType=multi_load/iframe 且 status=complete 的消息取得。'),
+  }(name='data', description='本次应答的业务数据，正文位于 messages。'),
+  error?: {
+    code?: any(name='code', description='服务返回字符串错误码。AUTHENTICATION_ERROR 表示鉴权失败，INVALID_REQUEST_ERROR 表示请求或会话状态无效，PERMISSION_ERROR 表示权限不足，QUOTA_EXCEED_ERROR 表示触及限额，SERVER_ERROR 表示服务异常。请按 code 判断，勿匹配 message 文案。', example='INVALID_REQUEST_ERROR'),
+    message?: string(name='message', description='业务错误的说明文本。', example='请求参数无效'),
+    requestId?: string(name='requestId', description='失败调用的业务请求关联号，用于定位问题。', example='med-model-text-001'),
+  }(name='error', description='业务调用失败时返回。先检查 HTTP 状态和 error 对象。SSE 已开始时，HTTP 状态可保持 200，收到 event:error 即按失败处理。'),
+  requestId?: string(name='requestId', description='可选业务请求关联号；POP 请求号见 x-acs-request-id', example='med-model-text-001'),
+}
+
+model MedicalModelInferenceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  id?: string(name='id'),
+  event?: string(name='event'),
+  body?: MedicalModelInferenceResponseBody(name='body'),
+}
+
+/**
+ * @summary 指定医疗模型进行推理
+ *
+ * @description ## 请求说明
+ * - 本接口用于直接调用千问健康医疗大模型进行文本或图文推理，使用阿里云 OpenAPI 鉴权，请求与响应均采用 JSON 格式。
+ * - 调用前需先通过 `QwenB2BMed / OpenService` 开通千问健康服务。
+ * ## 关键参数要点
+ * - **模型选择**：`params.modelName` 必填，请传入已授权的精确模型名（例如 `med_qwen4-vl-125`、`qwen3-vl-32-fec7xzpvec`），字段需严格使用小驼峰命名。
+ * - **流式与多模态**：`params.responseStreaming` 设为 `true` 可开启 SSE 流式返回（以 `complete` / `error` 事件结束）；`data.messages[].content` 支持纯文本或图文内容块（HTTPS URL / Base64 图片）。
+ * - **会话与身份**：`communication.appId` 请填写业务应用标识，`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`（仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储）；建议保证单次请求的 `communication.requestId` 唯一，便于排查。
+ *
+ * @param request MedicalModelInferenceRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return MedicalModelInferenceResponse
+ */
+@sse(true)
+@context("medicalModelInferenceWithSSECtx")
+async function medicalModelInferenceWithSSE(request: MedicalModelInferenceRequest, headers: map[string]string, runtime: $RuntimeOptions): asyncIterator[MedicalModelInferenceResponse] {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.appId)) {
+    body['appId'] = request.appId;
+  }
+  if (!$isNull(request.appScene)) {
+    body['appScene'] = request.appScene;
+  }
+  if (!$isNull(request.historyOwner)) {
+    body['historyOwner'] = request.historyOwner;
+  }
+  if (!$isNull(request.requestId)) {
+    body['requestId'] = request.requestId;
+  }
+  if (!$isNull(request.sessionId)) {
+    body['sessionId'] = request.sessionId;
+  }
+  if (!$isNull(request.userInfo)) {
+    body['userInfo'] = request.userInfo;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'MedicalModelInference',
+    version = '2026-12-18',
+    protocol = 'HTTPS',
+    pathname = `/v1/api/directModel`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  var sseResp = callSSEApi(params, req, runtime);
+  for (var resp : sseResp) {
+    if (!$isNull(resp.event) && !$isNull(resp.event.data)) {
+      var data = $object($JSON.parseJSON(resp.event.data));
+      yield {
+        statusCode = resp.statusCode,
+        headers = resp.headers,
+        id = resp.event.id,
+        event = resp.event.event,
+        body = data
+      };
+    }
+  }
+}
+/**
+ * @summary 指定医疗模型进行推理
+ *
+ * @description ## 请求说明
+ * - 本接口用于直接调用千问健康医疗大模型进行文本或图文推理，使用阿里云 OpenAPI 鉴权，请求与响应均采用 JSON 格式。
+ * - 调用前需先通过 `QwenB2BMed / OpenService` 开通千问健康服务。
+ * ## 关键参数要点
+ * - **模型选择**：`params.modelName` 必填，请传入已授权的精确模型名（例如 `med_qwen4-vl-125`、`qwen3-vl-32-fec7xzpvec`），字段需严格使用小驼峰命名。
+ * - **流式与多模态**：`params.responseStreaming` 设为 `true` 可开启 SSE 流式返回（以 `complete` / `error` 事件结束）；`data.messages[].content` 支持纯文本或图文内容块（HTTPS URL / Base64 图片）。
+ * - **会话与身份**：`communication.appId` 请填写业务应用标识，`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`（仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储）；建议保证单次请求的 `communication.requestId` 唯一，便于排查。
+ *
+ * @param request MedicalModelInferenceRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return MedicalModelInferenceResponse
+ */
+@context("medicalModelInferenceWithContext")
+async function medicalModelInferenceWithOptions(request: MedicalModelInferenceRequest, headers: map[string]string, runtime: $RuntimeOptions): MedicalModelInferenceResponse {
+  request.validate();
+  var body : map[string]any = {};
+  if (!$isNull(request.appId)) {
+    body['appId'] = request.appId;
+  }
+  if (!$isNull(request.appScene)) {
+    body['appScene'] = request.appScene;
+  }
+  if (!$isNull(request.historyOwner)) {
+    body['historyOwner'] = request.historyOwner;
+  }
+  if (!$isNull(request.requestId)) {
+    body['requestId'] = request.requestId;
+  }
+  if (!$isNull(request.sessionId)) {
+    body['sessionId'] = request.sessionId;
+  }
+  if (!$isNull(request.userInfo)) {
+    body['userInfo'] = request.userInfo;
+  }
+
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'MedicalModelInference',
+    version = '2026-12-18',
+    protocol = 'HTTPS',
+    pathname = `/v1/api/directModel`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 指定医疗模型进行推理
+ *
+ * @description ## 请求说明
+ * - 本接口用于直接调用千问健康医疗大模型进行文本或图文推理，使用阿里云 OpenAPI 鉴权，请求与响应均采用 JSON 格式。
+ * - 调用前需先通过 `QwenB2BMed / OpenService` 开通千问健康服务。
+ * ## 关键参数要点
+ * - **模型选择**：`params.modelName` 必填，请传入已授权的精确模型名（例如 `med_qwen4-vl-125`、`qwen3-vl-32-fec7xzpvec`），字段需严格使用小驼峰命名。
+ * - **流式与多模态**：`params.responseStreaming` 设为 `true` 可开启 SSE 流式返回（以 `complete` / `error` 事件结束）；`data.messages[].content` 支持纯文本或图文内容块（HTTPS URL / Base64 图片）。
+ * - **会话与身份**：`communication.appId` 请填写业务应用标识，`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`（仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储）；建议保证单次请求的 `communication.requestId` 唯一，便于排查。
+ *
+ * @param request MedicalModelInferenceRequest
+ * @return MedicalModelInferenceResponse
+ */
+async function medicalModelInference(request: MedicalModelInferenceRequest): MedicalModelInferenceResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return medicalModelInferenceWithOptions(request, headers, runtime);
+}
+
+model OpenServiceRequest {
+}
+
+model OpenServiceResponseBody = {
+  orderId?: string(name='orderId', description='关联本次开通申请的订单 ID，存在时返回。', example='2000000000000001'),
+  spInstanceId?: string(name='spInstanceId', description='服务实例 ID', example='1234567890123456'),
+  status?: string(name='status', description='调用成功时返回。OPENING 表示已受理，ALREADY_OPENED 表示已开通。请参见正文的状态说明。
+
+This parameter is required.', example='OPENING'),
+}
+
+model OpenServiceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: OpenServiceResponseBody(name='body'),
+}
+
+/**
+ * @summary 为当前阿里云主账号申请开通千问健康服务。
+ *
+ * @description ## 使用说明
+ * - 本接口用于为当前阿里云主账号申请开通千问健康服务。
+ * - 仅需使用阿里云 OpenAPI 鉴权（`qwenb2bmed:OpenService`），支持阿里云主账号或 RAM 用户调用（**不支持 STS 临时角色**），无需额外业务凭据。
+ * - 发送空正文的 HTTPS POST 请求（或仅传空 JSON 对象 `{}`），无需传入业务参数；**调用即提交开通申请**。
+ * - 返回 `OPENING` 表示已受理，`ACTIVE` / `ALREADY_OPENED` 表示已开通。
+ * ## 常见业务错误
+ * - `400 INVALID_REQUEST`：请保持请求正文留空或 `{}`，勿传多余字段。
+ * - `403 NANTIANMEN_ACCOUNT_UNVERIFIED`：请使用主账号或获授权 RAM 用户，勿使用 STS 临时角色。
+ * - `409 NANTIANMEN_ACCOUNT_ALREADY_BOUND` / `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT`：当前账号或订单存在归属冲突，请提供请求号联系支持。
+ *
+ * @param request OpenServiceRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return OpenServiceResponse
+ */
+@context("openServiceWithContext")
+async function openServiceWithOptions(request: OpenServiceRequest, headers: map[string]string, runtime: $RuntimeOptions): OpenServiceResponse {
+  request.validate();
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'OpenService',
+    version = '2026-12-18',
+    protocol = 'HTTPS',
+    pathname = `/v1/api/medical/openService`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 为当前阿里云主账号申请开通千问健康服务。
+ *
+ * @description ## 使用说明
+ * - 本接口用于为当前阿里云主账号申请开通千问健康服务。
+ * - 仅需使用阿里云 OpenAPI 鉴权（`qwenb2bmed:OpenService`），支持阿里云主账号或 RAM 用户调用（**不支持 STS 临时角色**），无需额外业务凭据。
+ * - 发送空正文的 HTTPS POST 请求（或仅传空 JSON 对象 `{}`），无需传入业务参数；**调用即提交开通申请**。
+ * - 返回 `OPENING` 表示已受理，`ACTIVE` / `ALREADY_OPENED` 表示已开通。
+ * ## 常见业务错误
+ * - `400 INVALID_REQUEST`：请保持请求正文留空或 `{}`，勿传多余字段。
+ * - `403 NANTIANMEN_ACCOUNT_UNVERIFIED`：请使用主账号或获授权 RAM 用户，勿使用 STS 临时角色。
+ * - `409 NANTIANMEN_ACCOUNT_ALREADY_BOUND` / `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT`：当前账号或订单存在归属冲突，请提供请求号联系支持。
+ *
+ * @param request OpenServiceRequest
+ * @return OpenServiceResponse
+ */
+async function openService(request: OpenServiceRequest): OpenServiceResponse {
+  var runtime = new $RuntimeOptions{};
+  var headers : map[string]string = {};
+  return openServiceWithOptions(request, headers, runtime);
+}
+
