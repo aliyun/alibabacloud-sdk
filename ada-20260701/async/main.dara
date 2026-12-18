@@ -61,6 +61,44 @@ async function cancelAgentSession(request: CancelAgentSessionRequest): CancelAge
   return @handler.do('RPC', 'CancelAgentSession', 'POST', '/', 'json', true, 'form', request);
 }
 
+model CancelDashboardExecutionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  executionId: string(name='ExecutionId', description='The ID of the query execution to be canceled.
+
+This parameter is required.', example='dqe_exampleOpaqueExecutionToken01', position='Body'),
+}
+
+model CancelDashboardExecutionResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identity of the request. You can use this ID for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  status?: string(name='Status', description='The acceptance status of the cancellation request. Valid values: `CANCELLED` (the job is still in the queue and has been directly marked as canceled locally), `CANCELLING` (the cancellation request has been accepted but termination is not yet confirmed, which includes cases where the cancellation command has been sent to the upstream data source, the job is in the result writing phase, or the queue status is undergoing concurrent transitions), and `ALREADY_FINISHED` (the job has already finished).', example='CANCELLING'),
+}
+
+model CancelDashboardExecutionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CancelDashboardExecutionResponseBody(name='body'),
+}
+
+/**
+  * @description - Permission rules:
+  *   - Callers with `OWNER` or `EDIT` permissions can cancel queries that execute under this dashboard.
+  *   - Callers with only `READ` permissions can only cancel queries that they initiated to execute in the current published version (`PublishedVersion`). Querying or canceling execution records of other users or non-published versions returns `404 Execution.NotFound`.
+  *   - If the caller does not have access permissions for the dashboard, `403 Forbidden.Dashboard` is returned.
+  * - Cancellation results:
+  *   - A returned `Status: "CANCELLED"` indicates that the job is still in the queue and has been directly marked as canceled locally.
+  *   - A returned `Status: "CANCELLING"` indicates that the cancellation request has been accepted but the stop is not yet confirmed. This includes cases where the cancellation instruction has been sent to the upstream data source, the job has entered the result writing phase, or the queue status is undergoing concurrent transitions. You can invoke `GetDashboardExecution` to check the final status.
+  *   - A returned `Status: "ALREADY_FINISHED"` indicates that the job reached a desired state (succeeded or failed) before the cancellation.
+  * @param request  the request parameters of CancelDashboardExecution  CancelDashboardExecutionRequest
+  * @return CancelDashboardExecutionResponse
+ */
+async function cancelDashboardExecution(request: CancelDashboardExecutionRequest): CancelDashboardExecutionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'CancelDashboardExecution', 'POST', '/', 'json', true, 'form', request);
+}
+
 model CreateAgentRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   description?: string(name='Description', description='The description of the agent.', example='Analyze code changes and generate code review comments', position='Body'),
@@ -130,6 +168,91 @@ model CreateAgentSessionResponse = {
 async function createAgentSession(request: CreateAgentSessionRequest): CreateAgentSessionResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'CreateAgentSession', 'POST', '/', 'json', true, 'form', request);
+}
+
+model CreateDashboardRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  commitMessage?: string(name='CommitMessage', description='The commit message for the initial version. It can be up to 1,024 characters in length.', example='Initialize the revenue overview dashboard', maxLength=1024, position='Body'),
+  description?: string(name='Description', description='The description of the dashboard. It can be up to 2,000 characters in length.', example='Displays the daily revenue and order trends of core channels', maxLength=2000, position='Body'),
+  filterValues?: string(name='FilterValues', description='The initially confirmed filter value mapping as a JSON object string, where the key is `filterId`. The size cannot exceed 2 MiB. If not provided, the default filter values are used. Do not provide this parameter if it is already included in the uploaded envelope.', example='{"region":"cn-hangzhou"}', position='Body'),
+  name?: string(name='Name', description='The URL name of the dashboard, which must be unique within the current tenant. It supports only lowercase letters, digits, underscores (`_`), and hyphens (`-`), and must be 1 to 128 characters in length. If not provided, the server-generated `DashboardId` is used by default.', example='revenue-dashboard', minLength=1, maxLength=128, position='Body'),
+  source?: string(name='Source', description='The inline JSON string of the dashboard author source. The size cannot exceed 2 MiB. You must specify either this parameter or `SourceUploadId`, but not both. For specific fields, refer to the supplementary description of request parameters.', example='{"schemaVersion":2,"changeOrigin":"MANUAL","html":"<!doctype html><html><head><title>Dashboard</title><script src=\\\\"https://cdn.tailwindcss.com\\\\"></script></head><body><main data-ada-node-id=\\\\"root\\\\"><h1>Revenue overview dashboard</h1></main></body></html>","descriptor":{"metadata":{"timeZone":"Asia/Shanghai","viewMode":"snapshot"},"theme":{"themeId":"operating-ledger","themeVersion":1,"colorMode":"LIGHT"},"filters":[],"queries":[],"analysis":{"modules":[]},"insightSlots":[]}}', position='Body'),
+  sourceUploadId?: string(name='SourceUploadId', description='The ID of the ticket obtained through `CreateDashboardSourceUpload` after the upload is completed. You must specify either this parameter or `Source`, but not both. Repeated calls using the same ticket are idempotent and return the created dashboard.', example='dsu_exampleUploadTicketPayload.0123456789abcdef0123456789abcdef0123456789a', position='Body'),
+  title: string(name='Title', description='The display title of the dashboard. It must be 1 to 128 characters in length and cannot contain only whitespace characters.
+
+This parameter is required.', example='Revenue overview dashboard', minLength=1, maxLength=128, position='Body'),
+}
+
+model CreateDashboardResponseBody = {
+  dashboard?: {
+    dashboardId?: string(name='DashboardId', description='The unique identifier of the dashboard.', example='dash_0123456789abcdef0123456789abcdef'),
+    description?: string(name='Description', description='The description of the dashboard, which can be up to 2,000 characters in length. If not set, it is an empty string.', example='Displays the daily revenue and order trends of core channels'),
+    gmtCreate?: long(name='GmtCreate', description='The time when the dashboard was created. The value is a UNIX timestamp in milliseconds.', example='1795140000000'),
+    gmtModified?: long(name='GmtModified', description='The time when the dashboard was last modified. The value is a UNIX timestamp in milliseconds.', example='1795140300000'),
+    latestVersion?: string(name='LatestVersion', description='The latest saved version number of the dashboard, which monotonically increases starting from 1.', example='2'),
+    name?: string(name='Name', description='The URL name of the dashboard, which is unique within the same tenant. It contains only lowercase letters, digits, underscores, and hyphens, and is 1 to 128 characters in length.', example='revenue-dashboard'),
+    permission?: string(name='Permission', description='The permission level of the current caller for the dashboard. Valid values: `OWNER` (owner, including the override permission of the Alibaba Cloud account administrator), `EDIT` (editable), and `READ` (read-only).', example='OWNER'),
+    publishedVersion?: string(name='PublishedVersion', description='The currently published version number. This field is not returned if the dashboard has not been published.', example='1'),
+    revision?: string(name='Revision', description='The concurrency control version number of the dashboard, which is an opaque string. You must pass it as is for `ExpectedRevision` when performing subsequent write operations.', example='dash_0123456789abcdef0123456789abcdef.2'),
+    title?: string(name='Title', description='The display title of the dashboard, which is 1 to 128 characters in length.', example='Revenue overview dashboard'),
+  }(name='Dashboard', description='The metadata object of the created dashboard.', example='{"DashboardId":"dash_0123456789abcdef0123456789abcdef","Name":"revenue-dashboard","Title":"Revenue overview dashboard","Description":"Displays the daily revenue and order trends of core channels.","LatestVersion":"1","Permission":"OWNER","Revision":"dash_0123456789abcdef0123456789abcdef.1","GmtCreate":1795140000000,"GmtModified":1795140000000}'),
+  requestId?: string(name='RequestId', description='The unique identity of the request, which is used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  version?: string(name='Version', description='The initial version number generated for the newly created dashboard, which is usually `1`.', example='1'),
+}
+
+model CreateDashboardResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateDashboardResponseBody(name='body'),
+}
+
+/**
+  * @description - You must specify either `Source` or `SourceUploadId`, but not both. To use the upload method, first call `CreateDashboardSourceUpload` to obtain a ticket and upload the envelope JSON (`{"source": {...}, "filterValues"?: {...}}`), and then pass the `SourceUploadId`.
+  * - If the uploaded envelope already contains `filterValues`, do not pass `FilterValues` again in the request. If `FilterValues` is omitted, the server automatically populates it with the default filter values from the descriptor object.
+  * - `Title` and `Description` are persisted in the dashboard body and overwrite the fields with the same names in `Source.descriptor.metadata`. `CommitMessage` similarly overwrites `descriptor.commitMessage`. To modify metadata later, call `UpdateDashboard`.
+  * - `Name` must be unique within the current tenant. If `Name` is not provided, the server uses the generated `DashboardId` by default.
+  * - Repeated calls using the same `SourceUploadId` are idempotent and return the same dashboard and initial version.
+  * - Creation does not automatically publish the dashboard or execute queries. To publish the dashboard, first execute and automatically pin the required query results by calling `ExecuteDashboardQueries(AutoPin=true)` and polling `GetDashboardExecution` until `Status=SUCCEEDED` and `AutoPinStatus=PINNED`, and then call `PublishDashboardVersion`.
+  * @param request  the request parameters of CreateDashboard  CreateDashboardRequest
+  * @return CreateDashboardResponse
+ */
+async function createDashboard(request: CreateDashboardRequest): CreateDashboardResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'CreateDashboard', 'POST', '/', 'json', true, 'form', request);
+}
+
+model CreateDashboardSourceUploadRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  endpoint?: string(name='Endpoint', description='The Object Storage Service (OSS) upload endpoint type. Valid values: PUBLIC (Internet endpoint, default) and VPC (Alibaba Cloud internal VPC endpoint).', example='PUBLIC', position='Body'),
+  sizeBytes: int32(name='SizeBytes', description='The exact byte size of the envelope JSON file to be uploaded, in bytes. Valid values: 1 to 2097152 (2 MiB). The actual size of the uploaded file must strictly match this value.
+
+This parameter is required.', example='2048', minimum=1, maximum=2097152, position='Body'),
+}
+
+model CreateDashboardSourceUploadResponseBody = {
+  expiresAt?: long(name='ExpiresAt', description='The expiration time of the upload ticket and signed form, represented as a UNIX timestamp in milliseconds. The ticket is valid for 15 minutes from creation. Submissions after expiration will return a 410 SourceUpload.Expired error.', example='1795166100000'),
+  formFields?: map[string]string(name='FormFields', description='The key-value pairs of signed fields required for form upload. When submitting the upload request, these fields must be placed before the file field. Keep them secure to prevent leakage.', example='{"key":"tmp-resource/0123456789abcdef0123456789abcdef/source.json","policy":"eyJleHBpcmF0aW9uIjoiMjAyNi0xMS0yMFQwOToxNTowMFoifQ==","OSSAccessKeyId":"STS.ExampleAccessKeyId","signature":"exampleSignatureValue=","x-oss-security-token":"exampleSecurityToken","x-oss-forbid-overwrite":"true","Content-Type":"application/json"}'),
+  requestId?: string(name='RequestId', description='The unique identity of the request, used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  uploadId?: string(name='UploadId', description='The ID of the signed temporary upload ticket. After the upload is complete, pass this value as is to the SourceUploadId parameter of CreateDashboard or UpdateDashboard.', example='dsu_exampleUploadTicketPayload.0123456789abcdef0123456789abcdef0123456789a'),
+  uploadUrl?: string(name='UploadUrl', description='The Object Storage Service (OSS) URL that receives the `multipart/form-data` POST upload.', example='https://example-bucket.oss-cn-hangzhou.aliyuncs.com'),
+}
+
+model CreateDashboardSourceUploadResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateDashboardSourceUploadResponseBody(name='body'),
+}
+
+/**
+  * @description - When the dashboard authoring source is large or needs to be uploaded through Object Storage Service (OSS) as an intermediary, call this operation first to obtain an upload ticket (valid for 15 minutes). Then, use an HTTP `POST` request with `multipart/form-data` to upload the envelope JSON file according to the returned FormFields and UploadUrl. Finally, pass the UploadId to the SourceUploadId parameter of CreateDashboard or UpdateDashboard.
+  * - The uploaded file content must be a UTF-8 encoded JSON object envelope: `{"source": {...}, "filterValues"?: {...}}`. The actual byte length must strictly match the SizeBytes value passed in the request (1 byte to 2 MiB).
+  * - UploadUrl, FormFields, and UploadId contain temporary authorization credentials and can only be used by the current caller within the validity period. Keep them secure, do not log them, and do not disclose them to third parties.
+  * @param request  the request parameters of CreateDashboardSourceUpload  CreateDashboardSourceUploadRequest
+  * @return CreateDashboardSourceUploadResponse
+ */
+async function createDashboardSourceUpload(request: CreateDashboardSourceUploadRequest): CreateDashboardSourceUploadResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'CreateDashboardSourceUpload', 'POST', '/', 'json', true, 'form', request);
 }
 
 model CreateSkillRequest {
@@ -288,6 +411,38 @@ async function deleteAgentSession(request: DeleteAgentSessionRequest): DeleteAge
   return @handler.do('RPC', 'DeleteAgentSession', 'POST', '/', 'json', true, 'form', request);
 }
 
+model DeleteDashboardRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the dashboard to delete.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  expectedRevision: string(name='ExpectedRevision', description='Specifies the current `Revision` of the dashboard for optimistic locking validation. If the value does not match, a `409 Conflict.ResourceVersion` error is returned.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef.3', position='Body'),
+}
+
+model DeleteDashboardResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identity of the request, used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+}
+
+model DeleteDashboardResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteDashboardResponseBody(name='body'),
+}
+
+/**
+  * @description - Only the dashboard owner (`OWNER`) can delete the dashboard. Callers with `EDIT` or `READ` permissions, or without permissions, receive a `403 Forbidden.Dashboard` error.
+  * - After deletion, the dashboard and its versions can no longer be accessed or recovered through the API. The original URL name can be reused by subsequently created dashboards.
+  * - Uses `ExpectedRevision` for optimistic concurrency control. If the dashboard has been modified by another request, a `409 Conflict.ResourceVersion` error is returned.
+  * @param request  the request parameters of DeleteDashboard  DeleteDashboardRequest
+  * @return DeleteDashboardResponse
+ */
+async function deleteDashboard(request: DeleteDashboardRequest): DeleteDashboardResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'DeleteDashboard', 'POST', '/', 'json', true, 'form', request);
+}
+
 model DeleteSkillRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   name: string(name='Name', description='The name of the skill to delete.
@@ -319,6 +474,56 @@ model DeleteSkillResponse = {
 async function deleteSkill(request: DeleteSkillRequest): DeleteSkillResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'DeleteSkill', 'POST', '/', 'json', false, 'json', request);
+}
+
+model ExecuteDashboardQueriesRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  autoPin?: boolean(name='AutoPin', description='Default value: `false`. If this parameter is set to `true` (only allowed for `EDIT` or `OWNER`), the results are automatically pinned to the target version and the current `FilterValues` are confirmed after all queries in the batch succeed. If the target is a published version, the data for readers is updated immediately.', example='false', position='Body'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the target dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  dashboardVersion: string(name='DashboardVersion', description='The saved dashboard version number to which the queries to be executed belong. The value is a positive integer string.
+
+This parameter is required.', example='2', position='Body'),
+  filterValues?: string(name='FilterValues', description='The filter value mapping used for this execution. The value is a JSON object string where the key is `filterId`. The size cannot exceed 2 MiB. If this parameter is not specified, the saved filter values of the target version are used.', example='{"region":"cn-hangzhou"}', position='Body'),
+  queryIds?: [ string ](name='QueryIds', description='The array of logical query IDs to be executed. You can specify 1 to 50 items, and duplicates are not allowed. If this parameter is omitted, all queries in the target version are executed.', example='["q_revenue_daily"]', shrink='json', position='Body'),
+  reuseSucceededResults?: boolean(name='ReuseSucceededResults', description='Specifies whether to reuse pinned successful results that have identical inputs. Default value: `false`. If this parameter is set to `true` and a reuse hit occurs, the corresponding item returns `Status: "REUSED"`. Only pinned results are reused, and unpinned executions are not reused. The `READ` role does not reuse author results.', example='false', position='Body'),
+}
+
+model ExecuteDashboardQueriesResponseBody = {
+  executions?: [ 
+    {
+      executionId?: string(name='ExecutionId', description='The query execution ID generated or reused for this submission. It is used to query the progress, read the results, or cancel the execution.', example='dqe_exampleOpaqueExecutionToken01'),
+      queryId?: string(name='QueryId', description='The target logical query ID.', example='q_revenue_daily'),
+      status?: string(name='Status', description='The status of the submission receipt. Valid values: `QUEUED` (queued for execution) and `REUSED` (reuses an existing successful result, no waiting required).', example='QUEUED'),
+    }
+  ](name='Executions', description='The list of execution receipts corresponding to each target query.', example='[{"QueryId":"q_revenue_daily","ExecutionId":"dqe_exampleOpaqueExecutionToken01","Status":"QUEUED"}]'),
+  requestId?: string(name='RequestId', description='The unique identity of the request. It is used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+}
+
+model ExecuteDashboardQueriesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ExecuteDashboardQueriesResponseBody(name='body'),
+}
+
+/**
+  * @description - Permissions:
+  *   - `OWNER` or `EDIT` can execute queries on any saved version and can set `AutoPin=true`.
+  *   - `READ` can only trigger query execution on the `PublishedVersion` (for real-time queries or filter switching by readers). Setting `AutoPin=true` and not reusing author results is strictly prohibited. This role is subject to single-user concurrency and per-minute rate limits. Exceeding the limit returns `429 Throttling.Dashboard`.
+  * - Write operations and `AutoPin` semantics (RAM authorization is required for write operations):
+  *   - `AutoPin=true` indicates that after all queries in the current batch succeed, the results are automatically and atomically pinned to the target version without incrementing the `Revision`, and the current `FilterValues` are confirmed as the default filter values for this version. If the target version is a published version, the data visible to readers is updated immediately. `AutoPin=true` is only allowed for the current latest version or a published version. Calls to other historical versions return `409 Conflict.VersionNotPinnable`.
+  *   - If `AutoPin=true` and `FilterValues` change, `QueryIds` must cover all queries affected by the changed filters. Otherwise, the submission phase returns `400 InvalidParameter`.
+  *   - `ReuseSucceededResults=true` only reuses valid results that have been pinned in the current version and have identical inputs. It does not reuse executions that have not yet been pinned. If the previous `AutoPin=true` failed to complete pinning due to a lost background callback, resubmission may re-execute the queries.
+  *   - When `AutoPin=true` and all queries in the batch hit `REUSED`, the server synchronously completes pinning with a new batch and returns the original `ExecutionId`. Because the original execution belongs to the old batch, subsequent polling of `GetDashboardExecution` may observe `AutoPinStatus: "SUPERSEDED"`. In this case, call `GetDashboard` with `IncludeContent=true` to verify the version binding results.
+  * - If `QueryIds` is omitted, all queries declared in the target version are executed. If `QueryIds` is provided, only the specified queries (1 to 50, no duplicates) are executed.
+  * - This operation asynchronously returns an execution receipt (`ExecutionId`). Poll `GetDashboardExecution` (strictly read-only, including `AutoPinStatus`) until the status changes to `SUCCEEDED`, and then call `GetDashboardExecutionResult` to read the data.
+  * @param request  the request parameters of ExecuteDashboardQueries  ExecuteDashboardQueriesRequest
+  * @return ExecuteDashboardQueriesResponse
+ */
+async function executeDashboardQueries(request: ExecuteDashboardQueriesRequest): ExecuteDashboardQueriesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ExecuteDashboardQueries', 'POST', '/', 'json', true, 'form', request);
 }
 
 model GetAgentRequest {
@@ -427,6 +632,180 @@ model GetAgentSessionModelResponse = {
 async function getAgentSessionModel(request: GetAgentSessionModelRequest): GetAgentSessionModelResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'GetAgentSessionModel', 'POST', '/', 'json', false, 'json', request);
+}
+
+model GetDashboardRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId?: string(name='DashboardId', description='The unique identifier of the dashboard to be queried.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  dashboardVersion?: string(name='DashboardVersion', description='The version number of the dashboard.', example='2', position='Body'),
+  includeContent?: boolean(name='IncludeContent', description='Specifies whether to return the version content.', example='false', position='Body'),
+  name?: string(name='Name', description='The URL name of the dashboard.', example='revenue-dashboard', minLength=1, maxLength=128, position='Body'),
+}
+
+model GetDashboardResponseBody = {
+  changeOrigin?: string(name='ChangeOrigin', description='The change origin.', example='MANUAL'),
+  commitMessage?: string(name='CommitMessage', description='The commit message for the version.', example='Initialize revenue dashboard'),
+  content?: string(name='Content', description='The secure runtime payload compiled by the server, which is returned when `IncludeContent` is set to `true`. It includes the `htmlSource` object, validated insight snippets, and `contentHash`. For the specific structure, refer to the supplementary description of response parameters.', example='{"protocolVersion":1,"contentHash":"0123456789abcdef","htmlSource":{"html":"<!doctype html><html><head><title>Dashboard</title><script src=\\"https://cdn.tailwindcss.com\\"></script></head><body><main data-ada-node-id=\\"root\\"><h1>Revenue Overview Dashboard</h1></main></body></html>","queries":{"q_revenue_daily":{"queryId":"q_revenue_daily","allowedFields":["dt","revenue"]}}}}'),
+  dashboard?: {
+    dashboardId?: string(name='DashboardId', description='The unique identifier of the dashboard.', example='dash_0123456789abcdef0123456789abcdef'),
+    description?: string(name='Description', description='The description of the dashboard. The maximum length is 2,000 characters. If not set, an empty string is returned.', example='Displays daily revenue and order trends for core channels'),
+    gmtCreate?: long(name='GmtCreate', description='The time when the dashboard was created. The value is a UNIX timestamp in milliseconds.', example='1795140000000'),
+    gmtModified?: long(name='GmtModified', description='The time when the dashboard was last modified. The value is a UNIX timestamp in milliseconds.', example='1795140300000'),
+    latestVersion?: string(name='LatestVersion', description='The latest saved version number of the dashboard. It monotonically increases starting from 1.', example='2'),
+    name?: string(name='Name', description='The URL name of the dashboard. It must be unique within the same tenant, contain only lowercase letters, digits, underscores, and hyphens, and be 1 to 128 characters in length.', example='revenue-dashboard'),
+    permission?: string(name='Permission', description='The permission level of the current caller for the dashboard. Valid values: `OWNER` (owner, including the override permission of the Alibaba Cloud account administrator), `EDIT` (editable), and `READ` (read-only).', example='OWNER'),
+    publishedVersion?: string(name='PublishedVersion', description='The currently published version number. This field is not returned if the dashboard has not been published.', example='1'),
+    revision?: string(name='Revision', description='The concurrency control version number of the dashboard, which is an opaque string. You must pass this value as is to `ExpectedRevision` when performing subsequent write operations.', example='dash_0123456789abcdef0123456789abcdef.2'),
+    title?: string(name='Title', description='The display title of the dashboard, which is 1 to 128 characters in length.', example='Revenue Overview Dashboard'),
+  }(name='Dashboard', description='The dashboard metadata object, including the current permission level and the concurrency control version number `Revision`.', example='{"DashboardId":"dash_0123456789abcdef0123456789abcdef","Name":"revenue-dashboard","Title":"Revenue Overview Dashboard","Description":"Displays daily revenue and order trends for core channels.","LatestVersion":"2","PublishedVersion":"1","Permission":"OWNER","Revision":"dash_0123456789abcdef0123456789abcdef.2","GmtCreate":1795140000000,"GmtModified":1795140300000}'),
+  dataUpdateTime?: long(name='DataUpdateTime', description='The data update time.', example='1795140360000'),
+  filterValues?: string(name='FilterValues', description='The JSON string of the confirmed filter values.', example='{}'),
+  filters?: string(name='Filters', description='The JSON string of the global filter definition.', example='{}'),
+  gmtCreate?: long(name='GmtCreate', description='The version creation time.', example='1795140000000'),
+  hasUnpublishedChanges?: boolean(name='HasUnpublishedChanges', description='Indicates whether unpublished changes exist.', example='true'),
+  insightSlots?: string(name='InsightSlots', description='The JSON string of the insight slot configuration.', example='[]'),
+  permission?: string(name='Permission', description='The current permission level.', example='OWNER'),
+  publishedVersion?: string(name='PublishedVersion', description='The current published version number.', example='1'),
+  queries?: [ 
+    {
+      connectorId?: string(name='ConnectorId', description='The data source connector ID.', example='conn_0123456789abcdef'),
+      dataUpdateTime?: long(name='DataUpdateTime', description='The data update time.', example='1795140360000'),
+      dialect?: string(name='Dialect', description='The SQL dialect.', example='MYSQL'),
+      executionConfig?: string(name='ExecutionConfig', description='The JSON string of the execution configuration.', example='{"params":[],"variables":[{"name":"region","type":"STRING"}],"filterBindings":[{"filterId":"region","paramName":"region"}],"outputContract":{"mode":"STRICT","columns":[{"name":"revenue","physicalType":"DECIMAL","nullable":false,"role":"MEASURE"}]}}'),
+      filterBindings?: any(name='FilterBindings', description='The list of filter bindings.', example='[{"filterId":"region","paramName":"region"}]'),
+      outputContract?: any(name='OutputContract', description='The output contract.', example='{"mode":"STRICT","columns":[{"name":"revenue","physicalType":"DECIMAL","nullable":false,"role":"MEASURE"}]}'),
+      pinnedExecutionId?: string(name='PinnedExecutionId', description='The pinned execution ID.', example='dqe_exampleOpaqueExecutionToken01'),
+      pinnedFinishedAt?: long(name='PinnedFinishedAt', description='The completion time of the pinned execution.', example='1795140270000'),
+      queryId?: string(name='QueryId', description='The query ID.', example='q_revenue_daily'),
+      sql?: string(name='Sql', description='The SQL template for the query.', example='SELECT dt, revenue FROM daily_revenue ORDER BY dt DESC LIMIT 30'),
+    }
+  ](name='Queries', description='The list of query configurations and pinned references.', example='[{"QueryId":"q_revenue_daily","FilterBindings":[{"filterId":"region","paramName":"region"}],"OutputContract":{"mode":"STRICT","columns":[{"name":"revenue","physicalType":"DECIMAL","nullable":false,"role":"MEASURE"}]},"PinnedExecutionId":"dqe_exampleOpaqueExecutionToken01","PinnedFinishedAt":1795140270000,"DataUpdateTime":1795140360000}]'),
+  refreshIntervalSeconds?: int32(name='RefreshIntervalSeconds', description='The refresh interval in seconds.', example='10'),
+  refreshPolicy?: string(name='RefreshPolicy', description='The refresh policy.', example='INTERVAL'),
+  requestId?: string(name='RequestId', description='The request ID.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  restoredFromVersion?: string(name='RestoredFromVersion', description='The restored source version number.', example='1'),
+  source?: string(name='Source', description='The JSON string of the author source code.', example='{"schemaVersion":2,"changeOrigin":"MANUAL","html":"<!doctype html><html><head><title>Dashboard</title><script src=\\"https://cdn.tailwindcss.com\\"></script></head><body><main data-ada-node-id=\\"root\\"><h1>Revenue Overview Dashboard</h1></main></body></html>","descriptor":{"metadata":{"timeZone":"Asia/Shanghai","viewMode":"snapshot"},"theme":{"themeId":"operating-ledger","themeVersion":1,"colorMode":"LIGHT"},"filters":[],"queries":[],"analysis":{"modules":[]},"insightSlots":[]}}'),
+  timeZone?: string(name='TimeZone', description='The time zone.', example='Asia/Shanghai'),
+  version?: string(name='Version', description='The actual returned version number.', example='2'),
+  viewMode?: string(name='ViewMode', description='The view mode.', example='SNAPSHOT'),
+}
+
+model GetDashboardResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetDashboardResponseBody(name='body'),
+}
+
+/**
+  * @description - You can query by `DashboardId` or `Name`. Specify only one of these parameters. If `IncludeContent` is not specified or is set to `false`, only the lightweight `Dashboard` metadata is returned.
+  * - When `IncludeContent` is set to `true`, the response parameters are filtered based on the caller\\"s permissions:
+  *   - All authorized roles (`READ`, `EDIT`, and `OWNER`) return the server-compiled secure runtime `Content`, host configurations (`ViewMode`, `RefreshPolicy`, `RefreshIntervalSeconds`, `TimeZone`, `Filters`, `InsightSlots`, `HasUnpublishedChanges`, `PublishedVersion`, and `DataUpdateTime`), and the binding and pinned result references for each query.
+  *   - Only the `EDIT` and `OWNER` roles return edit-mode fields (`Source`, `FilterValues`, `CommitMessage`, `ChangeOrigin`, `RestoredFromVersion`, and `GmtCreate`, as well as `ConnectorId`, `Sql`, `Dialect`, and `ExecutionConfig` for each query). These fields are strictly excluded for the `READ` role, and `HasUnpublishedChanges` is always `false`.
+  * - Callers with only `READ` permissions can only read the `PublishedVersion`. A `403 Forbidden.Dashboard` error is uniformly returned for unpublished versions, unauthorized access, non-existent `Name` values, or when a non-published `DashboardVersion` is specified.
+  * - Data reading loop: When `ViewMode` is `SNAPSHOT`, the system preferentially calls `GetDashboardExecutionResult` by `Queries[].PinnedExecutionId` to read pinned data in pages. When `ViewMode` is `LIVE`, the reader switches filters, or the pinned results have expired, the system calls `ExecuteDashboardQueries` for asynchronous execution, polls `GetDashboardExecution` until the status is `SUCCEEDED`, and then calls `GetDashboardExecutionResult` to read the data.
+  * @param request  the request parameters of GetDashboard  GetDashboardRequest
+  * @return GetDashboardResponse
+ */
+async function getDashboard(request: GetDashboardRequest): GetDashboardResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'GetDashboard', 'POST', '/', 'json', true, 'form', request);
+}
+
+model GetDashboardExecutionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  executionId: string(name='ExecutionId', description='The query execution ID returned by `ExecuteDashboardQueries`.
+
+This parameter is required.', example='dqe_exampleOpaqueExecutionToken01', position='Body'),
+}
+
+model GetDashboardExecutionResponseBody = {
+  autoPinStatus?: string(name='AutoPinStatus', description='This field is returned only when the execution is submitted with `AutoPin=true` (strictly read-only computation). Valid values: `PENDING`, `PINNED`, `SUPERSEDED`, and `FAILED`.', example='PINNED'),
+  deadlineAt?: long(name='DeadlineAt', description='The latest time by which the execution is allowed to complete (UNIX timestamp, in milliseconds). If the execution is not completed within the timeout period, the status is `EXPIRED`.', example='1795140540000'),
+  error?: {
+    code?: string(name='Code', description='The normalized diagnostic error code for the query execution failure. Valid values: `EXECUTION_EXPIRED`, `EXECUTION_CANCELLED`, `CONNECTOR_THROTTLED`, `CONNECTOR_TIMEOUT`, `CONNECTOR_ERROR`, `RESULT_SCHEMA_MISMATCH`, `RESULT_BUDGET_EXCEEDED`, and `EXECUTION_FAILED`.', example='EXECUTION_EXPIRED'),
+    message?: string(name='Message', description='The human-readable description of the failure cause.', example='Dashboard Result execution deadline exceeded; run again to create a new Result'),
+    retryable?: boolean(name='Retryable', description='Indicates whether the error is a retryable fault. A value of `true` indicates that the error is retryable. A value of `false` indicates that the query or configuration must be corrected.', example='false'),
+    upstreamCode?: string(name='UpstreamCode', description='The raw error code from the upstream.', example='CONNECTOR_QUERY_TIMEOUT'),
+  }(name='Error', description='The error details when the execution fails, is cancelled, or times out. This field is empty or not returned when no error occurs.', example='{"Code":"EXECUTION_EXPIRED","Message":"Dashboard Result execution deadline exceeded; run again to create a new Result","Retryable":false}'),
+  executionId?: string(name='ExecutionId', description='The unique identifier of the query execution.', example='dqe_exampleOpaqueExecutionToken01'),
+  finishedAt?: long(name='FinishedAt', description='The time when the execution reaches a terminal state (UNIX timestamp, in milliseconds). This field is empty or not returned if the execution is not completed.', example='1795140270000'),
+  gmtCreate?: long(name='GmtCreate', description='The time when the execution record is created (UNIX timestamp, in milliseconds).', example='1795140240000'),
+  queryId?: string(name='QueryId', description='The logical query ID corresponding to the execution.', example='q_revenue_daily'),
+  requestId?: string(name='RequestId', description='The unique identity of the request, which is used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  status?: string(name='Status', description='The current execution status. Valid values: `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `CANCELLED`, and `EXPIRED`.', example='SUCCEEDED'),
+  version?: string(name='Version', description='The dashboard version number specified when the execution is submitted.', example='2'),
+}
+
+model GetDashboardExecutionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetDashboardExecutionResponseBody(name='body'),
+}
+
+/**
+  * @description - This is a strictly read-only API operation that does not trigger any write or retroactive pinning operations.
+  * - Users with `OWNER` or `EDIT` permissions can query the query executions under the dashboard. Users with `READ` permissions can only query the execution records initiated by themselves in the current `PublishedVersion`.
+  * - `Status` state machine:
+  *   - Non-terminal states: `QUEUED` (queued) and `RUNNING` (executing or writing results). The caller can continue polling.
+  *   - Terminal states: `SUCCEEDED` (execution succeeded, and you can call `GetDashboardExecutionResult` to read the results), `FAILED` (execution failed, see `Error` for details), `CANCELLED` (cancelled), and `EXPIRED` (the execution deadline `DeadlineAt` is exceeded, and you must call `ExecuteDashboardQueries` again).
+  * - When the execution is initiated by `ExecuteDashboardQueries(AutoPin=true)`, `AutoPinStatus` is additionally returned: `PENDING` (waiting for the entire batch to complete pinning), `PINNED` (the current batch is pinned), `SUPERSEDED` (overwritten by a newer batch), and `FAILED` (failures or timeouts exist in the batch, or pinning validation fails).
+  * - The `Error` object is returned only in non-success terminal states or when a failure occurs. You can use `Error.Retryable` to determine whether a retry is recommended.
+  * @param request  the request parameters of GetDashboardExecution  GetDashboardExecutionRequest
+  * @return GetDashboardExecutionResponse
+ */
+async function getDashboardExecution(request: GetDashboardExecutionRequest): GetDashboardExecutionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'GetDashboardExecution', 'POST', '/', 'json', true, 'form', request);
+}
+
+model GetDashboardExecutionResultRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the associated dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  executionId: string(name='ExecutionId', description='The query execution ID. This can be obtained from the `PinnedExecutionId` returned by `GetDashboard` when `IncludeContent=true`, or the `ExecutionId` returned by `ExecuteDashboardQueries`.
+
+This parameter is required.', example='dqe_exampleOpaqueExecutionToken01', position='Body'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of result rows to return per page. Valid values: 1 to 500. Default value: 100.', example='100', minimum=1, maximum=500, position='Body'),
+  nextToken?: string(name='NextToken', description='The `NextToken` (opaque pagination token) returned from the previous page. Do not specify this parameter for the first page query.', example='eyJrIjoicmVzdWx0In0.0123456789abcdef012345', position='Body'),
+}
+
+model GetDashboardExecutionResultResponseBody = {
+  columns?: [ 
+    {
+      name?: string(name='Name', description='The name of the query result column.', example='revenue'),
+      nullable?: boolean(name='Nullable', description='Specifies whether the cells in this column can be `null`.', example='false'),
+      type?: string(name='Type', description='The physical type of the column. Valid values: `STRING`, `INTEGER`, `DECIMAL`, `BOOLEAN`, `DATE`, and `DATETIME`.', example='DECIMAL'),
+    }
+  ](name='Columns', description='An ordered array of column metadata for the result set, including `Name`, `Type`, and `Nullable`. The order matches the cell order in each row of `Rows`.', example='[{"Name":"dt","Type":"DATE","Nullable":false},{"Name":"revenue","Type":"DECIMAL","Nullable":false}]'),
+  nextToken?: string(name='NextToken', description='The opaque pagination token for the next page. This parameter is empty or not returned when all rows have been read.', example='eyJrIjoicmVzdWx0In0.0123456789abcdef012345'),
+  requestId?: string(name='RequestId', description='The unique identity of the request, used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  rows?: string(name='Rows', description='A serialized two-dimensional JSON array string of the result rows for the current page. Each cell is a string, number, boolean, or `null`. `DECIMAL` values are uniformly output as strings.', example='[["2026-11-19","128450.5"],["2026-11-20","135210.0"]]'),
+  totalCount?: long(name='TotalCount', description='The total number of rows in the result set for this query.', example='2'),
+}
+
+model GetDashboardExecutionResultResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetDashboardExecutionResultResponseBody(name='body'),
+}
+
+/**
+  * @description - Permission rules:
+  *   - Callers with only `READ` permissions can read the execution results pinned to the current published version (`PinnedExecutionId`), as well as the real-time or filter-switching query results they initiated in the current published version. Querying other execution IDs returns `404 Execution.NotFound`.
+  *   - Callers with `OWNER` or `EDIT` permissions can read published results and successful trial run results that are not yet pinned.
+  * - Only execution results with a status of `SUCCEEDED` are readable. If the execution is not finished, `409 Execution.NotFinished` is returned. If the result has expired, `409 Execution.ResultExpired` is returned.
+  * - `Rows` is a JSON string representing a two-dimensional array. The elements in each row correspond one-to-one with the column order in `Columns`. Cell types can be string, number, boolean, or `null`. `DECIMAL` values are uniformly output as strings, and `DATETIME` values are uniformly output in ISO 8601 UTC format.
+  * - Use `NextToken` (an opaque pagination token returned by the server) and `MaxResults` (1 to 500 rows per page, default 100) for pagination. Do not pass `NextToken` for the first page query. When there are no more rows, `NextToken` is empty or not returned.
+  * @param request  the request parameters of GetDashboardExecutionResult  GetDashboardExecutionResultRequest
+  * @return GetDashboardExecutionResultResponse
+ */
+async function getDashboardExecutionResult(request: GetDashboardExecutionResultRequest): GetDashboardExecutionResultResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'GetDashboardExecutionResult', 'POST', '/', 'json', true, 'form', request);
 }
 
 model GetSkillRequest {
@@ -646,6 +1025,96 @@ async function listAgents(request: ListAgentsRequest): ListAgentsResponse {
   return @handler.do('RPC', 'ListAgents', 'POST', '/', 'json', false, 'json', request);
 }
 
+model ListDashboardVersionsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the target dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of versions to return per page. Valid values: 1 to 100. Default value: 20.', example='20', minimum=1, maximum=100, position='Body'),
+  nextToken?: string(name='NextToken', description='The pagination token returned from the previous page. This opaque token is used to retrieve earlier versions. Do not specify this parameter when querying the first page.', example='eyJrIjoidmVyc2lvbnMifQ.0123456789abcdef012345', position='Body'),
+}
+
+model ListDashboardVersionsResponseBody = {
+  maxResults?: int32(name='MaxResults', description='The actual maximum number of results per page that takes effect in this query.', example='20'),
+  nextToken?: string(name='NextToken', description='The pagination token required to query the next page. If the last page is reached, this field is empty or not returned.', example='eyJrIjoidmVyc2lvbnMifQ.0123456789abcdef012345'),
+  requestId?: string(name='RequestId', description='The unique identity of the request, used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  versions?: [ 
+    {
+      changeOrigin?: string(name='ChangeOrigin', description='The source of the version change. Valid values: `AI` and `MANUAL`.', example='MANUAL'),
+      commitMessage?: string(name='CommitMessage', description='The commit message entered when saving this version. If no message was entered, this field is empty or not returned.', example='Update revenue trend chart layout'),
+      gmtCreate?: long(name='GmtCreate', description='The time when the version was created. The value is a UNIX timestamp in milliseconds.', example='1795140300000'),
+      restoredFromVersion?: string(name='RestoredFromVersion', description='The source version number from which this version was restored, if it was generated by restoring a historical version. Otherwise, this field is empty or not returned.', example='1'),
+      version?: string(name='Version', description='The version number of the dashboard, which monotonically increases starting from 1.', example='2'),
+    }
+  ](name='Versions', description='The list of historical version summaries for the dashboard, sorted in descending order of version number.', example='[{"Version":"2","GmtCreate":1795140300000,"CommitMessage":"Adjust chart layout","ChangeOrigin":"MANUAL"},{"Version":"1","GmtCreate":1795140000000,"CommitMessage":"Initialize revenue overview dashboard","ChangeOrigin":"AI"}]'),
+}
+
+model ListDashboardVersionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListDashboardVersionsResponseBody(name='body'),
+}
+
+/**
+  * @description - Only callers with `OWNER` or `EDIT` permissions can query the version history. Callers with `READ` or no permissions will receive a `403 Forbidden.Dashboard` error.
+  * - Versions are returned in descending order of version number, with the latest version first.
+  * - Cursor-based pagination is used. If the response returns a non-empty `NextToken`, use it as the `NextToken` in the next request to retrieve more results. If no more results are available, `NextToken` is empty or not returned.
+  * @param request  the request parameters of ListDashboardVersions  ListDashboardVersionsRequest
+  * @return ListDashboardVersionsResponse
+ */
+async function listDashboardVersions(request: ListDashboardVersionsRequest): ListDashboardVersionsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListDashboardVersions', 'POST', '/', 'json', true, 'form', request);
+}
+
+model ListDashboardsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  keyword?: string(name='Keyword', description='Filters dashboards by substring match on the display title (or the URL name if no title is set). The length cannot exceed 128 characters.', example='Revenue', maxLength=128, position='Body'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of dashboards to return per page. Valid values: 1 to 100. Default value: 20.', example='20', minimum=1, maximum=100, position='Body'),
+  name?: string(name='Name', description='Filters dashboards by exact match on the URL name. The length cannot exceed 128 characters.', example='revenue-dashboard', maxLength=128, position='Body'),
+  nextToken?: string(name='NextToken', description='The NextToken (opaque pagination token) returned from the previous page, used to retrieve the next page of data. Do not pass this parameter when querying the first page.', example='eyJrIjoiZGFzaGJvYXJkcyJ9.0123456789abcdef012345', position='Body'),
+  sortBy?: string(name='SortBy', description='The field to sort by. Valid values: UPDATED_AT (sort by last modified time, default) and CREATED_AT (sort by creation time).', example='UPDATED_AT', position='Body'),
+  sortOrder?: string(name='SortOrder', description='The sort order. Valid values: DESC (descending order, default) and ASC (ascending order).', example='DESC', position='Body'),
+}
+
+model ListDashboardsResponseBody = {
+  dashboards?: [ 
+    {
+      dashboardId?: string(name='DashboardId', description='The unique identifier of the dashboard.', example='dash_0123456789abcdef0123456789abcdef'),
+      description?: string(name='Description', description='The description of the dashboard. The length cannot exceed 2,000 characters. If not set, an empty string is returned.', example='Displays daily revenue and order trends for core channels'),
+      gmtCreate?: long(name='GmtCreate', description='The time when the dashboard was created. The value is a UNIX timestamp in milliseconds.', example='1795140000000'),
+      gmtModified?: long(name='GmtModified', description='The time when the dashboard was last modified. The value is a UNIX timestamp in milliseconds.', example='1795140300000'),
+      latestVersion?: string(name='LatestVersion', description='The latest saved version number of the dashboard. It monotonically increases starting from 1.', example='2'),
+      name?: string(name='Name', description='The URL name of the dashboard. It must be unique within the same tenant and can contain only lowercase letters, digits, underscores, and hyphens. The length must be 1 to 128 characters.', example='revenue-dashboard'),
+      permission?: string(name='Permission', description='The permission level of the current caller on the dashboard. Valid values: OWNER (owner, including override rights for the Alibaba Cloud account administrator), EDIT (editable), and READ (read-only).', example='OWNER'),
+      publishedVersion?: string(name='PublishedVersion', description='The currently published version number. This field is not returned if no version has been published.', example='1'),
+      revision?: string(name='Revision', description='The concurrency control version number of the dashboard (opaque string). You must pass this value as is for ExpectedRevision when performing subsequent write operations.', example='dash_0123456789abcdef0123456789abcdef.2'),
+      title?: string(name='Title', description='The display title of the dashboard. The length must be 1 to 128 characters.', example='Revenue Overview Dashboard'),
+    }
+  ](name='Dashboards', description='The list of metadata for accessible dashboards on the current page.', example='[{"DashboardId":"dash_0123456789abcdef0123456789abcdef","Name":"revenue-dashboard","Title":"Revenue Overview Dashboard","Description":"Displays daily revenue and order trends for core channels.","LatestVersion":"2","PublishedVersion":"1","Permission":"OWNER","Revision":"dash_0123456789abcdef0123456789abcdef.2","GmtCreate":1795140000000,"GmtModified":1795140300000}]'),
+  maxResults?: int32(name='MaxResults', description='The actual maximum number of results per page that takes effect for this query.', example='20'),
+  nextToken?: string(name='NextToken', description='The opaque pagination token required to query the next page. This field is empty or not returned when the last page is reached.', example='eyJrIjoiZGFzaGJvYXJkcyJ9.0123456789abcdef012345'),
+  requestId?: string(name='RequestId', description='The unique identity of the request, used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+}
+
+model ListDashboardsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListDashboardsResponseBody(name='body'),
+}
+
+/**
+  * @description - Returns only the dashboards that the caller has permission to access. Dashboards with OWNER or EDIT permissions are visible. Dashboards with only READ permission are visible only if at least one version has been published.
+  * - Supports exact match by name, substring match by keyword on the display title (or the URL name if no title is set), and sorting by update time or creation time.
+  * - Uses cursor-based pagination. If the response returns a non-empty NextToken, pass it as the NextToken in the next request to retrieve the next page. If no more results are available, NextToken is empty or not returned.
+  * @param request  the request parameters of ListDashboards  ListDashboardsRequest
+  * @return ListDashboardsResponse
+ */
+async function listDashboards(request: ListDashboardsRequest): ListDashboardsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListDashboards', 'POST', '/', 'json', true, 'form', request);
+}
+
 model ListModelsRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   maxResults?: int32(name='MaxResults', description='The maximum number of models to return per page. Valid values: 1 to 100. Explicitly specify this parameter.', example='20', minimum=1, maximum=100, position='Query'),
@@ -831,6 +1300,44 @@ function promptAgentSessionWithResponseIterable(request: PromptAgentSessionReque
   yield @handler.doSSERequest('SSE', 'PromptAgentSession', 'POST', '/', 'json', true, 'form', request);
 }
 
+model PublishDashboardVersionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the target dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  dashboardVersion: string(name='DashboardVersion', description='The version number of the dashboard to publish externally. This value is a string representing a positive integer.
+
+This parameter is required.', example='2', position='Body'),
+  expectedRevision: string(name='ExpectedRevision', description='Pass the current Revision of the dashboard as-is for optimistic lock validation. Returns 409 Conflict.ResourceVersion if the value does not match.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef.2', position='Body'),
+}
+
+model PublishDashboardVersionResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identity of the request. This ID is used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  revision?: string(name='Revision', description='The incremented dashboard Revision after a successful publish. Use this value as ExpectedRevision in subsequent write operations.', example='dash_0123456789abcdef0123456789abcdef.3'),
+}
+
+model PublishDashboardVersionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: PublishDashboardVersionResponseBody(name='body'),
+}
+
+/**
+  * @description - Requires `OWNER` or `EDIT` permissions. Returns `403 Forbidden.Dashboard` if you lack the required permissions.
+  * - When the target version is in snapshot pattern (`viewMode: "snapshot"`), all queries in the version must have been executed by using `ExecuteDashboardQueries` (Settings `AutoPin=true`) to automatically pin valid results. The results must meet the output contract and budget limits. Returns `409 Dashboard.ResultsNotPinned` if any query lacks pinned valid results. Returns `400 InvalidParameter` if the pinned results do not meet the output contract or budget limits. The real-time mode (`viewMode: "live"`) does not require pre-pinned query results.
+  * - Blank HTML dashboards that contain no valid display content and no query definitions cannot be published externally. The invoke returns `409 Conflict`.
+  * - Uses `ExpectedRevision` for optimistic concurrent control. Returns `409 Conflict.ResourceVersion` if the dashboard has been modified by another request.
+  * - After the version is published, callers with only `READ` permissions can retrieve the published version and its compiled runtime content by calling `GetDashboard` (Settings `IncludeContent=true`).
+  * @param request  the request parameters of PublishDashboardVersion  PublishDashboardVersionRequest
+  * @return PublishDashboardVersionResponse
+ */
+async function publishDashboardVersion(request: PublishDashboardVersionRequest): PublishDashboardVersionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'PublishDashboardVersion', 'POST', '/', 'json', true, 'form', request);
+}
+
 model ReplyAgentSessionRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   id?: string(name='Id', description='The client call identifier used to associate the current response. This parameter does not provide idempotence guarantees.', example='request-001', position='Body'),
@@ -862,6 +1369,44 @@ model ReplyAgentSessionResponse = {
 async function replyAgentSession(request: ReplyAgentSessionRequest): ReplyAgentSessionResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'ReplyAgentSession', 'POST', '/', 'json', true, 'form', request);
+}
+
+model RestoreDashboardVersionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  dashboardId: string(name='DashboardId', description='The unique identifier of the target dashboard.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  dashboardVersion: string(name='DashboardVersion', description='The historical version number to restore. The value is a positive integer string.
+
+This parameter is required.', example='1', position='Body'),
+  expectedRevision: string(name='ExpectedRevision', description='The current `Revision` of the dashboard, passed as is for optimistic locking verification. If the value does not match, a `409 Conflict.ResourceVersion` error is returned.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef.3', position='Body'),
+}
+
+model RestoreDashboardVersionResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identity of the request. It is used for Tracing Analysis and troubleshooting.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  revision?: string(name='Revision', description='The incremented dashboard `Revision` after a successful restoration. Pass this value as `ExpectedRevision` for subsequent write operations.', example='dash_0123456789abcdef0123456789abcdef.4'),
+  version?: string(name='Version', description='The new dashboard version number generated by the restoration operation. The value monotonically increases.', example='3'),
+}
+
+model RestoreDashboardVersionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: RestoreDashboardVersionResponseBody(name='body'),
+}
+
+/**
+  * @description - The restoration does not overwrite or delete historical versions. Instead, it creates a new incremented version based on the author source, filter values, and valid query bindings of the target historical version, and records the `ChangeOrigin` of the new version as `MANUAL` and the `RestoredFromVersion` as the source version number.
+  * - You must have `OWNER` or `EDIT` permissions. If you lack the required permissions, a `403 Forbidden.Dashboard` error is returned.
+  * - Uses `ExpectedRevision` for optimistic concurrency control. If the dashboard has been modified by another request, a `409 Conflict.ResourceVersion` error is returned.
+  * - The new version generated by the restoration is not automatically published. To make it take effect, call `PublishDashboardVersion`.
+  * @param request  the request parameters of RestoreDashboardVersion  RestoreDashboardVersionRequest
+  * @return RestoreDashboardVersionResponse
+ */
+async function restoreDashboardVersion(request: RestoreDashboardVersionRequest): RestoreDashboardVersionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'RestoreDashboardVersion', 'POST', '/', 'json', true, 'form', request);
 }
 
 model SaveWorkflowGlobalEnvRequest {
@@ -974,6 +1519,62 @@ model UpdateAgentResponse = {
 async function updateAgent(request: UpdateAgentRequest): UpdateAgentResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'UpdateAgent', 'POST', '/', 'json', true, 'form', request);
+}
+
+model UpdateDashboardRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  commitMessage?: string(name='CommitMessage', description='The version commit message.', example='Adjust the auto-refresh interval to 30 seconds', maxLength=1024, position='Body'),
+  dashboardId: string(name='DashboardId', description='The dashboard ID.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef', position='Body'),
+  description?: string(name='Description', description='The new description of the dashboard. The length cannot exceed 2,000 characters. Pass an empty string to clear the description.', example='Displays quarterly revenue and year-over-year changes by region', maxLength=2000, position='Body'),
+  expectedRevision: string(name='ExpectedRevision', description='Pass the current `Revision` of the dashboard as is for optimistic lock validation. If it does not match, a `409 Conflict.ResourceVersion` error is returned.
+
+This parameter is required.', example='dash_0123456789abcdef0123456789abcdef.2', position='Body'),
+  filterValues?: string(name='FilterValues', description='The confirmed filter values JSON string.', example='{"region":"cn-hangzhou"}', position='Body'),
+  name?: string(name='Name', description='The URL name.', example='revenue-overview', minLength=1, maxLength=128, position='Body'),
+  patch?: string(name='Patch', description='The partial change patch JSON string.', example='{"meta":{"refreshIntervalSeconds":30}}', position='Body'),
+  source?: string(name='Source', description='The inline author source code JSON string.', example='{"schemaVersion":2,"changeOrigin":"MANUAL","html":"<!doctype html><html><head><title>Dashboard</title><script src=\\"https://cdn.tailwindcss.com\\"></script></head><body><main data-ada-node-id=\\"root\\"><h1>Revenue Overview Dashboard</h1></main></body></html>","descriptor":{"metadata":{"timeZone":"Asia/Shanghai","viewMode":"snapshot"},"theme":{"themeId":"operating-ledger","themeVersion":1,"colorMode":"LIGHT"},"filters":[],"queries":[],"analysis":{"modules":[]},"insightSlots":[]}}', position='Body'),
+  sourceUploadId?: string(name='SourceUploadId', description='The `dsu_` prefixed upload ticket ID returned by `CreateDashboardSourceUpload`. It is used to create a new version for large source code. It is mutually exclusive with `Source` and `Patch` (choose one of the three).', example='dsu_exampleUploadTicketPayload.0123456789abcdef0123456789abcdef0123456789a', position='Body'),
+  title?: string(name='Title', description='The new display title of the dashboard. The length is 1 to 128 characters. It cannot contain only whitespace characters.', example='Revenue Overview Dashboard (Quarterly)', minLength=1, maxLength=128, position='Body'),
+}
+
+model UpdateDashboardResponseBody = {
+  dashboard?: {
+    dashboardId?: string(name='DashboardId', description='The dashboard ID.', example='dash_0123456789abcdef0123456789abcdef'),
+    description?: string(name='Description', description='The dashboard description.', example='Displays daily revenue and order trends for core channels'),
+    gmtCreate?: long(name='GmtCreate', description='The creation time.', example='1795140000000'),
+    gmtModified?: long(name='GmtModified', description='The last modified time.', example='1795140300000'),
+    latestVersion?: string(name='LatestVersion', description='The latest version number.', example='2'),
+    name?: string(name='Name', description='The URL name.', example='revenue-dashboard'),
+    permission?: string(name='Permission', description='The current permission.', example='OWNER'),
+    publishedVersion?: string(name='PublishedVersion', description='The published version number.', example='1'),
+    revision?: string(name='Revision', description='The concurrency control version.', example='dash_0123456789abcdef0123456789abcdef.2'),
+    title?: string(name='Title', description='The display title.', example='Revenue Overview Dashboard'),
+  }(name='Dashboard', description='The dashboard metadata.', example='{"DashboardId":"dash_0123456789abcdef0123456789abcdef","Name":"revenue-overview","Title":"Revenue Overview Dashboard (Quarterly)","Description":"Displays quarterly revenue and year-over-year changes by region.","LatestVersion":"2","PublishedVersion":"1","Permission":"OWNER","Revision":"dash_0123456789abcdef0123456789abcdef.3","GmtCreate":1795140000000,"GmtModified":1795140600000}'),
+  requestId?: string(name='RequestId', description='The request ID.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  revision?: string(name='Revision', description='The updated concurrency control version.', example='dash_0123456789abcdef0123456789abcdef.3'),
+  version?: string(name='Version', description='The new version number.', example='3'),
+}
+
+model UpdateDashboardResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateDashboardResponseBody(name='body'),
+}
+
+/**
+  * @description - Supports two types of updates. Both types are protected by the `ExpectedRevision` optimistic concurrency lock:
+  *   - **Metadata-only update**: Pass only `Name`, `Title`, or `Description`. At least one parameter is required. This update does not create a new version or change the currently published version number. You cannot pass `FilterValues` or `CommitMessage` alone.
+  *   - **Content version update**: Pass `Source`, `SourceUploadId`, or `Patch`. Choose one of these parameters. You can also pass it with `Name`, `Title`, `Description`, `FilterValues`, or `CommitMessage`. After the server performs static compilation and security validation, a new version is created. The `Version` and the latest `Revision` are returned. The `Patch` parameter is limited to 64 KiB and only allows partial merging of `meta`, `filters`, and `queries`. Direct modification of HTML is not supported.
+  * - Requires `OWNER` or `EDIT` permissions for the dashboard. If you do not have the required permissions, a `403 Forbidden.Dashboard` error is returned.
+  * - An optimistic concurrency conflict returns a `409 Conflict.ResourceVersion` error. Call `GetDashboard` again to obtain the latest `Revision` and then retry.
+  * @param request  the request parameters of UpdateDashboard  UpdateDashboardRequest
+  * @return UpdateDashboardResponse
+ */
+async function updateDashboard(request: UpdateDashboardRequest): UpdateDashboardResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'UpdateDashboard', 'POST', '/', 'json', true, 'form', request);
 }
 
 model UpdateSkillRequest {
