@@ -1,0 +1,419 @@
+/**
+  *
+  */
+import BaseClientBuilder;
+import TeaAsyncHandler;
+import TeaRequest;
+import AsyncRequestBody;
+import RequestBody;
+import AsyncResponseHandler;
+import ClientConfiguration;
+import ClientExecutionParams;
+extends BaseClientBuilder;
+type @product = string
+type @version = string
+type @endpointRule = string
+type @endpointMap = map[string]string
+type @REQUEST = TeaRequest
+type @handler = TeaAsyncHandler
+
+init(configuration: ClientConfiguration){
+  @handler = new TeaAsyncHandler(configuration);
+  @product = 'QwenB2BChat';
+  @version = '2026-12-18';
+  @endpointRule = 'regional';
+  @endpointMap = {
+  };
+}
+
+function close(): void {
+  @handler.close();
+}
+
+model ChatRequest {
+  accept?: string(name='Accept', description='可选。完整 JSON 使用 application/json，流式响应使用 text/event-stream。建议同时显式填写 params.responseStreaming。', example='application/json', position='Header'),
+  appId?: string(name='appId', description='条件必填。凭据已绑定固定应用时可省略，填写时须与绑定值一致。未绑定时必填。若凭据限制了可用应用，请填写已获授权的应用标识，否则可自行命名。使用非空字符串，最长 256 个 UTF-16 代码单元，首尾不能有空白字符，不能含控制字符。', example='my-app', position='Body'),
+  appScene?: string(name='appScene', description='可选字符串，省略不补值，原样传递；允许空串，不接受 null 或非字符串。例 customer-service。不作为可信鉴权身份。', example='customer-service', position='Body'),
+  historyOwner: string(name='historyOwner', description='必填。GATEWAY 表示服务管理历史，CLIENT 表示您自行提供历史。同一会话保持一致。
+
+This parameter is required.', example='GATEWAY', position='Body'),
+  requestId: string(name='requestId', description='必填。与请求头 X-Request-Id 使用同一个值。限 1–128 位英文字母、数字、点、下划线和连字符，不含冒号。不能以 gw-ingress- 开头。
+
+This parameter is required.', example='chat-example-001', position='Body'),
+  sessionId: string(name='sessionId', description='必填。首次调用自行生成，同一会话续聊时复用。限 1–128 位英文字母、数字、点、下划线和连字符，不含冒号。
+
+This parameter is required.', example='chat-session-001', position='Body'),
+  userInfo?: {
+    deviceId?: string(name='deviceId', description='可选字符串，最多 256 个 UTF-16 代码单元，不接受 null。纯文本请求传空字符串可通过网关校验。如果本轮或历史消息包含媒体，提供时须为非空白且不含控制字符的字符串。不使用时省略。例 device-001。', example='device-001', maxLength=256),
+    userId?: string(name='userId', description='始终可省略，省略保持匿名且不启用用户记忆；不因配置了用户映射自动变成必填。显式提供按业务凭据的用户绑定/委托规则校验。不是阿里云 UID；非空、最长256字符、无首尾空白或控制字符。例 user-001。', example='user-001'),
+    userIp?: string(name='userIp', description='可选字符串，省略不补值；客户声明的业务用户 IP，不用于替代网关识别的可信来源 IP。允许空串，不接受 null。例 192.0.2.10。', example='192.0.2.10'),
+    userName?: string(name='userName', description='可选字符串，省略不补值；允许空串，不接受 null。例 示例用户。', example='示例用户'),
+  }(name='userInfo', description='可选对象，省略用户身份保持匿名，不因配置用户映射而必填。显式用户值按凭据绑定/委托规则校验；其他字段是可选上下文。', position='Body'),
+  messages: [ 
+    {
+      content: any(name='content', description='必填。文本可直接传字符串，也可使用 type=text 的内容块并填写 text。已开通图片输入时，使用 type=image_url 的内容块并填写 imageUrl。图片引用可用非空字符串或仅含 url 的对象，取值为服务可访问的 HTTPS 图片地址或完整 Base64 Data URL。兼容 type=image 和同名 image 字段。每块只填写 type 和对应的内容字段，assistant 历史仅接受文本。已确认所用 Agent 开通文件输入时，按该 Agent 的接入约定提供文件 URL。图片示例见附录 A。
+
+This parameter is required.', example='你好，请介绍一下今天的科技新闻。'),
+      role: string(name='role', description='必填，仅 user 或 assistant，区分大小写。两种托管模式都以本轮 user 结尾；不接受 system、tool、未知角色或连续两条 user。assistant 只能是文本历史。
+
+This parameter is required.', example='user'),
+    }
+  ](name='messages', description='必填非空数组。GATEWAY 每轮只传本轮 user 消息。CLIENT 可先传成对的 user 和 assistant 历史消息，再附本轮 user 消息。
+
+This parameter is required.', position='Body'),
+  debug?: any(name='debug', description='可选。使用精确字符串 debug_level=DEBUG1 请求联调诊断。公开诊断结果产生时可在 data.debug 中读取，字段允许缺省。', example='debug_level=DEBUG1', position='Body'),
+  deepthink?: string(name='deepthink', description='可选。使用字符串 "true" 或 "false"。普通对话推荐使用布尔参数 enableThinking，同时传入时以 enableThinking 为准。', example='true', position='Body'),
+  directAgent?: string(name='directAgent', description='普通对话省略此字段。如已获授权，可填 study_qa 指定学习 Agent。未获授权时返回 HTTP 403 和 PERMISSION_ERROR。直接调用医疗服务请使用千问健康的 MedicalAgentChat。', example='study_qa', position='Body'),
+  enableTextImageMixed?: boolean(name='enableTextImageMixed', description='可选布尔值，所选 Agent 已开放时控制图文混排输出。网关保留并下传；缺省行为与支持的卡片类型按 Agent 契约，不假定统一默认。公开消息和卡片仍按 mimeType/metaData 解析。', example='true', position='Body'),
+  maxTokens?: int32(name='maxTokens', description='可选，支持情况、范围、缺省和组合约束由所选 Agent 决定；网关不虚构统一默认。', example='1024', position='Body'),
+  outputAudio?: boolean(name='outputAudio', description='可选。开通语音输出后，传布尔值 true 朗读回答。传 false 或省略时不请求音频。', example='false', position='Body'),
+  responseStreaming?: boolean(name='responseStreaming', description='建议显式填写 JSON 布尔值。false 返回完整 JSON，true 返回 SSE。省略时，若服务收到的 Accept 包含 text/event-stream 或 X-DashScope-SSE 为 enable，则返回 SSE，否则返回完整 JSON。', example='false', position='Body'),
+  temperature?: float(name='temperature', description='可选，支持情况、范围、缺省和组合约束由所选 Agent 决定；网关不虚构统一默认。', example='0.7', position='Body'),
+  topP?: float(name='topP', description='可选，支持情况、范围、缺省和组合约束由所选 Agent 决定；网关不虚构统一默认。', example='0.8', position='Body'),
+}
+
+model ChatResponseBody = {
+  audioFrames?: [ 
+    {
+      code?: string(name='code', description='音频失败帧（type 为 error）的错误码，与该帧 error.code 一致。正常音频帧不返回此字段。', example='SERVER_ERROR'),
+      data?: string(name='data', description='音频帧的 Base64 数据。末帧的值可以为空字符串。', example='SUQz'),
+      last?: boolean(name='last', description='true 表示本路音频的最后一帧。'),
+      message?: string(name='message', description='音频处理失败时按实际错误返回。', example='语音合成暂不可用'),
+      requestId?: string(name='requestId', description='用于关联音频错误与本次业务请求。', example='chat-example-001'),
+      type?: string(name='type', description='audio 表示音频，error 表示处理失败。', example='audio'),
+    }
+  ](name='audioFrames', description='开通 HTTP 音频输出后，完整 JSON 可在 audioFrames 中返回音频帧。type 为 audio 时，data 为 Base64 音频数据，last 为布尔末帧标识。type 为 error 时可含 code、requestId 和 message。无音频时可为空或省略。'),
+  communication?: {
+    requestId?: string(name='requestId', description='当前响应所属的业务请求 ID，返回时与请求中的 communication.requestId 一致。', example='chat-example-001'),
+    responseId?: long(name='responseId', description='可选整数，业务响应帧标识；网关多帧聚合可为0。不代表可对所有网络帧排序的序列号，也不是会话或请求ID。', example='1'),
+    sessionId?: string(name='sessionId', description='当前响应所属的会话 ID。', example='session-example-001'),
+  }(name='communication', description='用于关联响应帧与原业务请求和会话的信息。'),
+  data?: {
+    debug?: any(name='debug', description='可选业务调试信息，可省略或为 null。在支持的联调场景中可能包含 intentLabel；具体结构和返回时机按实际响应读取。', example='{"intentLabel":"image_search"}'),
+    extraInfo?: {
+      inputResources?: [ 
+        {
+          contentIndex?: int32(name='contentIndex', description='从零开始，按原始 content 数组计数，包含文本块。', example='1'),
+          fileName?: string(name='fileName', description='有文件名时返回。', example='cat.png'),
+          resourceId?: string(name='resourceId', description='本轮输入资源的标识，用于关联对应资源。', example='ws_example_001'),
+          type?: string(name='type', description='原始内容块对应的资源类型。', example='image'),
+          url?: string(name='url', description='本轮输入资源的可访问地址。', example='https://cdn.example.com/uploads/cat.png'),
+        }
+      ](name='inputResources', description='仅在响应提供本轮输入资源处理结果时返回。'),
+    }(name='extraInfo', description='业务响应附带的可选扩展信息。inputResources 是本轮输入资源的处理结果数组，元素可含 contentIndex、type、resourceId、url 和 fileName。contentIndex 是原始消息 content 数组的零起始下标，文本块也计数。'),
+    messages?: [ 
+      {
+        content?: any(name='content', description='可选多态内容，按 mimeType 解析。multi_load/iframe 常为累计文本快照；后帧更新当前内容。过程、卡片按各自类型处理，不把任意 content 强转字符串。', example='图片如下[(image_waterfall_1)]'),
+        metaData?: {
+          barTitle?: string(name='barTitle', description='用于展示当前过程的上下文标题。处理状态见对应消息的 status。', example='问题分析'),
+          content?: any(name='content', description='数据结构随模块类型变化。bar/progress 中，思考过程使用 body，工具和结束提示使用 title，过程中检索资料或图片分别使用 docs、images。完整键和示例见接入说明。', example='{"body":"正在分析问题","status":"processing"}'),
+          multiLoad?: [ 
+            {
+              content?: any(name='content', description='可选，结构随卡片类型变化。图文卡片可含资源列表。', example='{"list":[{"imageUrl":"https://images.example.com/cat.png"}]}'),
+              sourceSeq?: string(name='sourceSeq', description='与正文中的卡片引用关联。相同标识代表同一卡片。', example='image_waterfall_1'),
+              type?: string(name='type', description='按类型选择卡片展示组件。', example='image_waterfall'),
+            }
+          ](name='multiLoad', description='与正文关联的结构化内容列表，例如图文卡片，按消息类型返回。'),
+          sourceSeq?: string(name='sourceSeq', description='按本次请求和 sourceSeq 关联同一模块的更新。新的完整快照替换旧快照。', example='thinking-1'),
+          type?: string(name='type', description='例如 bar_thinking、bar_tool、bar_think_finish、bar_ref_source_inline 或 bar_image_inline。按实际类型选择展示组件。', example='bar_thinking'),
+        }(name='metaData', description='可选、可扩展的消息元数据。正文消息可通过 multiLoad 提供卡片；过程消息可按类型包含 sourceSeq、type、barTitle、content，用于关联和展示相应内容。'),
+        mimeType?: string(name='mimeType', description='消息类型，按此值解析正文、进度及可选信号和追问。常见类型见接入说明。', example='multi_load/iframe'),
+        status?: string(name='status', description='可选消息状态，如 processing、complete；complete 只结束该消息，不替代 SSE event:complete。HTTP200 或单条消息complete都不足以判定整次流成功。', example='complete'),
+      }
+    ](name='messages', description='可选数组，可能含多条正文、过程或卡片消息。multi_load/iframe 文本为累计快照，不将每帧全文重复拼接；不要固定只取 messages[0]。'),
+  }(name='data', description='可选业务对象，字段按实际响应出现。单帧 HTTP 音频响应的 data 也可能直接为 Base64 字符串；多态音频完整形状见接口说明。客户端不得假定固定字段全部存在。'),
+  error?: {
+    code?: any(name='code', description='服务返回字符串错误码。AUTHENTICATION_ERROR 表示鉴权失败，INVALID_REQUEST_ERROR 表示请求或会话状态无效，PERMISSION_ERROR 表示权限不足，QUOTA_EXCEED_ERROR 表示触及限额，SERVER_ERROR 表示服务异常。请按 code 判断，勿匹配 message 文案。', example='INVALID_REQUEST_ERROR'),
+    message?: string(name='message', description='业务错误的说明文本。', example='请求参数无效'),
+    requestId?: string(name='requestId', description='失败调用的业务请求关联号，用于定位问题。', example='chat-example-001'),
+  }(name='error', description='业务调用失败时返回。先检查 HTTP 状态和 error 对象。SSE 已开始时，HTTP 状态可保持 200，收到 event:error 即按失败处理。'),
+  requestId?: string(name='requestId', description='响应顶层可选的业务请求关联号。POP 请求号由响应头 x-acs-request-id 提供。', example='chat-example-001'),
+}
+
+model ChatResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ChatResponseBody(name='body'),
+}
+
+/**
+  * @description ## 请求说明
+  * - 本接口用于发起联网 Agent 文本或多模态（图片/文件，视开通套餐而定）多轮对话，使用阿里云 OpenAPI 鉴权，请求与响应默认采用 JSON 格式。
+  * - 需先调用 `OpenService` 开通服务；具体可用能力（深度思考、图文输入、语音播报、直达 Agent 等）以当前生效套餐为准。
+  * ## 流式与关键能力
+  * - **流式输出（SSE）**：请求头传入 `Accept: text/event-stream` 并将 `params.responseStreaming` 设为 `true`，服务端按事件流推送增量内容，以 `complete` 或 `error` 事件结束。
+  * - **会话历史**：`communication.historyOwner` 支持 `CLIENT` 或 `GATEWAY`。仅当设置为 `GATEWAY` 时，千问服务才会按 `sessionId` 存储历史会话信息；设为 `CLIENT` 时服务端不存储历史会话，需由客户端自行传入多轮 `messages`。
+  * - **扩展参数**：`params.deepthink` 控制深度思考，`params.outputAudio` 控制语音播报输出，`params.directAgent` 可指定已授权的直达 Agent（如 `study_qa`）。
+  * - 建议保证每次请求的 `communication.requestId` 唯一，便于问题排查与对账。
+  * @param request  the request parameters of Chat  ChatRequest
+  * @return ChatResponse
+ */
+async function chat(request: ChatRequest): ChatResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'Chat', 'POST', '/v1/api/chat', 'json', false, 'json', request);
+}
+
+function chatWithResponseIterable(request: ChatRequest): iterator[ChatResponseBody] {
+  @handler.validateRequestModel(request);
+  yield @handler.doSSERequest('SSE', 'Chat', 'POST', '/v1/api/chat', 'json', false, 'json', request);
+}
+
+model ManageAgentEntitlementsRequest {
+  action: string(name='action', description='权益操作。QUERY 查询，UPGRADE 升级，DOWNGRADE 降级。
+
+This parameter is required.', example='QUERY', position='Body'),
+  edition?: string(name='edition', description='目标版本。升级和降级时必填。', example='PROFESSIONAL', position='Body'),
+  operationId?: string(name='operationId', description='幂等标识。升降级时必填。同一操作重试沿用原值，格式为 1 至 64 位字母、数字或 ._-。', example='entitlement-change-001', minLength=1, maxLength=64, position='Body'),
+}
+
+model ManageAgentEntitlementsResponseBody = {
+  edition: string(name='edition', description='当前权益版本，NONE 表示没有当前版本。
+
+This parameter is required.', example='BASIC'),
+  effective: boolean(name='effective', description='当前权益是否可用。
+
+This parameter is required.', example='true'),
+  error?: {
+    code: string(name='code', description='可供程序识别的错误码。
+
+This parameter is required.', example='INVALID_REQUEST'),
+    message: string(name='message', description='可读的错误说明。
+
+This parameter is required.', example='invalid request'),
+    requestId: string(name='requestId', description='用于排查的请求关联号。
+
+This parameter is required.', example='entitlement-query-001'),
+  }(name='error', description='失败时返回错误码、说明和请求关联号。'),
+  status: string(name='status', description='当前权益状态。
+
+This parameter is required.', example='ACTIVE'),
+}
+
+model ManageAgentEntitlementsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ManageAgentEntitlementsResponseBody(name='body'),
+}
+
+/**
+  * @description ## 使用说明
+  * - 本接口用于查询联网 Agent 当前开通状态与生效版本，或在 `BASIC`（基础版）、`FLAGSHIP`（旗舰版）、`PROFESSIONAL`（专业版）之间升降配。
+  * - 使用阿里云 OpenAPI 鉴权，需具备 `qwenb2bchat:ManageAgentEntitlements` 权限，请求与响应均采用 JSON 格式。
+  * ## 请求与状态要点
+  * - 查询权益：`action` 传 `QUERY`（无需传 `edition` 和 `operationId`）。
+  * - 升级 / 降级：`action` 传 `UPGRADE` 或 `DOWNGRADE`，并同时传入目标 `edition` 及幂等号 `operationId`（1–64 位字母、数字、`.`、`_`、`-`）。
+  * - 当返回 `status` 为 `ACTIVE` 且 `effective` 为 `true` 时，表示对应套餐权益已生效。
+  * @param request  the request parameters of ManageAgentEntitlements  ManageAgentEntitlementsRequest
+  * @return ManageAgentEntitlementsResponse
+ */
+async function manageAgentEntitlements(request: ManageAgentEntitlementsRequest): ManageAgentEntitlementsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ManageAgentEntitlements', 'POST', '/v1/api/agent/entitlements', 'json', false, 'json', request);
+}
+
+model OpenServiceRequest {
+}
+
+model OpenServiceResponseBody = {
+  error?: {
+    code: string(name='code', description='错误码列表见接口说明。请求校验、鉴权、授权、配额及开通处理错误都使用此位置。
+
+This parameter is required.', example='INVALID_REQUEST'),
+    message: string(name='message', description='对应错误的可读说明，不应依赖固定文案判断。开通处理错误可能返回 service activation failed。
+
+This parameter is required.', example='invalid request'),
+    requestId: string(name='requestId', description='服务生成的请求关联号，用于排查本次调用。
+
+This parameter is required.', example='open-service-001'),
+  }(name='error', description='网关拒绝或处理失败时返回。成功响应没有此对象；平台在抵达业务网关前产生的错误遵循 OpenAPI 公共错误结构。'),
+  orderId?: string(name='orderId', description='OPENING 或 ACTIVE 时返回的订单号；其他状态省略，无默认值。', example='2000000000000001'),
+  spInstanceId?: string(name='spInstanceId', description='ACTIVE 时返回的 SP 实例 ID；其他状态省略，无默认值。', example='sp-example-001'),
+  status: string(name='status', description='调用成功时返回。OPENING 表示已受理，ALREADY_OPENED 表示已开通。请参见正文的状态说明。
+
+This parameter is required.', example='OPENING'),
+}
+
+model OpenServiceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: OpenServiceResponseBody(name='body'),
+}
+
+/**
+  * @description ## 使用说明
+  * - 本接口用于为当前阿里云主账号申请首次开通联网 Agent 服务，开通后可使用基础版（`BASIC`）。
+  * - 仅需使用阿里云 OpenAPI 鉴权（`qwenb2bchat:OpenService`），支持阿里云主账号或 RAM 用户调用，无需额外业务凭据。
+  * - 发送空正文的 HTTPS POST 请求（或仅传空 JSON 对象 `{}`），无需传入业务参数；**调用即提交开通申请**。
+  * - 返回 `OPENING` 表示已受理，请调用 `ManageAgentEntitlements` 查询生效进度；返回 `ALREADY_OPENED` 表示已完成开通。
+  * ## 常见业务错误
+  * - `400 INVALID_REQUEST`：请保持请求正文留空或 `{}`，勿传多余字段。
+  * - `403 NANTIANMEN_ACCOUNT_UNVERIFIED`：请核对调用账号身份与 `qwenb2bchat:OpenService` RAM 权限。
+  * - `409 NANTIANMEN_ACCOUNT_ALREADY_BOUND` / `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT`：当前账号或订单存在归属冲突，请提供请求号联系支持。
+  * @param request  the request parameters of OpenService  OpenServiceRequest
+  * @return OpenServiceResponse
+ */
+async function openService(request: OpenServiceRequest): OpenServiceResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'OpenService', 'POST', '/v1/api/openService', 'json', false, 'json', request);
+}
+
+model StreamVoiceRequest {
+}
+
+model StreamVoiceResponseBody = {
+  requestId?: string(name='RequestId', description='仅描述 WebSocket 接入/握手的请求标识，不代表后续语音轮次或音频结果。成功连接后使用下文 VoiceEvent 文本事件和 VoiceOutputAudio 二进制帧，不能把整条 WSS 连接按单次 JSON 响应处理。', example='example-platform-request-id'),
+}
+
+model StreamVoiceResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: StreamVoiceResponseBody(name='body'),
+}
+
+/**
+  * @description > **接入前必读**
+  * > 1. 本接口基于 **WebSocket** 协议（`wss://qwenb2bchat.cn-zhangjiakou.aliyuncs.com/v1/api/voice`），请在服务端使用支持自定义握手请求头的 WebSocket 客户端接入。OpenAPI 在线调试、普通 HTTP SDK 和浏览器原生 WebSocket 无法完成握手。
+  * > 2. 首次使用前，请先调用 `OpenService` 开通服务，并通过 `ManageAgentEntitlements` 确认已开通支持实时语音的套餐（`FLAGSHIP` 或 `PROFESSIONAL` 且 `effective=true`）。
+  * > 3. 每条 WebSocket 连接仅处理**一轮**语音交互；下一轮需重新建立连接并重新签名，复用 `communication.sessionId` 即可多轮续聊。
+  * ## 1. 接口基本信息
+  * | 项目 | 说明 |
+  * | :--- | :--- |
+  * | 连接地址 | `wss://qwenb2bchat.cn-zhangjiakou.aliyuncs.com/v1/api/voice` |
+  * | 协议与方法 | `GET /v1/api/voice`（HTTP Upgrade 至 WebSocket，握手成功返回 `101 Switching Protocols`） |
+  * | API 名称 / 版本 | `StreamVoice` / `2026-12-18` |
+  * | RAM Action | `qwenb2bchat:StreamVoice` |
+  * | 上行帧类型 | UTF-8 JSON 文本控制帧（`run-task` / `finish-audio` / `cancel-task`）+ 二进制音频帧 |
+  * | 下行帧类型 | UTF-8 JSON 事件帧（`VoiceEvent`）+ 二进制 TTS 合成音频帧 |
+  * | 能力边界 | 依次完成最终 ASR 识别、Agent 回答/卡片/过程消息、按句 TTS 合成；不支持 ASR 中间结果（partial）、全双工打断、单连接多轮或断线续传 |
+  * ---
+  * ## 2. 握手请求头与鉴权
+  * 握手阶段使用阿里云 OpenAPI **ACS3-HMAC-SHA256** 签名（无需业务网关签名），HTTP Body 为空字节串。
+  * | 请求头 | 类型 | 必填 | 说明 |
+  * | :--- | :--- | :---: | :--- |
+  * | `Authorization` | string | 是 | 阿里云 POP ACS3 签名（`ACS3-HMAC-SHA256 Credential=...,SignedHeaders=...,Signature=...`） |
+  * | `x-acs-action` | string | 是 | 固定填 `StreamVoice` |
+  * | `x-acs-version` | string | 是 | 固定填 `2026-12-18` |
+  * | `x-acs-date` | string | 是 | UTC ISO 8601 时间，精确到秒，如 `2026-12-18T08:00:00Z` |
+  * | `x-acs-signature-nonce` | string | 是 | 每次握手唯一随机串（UUID 或随机十六进制串） |
+  * | `x-acs-content-sha256` | string | 是 | 空正文 SHA-256 摘要：`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+  * | `x-acs-security-token` | string | 否 | 使用 STS 临时凭据时必填，需参与签名 |
+  * ---
+  * ## 3. 上行帧协议（客户端 → 服务端）
+  * 一轮交互的标准上行顺序为：**① 发送 `run-task` 文本帧 → ② 收到 `task-started` 后持续发送二进制音频帧 → ③ 发送 `finish-audio` 文本帧**（如需中途取消可发送 `cancel-task`）。
+  * ### 3.1 `run-task`：开启一轮任务
+  * 握手成功后 **10 秒内**发送，每条连接仅允许发送一次。
+  * | 字段 | 类型 | 必填 | 默认值 | 说明 |
+  * | :--- | :--- | :---: | :---: | :--- |
+  * | `header.action` | string | 是 | — | 固定填 `"run-task"` |
+  * | `communication.appId` | string | 是 | — | 已授权的业务应用 ID（1–128 字符） |
+  * | `communication.sessionId` | string | 是 | — | 会话 ID（`[A-Za-z0-9._-]{1,128}`），多轮续聊时复用 |
+  * | `communication.requestId` | string | 是 | — | 本轮业务请求 ID（`[A-Za-z0-9._-]{1,128}`，不可用 `gw-ingress-` 前缀） |
+  * | `communication.historyOwner` | string | 是 | — | 会话历史托管方：`CLIENT` 或 `GATEWAY`。**仅当设置为 `GATEWAY` 时，千问服务才会存储历史会话信息，否则不存储**；同一会话内不可切换 |
+  * | `communication.userId` | string | 否 | 匿名 | 应用内用户 ID（最多 256 字符） |
+  * | `params` | object | 否 | `{}` | 透传给 Agent 的业务参数（如已开通深度思考可传 `"deepthink": "true"`）；语音交互请勿传 `directAgent` |
+  * | `data.messages` | array | 否 | `[]` | 本轮附加的图文 `user` 消息（仅限 1 条，支持 `text`、`image_url` 等内容块，支持 URL 或 Base64 Data URL）；历史消息不要放这里 |
+  * | `payload.taskGroup` | string | 是 | — | 固定填 `"audio"` |
+  * | `payload.task` | string | 是 | — | 固定填 `"voice"` |
+  * | `payload.parameters.asr.format` | string | 是 | — | 输入二进制音频格式：`pcm`、`wav` 或 `opus` |
+  * | `payload.parameters.asr.sampleRate` | integer | 是 | — | 输入音频采样率（Hz），如 `16000` 或 `8000`，须与实际音频一致 |
+  * | `payload.parameters.asr.languageHints` | string[] | 否 | `[]` | 语言提示（最多 4 项），如 `["zh"]` |
+  * | `payload.parameters.tts.voice` | string | 否 | 服务默认音色 | 已开通的音色标识 |
+  * | `payload.parameters.tts.format` | string | 否 | `"mp3"` | 输出合成音频格式：`mp3` 或 `pcm` |
+  * | `payload.parameters.tts.sampleRate` | integer | 否 | `22050` | 输出采样率（Hz）：`8000`/`16000`/`22050`/`24000`/`44100`/`48000` |
+  * | `payload.parameters.tts.volume` | integer | 否 | `50` | 音量（`0`–`100`） |
+  * | `payload.parameters.tts.rate` | number | 否 | `1.0` | 语速倍率（`0.5`–`2.0`） |
+  * | `payload.input.context` | array | 否 | `[]` | ASR 识别上下文提示（人名、专业术语等），不作为 Agent 历史 |
+  * | `payload.input.history` | array | 否 | `[]` | 仅 `historyOwner=CLIENT` 时可传，填入此前完整的 `user`/`assistant` 问答对（不含本轮）；`GATEWAY` 模式下请省略 |
+  * **最小请求示例（`run-task`）**：
+  * ```json
+  * {
+  *   "header": { "action": "run-task" },
+  *   "communication": {
+  *     "appId": "your-app",
+  *     "sessionId": "session-001",
+  *     "requestId": "voice-001",
+  *     "historyOwner": "GATEWAY"
+  *   },
+  *   "payload": {
+  *     "taskGroup": "audio",
+  *     "task": "voice",
+  *     "parameters": {
+  *       "asr": { "format": "pcm", "sampleRate": 16000 },
+  *       "tts": { "format": "mp3", "sampleRate": 22050 }
+  *     }
+  *   }
+  * }
+  * ```
+  * ### 3.2 上传音频帧与结束/取消控制帧
+  * - **音频上传（WebSocket Binary 帧）**：收到服务端 `task-started` 后，按约 100ms（16kHz 16-bit 单声道 PCM 约 3,200 字节）分片连续发送原始音频字节流（单帧不超过 64 KiB，速率不超过 50 帧/秒）。
+  * - **结束音频输入（文本帧）**：音频发送完毕后发送（注意：发送后不要关闭连接，继续读取下行识别、回答与合成音频）：
+  * ```json
+  * { "header": { "action": "finish-audio" }, "payload": {} }
+  * ```
+  * - **主动取消本轮（文本帧）**：
+  * ```json
+  * { "header": { "action": "cancel-task" }, "payload": {} }
+  * ```
+  * ---
+  * ## 4. 下行响应协议（服务端 → 客户端）
+  * 服务端推送 **UTF-8 JSON 事件帧** 与 **二进制 TTS 音频帧**。每次出现 `tts / sentence-synthesis` 事件后，紧跟的一帧 WebSocket **Binary 帧** 即为该句的音频字节（按 `tts.format` 与 `tts.sampleRate` 解码播放）。
+  * ### 4.1 事件字段说明
+  * | 字段 | 类型 | 出现时机 | 说明 |
+  * | :--- | :--- | :--- | :--- |
+  * | `header.event` | string | 总是 | 事件类型：`task-started`、`result-generated`、`heartbeat`、`task-finished`、`task-failed`、`task-canceled` |
+  * | `communication.requestId` | string | 已知合法请求号时 | 与本轮 `run-task` 中的 `requestId` 一致 |
+  * | `payload.stage` | string | `task-started` / `task-failed` / `task-canceled` | 当前/终止阶段：`request`、`asr`、`agent` 或 `tts` |
+  * | `payload.status` | string | `task-canceled` | 固定为 `"CANCELED"` |
+  * | `payload.retryable` | boolean | `task-failed` | 是否可新建连接重试（为 `true` 时也需重连并重新签名，不支持原任务续传） |
+  * | `payload.output.stage` | string | `result-generated` | 输出所属阶段：`asr`、`agent` 或 `tts` |
+  * | `payload.output.type` | string | `agent` / `tts` | `agent`：`response`（完整响应，推荐）或 `progress`（过程状态栏）；`tts`：`sentence-begin`、`sentence-synthesis`、`sentence-end` |
+  * | `payload.output.text` | string | `asr` 终稿 / `agent` 兼容终稿 | 最终语音识别文本或完整回答文本 |
+  * | `payload.output.delta` | string | `agent` 兼容增量 | 回答文字增量片段（如已消费 `type=response`，勿重复拼接） |
+  * | `payload.output.response` | object | `agent` (`type=response`) | 与 `Chat` 接口结构一致的业务响应对象（含 `data.messages` 等） |
+  * | `payload.output.sentence` | object | `tts` | 句子信息：`index`（句子序号），`sentence-begin` 时含该句 `text` |
+  * | `error` | object | `task-failed` | 错误详情，含 `code`、`message`、`requestId` |
+  * ### 4.2 典型下行事件示例
+  * ```json
+  * // 1. 任务已受理（收到后开始上传二进制音频）
+  * {"header":{"event":"task-started"},"communication":{"requestId":"voice-001"},"payload":{"stage":"asr"}}
+  * // 2. ASR 最终识别结果
+  * {"header":{"event":"result-generated"},"communication":{"requestId":"voice-001"},"payload":{"output":{"stage":"asr","text":"杭州今天天气怎么样？","final":true}}}
+  * // 3. Agent 回答响应（推荐消费 type=response）
+  * {"header":{"event":"result-generated"},"communication":{"requestId":"voice-001"},"payload":{"output":{"stage":"agent","type":"response","event":"message","response":{"communication":{"requestId":"voice-001","sessionId":"session-001","appId":"your-app","responseId":1},"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"杭州今天多云，气温 18°C。"}]}}}}}
+  * // 4. TTS 句首 → 合成头（紧跟一帧 Binary 音频）→ 句末
+  * {"header":{"event":"result-generated"},"communication":{"requestId":"voice-001"},"payload":{"output":{"stage":"tts","type":"sentence-begin","sentence":{"index":0,"text":"杭州今天多云，气温 18°C。"}}}}
+  * {"header":{"event":"result-generated"},"communication":{"requestId":"voice-001"},"payload":{"output":{"stage":"tts","type":"sentence-synthesis","sentence":{"index":0}}}}
+  * // [紧跟一帧 WebSocket Binary 音频数据]
+  * {"header":{"event":"result-generated"},"communication":{"requestId":"voice-001"},"payload":{"output":{"stage":"tts","type":"sentence-end","sentence":{"index":0}}}}
+  * // 5. 整轮完成（随后服务端关闭连接）
+  * {"header":{"event":"task-finished"},"communication":{"requestId":"voice-001"},"payload":{}}
+  * // 6. 整轮失败
+  * {"header":{"event":"task-failed"},"communication":{"requestId":"voice-001"},"payload":{"stage":"asr","retryable":false},"error":{"code":"INVALID_REQUEST_ERROR","message":"未识别到有效语音","requestId":"voice-001"}}
+  * ```
+  * ---
+  * ## 5. 错误码与连接约束
+  * ### 5.1 常见错误码（`task-failed`）
+  * | `error.code` | 常见原因 | 处理建议 |
+  * | :--- | :--- | :--- |
+  * | `AUTHENTICATION_ERROR` | 身份校验失败 | 核对阿里云 AK/SK 或 STS 凭据及签名后重连 |
+  * | `INVALID_REQUEST_ERROR` | 参数/帧顺序错误、音频超限或超时、未识别到有效语音、内容审核拒绝 | 按 `payload.stage` 与 `error.message` 检查入参和音频数据 |
+  * | `PERMISSION_ERROR` | 未开通服务、未升级支持语音的套餐或无应用权限 | 检查 `OpenService` 及 `ManageAgentEntitlements` 权益状态 |
+  * | `QUOTA_EXCEED_ERROR` | 并发、速率或配额超限 | 降低并发速率并检查配额 |
+  * | `SERVER_ERROR` | ASR/Agent/TTS 处理异常 | 记录 `requestId` 与 `payload.stage`，按 `retryable` 决定是否重连重试 |
+  * > 握手阶段若未返回 `101`（如 `401`/`403`/`429`/`5xx`），请检查 HTTP 响应中的错误码与 `x-acs-request-id`。
+  * ### 5.2 超时与限额默认值
+  * | 约束项 | 默认规则 |
+  * | :--- | :--- |
+  * | 握手后等待 `run-task` / `task-started` 后等待首帧音频 / 音频帧间隔 / 末帧至 `finish-audio` | 各 10 秒 |
+  * | 单帧上行音频大小 / 速率 | 最大 64 KiB / 最高 50 帧/秒 |
+  * | 单轮累计上行音频大小 | 默认最大 2.4 MB（且受约 75 秒估算字节上限限制） |
+  * | 单连接最长存活时间 | 默认 300 秒 |
+  * | 空闲心跳 | 约每 10 秒下发 `heartbeat` 文本帧（无需回复）；原生 WebSocket Ping 约每 20 秒（由客户端库自动回复 Pong） |
+  * @param request  the request parameters of StreamVoice  StreamVoiceRequest
+  * @return StreamVoiceResponse
+ */
+async function streamVoice(request: StreamVoiceRequest): StreamVoiceResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'StreamVoice', 'GET', '/v1/api/voice', 'json', false, 'json', request);
+}
+
