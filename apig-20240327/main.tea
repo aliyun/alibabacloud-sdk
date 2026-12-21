@@ -2113,6 +2113,12 @@ model DataFieldPathsValue = {
   category?: string(name='category', description='The statistical category to which the field belongs.', example='usage'),
 }
 
+model DataPricingPerMillionTokensValue = {
+  input?: double(name='input', description='The input pricing for cache misses.', example='10'),
+  output?: double(name='output', description='The output pricing.', example='30'),
+  cachedInput?: double(name='cachedInput', description='The input pricing for cache hits.', example='0.5'),
+}
+
 model AddGatewayQuotaRuleRequest {
   conflictHash?: string(name='conflictHash', description='The conflict snapshot hash, used to prevent concurrent dirty overwrites when confirming an overwrite. You can obtain this value by first executing a dry run with dryRun=true and extracting it from the returned data.
 
@@ -4136,8 +4142,8 @@ model CreateConsumerAuthorizationRuleRequest {
   authorizationResourceInfos?: [
     AuthorizationResourceInfo
   ](name='authorizationResourceInfos', description='The list of resource authorization information.'),
-  expireMode?: string(name='expireMode', description='The expiration mode. Valid values: LongTerm, ShortTerm.', example='LongTerm'),
-  expireTimestamp?: long(name='expireTimestamp', description='The expiration timestamp.', example='1750852089975'),
+  expireMode?: string(name='expireMode', description='The expiration mode. Valid values: LongTerm and ShortTerm.', example='LongTerm'),
+  expireTimestamp?: long(name='expireTimestamp', description='The expiration time.', example='1750852089975'),
   parentResourceType?: string(name='parentResourceType', description='The parent resource type.', example='API'),
   resourceType?: string(name='resourceType', description='The resource type.', example='API'),
 }
@@ -4145,7 +4151,7 @@ model CreateConsumerAuthorizationRuleRequest {
 model CreateConsumerAuthorizationRuleResponseBody = {
   code?: string(name='code', description='The response status code.', example='Ok'),
   data?: {
-    consumerAuthorizationRuleId?: string(name='consumerAuthorizationRuleId', description='Filters the API list based on a specific consumer authorization rule ID. The API list in the response contains only authorized APIs.', example='car-d06p196m1hkg9ukum5pg'),
+    consumerAuthorizationRuleId?: string(name='consumerAuthorizationRuleId', description='The consumer authorization rule ID. This ID is used to filter the API list. The API list in the response contains only authorized APIs.', example='car-d06p196m1hkg9ukum5pg'),
   }(name='data', description='The response data.'),
   message?: string(name='message', description='The response message.', example='success'),
   requestId?: string(name='requestId', description='The request ID.', example='6CC83C32-3B5A-57EE-9AFE-D0D51822C7BA'),
@@ -4161,6 +4167,8 @@ model CreateConsumerAuthorizationRuleResponse = {
  * @deprecated OpenAPI CreateConsumerAuthorizationRule is deprecated
  *
  * @summary Creates a consumer authorization rule.
+ *
+ * @description **[Deprecated]** This operation is deprecated. To create consumer authorization rules, use CreateConsumerAuthorizationRules (POST /v1/authorization-rules) instead. Move the consumerId from the original path to the authorizationRules array element in the request body, and specify the resourceType and resourceIdentifier for each authorized resource. Even if you create only one rule, you must pass an array containing a single element. After the rules are created, read the list of authorization rule IDs from data.consumerAuthorizationRuleIds.
  *
  * @param request CreateConsumerAuthorizationRuleRequest
  * @param headers map
@@ -4209,6 +4217,8 @@ async function createConsumerAuthorizationRuleWithOptions(consumerId: string, re
  * @deprecated OpenAPI CreateConsumerAuthorizationRule is deprecated
  *
  * @summary Creates a consumer authorization rule.
+ *
+ * @description **[Deprecated]** This operation is deprecated. To create consumer authorization rules, use CreateConsumerAuthorizationRules (POST /v1/authorization-rules) instead. Move the consumerId from the original path to the authorizationRules array element in the request body, and specify the resourceType and resourceIdentifier for each authorized resource. Even if you create only one rule, you must pass an array containing a single element. After the rules are created, read the list of authorization rule IDs from data.consumerAuthorizationRuleIds.
  *
  * @param request CreateConsumerAuthorizationRuleRequest
  * @return CreateConsumerAuthorizationRuleResponse
@@ -10523,6 +10533,7 @@ model GetConsumerAccessOverviewRequest {
   gatewayId?: string(name='gatewayId', description='The instance ID of the target AI gateway. Quotas and resources are isolated by instance.
 
 This parameter is required.', example='gw-123456'),
+  includeModelConcurrency?: boolean(name='includeModelConcurrency', description='Specifies whether to query the model concurrency limits. Default value: false. When set to true, modelConcurrencyLimits is returned for dedicated instances.', example='true'),
   includeModelRpm?: boolean(name='includeModelRpm', description='Specifies whether to also query the model RPM limits. Default value: false. If set to true, modelRpmLimits is returned for dedicated instances.', example='true'),
   includeModelTpm?: boolean(name='includeModelTpm', description='Specifies whether to also query the model TPM limits. Default value: false. If set to true, modelTpmLimits is returned for dedicated instances.', example='true'),
 }
@@ -10550,6 +10561,22 @@ model GetConsumerAccessOverviewResponseBody = {
         resources?: [ string ](name='resources', description='The collection of resources for which the consumer is authorized.', example='["team-chat"]'),
       }
     ](name='impacts', description='The impact of authorization configurations for this consumer in readable gateways within the local region.', example='[{"gateway":{"gatewayId":"gw-example01","name":"team-ai-gateway"},"resources":["team-chat"],"authorizationCounts":{"modelApis":1,"mcpServers":0,"agentApis":0}}]'),
+    modelConcurrencyLimits?: [ 
+      {
+        consumerConcurrency?: long(name='consumerConcurrency', description='The maximum number of concurrent requests for the current consumer to use this model. Returned only when a rule is configured for this consumer.', example='300'),
+        consumerGroups?: [ 
+          {
+            concurrency?: long(name='concurrency', description='The maximum number of concurrent requests on this model for each member of the group.', example='300'),
+            consumerGroupId?: string(name='consumerGroupId', description='The stable consumer group ID corresponding to the inherited rule.', example='csg-example01'),
+            name?: string(name='name', description='The current name of the consumer group.', example='team-apps'),
+          }
+        ](name='consumerGroups', description='The groups to which the current consumer belongs and that have configured limits on this model.', example='[{"consumerGroupId":"csg-example01","name":"team-apps","concurrency":300}]'),
+        effectiveConcurrency?: long(name='effectiveConcurrency', description='The lowest concurrency limit among the individual and effective group rules. The global model limit takes effect independently.', example='300'),
+        globalConcurrency?: long(name='globalConcurrency', description='The maximum number of concurrent requests shared by all consumers for this model within the instance. Returned only when a global limit is configured for the model.', example='1800'),
+        modelId?: string(name='modelId', description='The actual model card ID (starting with mc- or msc-) or the logical model ID (starting with vm-).', example='msc-example01'),
+        pending?: boolean(name='pending', description='Specifies whether the concurrency rules for this model are pending deployment. When true, only the model ID and this flag are returned, including cases where rules are cleared but not yet deployed. Omitted when deployment is confirmed.', example='true'),
+      }
+    ](name='modelConcurrencyLimits', description='The list of models in the target dedicated instance that have a configured global limit, consumer limit, or pending concurrency rules. Returned when includeModelConcurrency=true is requested. An empty array is returned if no matching models are found.', example='[{"modelId":"msc-example01","consumerConcurrency":300,"globalConcurrency":1800}]'),
     modelRpmLimits?: [ 
       {
         consumerGroups?: [ 
@@ -10667,6 +10694,9 @@ async function getConsumerAccessOverviewWithOptions(consumerId: string, request:
   if (!Util.isUnset(request.gatewayId)) {
     query['gatewayId'] = request.gatewayId;
   }
+  if (!Util.isUnset(request.includeModelConcurrency)) {
+    query['includeModelConcurrency'] = request.includeModelConcurrency;
+  }
   if (!Util.isUnset(request.includeModelRpm)) {
     query['includeModelRpm'] = request.includeModelRpm;
   }
@@ -10731,7 +10761,9 @@ model GetConsumerAuthorizationRuleResponse = {
 /**
  * @deprecated OpenAPI GetConsumerAuthorizationRule is deprecated
  *
- * @summary Retrieves consumer authorization rules.
+ * @summary Retrieves a consumer authorization rule.
+ *
+ * @description **[Deprecated]** This operation is deprecated. To query a single authorization rule for a specified consumer, use QueryConsumerAuthorizationRules (GET /v1/authorization-rules) instead. Pass the consumerId from the original path as a query parameter, and set groupByApi to false. The new operation does not support direct queries by consumerAuthorizationRuleId. Use pageNumber and pageSize for pagination, and match the target rule by consumerAuthorizationRuleId in the data.items array on each page.
  *
  * @param headers map
  * @param runtime runtime options for this request RuntimeOptions
@@ -10759,7 +10791,9 @@ async function getConsumerAuthorizationRuleWithOptions(consumerAuthorizationRule
 /**
  * @deprecated OpenAPI GetConsumerAuthorizationRule is deprecated
  *
- * @summary Retrieves consumer authorization rules.
+ * @summary Retrieves a consumer authorization rule.
+ *
+ * @description **[Deprecated]** This operation is deprecated. To query a single authorization rule for a specified consumer, use QueryConsumerAuthorizationRules (GET /v1/authorization-rules) instead. Pass the consumerId from the original path as a query parameter, and set groupByApi to false. The new operation does not support direct queries by consumerAuthorizationRuleId. Use pageNumber and pageSize for pagination, and match the target rule by consumerAuthorizationRuleId in the data.items array on each page.
  *
  * @return GetConsumerAuthorizationRuleResponse
  */
@@ -11383,7 +11417,7 @@ model GetGatewayResponseBody = {
     createFrom?: string(name='createFrom', description='The source from which the gateway was created. Valid values:
 - Console: Alibaba Cloud Management Console.', example='Console'),
     createTimestamp?: long(name='createTimestamp', description='The creation timestamp. Unit: milliseconds.', example='1719386834548'),
-    elasticEnabled?: boolean(name='elasticEnabled', description='Specifies whether elastic scaling is enabled. A value of true indicates that elastic scaling is enabled. A value of false indicates that elastic scaling is disabled. A value of null or an empty value indicates that the status is unknown. This field is for query and display purposes only.', example='false'),
+    elasticEnabled?: boolean(name='elasticEnabled', description='Indicates whether elastic scaling is enabled. A value of true indicates that elastic scaling is enabled. A value of false indicates that elastic scaling is disabled. A value of null or a missing value indicates that the status is unknown. This parameter is for query and display purposes only.', example='false'),
     environments?: [ 
       {
         alias?: string(name='alias', description='The environment alias.', example='Default environment'),
@@ -11393,12 +11427,10 @@ model GetGatewayResponseBody = {
     ](name='environments', description='The list of environments associated with the gateway.'),
     expireTimestamp?: long(name='expireTimestamp', description='The expiration timestamp for subscription resources. Unit: milliseconds.', example='1719386834548'),
     gatewayEdition?: string(name='gatewayEdition', description='The gateway instance edition. Valid values:
-
 - Professional: Professional instance.
-
 - Serverless: Serverless instance.', example='Serverless'),
     gatewayId?: string(name='gatewayId', description='The ID of the gateway.', example='gw-cq2vundlhtg***'),
-    gatewayMode?: string(name='gatewayMode', description='The AI multi-tenant V2 running mode. Default value: ENTERPRISE. This parameter is allowed only for AI + MultiTenantServerless.', example='STANDARD'),
+    gatewayMode?: string(name='gatewayMode', description='The AI multi-tenant V2 running mode. Default value: ENTERPRISE. This parameter is supported only for AI + MultiTenantServerless.', example='STANDARD'),
     gatewayType?: string(name='gatewayType', description='The gateway type. Valid values:
 - API: API gateway.
 - AI: AI gateway.', example='API'),
@@ -11410,14 +11442,14 @@ model GetGatewayResponseBody = {
 - ipv4: IPv4.
 - ipv6: IPv6.', example='ipv4'),
         addressType?: string(name='addressType', description='The load balancing address type. Valid values:
-- Internet: Internet.
+- Internet: Public network.
 - Intranet: Private network.', example='Internet'),
         gatewayDefault?: boolean(name='gatewayDefault', description='Indicates whether the ingress address is the default ingress address of the gateway.', example='true'),
         ipv4Addresses?: [ string ](name='ipv4Addresses', description='The list of IPv4 addresses.'),
         ipv6Addresses?: [ string ](name='ipv6Addresses', description='The list of IPv6 addresses.'),
         loadBalancerId?: string(name='loadBalancerId', description='The load balancing ID.', example='nlb-xoh3pghru7c***'),
-        mode?: string(name='mode', description='The load balancing provision mode of the gateway. Valid values:
-- Managed: Managed by Cloud-native API Gateway.', example='Managed'),
+        mode?: string(name='mode', description='The load balancing provisioning pattern for the gateway. Valid values:
+- Managed: Managed by the cloud-native API gateway.', example='Managed'),
         ports?: [ 
           {
             port?: int32(name='port', description='The port number.', example='443'),
@@ -11430,33 +11462,35 @@ model GetGatewayResponseBody = {
 - Ready: Active.
 - NotCreate: Not associated with an instance.', example='Ready'),
         type?: string(name='type', description='The load balancing type. Valid values:
-- NLB: Network Load Balancing.
-- CLB: Classic load balancing.', example='NLB'),
+- NLB: Network Load Balancer (NLB).
+- CLB: Classic Load Balancer (CLB).', example='NLB'),
       }
-    ](name='loadBalancers', description='The list of gateway ingress addresses.'),
+    ](name='loadBalancers', description='The list of ingress addresses for the gateway.'),
     maintenancePeriod?: {
       endTime?: string(name='endTime', description='The O&M end time in the HH:mm format.', example='06:00'),
       startTime?: string(name='startTime', description='The O&M start time in the HH:mm format.', example='02:00'),
     }(name='maintenancePeriod', description='The O&M window.'),
+    modelCardDefaultCurrency?: string(name='modelCardDefaultCurrency', description='The default reference currency for new model cards. Valid values: CNY and USD. This parameter only affects cards created after the setting is applied. This parameter is not returned when the currency cannot be determined.', example='CNY'),
+    modelCardDualCurrencyPricingEnabled?: boolean(name='modelCardDualCurrencyPricingEnabled', description='Indicates whether dual-currency model card pricing is enabled in the current region. When this parameter is set to true, the unit price for new cards is displayed in the reference currency of the instance, and the currency can be modified.'),
     name?: string(name='name', description='The name of the gateway.', example='itemcenter-gateway'),
     networkAccessConfig?: {
       endpointSecurityGroupId?: string(name='endpointSecurityGroupId', description='The ID of the security group configured for the private endpoint. The security group belongs to the VPC selected by the user and is an unmanaged security group.', example='sg-bp1example123456789'),
       type?: string(name='type', description='The access endpoint type of the gateway. Valid values:
-- Intranet: Private endpoint only.
-- InternetAndIntranet: Public and private endpoints.', example='InternetAndIntranet'),
-    }(name='networkAccessConfig', description='The network access configuration of the gateway, including the access endpoint type and the security group used by the private endpoint. This field is returned only when a private endpoint is configured for the gateway.'),
-    networkAccessMutationEnabled?: boolean(name='networkAccessMutationEnabled', description='Specifies whether new network access changes can be submitted for the current region and instance. If this parameter is left empty or set to false, new operations are not allowed. Accepted operations can still be queried and restored by using the original identity.'),
-    networkAccessOperation?: GatewayNetworkAccessOperation(name='networkAccessOperation', description='The summary of the current or most recent network access change. This field is not returned if no changes have been executed.'),
+- Intranet: private endpoint only.
+- InternetAndIntranet: public and private endpoints.', example='InternetAndIntranet'),
+    }(name='networkAccessConfig', description='The network access configuration of the gateway, including the access endpoint type and the security group used by the private endpoint. This parameter is returned only when a private endpoint is configured for the gateway.'),
+    networkAccessMutationEnabled?: boolean(name='networkAccessMutationEnabled', description='Indicates whether new network access changes can be submitted for the current region and instance. If this parameter is left empty or set to false, new operations are not allowed. Accepted operations can still be queried and restored to their original state.'),
+    networkAccessOperation?: GatewayNetworkAccessOperation(name='networkAccessOperation', description='The summary of the current or most recent network access change. This parameter is not returned if no changes have been performed.'),
     privateLink?: {
       connectionStatus?: string(name='connectionStatus', description='The connection status between the private endpoint and the endpoint service. A value of Connected indicates that the endpoint is connected.', example='Connected'),
       endpointDomain?: string(name='endpointDomain', description='The access domain name of the private endpoint, which can be used to access the gateway from within the user VPC.', example='ep-bp1example123456789.epsrv-bp1example123456789.cn-hangzhou.privatelink.aliyuncs.com'),
       endpointId?: string(name='endpointId', description='The ID of the private endpoint.', example='ep-bp1example123456789'),
       endpointSecurityGroupId?: string(name='endpointSecurityGroupId', description='The ID of the security group configured for the private endpoint.', example='sg-bp1example123456789'),
       endpointStatus?: string(name='endpointStatus', description='The status of the private endpoint. A value of Active indicates that the endpoint is available.', example='Active'),
-      lastErrorCode?: string(name='lastErrorCode', description='The error code of the most recent error that occurred during the process to create or delete the private access. This field is not returned if no error message is available.', example='Forbidden.RAM'),
-      lastErrorMessage?: string(name='lastErrorMessage', description='The description of the most recent error that occurred during the process to create or delete the private access. You can use this description together with the error code to locate the issue. This field is not returned if no error message is available.', example='private ingress CheckProductOpen failed (Forbidden.RAM)'),
-      observedAt?: string(name='observedAt', description='The time when the system last obtained the status of the private endpoint. The time is in RFC 3339 format. This field is not returned if the status has not been obtained.', example='2026-11-02T10:00:00Z'),
-      resourceMayBeCharged?: boolean(name='resourceMayBeCharged', description='Specifies whether the private endpoint may continue to incur charges. A value of true indicates that the endpoint has been created and its release has not been confirmed. A value of false indicates that there is no such charge prompt. The actual charges are subject to the bill.', example='true'),
+      lastErrorCode?: string(name='lastErrorCode', description='The error code of the most recent fault that occurred during the creation or delete procedure of the private network access. This parameter is not returned if no error message is available.', example='Forbidden.RAM'),
+      lastErrorMessage?: string(name='lastErrorMessage', description='The description of the most recent fault that occurred during the creation or delete procedure of the private network access. You can use this description along with the error code to troubleshoot the issue. This parameter is not returned if no error message is available.', example='private ingress CheckProductOpen failed (Forbidden.RAM)'),
+      observedAt?: string(name='observedAt', description='The time when the system last obtained the status of the private endpoint. The time is in RFC 3339 format. This parameter is not returned if the status has not been obtained.', example='2026-11-02T10:00:00Z'),
+      resourceMayBeCharged?: boolean(name='resourceMayBeCharged', description='Indicates whether the private endpoint may continue to incur charges. A value of true indicates that the endpoint has been created and its release has not been confirmed. A value of false indicates that there is no charge prompt. Actual charges are subject to the bill.', example='true'),
       stage?: string(name='stage', description='The current processing stage of the private endpoint. A value of Ready indicates that the private endpoint is ready.', example='Ready'),
       zones?: [ 
         {
@@ -11464,7 +11498,7 @@ model GetGatewayResponseBody = {
           zoneId?: string(name='zoneId', description='The ID of the zone where the private endpoint resides.', example='cn-hangzhou-h'),
         }
       ](name='zones', description='The list of zone information for the private endpoint.'),
-    }(name='privateLink', description='The PrivateLink information of the gateway, including the endpoint ID, access domain name, connection status, and zone information.'),
+    }(name='privateLink', description='The private connection information of the gateway, including the endpoint ID, access domain name, connection status, and zone information.'),
     replicas?: string(name='replicas', description='The number of nodes in the gateway instance.', example='2'),
     resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-acfm2ij6pwxsvua'),
     securityGroup?: {
@@ -11472,7 +11506,7 @@ model GetGatewayResponseBody = {
       securityGroupId?: string(name='securityGroupId', description='The security group ID.', example='sg-bp16tafq9***'),
     }(name='securityGroup', description='The security group of the gateway.'),
     spec?: string(name='spec', description='The gateway specifications. Valid values:
-- apigw.small.x1: Small.', example='apigw.small.x1'),
+- apigw.small.x1: Small specifications.', example='apigw.small.x1'),
     status?: string(name='status', description='The status of the gateway. Valid values:
 - Running: The gateway is running.
 - Creating: The gateway is being created.
@@ -11526,7 +11560,7 @@ model GetGatewayResponse = {
 }
 
 /**
- * @summary Retrieves the basic information of a gateway, such as the VPC, vSwitch, and gateway entry.
+ * @summary Retrieves basic information about a gateway, such as the associated VPC, vSwitch, and gateway ingress.
  *
  * @param headers map
  * @param runtime runtime options for this request RuntimeOptions
@@ -11551,7 +11585,7 @@ async function getGatewayWithOptions(gatewayId: string, headers: map[string]stri
 }
 
 /**
- * @summary Retrieves the basic information of a gateway, such as the VPC, vSwitch, and gateway entry.
+ * @summary Retrieves basic information about a gateway, such as the associated VPC, vSwitch, and gateway ingress.
  *
  * @return GetGatewayResponse
  */
@@ -12989,6 +13023,82 @@ async function getModelApi(httpApiId: string, request: GetModelApiRequest): GetM
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return getModelApiWithOptions(httpApiId, request, headers, runtime);
+}
+
+model GetModelConcurrencyLimitRequest {
+}
+
+model GetModelConcurrencyLimitResponseBody = {
+  code?: string(name='code', description='The result code of the request. The value is Ok if the request is successful.', example='Ok'),
+  data?: {
+    appliedRevision?: long(name='appliedRevision', description='The most recent configuration version successfully delivered to the control plane.', example='1'),
+    consumerGroupRuleIds?: map[string]string(name='consumerGroupRuleIds', description='The mapping from consumer group IDs to model throttling rule IDs.', example='{"csg-example01":"model-concurrency/gw-example01/msc-example01/consumer-group/csg-example01"}'),
+    consumerGroups?: [ 
+      {
+        concurrency?: long(name='concurrency', description='The maximum number of concurrent requests for each member of the group using this model.', example='300'),
+        consumerGroupId?: string(name='consumerGroupId', description='The ID of the consumer group.', example='csg-example01'),
+      }
+    ](name='consumerGroups', description='The list of per-member quotas for consumer groups. Members of the same group are counted independently.', example='[{"consumerGroupId":"csg-example01","concurrency":300}]'),
+    consumerRuleIds?: map[string]string(name='consumerRuleIds', description='The mapping from consumer IDs to model throttling rule IDs.', example='{"cs-example01":"model-concurrency/gw-example01/msc-example01/consumer/cs-example01"}'),
+    consumers?: [ 
+      {
+        concurrency?: long(name='concurrency', description='The maximum number of concurrent requests for this consumer using this model.', example='300'),
+        consumerId?: string(name='consumerId', description='The ID of the consumer.', example='cs-example01'),
+      }
+    ](name='consumers', description='The list of configured consumer quotas for this model.', example='[{"consumerId":"cs-example01","concurrency":300}]'),
+    gatewayId?: string(name='gatewayId', description='The instance ID of the dedicated AI gateway.', example='gw-example01'),
+    globalConcurrency?: long(name='globalConcurrency', description='The maximum number of concurrent requests shared by all consumers for this model within the instance.', example='1800'),
+    globalRuleId?: string(name='globalRuleId', description='The rule ID for the global model quota, which can be matched with the rule hits in the gateway throttling logs. This field is returned only when the global quota is configured.', example='model-concurrency/gw-example01/msc-example01/global'),
+    modelId?: string(name='modelId', description='The physical model card ID (starting with mc- or msc-) or the logical model ID (starting with vm-).', example='msc-example01'),
+    revision?: long(name='revision', description='The saved version shared by the model TPM, RPM, and concurrency configurations. Pass this value as expectedRevision in subsequent modifications.', example='1'),
+  }(name='data', description='The saved quotas, versions, and rule IDs for the current model.', example='{"gatewayId":"gw-example01","modelId":"msc-example01","revision":1,"appliedRevision":1,"globalConcurrency":1800,"consumers":[{"consumerId":"cs-example01","concurrency":300}],"globalRuleId":"model-concurrency/gw-example01/msc-example01/global","consumerRuleIds":{"cs-example01":"model-concurrency/gw-example01/msc-example01/consumer/cs-example01"}}'),
+  message?: string(name='message', description='The cause of the error. This field may be omitted if the request is successful.', example='The specified gateway does not exist.'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='7A35E9B2-4C16-4E90-8A71-24F3BB508C01'),
+}
+
+model GetModelConcurrencyLimitResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetModelConcurrencyLimitResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the concurrency throttling rules for a model.
+ *
+ * @param request GetModelConcurrencyLimitRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetModelConcurrencyLimitResponse
+ */
+async function getModelConcurrencyLimitWithOptions(gatewayId: string, modelId: string, request: GetModelConcurrencyLimitRequest, headers: map[string]string, runtime: Util.RuntimeOptions): GetModelConcurrencyLimitResponse {
+  Util.validateModel(request);
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+  };
+  var params = new OpenApi.Params{
+    action = 'GetModelConcurrencyLimit',
+    version = '2024-03-27',
+    protocol = 'HTTPS',
+    pathname = `/v1/gateways/${OpenApiUtil.getEncodeParam(gatewayId)}/model-concurrency/${OpenApiUtil.getEncodeParam(modelId)}`,
+    method = 'GET',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the concurrency throttling rules for a model.
+ *
+ * @param request GetModelConcurrencyLimitRequest
+ * @return GetModelConcurrencyLimitResponse
+ */
+async function getModelConcurrencyLimit(gatewayId: string, modelId: string, request: GetModelConcurrencyLimitRequest): GetModelConcurrencyLimitResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return getModelConcurrencyLimitWithOptions(gatewayId, modelId, request, headers, runtime);
 }
 
 model GetModelGroupRequest {
@@ -15577,7 +15687,7 @@ model ListConsumerAuthorizationRulesResponseBody = {
         createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1719386834548'),
         deployStatus?: string(name='deployStatus', description='The publish status of the API in the current environment.', example='{}'),
         environmentInfo?: EnvironmentInfo(name='environmentInfo', description='The environment context.'),
-        expireMode?: string(name='expireMode', description='The expiration mode. Valid values: LongTerm, ShortTerm.', example='ShortTerm'),
+        expireMode?: string(name='expireMode', description='The expiration mode. Valid values: LongTerm and ShortTerm.', example='ShortTerm'),
         expireStatus?: string(name='expireStatus', description='The expiration status.', example='InEffect'),
         expireTimestamp?: long(name='expireTimestamp', description='The expiration time.', example='172086834548'),
         gatewayInfo?: GatewayInfo(name='gatewayInfo', description='The gateway information.'),
@@ -15588,7 +15698,7 @@ model ListConsumerAuthorizationRulesResponseBody = {
     ](name='items', description='The list of consumer authorization information.'),
     pageNumber?: int32(name='pageNumber', description='The page number.', example='1'),
     pageSize?: int32(name='pageSize', description='The page size.', example='10'),
-    totalSize?: string(name='totalSize', description='The total number of items.', example='9'),
+    totalSize?: string(name='totalSize', description='The total number of entries.', example='9'),
   }(name='data', description='The response data.'),
   message?: string(name='message', description='The response message.', example='success'),
   requestId?: string(name='requestId', description='Id of the request', example='294382D9-EE60-5735-A4CD-F2AC2840423D'),
@@ -15603,7 +15713,9 @@ model ListConsumerAuthorizationRulesResponse = {
 /**
  * @deprecated OpenAPI ListConsumerAuthorizationRules is deprecated
  *
- * @summary Retrieves the list of consumer authorization rules.
+ * @summary Retrieves a list of consumer authorization rules.
+ *
+ * @description This operation is deprecated. To query the list of consumer authorization rules, use QueryConsumerAuthorizationRules (GET /v1/authorization-rules) instead. Replace consumerId in the original path with a query parameter of the same name, and use pageNumber and pageSize for pagination. Read the authorization rules for the current page from data.items and the total number of entries from data.totalSize.
  *
  * @param request ListConsumerAuthorizationRulesRequest
  * @param headers map
@@ -15645,7 +15757,9 @@ async function listConsumerAuthorizationRulesWithOptions(consumerId: string, req
 /**
  * @deprecated OpenAPI ListConsumerAuthorizationRules is deprecated
  *
- * @summary Retrieves the list of consumer authorization rules.
+ * @summary Retrieves a list of consumer authorization rules.
+ *
+ * @description This operation is deprecated. To query the list of consumer authorization rules, use QueryConsumerAuthorizationRules (GET /v1/authorization-rules) instead. Replace consumerId in the original path with a query parameter of the same name, and use pageNumber and pageSize for pagination. Read the authorization rules for the current page from data.items and the total number of entries from data.totalSize.
  *
  * @param request ListConsumerAuthorizationRulesRequest
  * @return ListConsumerAuthorizationRulesResponse
@@ -17450,13 +17564,13 @@ async function listGatewayWebsocketEvents(gatewayId: string, request: ListGatewa
 }
 
 model ListGatewaysRequest {
-  gatewayId?: string(name='gatewayId', description='The gateway ID for exact match.', example='gw-cpv4sqdl****'),
+  gatewayId?: string(name='gatewayId', description='The gateway ID for exact match queries.', example='gw-cpv4sqdl****'),
   gatewayType?: string(name='gatewayType', description='The gateway type.', example='API'),
-  keyword?: string(name='keyword', description='The keyword for exact match search. The search is case-insensitive.', example='dev'),
-  name?: string(name='name', description='The gateway name for exact match.', example='itemcenter-gateway'),
+  keyword?: string(name='keyword', description='The keyword for case-insensitive full match searches.', example='dev'),
+  name?: string(name='name', description='The gateway name for exact match queries.', example='itemcenter-gateway'),
   pageNumber?: int32(name='pageNumber', description='The page number.', example='1'),
   pageSize?: int32(name='pageSize', description='The page size.', example='10'),
-  resourceGroupId?: string(name='resourceGroupId', description='The resource group.', example='rg-aekzq6bzz5uyg2q'),
+  resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-aekzq6bzz5uyg2q'),
   tag?: [ 
     {
       key?: string(name='key', description='The tag key.', example='owner'),
@@ -17467,13 +17581,13 @@ model ListGatewaysRequest {
 }
 
 model ListGatewaysShrinkRequest {
-  gatewayId?: string(name='gatewayId', description='The gateway ID for exact match.', example='gw-cpv4sqdl****'),
+  gatewayId?: string(name='gatewayId', description='The gateway ID for exact match queries.', example='gw-cpv4sqdl****'),
   gatewayType?: string(name='gatewayType', description='The gateway type.', example='API'),
-  keyword?: string(name='keyword', description='The keyword for exact match search. The search is case-insensitive.', example='dev'),
-  name?: string(name='name', description='The gateway name for exact match.', example='itemcenter-gateway'),
+  keyword?: string(name='keyword', description='The keyword for case-insensitive full match searches.', example='dev'),
+  name?: string(name='name', description='The gateway name for exact match queries.', example='itemcenter-gateway'),
   pageNumber?: int32(name='pageNumber', description='The page number.', example='1'),
   pageSize?: int32(name='pageSize', description='The page size.', example='10'),
-  resourceGroupId?: string(name='resourceGroupId', description='The resource group.', example='rg-aekzq6bzz5uyg2q'),
+  resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-aekzq6bzz5uyg2q'),
   tagShrink?: string(name='tag', description='The list of tags.'),
   vpcId?: string(name='vpcId', description='The VPC ID.', example='vpc-2zeqrgx6jrlb063y06yjo'),
 }
@@ -17490,15 +17604,15 @@ model ListGatewaysResponseBody = {
         createFrom?: string(name='createFrom', description='The source from which the gateway was created. Valid values:
 - Console: Console.', example='Console'),
         createTimestamp?: long(name='createTimestamp', description='The creation timestamp. Unit: milliseconds.', example='1719386834548'),
-        elasticEnabled?: boolean(name='elasticEnabled', description='Indicates whether elastic scaling is enabled. A value of true indicates that elastic scaling is enabled. A value of false indicates that elastic scaling is disabled. A value of null or missing indicates that the status is unknown. This field is for query and display purposes only.', example='false'),
-        expireTimestamp?: long(name='expireTimestamp', description='The expiration timestamp for subscription instances. Unit: milliseconds.', example='172086834548'),
-        gatewayEdition?: string(name='gatewayEdition', description='The gateway instance edition:
+        elasticEnabled?: boolean(name='elasticEnabled', description='Indicates whether elastic scaling is enabled. A value of true indicates that elastic scaling is enabled. A value of false indicates that elastic scaling is disabled. A value of null or missing indicates that the status is unknown. This parameter is for query and display purposes only.', example='false'),
+        expireTimestamp?: long(name='expireTimestamp', description='The expiration timestamp for subscription resources. Unit: milliseconds.', example='172086834548'),
+        gatewayEdition?: string(name='gatewayEdition', description='The gateway instance edition. Valid values:
 
 - Regular instance: Professional
 
 - Serverless: Serverless', example='Serverless'),
         gatewayId?: string(name='gatewayId', description='The gateway ID.', example='gw-cpv54p5***'),
-        gatewayMode?: string(name='gatewayMode', description='The operation mode of the AI MultiTenantServerless gateway. Valid values: ENTERPRISE (Enterprise Edition) and STANDARD (Standard Edition). This parameter is returned only for AI MultiTenantServerless gateways.', example='ENTERPRISE'),
+        gatewayMode?: string(name='gatewayMode', description='The running mode of the AI MultiTenantServerless gateway. Valid values: ENTERPRISE (Enterprise Edition) and STANDARD (Standard Edition). This parameter is returned only for AI MultiTenantServerless gateways.', example='ENTERPRISE'),
         gatewayType?: string(name='gatewayType', description='The gateway type.', example='API'),
         legacy?: boolean(name='legacy', description='Indicates whether the gateway instance was created before the AI gateway was launched.', example='true'),
         loadBalancers?: [ 
@@ -17507,61 +17621,63 @@ model ListGatewaysResponseBody = {
             addressIpVersion?: string(name='addressIpVersion', description='The IP version. Valid values:
 - ipv4: IPv4.
 - ipv6: IPv6.', example='ipv4'),
-            addressType?: string(name='addressType', description='The address type of the load balancing. Valid values:
+            addressType?: string(name='addressType', description='The load balancing address type. Valid values:
 - Internet: Internet.
 - Intranet: Private network.', example='Internet'),
-            gatewayDefault?: boolean(name='gatewayDefault', description='Indicates whether the address is the default access address for the gateway.', example='true'),
+            gatewayDefault?: boolean(name='gatewayDefault', description='Indicates whether this is the default entry address of the gateway.', example='true'),
             ipv4Addresses?: [ string ](name='ipv4Addresses', description='The list of IPv4 addresses.'),
             ipv6Addresses?: [ string ](name='ipv6Addresses', description='The list of IPv6 addresses.'),
             loadBalancerId?: string(name='loadBalancerId', description='The load balancing ID.', example='nlb-xqwioje1c91r***'),
-            mode?: string(name='mode', description='The load balancing pattern of the gateway. Valid values:
+            mode?: string(name='mode', description='The load balancing provision pattern of the gateway. Valid values:
 - Managed: Managed by Cloud-native API Gateway.', example='Managed'),
             ports?: [ 
               {
                 port?: int32(name='port', description='The port number.', example='443'),
                 protocol?: string(name='protocol', description='The protocol. Valid values:
-- TCP.
-- UDP.', example='TCP'),
+- TCP
+- UDP', example='TCP'),
               }
-            ](name='ports', description='The list of listened ports.'),
+            ](name='ports', description='The list of listening ports.'),
             status?: string(name='status', description='The status of the load balancing. Valid values:
 - Ready: Active.
 - NotCreate: Not associated with an instance.', example='Ready'),
             type?: string(name='type', description='The load balancing type of the gateway. Valid values:
-- NLB: Network load balancing.
+- NLB: Network load balancing (NLB).
 - CLB: Classic load balancing.', example='NLB'),
           }
         ](name='loadBalancers', description='The list of access addresses for the gateway.'),
+        modelCardDefaultCurrency?: string(name='modelCardDefaultCurrency', description='The default reference currency for new model cards. Valid values: CNY and USD. This parameter only affects subsequently created cards. This parameter is not returned when the currency cannot be determined.', example='CNY'),
+        modelCardDualCurrencyPricingEnabled?: boolean(name='modelCardDualCurrencyPricingEnabled', description='Indicates whether dual-currency model card pricing is enabled in the current region. When this parameter is set to true, the unit price for new cards is displayed in the reference currency of the instance, and the currency can be modified.'),
         name?: string(name='name', description='The gateway name.', example='itemcenter-gateway'),
         networkAccessConfig?: {
           endpointSecurityGroupId?: string(name='endpointSecurityGroupId', description='The ID of the security group configured for the private endpoint. The security group belongs to the VPC selected by the user and is an unmanaged security group.', example='sg-bp1example123456789'),
-          type?: string(name='type', description='The access endpoint type of the gateway.', example='UnionSearchMCP'),
-        }(name='networkAccessConfig', description='The network access configuration of the gateway, including the access endpoint type and the security group used by the private endpoint. This field is returned only when a private endpoint is configured for the gateway.'),
-        networkAccessMutationEnabled?: boolean(name='networkAccessMutationEnabled', description='Indicates whether the current region and instance allow submitting new network access changes. If this parameter is left empty or set to false, new operations are not allowed. Accepted operations can still be queried and restored to their original identity.'),
-        networkAccessOperation?: GatewayNetworkAccessOperation(name='networkAccessOperation', description='The summary of the current or most recent network access change. This field is not returned if no changes have been executed.'),
+          type?: string(name='type', description='The access type of the gateway.', example='UnionSearchMCP'),
+        }(name='networkAccessConfig', description='The network access configuration of the gateway, including the access type and the security group used by the private endpoint. This parameter is returned only when a private access type is configured for the gateway.'),
+        networkAccessMutationEnabled?: boolean(name='networkAccessMutationEnabled', description='Indicates whether the current region and instance allow submitting new network access changes. If this parameter is null or set to false, new operations are not allowed. Accepted operations can still be queried and restored based on the original identity.'),
+        networkAccessOperation?: GatewayNetworkAccessOperation(name='networkAccessOperation', description='The summary of the current or most recent network access change. This parameter is not returned if no changes have been performed.'),
         privateLink?: {
           connectionStatus?: string(name='connectionStatus', description='The connection status between the private endpoint and the endpoint service.', example='Connected'),
           endpointDomain?: string(name='endpointDomain', description='The endpoint domain name used for connection configuration.', example='ep-bp1example123456789.epsrv-bp1example123456789.cn-hangzhou.privatelink.aliyuncs.com'),
           endpointId?: string(name='endpointId', description='The endpoint ID.', example='ep-bp1example123456789'),
           endpointSecurityGroupId?: string(name='endpointSecurityGroupId', description='The ID of the security group configured for the private endpoint.', example='sg-bp1example123456789'),
           endpointStatus?: string(name='endpointStatus', description='The status of the private endpoint.', example='Active'),
-          lastErrorCode?: string(name='lastErrorCode', description='The error code of the most recent fault that occurred during the create or delete procedure for the private network access. This field is not returned if no error message is available.', example='Forbidden.RAM'),
-          lastErrorMessage?: string(name='lastErrorMessage', description='The description of the most recent fault that occurred during the create or delete procedure for the private network access. You can use this description together with the error code to troubleshoot the issue. This field is not returned if no error message is available.', example='private ingress CheckProductOpen failed (Forbidden.RAM)'),
-          observedAt?: string(name='observedAt', description='The time when the system last obtained the status of the private endpoint. The time is in RFC 3339 format, such as 2026-11-02T10:00:00Z. This field is not returned if the status has not been obtained.', example='2026-11-02T10:00:00Z'),
-          resourceMayBeCharged?: boolean(name='resourceMayBeCharged', description='Indicates whether the private endpoint may continue to incur charges. A value of true indicates that the endpoint has been created and its release has not been confirmed. A value of false indicates that there is no such charge prompt. Actual charges are subject to the bill.', example='true'),
-          stage?: string(name='stage', description='The current processing stage of the private endpoint. A value of Ready indicates that the private endpoint is ready.', example='Ready'),
+          lastErrorCode?: string(name='lastErrorCode', description='The error code of the most recent fault that occurred during the creation or delete procedure of the private network access. This parameter is not returned if no error message is available.', example='Forbidden.RAM'),
+          lastErrorMessage?: string(name='lastErrorMessage', description='The description of the most recent fault that occurred during the creation or delete procedure of the private network access. You can use this description together with the error code to troubleshoot the issue. This parameter is not returned if no error message is available.', example='private ingress CheckProductOpen failed (Forbidden.RAM)'),
+          observedAt?: string(name='observedAt', description='The time when the system last obtained the status of the private endpoint. The time is in RFC 3339 format, such as 2026-11-02T10:00:00Z. This parameter is not returned if the status has not been obtained.', example='2026-11-02T10:00:00Z'),
+          resourceMayBeCharged?: boolean(name='resourceMayBeCharged', description='Indicates whether the private endpoint may continue to incur charges. A value of true indicates that the endpoint has been created and its release has not been confirmed. A value of false indicates that there is no such charge prompt. The actual charges are subject to the bill.', example='true'),
+          stage?: string(name='stage', description='The current processing stage of the private access. A value of Ready indicates that the private access is ready.', example='Ready'),
           zones?: [ 
             {
               status?: string(name='status', description='The status of the endpoint in the zone.', example='200'),
               zoneId?: string(name='zoneId', description='The zone ID.', example='cn-beijing'),
             }
-          ](name='zones', description='The zone names.'),
+          ](name='zones', description='The zones.'),
         }(name='privateLink', description='The private connection information of the gateway, including the endpoint ID, access domain name, connection status, and zone information.'),
         replicas?: string(name='replicas', description='The number of nodes in the gateway instance.', example='2'),
         resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-xxxx'),
         securityGroup?: {
           securityGroupId?: string(name='securityGroupId', description='The security group ID.', example='sg-bp1apxihjdbt3***'),
-        }(name='securityGroup', description='The security group information of the gateway.'),
+        }(name='securityGroup', description='The security group information for the gateway.'),
         spec?: string(name='spec', description='The gateway specifications. Valid values:
 - apigw.small.x1: Small.', example='apigw.small.x1'),
         status?: string(name='status', description='The gateway status. Valid values:
@@ -17591,7 +17707,7 @@ model ListGatewaysResponseBody = {
         version?: string(name='version', description='The gateway version.', example='2.0.2'),
         vpc?: {
           vpcId?: string(name='vpcId', description='The VPC ID.', example='vpc-uf664ny***'),
-        }(name='vpc', description='The VPC information of the gateway.'),
+        }(name='vpc', description='The VPC information for the gateway.'),
         zones?: [ 
           {
             vSwitch?: {
@@ -17599,7 +17715,7 @@ model ListGatewaysResponseBody = {
             }(name='vSwitch', description='The vSwitch.'),
             zoneId?: string(name='zoneId', description='The zone ID.', example='cn-hangzhou-i'),
           }
-        ](name='zones', description='The zone information of the gateway.'),
+        ](name='zones', description='The zone information for the gateway.'),
       }
     ](name='items', description='The gateway list.'),
     pageNumber?: int32(name='pageNumber', description='The page number.', example='1'),
@@ -19129,17 +19245,18 @@ model ListModelCardsResponseBody = {
       availablePaths?: [ 
         {
           path?: string(name='path', description='The request path of the API.', example='/v1/chat/completions'),
-          type?: string(name='type', description='The type identifier of the availablePaths record. The set of valid values is not declared in the API definition.', example='type-xxxxxxxx'),
+          type?: string(name='type', description='The type identifier of the available path record. The set of valid values is not declared in the API definition.', example='type-xxxxxxxx'),
         }
-      ](name='availablePaths', description='The availablePaths list of the model card. Each element consists of the path and type members. The criteria for availability are not specified in the API definition.'),
-      features?: map[string]any(name='features', description='The feature configuration (features) of the model card, which is a map (key-value pair) structure. The set of keys is not declared in the API definition.', example='{"functionCall":true}'),
+      ](name='availablePaths', description='The list of available paths for the model card. Each element consists of the path and type members. The API definition does not specify the criteria for availability.'),
+      features?: map[string]any(name='features', description='The feature configuration of the model card. This is a key-value pair mapping structure. The set of keys is not declared in the API definition.', example='{"functionCall":true}'),
       meta?: {
         description?: string(name='description', description='The description text of the model card.', example='Sample description text for the model card'),
-      }(name='meta', description='The metadata container (meta) of the model card. Only the description member is declared in the API definition.'),
+      }(name='meta', description='The metadata container of the model card. The API definition in this document declares only the description member.'),
       modelName?: string(name='modelName', description='The model name.', example='qwen-plus'),
-      pricing?: map[string]any(name='pricing', description='The pricing information (pricing) of the model card, which is a map (key-value pair) structure. The set of keys and billing criteria are not declared in the API definition.', example='{"input":0.004,"output":0.012}'),
+      pricing?: map[string]any(name='pricing', description='The pricing information of the model card. This is a key-value pair mapping structure. The set of keys and the billing criteria are not declared in the API definition.', example='{"input":0.004,"output":0.012}', deprecated=true),
+      pricingPerMillionTokens?: map[string]DataPricingPerMillionTokensValue(name='pricingPerMillionTokens', description='The default credits pricing per million tokens, grouped by CNY and USD. The pricing for a new model card is previewed in this currency only when modelCardDualCurrencyPricingEnabled returned by GetGateway is true and modelCardDefaultCurrency is specified. Unquoted items are omitted, and 0 indicates free of charge.'),
       provider?: string(name='provider', description='The model provider identifier corresponding to the model card.', example='provider-xxxxxxxx'),
-      snapshots?: [  map[string]any ](name='snapshots', description='The snapshots list of the model card. Array items are map structures with undeclared members. The snapshot content and generation rules are not specified in the API definition.'),
+      snapshots?: [  map[string]any ](name='snapshots', description='The list of snapshots for the model card. The array items are mapping structures with undeclared members. The API definition does not specify the snapshot content or generation rules.'),
       source?: string(name='source', description='The source identifier of the model card. The set of valid values is not declared in the API definition.', example='source-xxxxxxxx'),
     }
   ](name='data', description='The response data.'),
@@ -24545,7 +24662,7 @@ model UpdateGatewayFeatureResponse = {
 }
 
 /**
- * @summary Updates the attribute parameters of a gateway.
+ * @summary Updates the feature parameters of a gateway.
  *
  * @param request UpdateGatewayFeatureRequest
  * @param headers map
@@ -24578,7 +24695,7 @@ async function updateGatewayFeatureWithOptions(gatewayId: string, name: string, 
 }
 
 /**
- * @summary Updates the attribute parameters of a gateway.
+ * @summary Updates the feature parameters of a gateway.
  *
  * @param request UpdateGatewayFeatureRequest
  * @return UpdateGatewayFeatureResponse
@@ -25953,6 +26070,123 @@ async function updateModelApi(httpApiId: string, request: UpdateModelApiRequest)
   var runtime = new Util.RuntimeOptions{};
   var headers : map[string]string = {};
   return updateModelApiWithOptions(httpApiId, request, headers, runtime);
+}
+
+model UpdateModelConcurrencyLimitRequest {
+  consumerGroups?: [ 
+    {
+      concurrency?: long(name='concurrency', description='The maximum number of concurrent requests for each member of the group using the model. This parameter is required when submitting rules for the group.', example='300'),
+      consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID. This parameter is required when submitting rules for the group.', example='csg-example01'),
+    }
+  ](name='consumerGroups', description='The list of per-member limits for consumer groups. Members of the same group are counted independently. If this parameter is omitted or an empty array is passed, all concurrency rules for the model are cleared.', example='[{"consumerGroupId":"csg-example01","concurrency":300}]'),
+  consumers?: [ 
+    {
+      concurrency?: long(name='concurrency', description='The maximum number of concurrent requests for the consumer using the model.
+
+This parameter is required.', example='300'),
+      consumerId?: string(name='consumerId', description='The consumer ID.
+
+This parameter is required.', example='cs-example01'),
+    }
+  ](name='consumers', description='The complete list of consumer limits. Pass an empty array to clear the consumer limits for the model.
+
+This parameter is required.', example='[{"consumerId":"cs-example01","concurrency":300}]'),
+  expectedRevision?: long(name='expectedRevision', description='The revision returned by the last query. Set this parameter to 0 for the first configuration.
+
+This parameter is required.', example='0'),
+  globalConcurrency?: long(name='globalConcurrency', description='The maximum total number of concurrent requests for the model within the instance. If this parameter is omitted, the global limit is disabled.', example='1800'),
+}
+
+model UpdateModelConcurrencyLimitResponseBody = {
+  code?: string(name='code', description='The result code of the request. The value is Ok if the request is successful.', example='Ok'),
+  data?: {
+    appliedRevision?: long(name='appliedRevision', description='The configuration version that was most recently delivered to the control plane successfully.', example='1'),
+    consumerGroupRuleIds?: map[string]string(name='consumerGroupRuleIds', description='The mapping from consumer group IDs to model throttling rule IDs.', example='{"csg-example01":"model-concurrency/gw-example01/msc-example01/consumer-group/csg-example01"}'),
+    consumerGroups?: [ 
+      {
+        concurrency?: long(name='concurrency', description='The maximum number of concurrent requests for each member of the group using the model. This parameter is required when submitting rules for the group.', example='300'),
+        consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID. This parameter is required when submitting rules for the group.', example='csg-example01'),
+      }
+    ](name='consumerGroups', description='The list of per-member limits for consumer groups. Members of the same group are counted independently.', example='[{"consumerGroupId":"csg-example01","concurrency":300}]'),
+    consumerRuleIds?: map[string]string(name='consumerRuleIds', description='The mapping from consumer IDs to model throttling rule IDs.', example='{"cs-example01":"model-concurrency/gw-example01/msc-example01/consumer/cs-example01"}'),
+    consumers?: [ 
+      {
+        concurrency?: long(name='concurrency', description='The maximum number of concurrent requests for the consumer using the model.
+
+This parameter is required.', example='300'),
+        consumerId?: string(name='consumerId', description='The consumer ID.
+
+This parameter is required.', example='cs-example01'),
+      }
+    ](name='consumers', description='The list of configured consumer limits for the model.', example='[{"consumerId":"cs-example01","concurrency":300}]'),
+    gatewayId?: string(name='gatewayId', description='The instance ID of the dedicated AI gateway.', example='gw-example01'),
+    globalConcurrency?: long(name='globalConcurrency', description='The maximum number of concurrent requests shared by all consumers for the model within the instance.', example='1800'),
+    globalRuleId?: string(name='globalRuleId', description='The rule ID of the global limit for the model, which can be matched with the rule hits in the gateway throttling logs. This parameter is returned only when the global limit is configured.', example='model-concurrency/gw-example01/msc-example01/global'),
+    modelId?: string(name='modelId', description='The actual model card ID, which starts with mc- or msc-, or the logical model ID, which starts with vm-.', example='msc-example01'),
+    revision?: long(name='revision', description='The saved version shared by the model TPM, RPM, and concurrency configurations. Pass this value as expectedRevision for subsequent modifications.', example='1'),
+  }(name='data', description='The saved limits, version, and rule IDs of the current model.', example='{"gatewayId":"gw-example01","modelId":"msc-example01","revision":1,"appliedRevision":1,"globalConcurrency":1800,"consumers":[{"consumerId":"cs-example01","concurrency":300}],"globalRuleId":"model-concurrency/gw-example01/msc-example01/global","consumerRuleIds":{"cs-example01":"model-concurrency/gw-example01/msc-example01/consumer/cs-example01"}}'),
+  message?: string(name='message', description='The cause of the error. This parameter can be omitted if the request is successful.', example='The specified gateway does not exist.'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which can be used for troubleshooting.', example='7A35E9B2-4C16-4E90-8A71-24F3BB508C01'),
+}
+
+model UpdateModelConcurrencyLimitResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpdateModelConcurrencyLimitResponseBody(name='body'),
+}
+
+/**
+ * @summary Modifies the concurrency throttling rules for a model.
+ *
+ * @param request UpdateModelConcurrencyLimitRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return UpdateModelConcurrencyLimitResponse
+ */
+async function updateModelConcurrencyLimitWithOptions(gatewayId: string, modelId: string, request: UpdateModelConcurrencyLimitRequest, headers: map[string]string, runtime: Util.RuntimeOptions): UpdateModelConcurrencyLimitResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.consumerGroups)) {
+    body['consumerGroups'] = request.consumerGroups;
+  }
+  if (!Util.isUnset(request.consumers)) {
+    body['consumers'] = request.consumers;
+  }
+  if (!Util.isUnset(request.expectedRevision)) {
+    body['expectedRevision'] = request.expectedRevision;
+  }
+  if (!Util.isUnset(request.globalConcurrency)) {
+    body['globalConcurrency'] = request.globalConcurrency;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'UpdateModelConcurrencyLimit',
+    version = '2024-03-27',
+    protocol = 'HTTPS',
+    pathname = `/v1/gateways/${OpenApiUtil.getEncodeParam(gatewayId)}/model-concurrency/${OpenApiUtil.getEncodeParam(modelId)}`,
+    method = 'PUT',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Modifies the concurrency throttling rules for a model.
+ *
+ * @param request UpdateModelConcurrencyLimitRequest
+ * @return UpdateModelConcurrencyLimitResponse
+ */
+async function updateModelConcurrencyLimit(gatewayId: string, modelId: string, request: UpdateModelConcurrencyLimitRequest): UpdateModelConcurrencyLimitResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return updateModelConcurrencyLimitWithOptions(gatewayId, modelId, request, headers, runtime);
 }
 
 model UpdateModelGroupRequest {
