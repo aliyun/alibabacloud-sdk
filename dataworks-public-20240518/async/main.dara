@@ -1374,6 +1374,66 @@ async function batchDeleteMetaEntities(request: BatchDeleteMetaEntitiesRequest):
   return @handler.do('RPC', 'BatchDeleteMetaEntities', 'POST', '/', 'json', true, 'form', request);
 }
 
+model BatchGetDataSourceTablesRequest {
+  regionId?: string(name='RegionId', position='Host'),
+  dataSourceId: long(name='DataSourceId', description='This parameter is required.', example='144544', position='Body'),
+  projectId: long(name='ProjectId', description='This parameter is required.', example='10001', position='Body'),
+  resourceGroupId: string(name='ResourceGroupId', description='This parameter is required.', example='Serverless_res_group_123456789012345_9876543210****', position='Body'),
+  tables?: [ 
+    {
+      database?: string(name='Database', example='test_db_1'),
+      schema?: string(name='Schema', example='test_schema_1'),
+      table?: string(name='Table', example='test_table_1'),
+    }
+  ](name='Tables', shrink='json', position='Body'),
+}
+
+model BatchGetDataSourceTablesResponseBody = {
+  dataSourceTables?: [ 
+    {
+      columns?: [ 
+        {
+          comment?: string(name='Comment', example='unique id'),
+          dataType?: string(name='DataType', example='bigint'),
+          name?: string(name='Name', example='id'),
+          nullable?: boolean(name='Nullable', example='false'),
+          partitionKey?: boolean(name='PartitionKey', example='false'),
+          primaryKey?: boolean(name='PrimaryKey', example='true'),
+        }
+      ](name='Columns'),
+      comment?: string(name='Comment', example='table for testing'),
+      database?: string(name='Database', example='test_db_1'),
+      exist?: string(name='Exist', example='true'),
+      properties?: [ 
+        {
+          key?: string(name='Key', example='key1'),
+          value?: string(name='Value', example='value1'),
+        }
+      ](name='Properties'),
+      schema?: string(name='Schema', example='test_schema_1'),
+      table?: string(name='Table', example='test_table_1'),
+    }
+  ](name='DataSourceTables'),
+  requestId?: string(name='RequestId', example='E6F0DBDD-5AD****'),
+}
+
+model BatchGetDataSourceTablesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: BatchGetDataSourceTablesResponseBody(name='body'),
+}
+
+/**
+  * @description ## 请求说明
+  * - **Filter** 参数是必需的，且必须为 JSON 格式字符串，至少包含 `table` 字段来指定要查询的表名。
+  * @param request  the request parameters of BatchGetDataSourceTables  BatchGetDataSourceTablesRequest
+  * @return BatchGetDataSourceTablesResponse
+ */
+async function batchGetDataSourceTables(request: BatchGetDataSourceTablesRequest): BatchGetDataSourceTablesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'BatchGetDataSourceTables', 'POST', '/', 'json', true, 'form', request);
+}
+
 model BatchUpdateTasksRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   comment?: string(name='Comment', description='The comment.', example='this is a comment', position='Body'),
@@ -1383,25 +1443,24 @@ model BatchUpdateTasksRequest {
         name?: string(name='Name', description='The name of the data source.', example='odps_test'),
       }(name='DataSource', description='The associated data source information.'),
       description?: string(name='Description', description='The description.', example='test'),
-      envType?: string(name='EnvType', description='The workspace environment. Valid values:
-
-- `Prod`: production
-- `Dev`: development', example='Prod'),
-      id: long(name='Id', description='The ID of the node to update. You can obtain the ID from the `PagingInfo.Tasks[].Id` parameter returned by the [ListTasks](https://api.aliyun.com/document/dataworks-public/2024-05-18/ListTasks) operation.
+      envType?: string(name='EnvType', description='The project environment. Valid values:
+- `Prod`: Production.
+- `Dev`: Development.', example='Prod'),
+      id: long(name='Id', description='The ID of the task to update. You can obtain it from the `PagingInfo.Tasks[].Id` field in the response to the [ListTasks](https://api.aliyun.com/document/dataworks-public/2024-05-18/ListTasks) operation.
 
 This parameter is required.', example='1234'),
       name?: string(name='Name', description='The name.', example='SQL node'),
-      owner?: string(name='Owner', description='The account ID of the node owner.', example='1000'),
+      owner?: string(name='Owner', description='The account ID of the task owner.', example='1000'),
       rerunInterval?: int32(name='RerunInterval', description='The retry interval, in seconds.', example='60'),
-      rerunMode?: string(name='RerunMode', description='The configuration that specifies whether a node can be rerun. Valid values:
-- AllDenied: The node cannot be rerun regardless of success or failure.
-- FailureAllowed: The node can be rerun only if it fails.
-- AllAllowed: The node can be rerun regardless of success or failure.', example='AllAllowed'),
-      rerunTimes?: int32(name='RerunTimes', description='The number of retries. This parameter takes effect only when the node is configured to be rerunnable.', example='3'),
+      rerunMode?: string(name='RerunMode', description='The rerun policy for the task. Valid values:
+- `AllDenied`: Reruns are disabled for failed and successful tasks.
+- `FailureAllowed`: Reruns are allowed only for failed tasks.
+- `AllAllowed`: Reruns are allowed for both failed and successful tasks.', example='AllAllowed'),
+      rerunTimes?: int32(name='RerunTimes', description='The number of retries. This parameter takes effect when the task is configured to allow reruns.', example='3'),
       runtimeResource?: {
-        cu?: string(name='Cu', description='The CU consumption configured for node execution.', example='0.25'),
-        image?: string(name='Image', description='The ID of the image configured for node execution.', example='i-xxxxxx'),
-        resourceGroupId?: string(name='ResourceGroupId', description='The identifier of the scheduling resource group configured for node execution.', example='S_res_group_524258031846018_1684XXXXXXXXX'),
+        cu?: string(name='Cu', description='The compute unit (CU) consumption configured for task execution.', example='0.25'),
+        image?: string(name='Image', description='The ID of the image configured for task execution.', example='i-xxxxxx'),
+        resourceGroupId?: string(name='ResourceGroupId', description='The identifier of the scheduling resource group configured for task execution.', example='S_res_group_524258031846018_1684XXXXXXXXX'),
       }(name='RuntimeResource', description='The runtime environment configuration, such as the resource group information.'),
       tags?: [ 
         {
@@ -1410,27 +1469,27 @@ This parameter is required.', example='1234'),
 This parameter is required.', example='key1'),
           value?: string(name='Value', description='The tag value.', example='value1'),
         }
-      ](name='Tags', description='The list of node tags.'),
-      timeout?: int32(name='Timeout', description='The timeout period for node execution, in seconds. The scheduling system uses this configuration in whole hours. The specified number of seconds is rounded down to the nearest hour.', example='3600'),
+      ](name='Tags', description='The list of task tags.'),
+      timeout?: int32(name='Timeout', description='The task execution timeout in seconds. The scheduling system rounds the specified duration down to a whole number of hours.', example='3600'),
       trigger?: {
-        cron?: string(name='Cron', description='The cron expression. This parameter takes effect only when Type is set to Scheduler.', example='00 00 00 * * ?'),
-        endTime?: string(name='EndTime', description='The expiration time of the periodic trigger. This parameter takes effect only when Type is set to Scheduler. The format is `yyyy-mm-dd hh:mm:ss`.', example='9999-01-01 00:00:00'),
-        recurrence?: string(name='Recurrence', description='The execution mode when triggered. This parameter takes effect only when type is set to Scheduler. Valid values:
-- Pause: Pauses the task.
-- Skip: Performs a dry run.
-- Normal: Runs the task normally.', example='Normal'),
-        startTime?: string(name='StartTime', description='The effective time of the periodic trigger. This parameter takes effect only when Type is set to Scheduler. The format is `yyyy-mm-dd hh:mm:ss`.', example='1970-01-01 00:00:00'),
+        cron?: string(name='Cron', description='The cron expression. This parameter takes effect when Type is set to Scheduler.', example='00 00 00 * * ?'),
+        endTime?: string(name='EndTime', description='The time when the periodic trigger expires. This parameter takes effect when `Type` is set to `Scheduler`. The format is `yyyy-mm-dd hh:mm:ss`.', example='9999-01-01 00:00:00'),
+        recurrence?: string(name='Recurrence', description='The execution mode when the task is triggered. This parameter takes effect when `Type` is set to `Scheduler`. Valid values:
+- `Pause`: Pauses execution.
+- `Skip`: Runs in dry-run mode.
+- `Normal`: Runs normally.', example='Normal'),
+        startTime?: string(name='StartTime', description='The effective time of the periodic trigger. This parameter takes effect when Type is set to Scheduler. The format is `yyyy-mm-dd hh:mm:ss`.', example='1970-01-01 00:00:00'),
         type?: string(name='Type', description='The trigger type. Valid values:
-- `Scheduler`: triggered by a scheduling cycle
-- `Manual`: triggered manually', example='Scheduler'),
-      }(name='Trigger', description='The trigger mode of the node.'),
+- `Scheduler`: Triggered on a recurring schedule.
+- `Manual`: Triggered manually.', example='Scheduler'),
+      }(name='Trigger', description='The task trigger method.'),
     }
-  ](name='Tasks', description='The list of nodes to update. You can specify up to 50 nodes at a time. For each node, specify the node ID and the fields to be updated.', shrink='json', position='Body'),
+  ](name='Tasks', description='The list of tasks to update. You can specify up to 50 items at a time. For each item, specify the task ID and the fields to update.', shrink='json', position='Body'),
 }
 
 model BatchUpdateTasksResponseBody = {
   requestId?: string(name='RequestId', description='The ID of the request. You can use the ID to locate logs and troubleshoot issues.', example='22C97E95-F023-56B5-8852-B1A77A17XXXX'),
-  successInfo?: map[string]SuccessInfoValue(name='SuccessInfo', description='The batch update results keyed by node ID. The `Success` field in each item indicates whether the node was updated successfully. If the update fails, check the `Message` field.', example='{"10001": {"Success": false, "Message": "The task does not exist."}}'),
+  successInfo?: map[string]SuccessInfoValue(name='SuccessInfo', description='The batch update results, keyed by task ID. The `Success` field in each item indicates whether the task was updated successfully. If the update fails, check the `Message` field for details.', example='{"10001": {"Success": false, "Message": "The task does not exist."}}'),
 }
 
 model BatchUpdateTasksResponse = {
@@ -1440,7 +1499,7 @@ model BatchUpdateTasksResponse = {
 }
 
 /**
-  * @description This operation requires DataWorks Basic Edition or a higher edition.
+  * @description You must purchase DataWorks Basic Edition or a higher edition to use this operation.
   * @param request  the request parameters of BatchUpdateTasks  BatchUpdateTasksRequest
   * @return BatchUpdateTasksResponse
  */
@@ -3732,6 +3791,34 @@ model CreateDataSourceSharedRuleResponse = {
 async function createDataSourceSharedRule(request: CreateDataSourceSharedRuleRequest): CreateDataSourceSharedRuleResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'CreateDataSourceSharedRule', 'POST', '/', 'json', false, 'json', request);
+}
+
+model CreateDataSourceTableRequest {
+  regionId?: string(name='RegionId', position='Host'),
+  dataSourceId: long(name='DataSourceId', description='This parameter is required.', example='144544', position='Body'),
+  ddl: string(name='Ddl', description='This parameter is required.', example='Create Table ...', position='Body'),
+  projectId: long(name='ProjectId', description='This parameter is required.', example='10000', position='Body'),
+  resourceGroupId: string(name='ResourceGroupId', description='This parameter is required.', example='Serverless_res_group_123456789012345_9876543210****', position='Body'),
+}
+
+model CreateDataSourceTableResponseBody = {
+  requestId?: string(name='RequestId', example='0000-ABCD-EFG****'),
+  success?: boolean(name='Success', example='true'),
+}
+
+model CreateDataSourceTableResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: CreateDataSourceTableResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of CreateDataSourceTable  CreateDataSourceTableRequest
+  * @return CreateDataSourceTableResponse
+ */
+async function createDataSourceTable(request: CreateDataSourceTableRequest): CreateDataSourceTableResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'CreateDataSourceTable', 'POST', '/', 'json', true, 'form', request);
 }
 
 model CreateDatasetRequest {
@@ -8167,6 +8254,44 @@ async function disableProcessDefinition(request: DisableProcessDefinitionRequest
   return @handler.do('RPC', 'DisableProcessDefinition', 'POST', '/', 'json', true, 'form', request);
 }
 
+model DisableProjectExtensionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  extensionCode: string(name='ExtensionCode', description='The unique code of the extension. You can obtain the code of a custom extension from PagingInfo.Extensions returned by ListExtensions.
+
+This parameter is required.', example='a12bc3456789426e9f013ab456789def', position='Body'),
+  projectId: long(name='ProjectId', description='The ID of the target workspace. The value is a positive integer. You can view the ID in the workspace list of the DataWorks console.
+
+This parameter is required.', example='123456', minimum=1, position='Body'),
+}
+
+model DisableProjectExtensionResponseBody = {
+  requestId?: string(name='RequestId', description='The request ID of the operation. The operation does not return the extension list. You can call ListEnabledExtensionsForProject to query the result.', example='4BFA702A-9F6B-4ACF-81B5-0E6EF10EE824'),
+}
+
+model DisableProjectExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DisableProjectExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Before using a custom extension, confirm that the target region supports this feature and that [DataWorks Enterprise Edition](https://www.alibabacloud.com/help/en/dataworks/user-guide/differences-among-dataworks-editions) is activated. The caller must have access to the target workspace and the extension operation permissions for the workspace or tenant, such as a workspace administrator or tenant administrator. When using a RAM identity, the `dataworks:DisableProjectExtension` operation permission is also required.
+  * **Confirm the impact scope before disabling.** Disabling a strictly controlled extension requires tenant-level operation permissions. If the extension is globally enabled, successfully dissociating it from the specified workspace also clears its global enablement flag. Independent enablement relationships in other workspaces are retained. Confirm with the tenant administrator first.
+  * 1. Call ListEnabledExtensionsForProject to query the target workspace and events, and record the `ExtensionCode` of the extension to be disabled.
+  * 2. Pass in `ProjectId` and `ExtensionCode`. This operation dissociates the workspace binding. You do not need to specify events one by one. The extension can remain online after being disabled.
+  * 3. After disabling the extension, there may be a short delay in query results. To confirm the operation result, call ListEnabledExtensionsForProject again after a while. Use the same workspace, event, and file type as before disabling, and check whether the returned `Extensions` no longer contains the target `ExtensionCode`. If multiple events are bound, check them separately.
+  * You can specify only one workspace per request. For batch operations, call the operation separately for each workspace on the client side, and record the result and RequestId of each call.
+  * **Common issues and solutions**
+  * - If a permission denied error occurs, check the RAM authorization, workspace access permissions, and extension management permissions for the disable operation. If the extension is strictly controlled, contact the tenant administrator.
+  * - If the request times out, query the result by using the same workspace and event first to avoid repeated operations.
+  * @param request  the request parameters of DisableProjectExtension  DisableProjectExtensionRequest
+  * @return DisableProjectExtensionResponse
+ */
+async function disableProjectExtension(request: DisableProjectExtensionRequest): DisableProjectExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'DisableProjectExtension', 'POST', '/', 'json', true, 'form', request);
+}
+
 model DissociateProjectFromImageRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   id: string(name='Id', description='The image ID. You can only dissociate custom images from workspaces. You can identify the image type based on the Official field returned by ListImages. A value of false indicates a non-official image. To create a custom image, use the DataWorks console.
@@ -8365,6 +8490,44 @@ model EnableProcessDefinitionResponse = {
 async function enableProcessDefinition(request: EnableProcessDefinitionRequest): EnableProcessDefinitionResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'EnableProcessDefinition', 'POST', '/', 'json', true, 'form', request);
+}
+
+model EnableProjectExtensionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  extensionCode: string(name='ExtensionCode', description='The unique code of the extension. You can obtain the code of a custom extension from PagingInfo.Extensions returned by ListExtensions.
+
+This parameter is required.', example='a12bc3456789426e9f013ab456789def', position='Body'),
+  projectId: long(name='ProjectId', description='The ID of the target workspace. The value must be a positive integer. You can view the ID in the workspace list of the DataWorks console.
+
+This parameter is required.', example='123456', minimum=1, position='Body'),
+}
+
+model EnableProjectExtensionResponseBody = {
+  requestId?: string(name='RequestId', description='The request ID of the operation. This operation does not return the extension list. You can call ListEnabledExtensionsForProject to query the list.', example='4BFA702A-9F6B-4ACF-81B5-0E6EF10EE823'),
+}
+
+model EnableProjectExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: EnableProjectExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description Before you use a custom extension program, confirm that the target region supports this feature and that [DataWorks Enterprise Edition](https://www.alibabacloud.com/help/en/dataworks/user-guide/differences-among-dataworks-editions) is activated. The caller must have access to the target workspace and have permissions to manage extensions for the workspace or tenant, such as a workspace administrator with storage management permissions or a tenant administrator. If you use a RAM identity, you must also be granted the `dataworks:EnableProjectExtension` permission.
+  * 1. Call ListExtensions to obtain the `ExtensionCode` of the custom extension, and then call GetExtension to check the online status and bound events. Use a workspace-level extension that applies to the target workspace. Calling this operation for a tenant-level extension may return a success response, but no workspace binding is created.
+  * 2. Specify `ProjectId` and `ExtensionCode`. If the extension configuration explicitly prohibits the use of the extension in the workspace, the enabling operation fails.
+  * 3. After you enable the extension, a short delay may occur before the query results are updated. To confirm the operation result, we recommend that you wait for a period of time and then call ListEnabledExtensionsForProject again. Specify the same workspace ID and target event code, such as `commit-file`. If file type restrictions are configured, also specify `FileType`. Even if the request is successful, check whether the returned `Extensions` for the event contains the target `ExtensionCode`.
+  * An enabling operation establishes a binding between the workspace and the extension program, which applies to conditional events that are bound to the extension program. The enabling operation does not bring an extension program in testing online. For extension programs under strict control, the tenant administrator must check the control policy first to prevent repeated enabling operations from changing the control status.
+  * You can specify only one workspace in each request. For batch operations, call this operation separately for each workspace on the client and record the result and RequestId of each call.
+  * **FAQ and troubleshooting**
+  * - If the target code cannot be found after the extension is enabled, check the online status, event code, file type, and workspace restrictions.
+  * - If the request times out, check the current status of the extension and the effective status of the target event before you decide whether to retry.
+  * @param request  the request parameters of EnableProjectExtension  EnableProjectExtensionRequest
+  * @return EnableProjectExtensionResponse
+ */
+async function enableProjectExtension(request: EnableProjectExtensionRequest): EnableProjectExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'EnableProjectExtension', 'POST', '/', 'json', true, 'form', request);
 }
 
 model EstablishRelationTableToBusinessRequest {
@@ -8878,7 +9041,7 @@ async function getAgentSessionArtifactMeta(request: GetAgentSessionArtifactMetaR
 }
 
 model GetAgentSessionConfigRequest {
-  id?: string(name='Id', description='The request ID of the caller.', example='session-config-001', position='Body'),
+  id?: string(name='Id', description='The ID of the caller request.', example='session-config-001', position='Body'),
   jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC version.', example='2.0', position='Body'),
   params: {
     sessionId: string(name='SessionId', description='The session ID returned by CreateAgentSession.
@@ -8891,28 +9054,28 @@ This parameter is required.', shrink='json', position='Body'),
 
 model GetAgentSessionConfigResponseBody = {
   jsonRpcResponse?: {
-    id?: string(name='Id', description='The request ID of the caller.', example='session-config-001'),
+    id?: string(name='Id', description='The ID of the caller request.', example='session-config-001'),
     jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC version.', example='2.0'),
     result?: {
       configOptions?: [ 
         {
-          category?: string(name='Category', description='mode indicates the execution mode, and thought_level indicates the reasoning effort. Used only for display grouping.', example='mode'),
-          currentValue?: string(name='CurrentValue', description='Consistent with the corresponding active field in the same response.', example='plan'),
+          category?: string(name='Category', description='The value `mode` indicates execution mode, and `thought_level` indicates reasoning effort. This field is used only to group options for display.', example='mode'),
+          currentValue?: string(name='CurrentValue', description='Matches the corresponding active setting in the same response.', example='plan'),
           id?: string(name='Id', description='mode corresponds to Mode, and reasoningEffort corresponds to ReasoningEffort. Unrecognized IDs are ignored.', example='mode'),
           options?: [ 
             {
-              name?: string(name='Name', description='Used only for display. The candidate value is used when the runtime does not provide a name.', example='Plan'),
-              value?: string(name='Value', description='Pass this value to the corresponding Mode or ReasoningEffort field when configuring.', example='plan'),
+              name?: string(name='Name', description='Used only for display. The candidate value is used if the runtime does not provide a name.', example='Plan'),
+              value?: string(name='Value', description='Pass this value to the corresponding Mode or ReasoningEffort field during configuration.', example='plan'),
             }
-          ](name='Options', description='Returned in runtime order. The server still validates the values during actual configuration.'),
+          ](name='Options', description='Options are returned in runtime order. The server validates the value when you apply a setting.'),
           type?: string(name='Type', description='select indicates a single selection from candidate values.', example='select'),
         }
-      ](name='ConfigOptions', description='The execution modes and reasoning effort levels that the current runtime reports and the API supports. The options vary by model. The response omits any option without a complete set of values and omits this field if no options remain. Use the latest response to refresh the options. To list available models, call `ListAgentModels`.'),
-      mode?: string(name='Mode', description='Omitted when the runtime does not provide this value.', example='plan'),
+      ](name='ConfigOptions', description='The execution modes and reasoning effort levels reported by the current runtime and supported by the API. These options vary by model. If no complete options are available for a category, the corresponding item is omitted. If all items are absent, this field is omitted. Use the latest response to refresh these options each time. To list available models, call `ListAgentModels`.'),
+      mode?: string(name='Mode', description='Omitted if the runtime does not provide this value.', example='plan'),
       modelId?: string(name='ModelId', description='Corresponds to the ModelId returned by ListAgentModels. When specifying a model in InitialConfigOptions, set the Model field to this value.', example='qwen3.8-max'),
-      reasoningEffort?: string(name='ReasoningEffort', description='Omitted when the runtime does not provide this value.', example='medium'),
-    }(name='Result', description='The current configuration of the session.'),
-    timestamp?: long(name='Timestamp', description='The UNIX timestamp in milliseconds.', example='1789549200000'),
+      reasoningEffort?: string(name='ReasoningEffort', description='Omitted if the runtime does not provide this value.', example='medium'),
+    }(name='Result', description='The current session configuration.'),
+    timestamp?: long(name='Timestamp', description='The Unix timestamp in milliseconds.', example='1789549200000'),
   }(name='JsonRpcResponse', description='The JSON-RPC response.'),
   requestId?: string(name='RequestId', description='The request ID.', example='01A0B6E0-E005-1465-B5DE-5CD17677426F'),
 }
@@ -8924,7 +9087,7 @@ model GetAgentSessionConfigResponse = {
 }
 
 /**
-  * @description Retrieves the active model, execution mode, and reasoning effort of a ready session. You can query sessions created asynchronously after the first runtime binding is complete. The query does not load history or start an instance.
+  * @description Retrieves the active model, execution mode, and reasoning effort of a ready session. If a session was created asynchronously, you can query it after the initial runtime binding is complete. The query does not load history or start an instance.
   * @param request  the request parameters of GetAgentSessionConfig  GetAgentSessionConfigRequest
   * @return GetAgentSessionConfigResponse
  */
@@ -9983,7 +10146,7 @@ async function getCrossCloudExportPipelineRun(request: GetCrossCloudExportPipeli
 
 model GetCrossCloudImportPipelineRunRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', example='cn-shanghai', position='Host'),
-  importPipelineRunId: string(name='ImportPipelineRunId', description='The ID of the import pipeline run in the destination workspace.
+  importPipelineRunId: string(name='ImportPipelineRunId', description='The ID of the import process in the destination workspace.
 
 This parameter is required.', example='d4ac6c7f-bd3a-42a9-8ed1-c17efa3ef656', position='Body'),
   projectId: long(name='ProjectId', description='The ID of the destination workspace.
@@ -9993,13 +10156,13 @@ This parameter is required.', example='20000', position='Body'),
 
 model GetCrossCloudImportPipelineRunResponseBody = {
   data?: {
-    errorCode?: string(name='ErrorCode', description='The error code returned when the operation fails.', example='DeploymentFailed'),
-    errorMessage?: string(name='ErrorMessage', description='The reason returned when the operation fails.', example='Deployment failed'),
-    importPipelineRunId?: string(name='ImportPipelineRunId', description='The ID of the import pipeline run in the destination workspace.', example='d4ac6c7f-bd3a-42a9-8ed1-c17efa3ef656'),
-    requestId?: string(name='RequestId', description='The ID of the request.', example='req-cross-cloud'),
-    status?: string(name='Status', description='The status of the deployment pipeline run in the destination workspace.', example='Success'),
+    errorCode?: string(name='ErrorCode', description='The error code returned when the request fails.', example='DeploymentFailed'),
+    errorMessage?: string(name='ErrorMessage', description='The reason for the failure.', example='Deployment failed'),
+    importPipelineRunId?: string(name='ImportPipelineRunId', description='The ID of the import process in the destination workspace.', example='d4ac6c7f-bd3a-42a9-8ed1-c17efa3ef656'),
+    requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
+    status?: string(name='Status', description='The status of the release process at the destination.', example='Success'),
   }(name='Data', description='The business response.'),
-  requestId?: string(name='RequestId', description='The ID of the request.', example='req-cross-cloud'),
+  requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
   success?: boolean(name='Success', description='Indicates whether the API request is successful.', example='true'),
 }
 
@@ -10099,15 +10262,15 @@ async function getCustomAttribute(request: GetCustomAttributeRequest): GetCustom
 
 model GetDIJobRequest {
   regionId?: string(name='RegionId', position='Host'),
-  DIJobId?: long(name='DIJobId', description='**[Deprecated]** This field is deprecated. Use the Id field instead.', example='11588', deprecated='true', position='Query'),
-  id?: long(name='Id', description='The ID of the data integration synchronization task. You can obtain the ID from the `PagingInfo.DIJobs[].Id` parameter returned by the [ListDIJobs](https://api.aliyun.com/document/dataworks-public/2024-05-18/ListDIJobs) operation.', example='11588', position='Query'),
+  DIJobId?: long(name='DIJobId', description='**[Deprecated]** Use the Id field instead.', example='11588', deprecated='true', position='Query'),
+  id?: long(name='Id', description='The ID of the Data Integration synchronization task. You can obtain the ID from `PagingInfo.DIJobs[].Id` returned by the [ListDIJobs](https://api.aliyun.com/document/dataworks-public/2024-05-18/ListDIJobs) operation.', example='11588', position='Query'),
   projectId?: long(name='ProjectId', description='The ID of the DataWorks workspace. You can call the ListProjects operation to obtain the workspace ID.', example='10000', position='Query'),
-  withDetails?: boolean(name='WithDetails', description='Specifies whether to return detailed configuration information. The detailed configuration information includes TransformationRules, TableMappings, and JobSettings. Default value: true.', example='true', position='Query'),
+  withDetails?: boolean(name='WithDetails', description='Specifies whether to return detailed configuration information, including TransformationRules, TableMappings, and JobSettings. Default value: true.', example='true', position='Query'),
 }
 
 model GetDIJobResponseBody = {
   pagingInfo?: {
-    DIJobId?: string(name='DIJobId', description='**[Deprecated]** This field is deprecated. Use the Id field instead.', example='32601', deprecated='true'),
+    DIJobId?: string(name='DIJobId', description='**[Deprecated]** Use the Id field instead.', example='32601', deprecated='true'),
     description?: string(name='Description', description='The description.', example='description'),
     destinationDataSourceSettings?: [ 
       {
@@ -10115,6 +10278,188 @@ model GetDIJobResponseBody = {
       }
     ](name='DestinationDataSourceSettings', description='The list of destination data source properties.'),
     destinationDataSourceType?: string(name='DestinationDataSourceType', description='The type of the destination data source. Valid values: Hologres, OSS-HDFS, OSS, MaxCompute, LogHub, StarRocks, DataHub, AnalyticDB_For_MySQL, Kafka, and Hive.', example='Hologres'),
+    fileSpec?: string(name='FileSpec', description='The code content in script mode.', example='{
+    "resourceSettings": {
+        "realtimeResourceSettings": {
+            "requestedCu": 2,
+            "resourceGroupIdentifier": "Serverless_res_group_123_456"
+        },
+        "offlineResourceSettings": {
+            "requestedCu": 2,
+            "resourceGroupIdentifier": "Serverless_res_group_123_456"
+        }
+    },
+    "tableMappings": [
+        {
+            "sourceObjectSelectionRules": [
+                {
+                    "expression": "autotest_hologres",
+                    "action": "Include",
+                    "expressionType": "Exact",
+                    "objectType": "Datasource"
+                },
+                {
+                    "expression": "auto_holo_2661647",
+                    "action": "Include",
+                    "expressionType": "Exact",
+                    "objectType": "Table"
+                },
+                {
+                    "expression": "public",
+                    "action": "Include",
+                    "expressionType": "Exact",
+                    "objectType": "Schema"
+                }
+            ],
+            "transformationRules": [
+                {
+                    "ruleTargetType": "Table",
+                    "ruleActionType": "SourceSchema",
+                    "ruleName": "SourceSchema_Table_BStf8aXPSCJjOWGe"
+                },
+                {
+                    "ruleTargetType": "Schema",
+                    "ruleActionType": "Rename",
+                    "ruleName": "Rename_Schema_3qWNOIsljtInvKJy"
+                },
+                {
+                    "ruleTargetType": "Table",
+                    "ruleActionType": "Rename",
+                    "ruleName": "Rename_Table_o3PVQq1aIKDGoVVW"
+                },
+                {
+                    "ruleTargetType": "Table",
+                    "ruleActionType": "DefineDstTableSettings",
+                    "ruleName": "DefineDstTableSettings_Table_BhJltOmOCIc81fzi"
+                },
+                {
+                    "ruleTargetType": "Table",
+                    "ruleActionType": "ColumnMapping",
+                    "ruleName": "ColumnMapping_Table_nP4hJPX1wh2W3fpo"
+                }
+            ]
+        }
+    ],
+    "sourceDataSourceSettings": [
+        {
+            "dataSourceProperties": {
+                "timeZone": "Asia/Shanghai"
+            },
+            "dataSourceName": "autotest_hologres"
+        }
+    ],
+    "jobSettings": {
+        "runtimeSettings": [
+
+        ],
+        "ddlHandlingSettings": [
+
+        ],
+        "columnDataTypeSettings": [
+
+        ],
+        "cycleScheduleSettings": {
+
+        },
+        "channelSettings": {
+            "destinationChannelSettings": {
+                "conflictMode": "replace",
+                "dynamicColumnAction": "replay",
+                "writeMode": "replay"
+            },
+            "sourceChannelSettings": {
+
+            }
+        }
+    },
+    "destinationDataSourceType": "Hologres",
+    "transformationRules": [
+        {
+            "ruleTargetType": "Table",
+            "ruleName": "SourceSchema_Table_BStf8aXPSCJjOWGe",
+            "ruleActionType": "SourceSchema",
+            "ruleExpression": {
+                "columns": [
+                    {
+                        "name": "id",
+                        "category": "normal",
+                        "type": "BIGINT"
+                    },
+                    {
+                        "name": "decimal",
+                        "category": "normal",
+                        "type": "DECIMAL"
+                    }
+                ]
+            }
+        },
+        {
+            "ruleTargetType": "Schema",
+            "ruleName": "Rename_Schema_3qWNOIsljtInvKJy",
+            "ruleActionType": "Rename",
+            "ruleExpression": {
+                "expression": "public"
+            }
+        },
+        {
+            "ruleTargetType": "Table",
+            "ruleName": "Rename_Table_o3PVQq1aIKDGoVVW",
+            "ruleActionType": "Rename",
+            "ruleExpression": {
+                "expression": "auto_holo_2661647_dst"
+            }
+        },
+        {
+            "ruleTargetType": "Table",
+            "ruleName": "DefineDstTableSettings_Table_BhJltOmOCIc81fzi",
+            "ruleActionType": "DefineDstTableSettings",
+            "ruleExpression": {
+                "ddlString": "BEGIN;
+CREATE TABLE IF NOT EXISTS public.auto_holo_2661647_dst (
+   id          BIGINT PRIMARY KEY,
+   "decimal"   DECIMAL(38,18)
+);
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"time_to_live_in_seconds\\", \\"3153600000\\");
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"orientation\\", \\"column\\");
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"binlog.level\\", \\"replica\\");
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"binlog.ttl\\", \\"2592000\\");
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"bitmap_columns\\", \\""text","char","varchar"\\");
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"dictionary_encoding_columns\\", \\""text":auto,"bytea":auto,"char":auto,"varchar":auto\\");
+CALL SET_TABLE_PROPERTY(\\"public.auto_holo_2661647_dst\\", \\"distribution_key\\", \\""id"\\");
+COMMIT;
+",
+                "ddlType": "STRUCT"
+            }
+        },
+        {
+            "ruleTargetType": "Table",
+            "ruleName": "ColumnMapping_Table_nP4hJPX1wh2W3fpo",
+            "ruleActionType": "ColumnMapping",
+            "ruleExpression": {
+                "columnMapping": [
+                    {
+                        "sourceColName": "id",
+                        "dstColName": "id"
+                    },
+                    {
+                        "sourceColName": "decimal",
+                        "dstColName": "decimal"
+                    }
+                ]
+            }
+        }
+    ],
+    "migrationType": "FullAndRealtimeIncremental",
+    "destinationDataSourceSettings": [
+        {
+            "dataSourceProperties": {
+
+            },
+            "dataSourceName": "autotest_hologres"
+        }
+    ],
+    "sourceDataSourceType": "Hologres"
+}'),
     id?: long(name='Id', description='The ID of the task.', example='32601'),
     jobName?: string(name='JobName', description='The name of the task.', example='imp_ods_dms_det_dealer_info_df'),
     jobSettings?: {
@@ -10122,14 +10467,14 @@ model GetDIJobResponseBody = {
  1. Holo2Kafka
  - Example: {"destinationChannelSettings":{"kafkaClientProperties":[{"key":"linger.ms","value":"100"}],"keyColumns":["col3"],"writeMode":"canal"}}
 - kafkaClientProperties: the Kafka producer parameters used when writing data to Kafka.
-- keyColumns: the Kafka columns to which data is written.
-- writeMode: the format in which data is written to Kafka. Valid values: json and canal.
+- keyColumns: the columns whose values are written to Kafka.
+- writeMode: the write format for Kafka. Valid values: json and canal.
 
  2. Holo2Holo 
 
    - Example: {"destinationChannelSettings":{"conflictMode":"replace","dynamicColumnAction":"replay","writeMode":"replay"}}
 
-- conflictMode: the conflict handling policy when writing data to Hologres. Valid values: replace (overwrite) and ignore (ignore).
+- conflictMode: the conflict handling policy when writing data to Hologres. Valid values: replace (overwrite) and ignore (ignore the conflict).
 - writeMode: the method used to write data to Hologres. Valid values: replay (replay) and insert (insert).
 - dynamicColumnAction: the method used to write dynamic columns to Hologres. Valid values: replay (replay), insert (insert), and ignore (ignore).', example='{"structInfo":"MANAGED","storageType":"TEXTFILE","writeMode":"APPEND","partitionColumns":[{"columnName":"pt","columnType":"STRING","comment":""}],"fieldDelimiter":""}'),
       columnDataTypeSettings?: [ 
@@ -10137,20 +10482,20 @@ model GetDIJobResponseBody = {
           destinationDataType?: string(name='DestinationDataType', description='The destination data type, such as bigint, boolean, string, text, datetime, timestamp, decimal, or binary. Data types vary based on the data source type.', example='text'),
           sourceDataType?: string(name='SourceDataType', description='The source data type, such as bigint, boolean, string, text, datetime, timestamp, decimal, or binary. Data types vary based on the data source type.', example='bigint'),
         }
-      ](name='ColumnDataTypeSettings', description='The column type mappings.'),
+      ](name='ColumnDataTypeSettings', description='The column data type mappings.'),
       cycleScheduleSettings?: {
         cycleMigrationType?: string(name='CycleMigrationType', description='The synchronization type that requires periodic scheduling. Valid values:
 - Full: full data synchronization.
-- OfflineIncremental: batch incremental data synchronization.', example='Full'),
+- OfflineIncremental: offline incremental synchronization.', example='Full'),
         scheduleParameters?: string(name='ScheduleParameters', description='The scheduling parameters.', example='bizdate=$bizdate'),
       }(name='CycleScheduleSettings', description='The periodic scheduling settings.'),
       ddlHandlingSettings?: [ 
         {
-          action?: string(name='Action', description='The handling action. Valid values:
+          action?: string(name='Action', description='The action to be performed. Valid values:
 
 - Ignore: ignores the DDL statement.
 - Critical: reports an error.
-- Normal: handles the DDL statement normally.', example='Ignore'),
+- Normal: processes the DDL statement normally.', example='Ignore'),
           type?: string(name='Type', description='The DDL type. Valid values:
 
 - RenameColumn: renames a column.
@@ -10163,10 +10508,10 @@ model GetDIJobResponseBody = {
       runtimeSettings?: [ 
         {
           name?: string(name='Name', description='The name of the setting. Valid values:
-- src.offline.datasource.max.connection: the maximum number of connections to the source for batch tasks.
+- src.offline.datasource.max.connection: the maximum number of connections to the source for offline batch tasks.
 - dst.offline.truncate: specifies whether to truncate the destination table.
-- runtime.offline.speed.limit.enable: specifies whether to enable throttling for batch tasks.
-- runtime.offline.concurrent: the concurrency of batch synchronization tasks.
+- runtime.offline.speed.limit.enable: specifies whether to enable throttling for offline batch tasks.
+- runtime.offline.concurrent: the concurrency of offline batch synchronization tasks.
 - runtime.enable.auto.create.schema: specifies whether to automatically create a schema at the destination.
 - runtime.realtime.concurrent: the concurrency of real-time tasks.
 - runtime.realtime.failover.minute.dataxcdc: the wait time in minutes before restarting after a failover failure.
@@ -10176,42 +10521,42 @@ model GetDIJobResponseBody = {
       ](name='RuntimeSettings', description='The runtime settings.'),
     }(name='JobSettings', description='The runtime settings.'),
     jobStatus?: string(name='JobStatus', description='The status of the task.
-Synchronization status. Valid values:
-- Finished: The task is completed successfully.
-- Failed: The task failed.
-- Running: The task is running.
-- Initialized: The task is initialized but not started.
-- Stopping: The task is being stopped.
-- Stop: The task is stopped.', example='Running'),
+Valid values:
+- Finished: the task ran successfully and has finished.
+- Failed: the task failed to run.
+- Running: the task is running.
+- Initialized: the task is initialized but not started.
+- Stopping: the task is being stopped.
+- Stop: the task is stopped.', example='Running'),
     jobType?: string(name='JobType', description='The task type. Valid values:
 
-- DatabaseRealtimeMigration: real-time synchronization for the entire database. Synchronizes multiple tables from multiple source databases in streaming mode. Supports full data only, incremental data only, or both full and incremental data.
+- DatabaseRealtimeMigration: performs stream synchronization for multiple tables in multiple source databases. Supports full synchronization only, incremental synchronization only, or full and incremental synchronization.
 
-- DatabaseOfflineMigration: batch synchronization for the entire database. Synchronizes multiple tables from multiple source databases in batch mode. Supports full data only, incremental data only, or both full and incremental data.
+- DatabaseOfflineMigration: performs batch synchronization for multiple tables in multiple source databases. Supports full synchronization only, incremental synchronization only, or full and incremental synchronization.
 
-- SingleTableRealtimeMigration: real-time synchronization for a single table. Synchronizes a single source table in streaming mode.', example='DatabaseRealtimeMigration'),
+- SingleTableRealtimeMigration: performs stream synchronization for a single source table.', example='DatabaseRealtimeMigration'),
     migrationType?: string(name='MigrationType', description='The synchronization type. Valid values:
-- FullAndRealtimeIncremental: full and real-time incremental data synchronization (real-time synchronization for the entire database).
-- RealtimeIncremental: real-time incremental data synchronization (real-time synchronization for a single table).
-- Full: full data synchronization (batch synchronization for the entire database).
-- OfflineIncremental: batch incremental data synchronization (batch synchronization for the entire database).
-- FullAndOfflineIncremental: full and batch incremental data synchronization (batch synchronization for the entire database).', example='FullAndRealtimeIncremental'),
+- FullAndRealtimeIncremental: full and real-time incremental synchronization (real-time synchronization for the entire database).
+- RealtimeIncremental: real-time incremental synchronization (real-time synchronization for a single table).
+- Full: full synchronization (offline synchronization for the entire database).
+- OfflineIncremental: offline incremental synchronization (offline synchronization for the entire database).
+- FullAndOfflineIncremental: full and offline incremental synchronization (offline synchronization for the entire database).', example='FullAndRealtimeIncremental'),
     owner?: string(name='Owner', description='The owner of the task.', example='3726346'),
     projectId?: long(name='ProjectId', description='The ID of the DataWorks workspace. You can log on to the [DataWorks console](https://workbench.data.aliyun.com/console) and go to the workspace configuration page to obtain the workspace ID.
 
 This parameter specifies the DataWorks workspace for the current API operation.', example='98330'),
     resourceSettings?: {
       offlineResourceSettings?: {
-        requestedCu?: double(name='RequestedCu', description='The number of compute units (CUs) of the scheduling resource group used by the batch synchronization task.', example='2.0'),
-        resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the data integration resource group used for batch synchronization.', example='di_resourcegroup_v1'),
-      }(name='OfflineResourceSettings', description='The batch synchronization resources.'),
+        requestedCu?: double(name='RequestedCu', description='The number of compute units (CUs) of the scheduling resource group used by the offline synchronization task.', example='2.0'),
+        resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the Data Integration resource group used for offline synchronization.', example='di_resourcegroup_v1'),
+      }(name='OfflineResourceSettings', description='The offline synchronization resources.'),
       realtimeResourceSettings?: {
-        requestedCu?: double(name='RequestedCu', description='The number of CUs of the data integration resource group used for real-time synchronization.', example='2.0'),
-        resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the data integration resource group used by the real-time task.', example='di_resourcegroup_v1'),
+        requestedCu?: double(name='RequestedCu', description='The number of CUs of the Data Integration resource group used for real-time synchronization.', example='2.0'),
+        resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the Data Integration resource group used by the real-time task.', example='di_resourcegroup_v1'),
       }(name='RealtimeResourceSettings', description='The real-time synchronization resources.'),
       scheduleResourceSettings?: {
-        requestedCu?: double(name='RequestedCu', description='The number of CUs of the data integration resource group used by the batch scheduling task.', example='2.0'),
-        resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the scheduling resource group used by the batch scheduling task.', example='schedual_resourcegroup_v1'),
+        requestedCu?: double(name='RequestedCu', description='The number of CUs of the Data Integration resource group used by the offline scheduling task.', example='2.0'),
+        resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the scheduling resource group used by the offline scheduling task.', example='schedual_resourcegroup_v1'),
       }(name='ScheduleResourceSettings', description='The scheduling resources.'),
     }(name='ResourceSettings', description='The resource settings.'),
     sourceDataSourceSettings?: [ 
@@ -10306,21 +10651,21 @@ This parameter specifies the DataWorks workspace for the current API operation.'
 - If not specified, the default rule is to add no columns and perform no replication.
 - columnName: the name of the added column.
 - columnValueType: the value type of the added column. Valid values: Constant and Variable.
-- columnValue: the value of the added column. When columnValueType is set to Constant, the value is a custom constant of the String type. When columnValueType is set to Variable, the value is a built-in variable. Valid built-in variables include: EXECUTE_TIME (execution time, Long type), DB_NAME_SRC (source database name, String type), DATASOURCE_NAME_SRC (source data source name, String type), TABLE_NAME_SRC (source table name, String type), DB_NAME_DEST (destination database name, String type), DATASOURCE_NAME_DEST (destination data source name, String type), TABLE_NAME_DEST (destination table name, String type), and DB_NAME_SRC_TRANSED (transformed database name, String type).
+- columnValue: the value of the added column. When columnValueType is Constant, the value is a custom constant of the String type. When columnValueType is Variable, the value is a built-in variable. Valid built-in variables include: EXECUTE_TIME (execution time, Long type), DB_NAME_SRC (source database name, String type), DATASOURCE_NAME_SRC (source data source name, String type), TABLE_NAME_SRC (source table name, String type), DB_NAME_DEST (destination database name, String type), DATASOURCE_NAME_DEST (destination data source name, String type), TABLE_NAME_DEST (destination table name, String type), and DB_NAME_SRC_TRANSED (transformed database name, String type).
 
-3. Specify the primary key column names for the destination table (DefinePrimaryKey)
+3. Specify the primary key column names of the destination table (DefinePrimaryKey)
 - Example: {"columns":["ukcolumn1","ukcolumn2"]}
 - If not specified, the source primary key columns are used by default.
-- When the destination is an existing table: the data integration system does not modify the destination table schema. If the specified primary key columns are not in the destination column set, an error is reported when the task starts.
-- When the destination uses automatic table creation: the data integration system automatically creates the destination table schema, which includes the defined primary key columns. If the specified primary key columns are not in the destination column set, an error is reported when the task starts.
+- When the destination is an existing table: the Data Integration system does not modify the destination table schema. If the specified primary key columns are not in the destination column set, an error is reported when the task starts.
+- When the destination table requires automatic creation: the Data Integration system performs automatic creation of the destination table schema, which includes the defined primary key columns. If the specified primary key columns are not in the destination column set, an error is reported when the task starts.
 
 4. DML handling rule (HandleDml)
 - Example:
 {"dmlPolicies":[{"dmlType":"Delete","dmlAction":"Filter","filterCondition":"id > 1"}]}
 - If not specified, the default rule is Normal for Insert, Update, and Delete.
-- dmlType: the DML operations type. Valid values: Insert, Update, and Delete.
-- dmlAction: the DML handling policy. Valid values: Normal (normal handling), Ignore (ignore), Filter (conditional normal handling, used when dmlType is Update or Delete), and LogicalDelete (logical deletion).
-- filterCondition: the DML filter condition, used when dmlAction is set to Filter.
+- dmlType: the DML operation type. Valid values: Insert, Update, and Delete.
+- dmlAction: the DML handling policy. Valid values: Normal (normal processing), Ignore (ignore), Filter (conditional normal processing, used when dmlType is Update or Delete), and LogicalDelete (logical deletion).
+- filterCondition: the DML filter condition, used when dmlAction is Filter.
 
 
 5. Incremental condition (DefineIncrementalCondition)
@@ -10331,7 +10676,7 @@ This parameter specifies the DataWorks workspace for the current API operation.'
 6. Periodic scheduling parameters (DefineCycleScheduleSettings)
 - Example:
 {"cronExpress":" * * * * * *", "cycleType":"1"}
-- Specifies the scheduling parameters for the periodic task.
+- Specifies the scheduling parameters for the periodically scheduled task.
 
 7. Specify the partition key (DefinePartitionKey)
 - Example:
@@ -10364,7 +10709,7 @@ model GetDIJobResponse = {
 }
 
 /**
-  * @description You must purchase DataWorks Basic Edition or higher to use this feature.
+  * @description You must purchase DataWorks Basic Edition or a higher edition to use this feature.
   * @param request  the request parameters of GetDIJob  GetDIJobRequest
   * @return GetDIJobResponse
  */
@@ -11537,6 +11882,69 @@ model GetDeploymentPackageResponse = {
 async function getDeploymentPackage(request: GetDeploymentPackageRequest): GetDeploymentPackageResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'GetDeploymentPackage', 'POST', '/', 'json', true, 'form', request);
+}
+
+model GetExtensionRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  extensionCode: string(name='ExtensionCode', description='The unique code of the extension. You can obtain the code of a custom extension from PagingInfo.Extensions returned by ListExtensions.
+
+This parameter is required.', example='a12bc3456789426e9f013ab456789def', position='Body'),
+}
+
+model GetExtensionResponseBody = {
+  extension?: {
+    bindEventList?: [ 
+      {
+        eventCode?: string(name='EventCode', description='The code of the extension point event. You can use this value as the EventCode parameter for ListEnabledExtensionsForProject.', example='commit-file'),
+        eventName?: string(name='EventName', description='The name of the extension point event.', example='Pre-event for file submission'),
+      }
+    ](name='BindEventList', description='The list of extension point events bound to the extension.'),
+    detailUrl?: string(name='DetailUrl', description='The URL of the details page configured by the extension developer to view check details.', example='https://example.com/sql-check/details'),
+    eventCategoryList?: [ 
+      {
+        categoryCode?: string(name='CategoryCode', description='The code of the event category. A single category can contain multiple extension point events.', example='file-change'),
+        categoryName?: string(name='CategoryName', description='The name of the event category.', example='File change'),
+      }
+    ](name='EventCategoryList', description='The list of categories to which the events bound to the extension belong.'),
+    extensionCode?: string(name='ExtensionCode', description='The unique code of the extension. You can use this code to query details, or enable or disable the extension in a workspace.', example='a12bc3456789426e9f013ab456789def'),
+    extensionDesc?: string(name='ExtensionDesc', description='The feature description of the extension.', example='Checks whether the code complies with team specifications before an SQL file is submitted'),
+    extensionName?: string(name='ExtensionName', description='The name of the extension.', example='SQL submission specification check'),
+    helpDocUrl?: string(name='HelpDocUrl', description='The URL of the help documentation for the extension.', example='https://example.com/sql-check/guide'),
+    optionSetting?: string(name='OptionSetting', description='The extension options defined by the developer, represented as a JSON string. For more information, see [Define options for an extension](https://www.alibabacloud.com/help/en/dataworks/user-guide/define-options-for-an-extension).', example='{"type":"object","properties":{"maxLength":{"type":"string","title":"Maximum SQL length","x-decorator":"FormItem","x-component":"Input"}}}'),
+    parameterSetting?: string(name='ParameterSetting', description='The parameter settings of the extension, which can be used to limit the scope of application. For more information, see [Configure extension parameters](https://www.alibabacloud.com/help/en/dataworks/user-guide/configure-extension-parameters).', example='extension.project.disabled=123458'),
+    projectTesting?: long(name='ProjectTesting', description='The ID of the test workspace specified when the extension is registered. To query the actual effective status, use the ID of the target workspace that you want to check.', example='123457'),
+    status?: int32(name='Status', description='The status of the extension. Valid values:
+- 0: Testing.
+- 1: Online.
+- 2: Disabled.
+- 3: Invalid.
+- 4: Pending approval.
+- 5: Approved.
+- 6: Rejected.
+To check the effective status of the extension in a workspace, call ListEnabledExtensionsForProject.', example='1'),
+  }(name='Extension', description='The detailed information about the extension. This object may not be returned if the specified code does not exist.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. Provide this value when you troubleshoot issues.', example='4BFA702A-9F6B-4ACF-81B5-0E6EF10EE822'),
+}
+
+model GetExtensionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetExtensionResponseBody(name='body'),
+}
+
+/**
+  * @description The minimum edition required for this query operation is DataWorks Basic Edition. Before using a custom extension, ensure that the feature is supported in the target region and that [DataWorks Enterprise Edition](https://www.alibabacloud.com/help/en/dataworks/user-guide/differences-among-dataworks-editions) is activated.
+  * You can call ListExtensions to obtain the codes of custom extensions for the current tenant. If no valid Extension object is returned, verify the code and the associated tenant. Even if the HTTP status code is 200, check whether Extension.ExtensionCode matches the request.
+  * Status=1 indicates that the extension is online. After the extension goes online, you must still enable it in the target workspace. ProjectTesting refers only to the test workspace specified during registration. To confirm whether the extension takes effect when a file is submitted in a specific workspace, verify that commit-file is bound in BindEventList, and then call ListEnabledExtensionsForProject to query the workspace and event.
+  * **FAQ and troubleshooting**
+  * - If MissingExtensionCode is returned, check whether ExtensionCode is passed.
+  * - If the response is successful but no Extension object is returned, verify the tenant and the code. When querying events, use the EventCode in BindEventList to avoid misusing CategoryCode.
+  * @param request  the request parameters of GetExtension  GetExtensionRequest
+  * @return GetExtensionResponse
+ */
+async function getExtension(request: GetExtensionRequest): GetExtensionResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'GetExtension', 'POST', '/', 'json', true, 'form', request);
 }
 
 model GetFileRequest {
@@ -13380,7 +13788,7 @@ The value is a 13-digit number, such as `1724984066000`.', example='172498406600
       {
         code?: string(name='Code', description='The code of the deployment stage.', example='DEV_CHECK'),
         description?: string(name='Description', description='The description of the stage.', example='Phase description'),
-        detail?: map[string]any(name='Detail', description='The detailed information about the stage.', example='{"checkerList": [{"code": "BuildPackageChecker", "name": "Build_Package_Checker"}, {"code": "NodeParentDependency", "name": "Downstream_Dependency_Checker"}, {"code": "NodeInProcess", "name": "Decommissioning_Process_Checker"}]}'),
+        detail?: map[string]any(name='Detail', description='The detailed information about the stage.'),
         message?: string(name='Message', description='The exception message of the deployment stage.', example='Exception information XXX'),
         name?: string(name='Name', description='The name of the stage.', example='Publish package build'),
         status?: string(name='Status', description='The status of the deployment stage.
@@ -15778,38 +16186,38 @@ async function killSemanticJob(request: KillSemanticJobRequest): KillSemanticJob
 }
 
 model ListAgentModelsRequest {
-  maxResults?: int32(name='MaxResults', description='The maximum number of results per page. If omitted or set to 0, the default value 50 is used. If the value exceeds 100, 100 is used. A negative value returns a parameter error.', example='50', position='Body'),
-  nextToken?: string(name='NextToken', description='The pagination token. Omit this parameter for the first request. For subsequent requests, use the NextToken returned from the previous page. If the token becomes invalid due to directory changes, query again from the first page.', example='cXdlbjMuOC1tYXg', position='Body'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of results per page. If this parameter is omitted or set to 0, the default value 50 is used. If the value exceeds 100, the value 100 is used. A negative value returns a parameter error.', example='50', position='Body'),
+  nextToken?: string(name='NextToken', description='The pagination token. Omit this parameter in the first request. To retrieve the next page, use the `NextToken` from the previous response. If a change to the directory invalidates the token, start again from the first page.', example='cXdlbjMuOC1tYXg', position='Body'),
 }
 
 model ListAgentModelsResponseBody = {
-  defaultModelId?: string(name='DefaultModelId', description='The recommended value for regular chat models available to the current caller and region. This is not the saved default model for the workspace, nor the current model for the session. This field is not returned when no regular models are available.', example='qwen3.8-max'),
+  defaultModelId?: string(name='DefaultModelId', description='The recommended regular chat model available to the current caller in the current region. This recommendation is independent of the workspace\\"s saved default model and the session\\"s current model. The field is omitted if no regular chat model is available.', example='qwen3.8-max'),
   maxResults?: int32(name='MaxResults', description='The actual maximum page size.', example='50'),
   models?: [ 
     {
-      displayName: string(name='DisplayName', description='The model display name.
+      displayName: string(name='DisplayName', description='The display name of the model.
 
 This parameter is required.', example='Qwen3.8 Max'),
-      isDefaultFastModel: boolean(name='IsDefaultFastModel', description='Returns the isDefaultFastModel Boolean value of the model in the current governance directory as is, without additionally inferring independent Fast models. This flag does not indicate that the model is exclusively for Fast use, nor does it indicate that it cannot be used for regular sessions.
+      isDefaultFastModel: boolean(name='IsDefaultFastModel', description='The model\\"s `isDefaultFastModel` Boolean value, taken directly from the current governance directory. The API does not infer a separate Fast model. This flag alone does not determine whether the model can be used in regular sessions.
 
 This parameter is required.', example='false'),
-      modelId: string(name='ModelId', description='The model identifier. You can directly specify a known valid model to create a session without calling this list first. The actual availability is subject to validation by the session API.
+      modelId: string(name='ModelId', description='The model identifier. You can specify a known valid model when creating a session without calling this operation first. The session API validates whether the model is available for use.
 
 This parameter is required.', example='qwen3.8-max'),
       reasoning: {
-        canDisable?: boolean(name='CanDisable', description='Specifies whether thinking can be disabled. Returned only when this capability is confirmed. A value of true allows using none to disable thinking, and a value of false indicates that thinking cannot be disabled. Absence of this field indicates that it is undeclared and cannot be inferred as false.', example='true'),
-        defaultEffort?: string(name='DefaultEffort', description='Returned only when an authoritative default tier is declared, and the value must be one of the values in Efforts. Absence of this field does not mean that thinking is disabled.', example='medium'),
-        efforts?: [ string ](name='Efforts', description='Returns only the tiers actually supported by the current model. For models that are known to support thinking but can only toggle it on or off, this field can be omitted or return an empty array. none and default are control values, not depth tiers.', example='["low","medium","xhigh"]'),
-        status: string(name='Status', description='A value of known indicates that the capability is confirmed. A value of unknown indicates that an authoritative declaration is currently missing. In this case, only Status is returned, and no inference is made about support or tiers.
+        canDisable?: boolean(name='CanDisable', description='This field is returned only when the capability is confirmed. A value of `true` means you can use `none` to disable reasoning. A value of `false` means reasoning cannot be disabled. If the field is omitted, the capability is undeclared.', example='true'),
+        defaultEffort?: string(name='DefaultEffort', description='The default reasoning effort level. This field is returned only when an authoritative declaration specifies a default level, and its value is one of the entries in `Efforts`. If the field is omitted, you cannot infer whether reasoning is disabled.', example='medium'),
+        efforts?: [ string ](name='Efforts', description='The reasoning effort levels supported by the current model. For models that support reasoning only as an on or off setting, the field may be omitted or returned as an empty array. The control values `none` and `default` are excluded from the effort levels.', example='["low","medium","xhigh"]'),
+        status: string(name='Status', description='The capability confirmation status. A value of `known` means the capability is confirmed. A value of `unknown` means no authoritative declaration is available. In that case, the response returns only `Status` for the reasoning capability, leaving support and effort levels undetermined.
 
 This parameter is required.', example='known'),
-        supported?: boolean(name='Supported', description='Specifies whether thinking is supported. Returned when the status is known. A value of false indicates that thinking is confirmed to be unsupported. This field is not returned when the status is unknown.', example='true'),
-      }(name='Reasoning', description='Returned based on the current model, invocation protocol, and capability declaration. Unknown does not mean unsupported.
+        supported?: boolean(name='Supported', description='Indicates whether the model supports reasoning. This field is returned when `Status` is `known`. A value of `false` means the model is confirmed to lack reasoning support. The field is omitted when `Status` is `unknown`.', example='true'),
+      }(name='Reasoning', description='Reasoning capabilities for the current model, invocation protocol, and declared capabilities. When support is unknown, whether the model supports reasoning is unconfirmed.
 
 This parameter is required.'),
     }
-  ](name='Models', description='The authorized and enabled chat and Fast candidates on the current page.'),
-  nextToken?: string(name='NextToken', description='This field is omitted on the last page.', example='cXdlbjMuOC1tYXg'),
+  ](name='Models', description='The chat and Fast candidate models on this page that are enabled and authorized for use.'),
+  nextToken?: string(name='NextToken', description='The token for the next page. This field is omitted on the last page.', example='cXdlbjMuOC1tYXg'),
   requestId?: string(name='RequestId', description='The request ID.', example='01A0B455-286E-5169-8EEF-D81513AB28ED'),
 }
 
@@ -15820,7 +16228,7 @@ model ListAgentModelsResponse = {
 }
 
 /**
-  * @description Returns the available models, platform-recommended default model, governance default Fast flag, and thinking capabilities for the current caller, tenant, and region. Uses NextToken to retrieve subsequent pages. Omits NextToken when there are no more pages.
+  * @description Returns the available models, the platform-recommended default model, the default Fast flag from the governance directory, and reasoning capabilities for the current caller, tenant, and region. Use `NextToken` to retrieve the next page. The response omits `NextToken` on the last page.
   * @param request  the request parameters of ListAgentModels  ListAgentModelsRequest
   * @return ListAgentModelsResponse
  */
@@ -16002,16 +16410,16 @@ async function listAgents(request: ListAgentsRequest): ListAgentsResponse {
 
 model ListAlertRulesRequest {
   regionId?: string(name='RegionId', position='Host'),
-  name?: string(name='Name', description='Filters by alert rule name. Partial name matching is supported.', example='error_rule', position='Query'),
+  name?: string(name='Name', description='Filters alert rules by name. Partial name matching is supported.', example='error_rule', position='Query'),
   owner?: string(name='Owner', description='The Alibaba Cloud UID of the owner of the custom rule.', example='1933790683****', position='Query'),
-  pageNumber: int32(name='PageNumber', description='The page number. Minimum value: 1.
+  pageNumber: int32(name='PageNumber', description='The page number. The minimum value is 1.
 
 This parameter is required.', example='1', minimum=1, position='Query'),
-  pageSize: long(name='PageSize', description='The number of entries per page. Maximum value: 100.
+  pageSize: long(name='PageSize', description='The number of entries per page. The maximum value is 100.
 
 This parameter is required.', example='10', maximum=100, position='Query'),
   receiver?: string(name='Receiver', description='The Alibaba Cloud UID of the alert recipient.', example='1933790683****', position='Query'),
-  taskIds?: [ long ](name='TaskIds', description='The IDs of the scheduling tasks.', shrink='json', position='Query'),
+  taskIds?: [ long ](name='TaskIds', description='The list of scheduling task IDs.', shrink='json', position='Query'),
   types?: [ string ](name='Types', description='The list of alert trigger types.', shrink='json', position='Query'),
 }
 
@@ -16019,7 +16427,7 @@ model ListAlertRulesResponseBody = {
   pagingInfo?: {
     alertRules?: [ 
       {
-        enabled?: boolean(name='Enabled', description='Indicates whether the alert rule is enabled.', example='true'),
+        enabled?: boolean(name='Enabled', description='Specifies whether the alert rule is enabled.', example='true'),
         id?: long(name='Id', description='The ID of the custom rule.', example='22125'),
         name?: string(name='Name', description='The name of the custom rule.', example='error_test'),
         owner?: string(name='Owner', description='The Alibaba Cloud UID of the owner of the custom rule.', example='1933790683****'),
@@ -16029,61 +16437,61 @@ model ListAlertRulesResponseBody = {
               cycleAndTime?: [ 
                 {
                   cycleId?: int32(name='CycleId', description='The cycle ID. Valid values: 1 to 288.', example='1'),
-                  time?: string(name='Time', description='The deadline for completion, in `hh:mm` format. Valid values for `hh`: 0 to 47. Valid values for `mm`: 0 to 59.', example='01:00'),
+                  time?: string(name='Time', description='The incompletion time, in the hh:mm format. The value of hh ranges from 0 to 47, and the value of mm ranges from 0 to 59.', example='01:00'),
                 }
               ](name='CycleAndTime', description='The list of cycle and time configurations.'),
-            }(name='CycleUnfinished', description='The settings for alerts when a cycle has not finished.'),
+            }(name='CycleUnfinished', description='The alert configuration for uncompleted cycles.'),
             error?: {
               autoRerunAlertEnabled?: boolean(name='AutoRerunAlertEnabled', description='Specifies whether to generate an alert when an offline task is automatically rerun due to a failure.', example='false'),
               streamTaskIds?: [ long ](name='StreamTaskIds', description='The IDs of the real-time computing tasks to be monitored.'),
             }(name='Error', description='The error alert configuration.'),
             instanceErrorCount?: {
-              count?: int32(name='Count', description='The number of error task instances. Valid values: 1 to 10000.', example='10'),
-            }(name='InstanceErrorCount', description='The alert configuration for the number of error task instances.'),
+              count?: int32(name='Count', description='The number of errored task instances. Valid values: 1 to 10000.', example='10'),
+            }(name='InstanceErrorCount', description='The alert configuration for the number of errored task instances.'),
             instanceErrorPercentage?: {
-              percentage?: int32(name='Percentage', description='The proportion of error instances. Valid values: 1 to 100.', example='10'),
-            }(name='InstanceErrorPercentage', description='The alert configuration for the proportion of error task instances.'),
+              percentage?: int32(name='Percentage', description='The percentage of errored instances. Valid values: 1 to 100.', example='10'),
+            }(name='InstanceErrorPercentage', description='The alert configuration for the percentage of errored task instances.'),
             instanceTransferFluctuate?: {
-              percentage?: int32(name='Percentage', description='The percentage of fluctuation in task-to-instance transfers. Valid values: 1 to 100.', example='10'),
-              trend?: string(name='Trend', description='The type of fluctuation in task-to-instance transfers. Valid values:
-- abs: Absolute value.
-- increase: Increase.
-- decrease: Decrease.', example='abs'),
-            }(name='InstanceTransferFluctuate', description='The alert configuration for the fluctuation in the number of task-to-instance transfers.'),
+              percentage?: int32(name='Percentage', description='The fluctuation percentage of transferred instances. Valid values: 1 to 100.', example='10'),
+              trend?: string(name='Trend', description='The fluctuation type of transferred instances. Valid values:
+- abs: absolute value
+- increase: increase
+- decrease: decrease', example='abs'),
+            }(name='InstanceTransferFluctuate', description='The alert configuration for the fluctuation in the number of transferred instances.'),
             timeout?: {
-              timeoutInMinutes?: int32(name='TimeoutInMinutes', description='The timeout period. Unit: minutes.', example='10'),
+              timeoutInMinutes?: int32(name='TimeoutInMinutes', description='The timeout period, in minutes.', example='10'),
             }(name='Timeout', description='The timeout alert configuration.'),
             unFinished?: {
-              unFinishedTime?: string(name='UnFinishedTime', description='The deadline for completion, in `hh:mm` format. Valid values for `hh`: 0 to 47. Valid values for `mm`: 0 to 59.', example='12:00'),
-            }(name='UnFinished', description='The settings for alerts when an instance has not finished.'),
+              unFinishedTime?: string(name='UnFinishedTime', description='The incompletion time, in the hh:mm format. The value of hh ranges from 0 to 47, and the value of mm ranges from 0 to 59.', example='12:00'),
+            }(name='UnFinished', description='The uncompleted alert configuration.'),
           }(name='Extension', description='The extension information. Some trigger conditions require configuration.'),
           target?: {
-            allowTasks?: [ long ](name='AllowTasks', description='The whitelist of monitored nodes.'),
-            ids?: [ long ](name='Ids', description='The IDs of the monitored objects.'),
+            allowTasks?: [ long ](name='AllowTasks', description='The whitelist of monitored tasks.'),
+            ids?: [ long ](name='Ids', description='The list of monitored object IDs.'),
             type?: string(name='Type', description='The monitored object type. Valid values:
-- Task: Node.
-- Baseline: Baseline.
-- Project: Workspace.
-- BizProcess: Business flow.', example='Task'),
+- Task: node
+- Baseline: baseline
+- Project: workspace
+- BizProcess: business process', example='Task'),
           }(name='Target', description='The monitored object.'),
-          type?: string(name='Type', description='The type of the alert trigger. Valid values:
-- Finished: The instance is completed.
-- UnFinished: The instance is not completed.
-- Error: An error occurs on the instance.
-- CycleUnfinished: The instance cycle is not completed.
-- Timeout: The instance times out.
-- InstanceTransferComplete: The task-to-instance transfer is completed.
-- InstanceTransferFluctuate: The number of instances fluctuates.
-- ExhaustedError: An error still occurs after automatic reruns.
-- InstanceKeyword: The error instance contains a keyword.
-- InstanceErrorCount: The number of error instances.
-- InstanceErrorPercentage: The proportion of error instances. 
-- ResourceGroupPercentage: The resource group utilization rate.
-- ResourceGroupWaitCount: The number of instances waiting for resources in the resource group.', example='Error'),
+          type?: string(name='Type', description='The alert trigger type. Valid values:
+- Finished: instance completion
+- UnFinished: instance incompletion
+- Error: instance error
+- CycleUnfinished: uncompleted instance cycle
+- Timeout: instance timeout
+- InstanceTransferComplete: completed task-to-instance transfer
+- InstanceTransferFluctuate: instance quantity fluctuation
+- ExhaustedError: error after automatic reruns
+- InstanceKeyword: keyword in errored instance
+- InstanceErrorCount: number of errored instances
+- InstanceErrorPercentage: percentage of errored instances 
+- ResourceGroupPercentage: resource group utilization rate
+- ResourceGroupWaitCount: number of instances waiting for resources in the resource group', example='Error'),
         }(name='TriggerCondition', description='The condition that triggers the alert.'),
       }
-    ](name='AlertRules', description='The list of alert rules that meet the query conditions. You can pass the `Id` of a list item to [GetAlertRule](https://api.aliyun.com/document/dataworks-public/2024-05-18/GetAlertRule) to query details such as notification configurations.'),
-    pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
+    ](name='AlertRules', description='The list of alert rules that meet the query conditions. You can pass the Id of a list item to [GetAlertRule](https://api.aliyun.com/document/dataworks-public/2024-05-18/GetAlertRule) to query details such as the notification configuration.'),
+    pageNumber?: int32(name='PageNumber', description='The page number of the requested data.', example='1'),
     pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
     totalCount?: int32(name='TotalCount', description='The total number of alert rules that meet the query conditions.', example='5'),
   }(name='PagingInfo', description='The pagination information.'),
@@ -16851,12 +17259,12 @@ async function listCrawlers(request: ListCrawlersRequest): ListCrawlersResponse 
 
 model ListCrossCloudDeploymentCandidatesRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', example='cn-shanghai', position='Host'),
-  deploymentEnvironmentId: long(name='DeploymentEnvironmentId', description='The ID of the cross-cloud deployment environment.
+  deploymentEnvironmentId: long(name='DeploymentEnvironmentId', description='The cross-cloud deployment environment ID.
 
 This parameter is required.', example='101', position='Body'),
-  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1', minimum=1, position='Body'),
+  pageNumber?: int32(name='PageNumber', description='The page number, starting from 1.', example='1', minimum=1, position='Body'),
   pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10', minimum=1, maximum=100, position='Body'),
-  projectId: long(name='ProjectId', description='The ID of the source workspace.
+  projectId: long(name='ProjectId', description='The source workspace ID.
 
 This parameter is required.', example='10000', position='Body'),
 }
@@ -16868,10 +17276,10 @@ model ListCrossCloudDeploymentCandidatesResponseBody = {
         objectId?: string(name='ObjectId', description='The ID of the object in the source workspace.', example='8600000000000000001'),
         objectName?: string(name='ObjectName', description='The name of the object.', example='Premium statistics'),
         objectType?: string(name='ObjectType', description='The registered name of the node type.', example='ODPS_SQL'),
-        objectVersion?: string(name='ObjectVersion', description='The source publish baseline version at the time of the query.', example='7'),
+        objectVersion?: string(name='ObjectVersion', description='The source release baseline version at the time of the query.', example='7'),
       }
     ](name='DeploymentCandidates', description='The cross-cloud deployment candidates.'),
-    pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1'),
+    pageNumber?: int32(name='PageNumber', description='The page number, starting from 1.', example='1'),
     pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10'),
     requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
     totalCount?: int32(name='TotalCount', description='The total number of matching records.', example='1'),
@@ -16916,10 +17324,10 @@ model ListCrossCloudDeploymentEnvironmentsResponseBody = {
     pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1'),
     pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10'),
     requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
-    totalCount?: int32(name='TotalCount', description='The total number of records that meet the query conditions.', example='1'),
+    totalCount?: int32(name='TotalCount', description='The total number of matching records.', example='1'),
   }(name='Data', description='The response data.'),
   requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
-  success?: boolean(name='Success', description='Indicates whether the API request was successful.', example='true'),
+  success?: boolean(name='Success', description='Indicates whether the API request is successful.', example='true'),
 }
 
 model ListCrossCloudDeploymentEnvironmentsResponse = {
@@ -16942,7 +17350,7 @@ model ListCrossCloudExportPipelineRunItemsRequest {
   exportPipelineRunId: string(name='ExportPipelineRunId', description='The ID of the export pipeline in the source workspace.
 
 This parameter is required.', example='91bcd889-589a-4b97-94d0-5ec2c204b47c', position='Body'),
-  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1', minimum=1, position='Body'),
+  pageNumber?: int32(name='PageNumber', description='The page number, starting from 1.', example='1', minimum=1, position='Body'),
   pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10', minimum=1, maximum=100, position='Body'),
   projectId: long(name='ProjectId', description='The ID of the source workspace.
 
@@ -16951,24 +17359,24 @@ This parameter is required.', example='10000', position='Body'),
 
 model ListCrossCloudExportPipelineRunItemsResponseBody = {
   data?: {
-    pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1'),
+    pageNumber?: int32(name='PageNumber', description='The page number, starting from 1.', example='1'),
     pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10'),
     pipelineRunItems?: [ 
       {
         changeType?: string(name='ChangeType', description='The type of the change.', example='UPDATE'),
-        errorCode?: string(name='ErrorCode', description='The error code returned when the operation fails.', example='DeploymentFailed'),
-        errorMessage?: string(name='ErrorMessage', description='The error message returned when the operation fails.', example='Deployment failed'),
+        errorCode?: string(name='ErrorCode', description='The error code returned when a failure occurs.', example='DeploymentFailed'),
+        errorMessage?: string(name='ErrorMessage', description='The error message returned when a failure occurs.', example='Deployment failed'),
         objectId?: string(name='ObjectId', description='The ID of the object in the source workspace.', example='8600000000000000001'),
         objectName?: string(name='ObjectName', description='The name of the object.', example='Premium Statistics'),
         objectType?: string(name='ObjectType', description='The registered name of the node type.', example='ODPS_SQL'),
-        objectVersion?: string(name='ObjectVersion', description='The source publish version read for the current packaging. This parameter can be empty for offline items.', example='7'),
+        objectVersion?: string(name='ObjectVersion', description='The source release version read when the package was created. This field can be empty for offline items.', example='7'),
         status?: string(name='Status', description='The packaging status of the object.', example='Success'),
       }
-    ](name='PipelineRunItems', description='The deployment items that are actually packaged from the source.'),
-    requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
-    totalCount?: int32(name='TotalCount', description='The total number of records that meet the conditions.', example='1'),
+    ](name='PipelineRunItems', description='The release items that were packaged at the source.'),
+    requestId?: string(name='RequestId', description='The ID of the request.', example='req-cross-cloud'),
+    totalCount?: int32(name='TotalCount', description='The total number of matching records.', example='1'),
   }(name='Data', description='The response data.'),
-  requestId?: string(name='RequestId', description='The request ID.', example='req-cross-cloud'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='req-cross-cloud'),
   success?: boolean(name='Success', description='Indicates whether the API request is successful.', example='true'),
 }
 
@@ -16992,7 +17400,7 @@ model ListCrossCloudImportPipelineRunItemsRequest {
   importPipelineRunId: string(name='ImportPipelineRunId', description='The ID of the import pipeline run in the destination workspace.
 
 This parameter is required.', example='d4ac6c7f-bd3a-42a9-8ed1-c17efa3ef656', position='Body'),
-  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1', minimum=1, position='Body'),
+  pageNumber?: int32(name='PageNumber', description='The page number, starting at 1.', example='1', minimum=1, position='Body'),
   pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10', minimum=1, maximum=100, position='Body'),
   projectId: long(name='ProjectId', description='The ID of the destination workspace.
 
@@ -17001,7 +17409,7 @@ This parameter is required.', example='20000', position='Body'),
 
 model ListCrossCloudImportPipelineRunItemsResponseBody = {
   data?: {
-    pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1.', example='1'),
+    pageNumber?: int32(name='PageNumber', description='The page number, starting at 1.', example='1'),
     pageSize?: int32(name='PageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10'),
     pipelineRunItems?: [ 
       {
@@ -17693,23 +18101,23 @@ model ListDataAssetTagsResponseBody = {
 - System', example='Normal'),
         createTime?: long(name='CreateTime', description='The time when the tag was created.
 
-The format is a 13-digit number, such as `1735890003000`.', example='1735890003000'),
+The value is a 13-digit number, such as `1735890003000`.', example='1735890003000'),
         createUser?: string(name='CreateUser', description='The user who created the tag.', example='12345'),
         description?: string(name='Description', description='The description.', example='This is a description'),
         key?: string(name='Key', description='The tag key.', example='key1'),
         managers?: [ string ](name='Managers', description='The list of tag administrators.'),
         modifyTime?: long(name='ModifyTime', description='The time when the tag was last modified.
 
-The format is a 13-digit number, such as `1735890003000`.', example='1735890003000'),
+The value is a 13-digit number, such as `1735890003000`.', example='1735890003000'),
         modifyUser?: string(name='ModifyUser', description='The user who last modified the tag.', example='1234'),
-        valueType?: string(name='ValueType', description='The value type of the tag.', example='String'),
+        valueType?: string(name='ValueType', description='The tag value type.', example='String'),
         values?: [ string ](name='Values', description='The list of tag values.'),
       }
     ](name='DataAssetTags', description='The list of tags.'),
     pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
     pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
     totalCount?: int32(name='TotalCount', description='The total number of entries.', example='2524'),
-  }(name='PagingInfo', description='The paginated list of tags.'),
+  }(name='PagingInfo', description='The paginated query results for the tag list.'),
   requestId?: string(name='RequestId', description='Id of the request', example='0bc1ec92159376****'),
 }
 
@@ -17720,7 +18128,7 @@ model ListDataAssetTagsResponse = {
 }
 
 /**
-  * @description Requires DataWorks Enterprise Edition or later.
+  * @description DataWorks Enterprise Edition or later is required.
   * @param request  the request parameters of ListDataAssetTags  ListDataAssetTagsRequest
   * @return ListDataAssetTagsResponse
  */
@@ -17739,22 +18147,23 @@ model ListDataAssetsRequest {
 - DataWorks table (`ACS::DataWorks::Table`)
 - DataWorks scheduled task (`ACS::DataWorks::Task`)', example='ACS::DataWorks::Task', position='Query'),
   envType?: string(name='EnvType', description='The workspace environment to which the data asset belongs. Valid values:
-- Dev: Development environment.
-- Prod: Production environment.', example='Prod', position='Query'),
+- Dev: development environment.
+- Prod: production environment.', example='Prod', position='Query'),
   name?: string(name='Name', description='The name of the asset. Fuzzy search by name is supported.', example='Asset domain name', position='Query'),
-  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1', minimum=1, maximum=200, position='Query'),
+  pageNumber?: int32(name='PageNumber', description='The page number. Page numbers start at 1. The default value is 1.', example='1', minimum=1, maximum=200, position='Query'),
   pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 10. Maximum value: 100.', example='10', minimum=1, maximum=100, position='Query'),
   projectId?: long(name='ProjectId', description='The ID of the workspace.', example='10000', position='Query'),
   tags?: [ 
     {
-      key?: string(name='Key', description='The custom tag key entered by the user.
+      key?: string(name='Key', description='The custom tag key.
 
-The key can be up to 64 characters long. It cannot start with `dw:` and can contain only Chinese characters, English letters, digits, and these special characters: `-@#*<>|[]()+=&%$!~`.', example='key'),
+The key can be up to 64 characters long and cannot start with `dw:`. It can contain only Chinese characters, English letters, digits, and the following special characters: `-@#*<>|[]()+=&%$!~`.', example='key'),
       value?: string(name='Value', description='The tag value.', example='value'),
     }
-  ](name='Tags', description='The list of tags associated with the data assets. This parameter is used to filter query results based on tags:
-- Multiple values are evaluated with an OR logical operator. For example, if you specify `["key1:v1", "key2:v1", "key3:v1"]`, the system queries data assets that contain any of the specified tags.
-- If this parameter is not specified or is left empty, no tag-based filtering is performed.', shrink='json', position='Query'),
+  ](name='Tags', description='The tags used to filter data assets.
+
+- If you specify multiple tags, a data asset is returned if it has any of them. For example, `["key1:v1", "key2:v1", "key3:v1"]` matches assets that have at least one of these three tags.
+- If you omit this parameter or leave it empty, the results are not filtered by tag.', shrink='json', position='Query'),
 }
 
 model ListDataAssetsResponseBody = {
@@ -17771,18 +18180,19 @@ model ListDataAssetsResponseBody = {
         dataAssetTagMappings?: [ 
           {
             autoTraceEnabled?: boolean(name='AutoTraceEnabled', description='Specifies whether automatic lineage backtracking is enabled.', example='false'),
-            creator?: string(name='Creator', description='The creator of the mapping relationship between the data asset and the tag.', example='12345'),
+            creator?: string(name='Creator', description='The user who created the mapping between the data asset and the tag.', example='12345'),
             dataAssetId?: string(name='DataAssetId', description='The ID of the data asset.', example='7259557313'),
             key?: string(name='Key', description='The tag key.', example='key'),
             tagSource?: string(name='TagSource', description='The source of the relationship between the data asset and the tag. Valid values:
+
 - System: The relationship is generated by operations in the data asset governance system.
 - UserDefined: The relationship is manually created by the user.', example='UserDefined'),
             value?: string(name='Value', description='The tag value.', example='value'),
           }
         ](name='DataAssetTagMappings', description='The list of tags associated with the data asset.'),
         envType?: string(name='EnvType', description='The workspace environment to which the data asset belongs. Valid values:
-- Dev: Development environment.
-- Prod: Production environment.', example='Prod'),
+- Dev: development environment.
+- Prod: production environment.', example='Prod'),
         id?: string(name='Id', description='The ID of the data asset.', example='7259557313'),
         name?: string(name='Name', description='The name of the data asset.', example='ali_cn_es_gfn'),
         projectId?: long(name='ProjectId', description='The ID of the DataWorks workspace.', example='54275'),
@@ -17796,7 +18206,7 @@ model ListDataAssetsResponseBody = {
     pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
     totalCount?: int32(name='TotalCount', description='The total number of entries.', example='100'),
   }(name='PagingInfo', description='The pagination information.'),
-  requestId?: string(name='RequestId', description='Id of the request', example='0bc1ec92159376'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='0bc1ec92159376'),
 }
 
 model ListDataAssetsResponse = {
@@ -17806,7 +18216,7 @@ model ListDataAssetsResponse = {
 }
 
 /**
-  * @description You must purchase DataWorks Enterprise Edition or a later edition to use this feature.
+  * @description You must purchase DataWorks Enterprise Edition or higher to use this feature.
   * @param request  the request parameters of ListDataAssets  ListDataAssetsRequest
   * @return ListDataAssetsResponse
  */
@@ -18815,6 +19225,51 @@ async function listDataSourceSharedRules(request: ListDataSourceSharedRulesReque
   return @handler.do('RPC', 'ListDataSourceSharedRules', 'GET', '/', 'json', false, 'json', request);
 }
 
+model ListDataSourceTablesRequest {
+  regionId?: string(name='RegionId', position='Host'),
+  dataSourceId: long(name='DataSourceId', description='This parameter is required.', example='144544', position='Body'),
+  database?: string(name='Database', example='test_db_1', position='Body'),
+  pageNumber?: long(name='PageNumber', example='1', position='Body'),
+  pageSize?: long(name='PageSize', example='10', position='Body'),
+  projectId: long(name='ProjectId', description='This parameter is required.', example='1000011', position='Body'),
+  resourceGroupId: string(name='ResourceGroupId', description='This parameter is required.', example='Serverless_res_group_524257424564736_6831777003****', position='Body'),
+  schema?: string(name='Schema', example='test_schema_1', position='Body'),
+  table?: string(name='Table', example='test_table_1', position='Body'),
+}
+
+model ListDataSourceTablesResponseBody = {
+  pagingInfo?: {
+    dataSourceTables?: [ 
+      {
+        database?: string(name='Database', example='test_database_1'),
+        schema?: string(name='Schema', example='test_schema_1'),
+        table?: string(name='Table', example='test_table_1'),
+      }
+    ](name='DataSourceTables'),
+    pageNumber?: long(name='PageNumber', example='1'),
+    pageSize?: long(name='PageSize', example='10'),
+    totalCount?: long(name='TotalCount', example='1'),
+  }(name='PagingInfo'),
+  requestId?: string(name='RequestId', example='0000-ABCD-EFG****'),
+}
+
+model ListDataSourceTablesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListDataSourceTablesResponseBody(name='body'),
+}
+
+/**
+  * @description ## 请求说明
+  * 通过提供DataWorks工作空间ID、数据源ID以及资源组唯一标识等参数，可以查询到相关的数据集成同步表信息。支持通过过滤条件（如数据库名、schema名或表名）进一步筛选结果。默认情况下，每页显示10条记录。
+  * @param request  the request parameters of ListDataSourceTables  ListDataSourceTablesRequest
+  * @return ListDataSourceTablesResponse
+ */
+async function listDataSourceTables(request: ListDataSourceTablesRequest): ListDataSourceTablesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListDataSourceTables', 'POST', '/', 'json', true, 'form', request);
+}
+
 model ListDataSourcesRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   envType?: string(name='EnvType', description='The environment type of the data source. Valid values:
@@ -19675,6 +20130,56 @@ async function listDownstreamTasks(request: ListDownstreamTasksRequest): ListDow
   return @handler.do('RPC', 'ListDownstreamTasks', 'GET', '/', 'json', false, 'json', request);
 }
 
+model ListEnabledExtensionsForProjectRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  eventCode: string(name='EventCode', description='The extension point event code. You can obtain it from Extension.BindEventList returned by GetExtension, or see [Extension point event codes](https://www.alibabacloud.com/help/en/dataworks/user-guide/formats-of-event-messages-sent-to-eventbridge).
+
+This parameter is required.', example='commit-file', position='Body'),
+  fileType?: string(name='FileType', description='The code type of the file, passed as a string. For example, pass 10 for an ODPS SQL node. If specified, the system filters the extensions based on the file type rules configured for the event. If not specified, file type filtering is skipped. For valid values, see [Node types](https://www.alibabacloud.com/help/en/dataworks/user-guide/dataworks-nodes).', example='10', position='Body'),
+  projectId: long(name='ProjectId', description='The ID of the target workspace. The value must be a positive integer. You can view it in the workspace list in the DataWorks console.
+
+This parameter is required.', example='123456', minimum=1, position='Body'),
+}
+
+model ListEnabledExtensionsForProjectResponseBody = {
+  extensions?: [ 
+    {
+      createUser?: string(name='CreateUser', description='The ID of the user who created the extension.', example='21323672****5500'),
+      extensionCode?: string(name='ExtensionCode', description='The unique code of the extension. You can use this value to verify the query results after enabling or disabling the extension.', example='a12bc3456789426e9f013ab456789def'),
+      extensionDesc?: string(name='ExtensionDesc', description='The description of the extension.', example='Checks whether the code complies with team specifications before submitting an SQL file'),
+      extensionName?: string(name='ExtensionName', description='The name of the extension.', example='SQL submission specification check'),
+      modifyUser?: string(name='ModifyUser', description='The ID of the user who last modified the extension. This field may not be returned if the modifier information is not provided.', example='21323672****5501'),
+      owner?: string(name='Owner', description='The user ID of the extension owner.', example='21323672****5500'),
+      parameterSetting?: string(name='ParameterSetting', description='The parameter settings of the extension. This field may not be returned when querying the list of effective extensions. To view the settings, call GetExtension.', example='extension.project.disabled=123458'),
+      tenantId?: long(name='TenantId', description='The ID of the tenant to which the extension belongs.', example='123456789012345'),
+    }
+  ](name='Extensions', description='The list of extensions that take effect under the specified conditions. An empty array is returned if no matches are found.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. Provide this value when troubleshooting issues.', example='4BFA702A-9F6B-4ACF-81B5-0E6EF10EE825'),
+}
+
+model ListEnabledExtensionsForProjectResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListEnabledExtensionsForProjectResponseBody(name='body'),
+}
+
+/**
+  * @description The minimum edition required for this query operation is DataWorks Basic Edition. Before using custom extensions, make sure that the target region supports this feature and that you have activated [DataWorks Enterprise Edition](https://www.alibabacloud.com/help/en/dataworks/user-guide/differences-among-dataworks-editions).
+  * The caller must have access to the target workspace. To query extensions that take effect when a file is submitted, set EventCode to commit-file. To query extensions that take effect when code is run, use run-file. The query results for the same workspace may vary depending on the event. To verify the bindings of a specific workspace, use a workspace-level event.
+  * - The results may include system extensions and custom extensions, depending on the DataWorks edition, the online status of the extensions, the event scope, and the applicable scope. When a tenant-level event is passed, you must still provide ProjectId, and the system queries based on the tenant scope.
+  * - This operation filters a maximum of 1,000 candidate records and does not support pagination. An empty array only indicates that no effective extensions match the current query conditions. It cannot be used to determine whether extensions are effective for other events or file types.
+  * - After you enable or disable an extension, there may be a short delay in the query results. To confirm the operation result, call ListEnabledExtensionsForProject again after a period of time. Use the same query conditions and verify the target extension by ExtensionCode.
+  * **FAQ and troubleshooting**
+  * - If MissingEventCode or MissingProjectId is returned, provide the corresponding required parameters.
+  * - If InvalidProjectId is returned, check whether the workspace ID is a positive integer. If 1100010003 is returned, verify the event code and its applicable scope first.
+  * @param request  the request parameters of ListEnabledExtensionsForProject  ListEnabledExtensionsForProjectRequest
+  * @return ListEnabledExtensionsForProjectResponse
+ */
+async function listEnabledExtensionsForProject(request: ListEnabledExtensionsForProjectRequest): ListEnabledExtensionsForProjectResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListEnabledExtensionsForProject', 'POST', '/', 'json', true, 'form', request);
+}
+
 model ListEntitiesInMetaCollectionRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   entityDescription?: string(name='EntityDescription', description='The description specified when the entity was added to the collection. Supports fuzzy matching. Valid only for the album type.', example='test', position='Query'),
@@ -19731,6 +20236,67 @@ model ListEntitiesInMetaCollectionResponse = {
 async function listEntitiesInMetaCollection(request: ListEntitiesInMetaCollectionRequest): ListEntitiesInMetaCollectionResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'ListEntitiesInMetaCollection', 'GET', '/', 'json', false, 'json', request);
+}
+
+model ListExtensionsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  pageNumber?: int32(name='PageNumber', description='The page number to query. Pages start from 1. Default value: 1.', example='1', minimum=1, position='Body'),
+  pageSize?: int32(name='PageSize', description='The maximum number of records to return per page. Valid values: 1 to 100. Default value: 10.', example='10', minimum=1, maximum=100, position='Body'),
+}
+
+model ListExtensionsResponseBody = {
+  pagingInfo?: {
+    extensions?: [ 
+      {
+        bindEventList?: [ 
+          {
+            eventCode?: string(name='EventCode', description='The code of the extension point event. You can use this value as the EventCode parameter for ListEnabledExtensionsForProject.', example='commit-file'),
+            eventName?: string(name='EventName', description='The name of the extension point event.', example='File submission pre-event'),
+          }
+        ](name='BindEventList', description='The list of extension point events bound to the extension.'),
+        extensionCode?: string(name='ExtensionCode', description='The unique code of the extension. You can use this code to query details or enable and disable the extension in a workspace.', example='a12bc3456789426e9f013ab456789def'),
+        extensionDesc?: string(name='ExtensionDesc', description='The description of the extension.', example='Check whether the code meets team specifications before submitting an SQL file'),
+        extensionName?: string(name='ExtensionName', description='The name of the extension.', example='SQL submission specification check'),
+        owner?: string(name='Owner', description='The user ID of the extension owner.', example='21323672****5500'),
+        status?: int32(name='Status', description='The status of the extension. Valid values:
+- 0: testing.
+- 1: online.
+- 2: disabled.
+- 3: invalid.
+- 4: under approval.
+- 5: approved.
+- 6: rejected.
+To query the effective status in a workspace, call ListEnabledExtensionsForProject.', example='1'),
+      }
+    ](name='Extensions', description='The list of custom extensions on the current page. An empty array is returned if the page number exceeds the total number of pages.'),
+    pageNumber?: int32(name='PageNumber', description='The current page number.', example='1'),
+    pageSize?: int32(name='PageSize', description='The maximum number of records returned per page.', example='10'),
+    totalCount?: int32(name='TotalCount', description='The total number of custom extensions that meet the query conditions across all pages.', example='1'),
+  }(name='PagingInfo', description='The paginated results of custom extensions.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. Provide this value when you troubleshoot issues.', example='4BFA702A-9F6B-4ACF-81B5-0E6EF10EE821'),
+}
+
+model ListExtensionsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListExtensionsResponseBody(name='body'),
+}
+
+/**
+  * @description The minimum edition required for this query operation is DataWorks Basic Edition. Before you use custom extensions, make sure that the target region supports this feature and that you have activated [DataWorks Enterprise Edition](https://www.alibabacloud.com/help/en/dataworks/user-guide/differences-among-dataworks-editions).
+  * Before enabling an extension, retrieve the paginated list, find the target extension by name in the returned results, and record ExtensionCode and EventCode in BindEventList.
+  * - Call GetExtension and pass ExtensionCode to view the detailed configurations of the extension. Status=1 indicates that the extension is online. You must still separately verify whether it is enabled in the workspace.
+  * - Call ListEnabledExtensionsForProject and pass the workspace ID and EventCode to check whether the extension takes effect for the specified event. The query scope of this operation also includes eligible system extensions.
+  * - To traverse the list, keep PageSize fixed and query page by page starting from page 1. Stop the query when PageNumber × PageSize is greater than or equal to PagingInfo.TotalCount.
+  * **FAQ and troubleshooting**
+  * - If InvalidPageNumber is returned, set PageNumber to a positive integer starting from 1.
+  * - If InvalidPageSize is returned, adjust PageSize to a value from 1 to 100.
+  * @param request  the request parameters of ListExtensions  ListExtensionsRequest
+  * @return ListExtensionsResponse
+ */
+async function listExtensions(request: ListExtensionsRequest): ListExtensionsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListExtensions', 'POST', '/', 'json', true, 'form', request);
 }
 
 model ListFileVersionsRequest {
@@ -26651,9 +27217,9 @@ model SetAgentSessionConfigRequest {
   id?: string(name='Id', description='The ID of the caller request.', example='session-config-set-001', position='Body'),
   jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC version.', example='2.0', position='Body'),
   params: {
-    mode?: string(name='Mode', description='Optional. The target execution mode. Valid values: plan, default, auto-edit, auto, and yolo. The actual valid values depend on the modes allowed for the current session.', example='plan'),
-    modelId?: string(name='ModelId', description='The ID of the target model. Specify a model ID supported by the current session.', example='qwen3.8-max'),
-    reasoningEffort?: string(name='ReasoningEffort', description='Optional. The target reasoning effort. You can call ListAgentModels to query the reasoning effort levels supported by the target model. If you set this parameter to default, the default value of the model is used.', example='medium'),
+    mode?: string(name='Mode', description='Optional. Specify `plan`, `default`, `auto-edit`, `auto`, or `yolo`, subject to the modes allowed by the current session.', example='plan'),
+    modelId?: string(name='ModelId', description='The ID of a model supported by the current session.', example='qwen3.8-max'),
+    reasoningEffort?: string(name='ReasoningEffort', description='Optional. Call `ListAgentModels` to see the reasoning effort levels supported by the target model. Use `default` to apply the model\\"s default level.', example='medium'),
     sessionId: string(name='SessionId', description='The session ID returned by CreateAgentSession.
 
 This parameter is required.', example='4a2b5e2f-1385-4b0b-84bc-79c8f20c9ba3'),
@@ -26669,23 +27235,23 @@ model SetAgentSessionConfigResponseBody = {
     result?: {
       configOptions?: [ 
         {
-          category?: string(name='Category', description='The UI category. mode indicates the execution mode, and thought_level indicates the reasoning effort. This field is used only for display grouping.', example='mode'),
-          currentValue?: string(name='CurrentValue', description='The current selected value. This value is consistent with the corresponding effective field in the same response.', example='plan'),
-          id?: string(name='Id', description='The configuration ID. mode corresponds to Mode, and reasoningEffort corresponds to ReasoningEffort. Unrecognized IDs are ignored.', example='mode'),
+          category?: string(name='Category', description='The value mode indicates the execution mode, and thought_level indicates the reasoning effort. This field is used only for display grouping.', example='mode'),
+          currentValue?: string(name='CurrentValue', description='Matches the corresponding active setting in the same response.', example='plan'),
+          id?: string(name='Id', description='The value mode corresponds to Mode, and reasoningEffort corresponds to ReasoningEffort. Unrecognized IDs are ignored.', example='mode'),
           options?: [ 
             {
-              name?: string(name='Name', description='The display name. This field is used only for display purposes. If no name is provided at runtime, the candidate value is used.', example='Plan'),
-              value?: string(name='Value', description='The candidate value. Pass this value to the corresponding Mode or ReasoningEffort field during configuration.', example='plan'),
+              name?: string(name='Name', description='Used only for display. If no name is provided at runtime, the candidate value is used.', example='Plan'),
+              value?: string(name='Value', description='Pass this value to the corresponding Mode or ReasoningEffort field when setting the configuration.', example='plan'),
             }
-          ](name='Options', description='The candidate options for the current session. The options are returned in the runtime order and are still verified by the server during actual configuration.'),
-          type?: string(name='Type', description='The configuration type. A value of select indicates single selection from candidate values.', example='select'),
+          ](name='Options', description='Returned in the runtime order. The actual settings are still verified by the server.'),
+          type?: string(name='Type', description='The value select indicates single selection from candidate values.', example='select'),
         }
-      ](name='ConfigOptions', description='The modes and reasoning effort levels reported by the current runtime and supported by the operation. These options vary with the model. If no complete candidates are available, the corresponding items are omitted. If all items are missing, this field is omitted. Refresh the options based on the latest response each time. To query model candidates, call ListAgentModels.'),
-      mode?: string(name='Mode', description='The current execution mode. This field is omitted if the value is not provided at runtime.', example='plan'),
-      modelId?: string(name='ModelId', description='The ID of the effective model. This value corresponds to the ModelId returned by ListAgentModels. When specifying a model in InitialConfigOptions, set the Model field to this value.', example='qwen3.8-max'),
-      reasoningEffort?: string(name='ReasoningEffort', description='The effective reasoning effort. This field is omitted if the value is not provided at runtime. After a model switch, the actual value returned in this response prevails.', example='medium'),
-    }(name='Result', description='The current session configuration.'),
-    timestamp?: long(name='Timestamp', description='The UNIX timestamp. Unit: milliseconds.', example='1789549200000'),
+      ](name='ConfigOptions', description='The modes and reasoning efforts reported by the current runtime and supported by the operation. These options vary with the model. If no complete candidates are available, the corresponding items are omitted. If all items are missing, this field is omitted. Refresh this field based on the latest response each time. To query model candidates, call ListAgentModels.'),
+      mode?: string(name='Mode', description='Omitted if the value is not provided at runtime.', example='plan'),
+      modelId?: string(name='ModelId', description='The model ID corresponding to the ModelId returned by ListAgentModels. When specifying a model in InitialConfigOptions, set the Model field to this value.', example='qwen3.8-max'),
+      reasoningEffort?: string(name='ReasoningEffort', description='Omitted if the value is not provided at runtime. After a model switch, the actual value returned in this response prevails.', example='medium'),
+    }(name='Result', description='The current configuration of the session.'),
+    timestamp?: long(name='Timestamp', description='The Unix timestamp in milliseconds.', example='1789549200000'),
   }(name='JsonRpcResponse', description='The JSON-RPC response.'),
   requestId?: string(name='RequestId', description='The request ID.', example='01A0B6E0-E005-1465-B5DE-5CD17677426F'),
 }
@@ -26697,7 +27263,7 @@ model SetAgentSessionConfigResponse = {
 }
 
 /**
-  * @description Updates the runtime configurations of a ready and idle session. You must specify at least one of ModelId, Mode, or ReasoningEffort. An empty update returns INVALID_SESSION_INITIAL_CONFIG. Omitted fields or fields containing only whitespace do not trigger corresponding updates. This operation updates only runtime configurations and does not save session preferences. Existing configurations may be reapplied during subsequent prompts or session resumptions. Therefore, this operation does not return the save warnings of the legacy model setting operation. Multi-field updates do not guarantee a full rollback. If the update fails, returns SESSION_CONFIG_CHANGE_OUTCOME_UNKNOWN, or times out, call GetAgentSessionConfig to verify the actual values and resubmit the ineffective fields as needed.
+  * @description Updates the runtime configuration of a ready and idle session. Specify at least one of `ModelId`, `Mode`, or `ReasoningEffort`. An empty update returns `INVALID_SESSION_INITIAL_CONFIG`. A field that is omitted or contains only whitespace does not trigger an update to that setting. This operation updates only the runtime configuration and does not save session preferences. Existing settings may be reapplied when you send a subsequent prompt or resume the session. Therefore, this operation does not return the save warnings from the legacy model-setting operation. Updates to multiple fields may not be rolled back in full. If an update fails, returns `SESSION_CONFIG_CHANGE_OUTCOME_UNKNOWN`, or times out, call `GetAgentSessionConfig` to check the actual values. Then resubmit any fields whose updates did not take effect, as needed.
   * @param request  the request parameters of SetAgentSessionConfig  SetAgentSessionConfigRequest
   * @return SetAgentSessionConfigResponse
  */
@@ -26709,12 +27275,12 @@ async function setAgentSessionConfig(request: SetAgentSessionConfigRequest): Set
 model SetSuccessTaskInstancesRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   comment?: string(name='Comment', description='The comment.', example='this is a comment', position='Body'),
-  ids?: [ long ](name='Ids', description='The IDs of the task instances to be marked as successful. You can specify up to 100 IDs at a time. You can obtain the IDs from the `PagingInfo.TaskInstances[].Id` parameter returned by the [ListTaskInstances](https://api.aliyun.com/document/dataworks-public/2024-05-18/ListTaskInstances) operation.', shrink='json', position='Body'),
+  ids?: [ long ](name='Ids', description='The list of task instance IDs to be marked as successful. You can specify up to 100 IDs at a time. You can obtain the IDs from the `PagingInfo.TaskInstances[].Id` field in the response to the [ListTaskInstances](https://api.aliyun.com/document/dataworks-public/2024-05-18/ListTaskInstances) operation.', shrink='json', position='Body'),
 }
 
 model SetSuccessTaskInstancesResponseBody = {
   requestId?: string(name='RequestId', description='The ID of the request. You can use the ID to locate logs and troubleshoot issues.', example='22C97E95-F023-56B5-8852-B1A77A17****'),
-  successInfo?: map[string]SuccessInfoValue(name='SuccessInfo', description='The batch results keyed by task instance ID. In each result, `Success` indicates whether the instance was marked as successful. If an operation fails for an instance, see its `Message` field.', example='{"10001": {"Success": false, "Message": "The instance does not exist."}}'),
+  successInfo?: map[string]SuccessInfoValue(name='SuccessInfo', description='The results of the batch operation, with task instance IDs as keys. The `Success` field in each item indicates whether the instance was marked as successful. If the operation fails, you can view the `Message` field for details.', example='{"10001": {"Success": false, "Message": "The instance does not exist."}}'),
 }
 
 model SetSuccessTaskInstancesResponse = {
@@ -26724,7 +27290,7 @@ model SetSuccessTaskInstancesResponse = {
 }
 
 /**
-  * @description You must purchase DataWorks Basic Edition or later to use this operation.
+  * @description You must purchase DataWorks Basic Edition or a higher edition to use this operation.
   * @param request  the request parameters of SetSuccessTaskInstances  SetSuccessTaskInstancesRequest
   * @return SetSuccessTaskInstancesResponse
  */
@@ -28015,7 +28581,7 @@ model UpdateCrawlerRequest {
   id: long(name='Id', description='The ID of the metadata crawler. You can call ListCrawlers to query crawler IDs.
 
 This parameter is required.', example='1234', position='Body'),
-  options?: map[string]string(name='Options', description='The extension configurations for the crawler type. Only the specified configuration items are updated. Unspecified configuration items remain unchanged. The supported keys and values are determined by the SupportedOptionKeys returned by GetCrawlerTypeCapabilities.', example='{"CollectRecyclebin":"false"}', shrink='json', position='Body'),
+  options?: map[string]string(name='Options', description='The extension configurations for the crawler type. Only the specified configuration items are updated. Unspecified configuration items remain unchanged. The supported keys and values are determined by the SupportedOptionKeys returned by GetCrawlerTypeCapabilities.', shrink='json', position='Body'),
   resourceGroupId?: string(name='ResourceGroupId', description='The ID of the Serverless 2.0 resource group used to run the collection task. Whether this parameter is supported and whether it is required depend on the capabilities returned by GetCrawlerTypeCapabilities. If this parameter is not specified, the existing value remains unchanged.', example='Serverless_res_group_1234567890123456_1234567890', position='Body'),
   scheduleConfig?: {
     cronExpress?: string(name='CronExpress', description='The six-field cron expression for periodic scheduling. This parameter is required when Type is set to NORMAL. The seconds field must be 0, and the scheduling frequency cannot exceed once per hour.', example='0 0 2 ? * *'),
@@ -28203,9 +28769,9 @@ async function updateDIAlarmRule(request: UpdateDIAlarmRuleRequest): UpdateDIAla
 
 model UpdateDIJobRequest {
   regionId?: string(name='RegionId', position='Host'),
-  DIJobId?: long(name='DIJobId', description='This parameter is deprecated. Use the `Id` parameter instead.', example='11588', deprecated='true', position='Query'),
-  description?: string(name='Description', description='The description of the synchronization job.', example='DI Job Demo', position='Body'),
-  fileSpec?: string(name='FileSpec', description='The job configuration in script mode.', example='{
+  DIJobId?: long(name='DIJobId', description='**[Deprecated]** Use the Id parameter instead.', example='11588', deprecated='true', position='Query'),
+  description?: string(name='Description', description='The description of the task.', example='DI Job Demo', position='Body'),
+  fileSpec?: string(name='FileSpec', description='The code content in script mode.', example='{
     "resourceSettings": {
         "realtimeResourceSettings": {
             "requestedCu": 2,
@@ -28387,28 +28953,23 @@ COMMIT;
     ],
     "sourceDataSourceType": "Hologres"
 }', position='Body'),
-  id?: long(name='Id', description='The ID of the synchronization job.', example='11588', position='Query'),
+  id?: long(name='Id', description='The task ID. You must specify at least one of Id and DIJobId. DIJobId is deprecated, so we recommend that you use Id. You can obtain the task ID from `DIJobs[].Id` returned by calling the ListDIJobs operation with the ProjectId parameter specified.', example='11588', position='Query'),
   jobSettings?: {
-    channelSettings?: string(name='ChannelSettings', description='The job settings for specific data synchronization channels. You can apply special configurations to certain channels. Currently, `Holo2Holo` (synchronization from Hologres to Hologres) and `Holo2Kafka` (synchronization from Hologres to Kafka) are supported.
+    channelSettings?: string(name='ChannelSettings', description='The channel-related task settings. You can configure specific channels. Currently, Holo2Holo (synchronization from Hologres to Hologres) and Holo2Kafka (synchronization from Hologres to Kafka) are supported.
 
-1. `Holo2Kafka`
+1. Holo2Kafka
+- Example: {"destinationChannelSettings":{"kafkaClientProperties":[{"key":"linger.ms","value":"100"}],"keyColumns":["col3"],"writeMode":"canal"}}
+- kafkaClientProperties: the Kafka producer parameters used when writing data to Kafka.
+- keyColumns: the columns whose values are written to Kafka.
+- writeMode: the Kafka write format. Valid values: json and canal.
+2. Holo2Holo
+- Example: {"destinationChannelSettings":{"conflictMode":"replace","dynamicColumnAction":"replay","writeMode":"replay"}}
 
-- Example: `{"destinationChannelSettings":{"kafkaClientProperties":[{"key":"linger.ms","value":"100"}],"keyColumns":["col3"],"writeMode":"canal"}}`
-  `kafkaClientProperties`: The Kafka producer parameters used when writing to Kafka.
+- conflictMode: the conflict handling policy when writing data to Hologres. Valid values: replace (overwrite) and ignore (ignore the conflict).
 
-- `keyColumns`: The columns whose values are written to the key of a Kafka message.
+- writeMode: the method used to write data to Hologres. Valid values: replay (replay) and insert (insert).
 
-- `writeMode`: The format for writing data to Kafka. Valid values: `json` and `canal`.
-
-2. `Holo2Holo`
-
-- Example: `{"destinationChannelSettings":{"conflictMode":"replace","dynamicColumnAction":"replay","writeMode":"replay"}}`
-
-- `conflictMode`: The conflict handling policy for writing data to Hologres. Valid values: `replace` (overwrite) and `ignore` (ignore).
-
-- `writeMode`: The method for writing data to Hologres. Valid values: `replay` and `insert`.
-
-- `dynamicColumnAction`: The action for handling dynamic columns when writing data to Hologres. Valid values: `replay`, `insert`, and `ignore`.', example='{
+- dynamicColumnAction: the method used to write dynamic columns to Hologres. Valid values: replay (replay), insert (insert), and ignore (ignore).', example='{
       "structInfo": "MANAGED",
       "storageType": "TEXTFILE",
       "writeMode": "APPEND",
@@ -28423,234 +28984,161 @@ COMMIT;
 }'),
     columnDataTypeSettings?: [ 
       {
-        destinationDataType?: string(name='DestinationDataType', description='The destination data type. Examples: `bigint`, `boolean`, `string`, `text`, `datetime`, `timestamp`, `decimal`, and `binary`. The supported data types depend on the destination data source.', example='text'),
-        sourceDataType?: string(name='SourceDataType', description='The source data type. Examples: `bigint`, `boolean`, `string`, `text`, `datetime`, `timestamp`, `decimal`, and `binary`. The supported data types depend on the source data source.', example='bigint'),
+        destinationDataType?: string(name='DestinationDataType', description='The destination data type, such as bigint, boolean, string, text, datetime, timestamp, decimal, and binary. The supported data types vary based on the data source type.', example='text'),
+        sourceDataType?: string(name='SourceDataType', description='The source data type, such as bigint, boolean, string, text, datetime, timestamp, decimal, and binary. The supported data types vary based on the data source type.', example='bigint'),
       }
-    ](name='ColumnDataTypeSettings', description='An array of column data type mappings.
+    ](name='ColumnDataTypeSettings', description='The column data type mapping array.
 
 > ["ColumnDataTypeSettings":[ { "SourceDataType":"Bigint", "DestinationDataType":"Text" } ]'),
     cycleScheduleSettings?: {
       scheduleParameters?: string(name='ScheduleParameters', description='The scheduling parameters.', example='bizdate=$bizdate'),
-    }(name='CycleScheduleSettings', description='The settings for periodic scheduling.'),
+    }(name='CycleScheduleSettings', description='The periodic scheduling settings.'),
     ddlHandlingSettings?: [ 
       {
         action?: string(name='Action', description='The handling action. Valid values:
 
+- Ignore: ignores the DDL operation.
+- Critical: reports an error.
+- Normal: processes the DDL operation normally.', example='Critical'),
+        type?: string(name='Type', description='The DDL type. Valid values:
 
-
-
-- `Ignore`: Ignores the DDL message.
-- `Critical`: Reports an error.
-- `Normal`: Processes the DDL message normally.', example='Critical'),
-        type?: string(name='Type', description='The DDL type. Valid values: RenameColumn (rename a column), ModifyColumn (modify a column), CreateTable (create a table), TruncateTable (clear a table), DropTable (delete a table), DropColumn (delete a column), and AddColumn (add a column).', example='AddColumn'),
+- RenameColumn: renames a column.
+- ModifyColumn: modifies a column.
+- CreateTable: creates a table.
+- TruncateTable: truncates a table.
+- DropTable: drops a table.
+- DropColumn: drops a column.
+- AddColumn: adds a column.', example='AddColumn'),
       }
-    ](name='DdlHandlingSettings', description='An array of DDL handling settings.
+    ](name='DdlHandlingSettings', description='The DDL handling settings array.
+
 
 > ["DDLHandlingSettings":[ { "Type":"Insert", "Action":"Normal" } ]'),
     runtimeSettings?: [ 
       {
-        name?: string(name='Name', description='The name of the setting. Valid values:
+        name?: string(name='Name', description='The setting name. Valid values:
 
-- `src.offline.datasource.max.connection`: The maximum number of concurrent connections to the source for an offline synchronization job.
-
-- `dst.offline.truncate`: Specifies whether to truncate the destination table before an offline synchronization job.
-
-- `runtime.offline.speed.limit.enable`: Specifies whether to enable speed limiting for an offline synchronization job.
-
-- `runtime.offline.concurrent`: The concurrency level for an offline synchronization job.
-
-- `runtime.enable.auto.create.schema`: Specifies whether to automatically create a schema at the destination.
-
-- `runtime.realtime.concurrent`: The concurrency level for a real-time synchronization job.
-
-- `runtime.realtime.failover.minute.dataxcdc`: The number of minutes to wait before a failover retry.
-
-- `runtime.realtime.failover.times.dataxcdc`: The number of failover retries.', example='src.offline.datasource.max.connection'),
-        value?: string(name='Value', description='The value of the setting.', example='1'),
+- src.offline.datasource.max.connection: the maximum number of connections to the source for offline batch tasks.
+- dst.offline.truncate: specifies whether to truncate the destination table.
+- runtime.offline.speed.limit.enable: specifies whether to enable throttling for offline batch tasks.
+- runtime.offline.concurrent: the concurrency of offline batch synchronization tasks.
+- runtime.enable.auto.create.schema: specifies whether to automatically create a schema at the destination.
+- runtime.realtime.concurrent: the concurrency of real-time tasks.
+- runtime.realtime.failover.minute.dataxcdc: the wait time in minutes before restarting after a failover failure.
+- runtime.realtime.failover.times.dataxcdc: the number of restart attempts after a failover failure.', example='src.offline.datasource.max.connection'),
+        value?: string(name='Value', description='The setting value.', example='1'),
       }
     ](name='RuntimeSettings', description='The runtime settings.'),
-  }(name='JobSettings', description='The settings for the synchronization job. This includes DDL handling settings, data type mappings for columns between the source and destination, and runtime parameters.', shrink='json', position='Body'),
-  owner?: string(name='Owner', description='The owner of the synchronization job.', example='95279527', position='Query'),
-  projectId?: long(name='ProjectId', description='The ID of the DataWorks workspace. You can call the [ListProjects](https://help.aliyun.com/document_detail/178393.html) operation to get the workspace ID.', example='10000', position='Query'),
+  }(name='JobSettings', description='The settings at the synchronization task level, including DDL handling policies, column data type mapping policies between the source and destination, and task runtime parameters.', shrink='json', position='Body'),
+  owner?: string(name='Owner', description='The owner of the task.', example='95279527', position='Query'),
+  projectId?: long(name='ProjectId', description='The DataWorks workspace ID. You can obtain the workspace ID by calling the [ListProjects](https://help.aliyun.com/document_detail/178393.html) operation.', example='10000', position='Query'),
   resourceSettings?: {
     offlineResourceSettings?: {
-      requestedCu?: double(name='RequestedCu', description='The number of CUs for the Data Integration resource group used by the offline synchronization job.', example='2'),
-      resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the Data Integration resource group used by the offline synchronization job.', example='S_res_group_111_222'),
-    }(name='OfflineResourceSettings', description='The resource settings for the offline synchronization job.'),
+      requestedCu?: double(name='RequestedCu', description='The number of CUs of the Data Integration resource group used for offline synchronization.', example='2'),
+      resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the Data Integration resource group used for offline synchronization.', example='S_res_group_111_222'),
+    }(name='OfflineResourceSettings', description='The offline synchronization resources.'),
     realtimeResourceSettings?: {
-      requestedCu?: double(name='RequestedCu', description='The number of CUs for the Data Integration resource group used by the real-time synchronization job.', example='2'),
-      resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the Data Integration resource group used by the real-time synchronization job.', example='S_res_group_111_222'),
-    }(name='RealtimeResourceSettings', description='The resource settings for the real-time synchronization job.'),
+      requestedCu?: double(name='RequestedCu', description='The number of CUs of the Data Integration resource group used for real-time synchronization.', example='2'),
+      resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the Data Integration resource group used for real-time synchronization.', example='S_res_group_111_222'),
+    }(name='RealtimeResourceSettings', description='The real-time synchronization resources.'),
     scheduleResourceSettings?: {
-      requestedCu?: double(name='RequestedCu', description='The number of CUs for the scheduling resource group used by the offline synchronization job.', example='2'),
-      resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the scheduling resource group used by the offline synchronization job.', example='S_res_group_222_333'),
-    }(name='ScheduleResourceSettings', description='The scheduling resource settings.'),
-  }(name='ResourceSettings', description='The resource settings.', shrink='json', position='Body'),
+      requestedCu?: double(name='RequestedCu', description='The number of CUs of the scheduling resource group used for the offline synchronization task.', example='2'),
+      resourceGroupIdentifier?: string(name='ResourceGroupIdentifier', description='The name of the scheduling resource group used for the offline synchronization task.', example='S_res_group_222_333'),
+    }(name='ScheduleResourceSettings', description='The scheduling resources.'),
+  }(name='ResourceSettings', description='The resource settings. This parameter is required for update operations. If this parameter is not provided, the API returns a 400 error. The ResourceGroupIdentifier must belong to a resource group visible in the workspace where the task resides. You can obtain valid values by calling the ListResourceGroups operation with the ProjectId parameter specified. If the resource group is not within the visible scope, the API returns a 400 error.', shrink='json', position='Body'),
   tableMappings?: [ 
     {
       sourceObjectSelectionRules?: [ 
         {
-          action?: string(name='Action', description='The selection action. Valid values: `Include` and `Exclude`.', example='Include'),
+          action?: string(name='Action', description='The selection action. Valid values: Include and Exclude.', example='Include'),
           expression?: string(name='Expression', description='The expression.', example='mysql_table_1'),
-          expressionType?: string(name='ExpressionType', description='The type of the expression. Valid values: `Exact` and `Regex`.', example='Exact'),
+          expressionType?: string(name='ExpressionType', description='The expression type. Valid values: Exact and Regex.', example='Exact'),
           objectType?: string(name='ObjectType', description='The object type. Valid values:
 
-- `Table` (table)
-
-- `Schema` (schema)
-
-- `Database` (database)', example='Table'),
+- Table: table.
+- Schema: schema.
+- Database: database.', example='Table'),
         }
-      ](name='SourceObjectSelectionRules', description='The rules for selecting source objects. Each rule can select a different type of source object to synchronize, such as a source database or table.'),
+      ](name='SourceObjectSelectionRules', description='The source object selection rules. Each rule can select different object types of the source objects to be synchronized, such as source databases and source tables.'),
       transformationRules?: [ 
         {
-          ruleActionType?: string(name='RuleActionType', description='The type of the action. Valid values:
+          ruleActionType?: string(name='RuleActionType', description='The action type. Valid values:
 
-- `DefinePrimaryKey`: Defines a primary key.
+- DefinePrimaryKey: defines the primary key.
+- Rename: renames the object.
+- AddColumn: adds a column.
+- HandleDml: handles DML operations.', example='Rename'),
+          ruleName?: string(name='RuleName', description='The rule name. The rule name must be unique under a specific combination of action type and target type. The name cannot exceed 50 characters in length.', example='rename_rule_1'),
+          ruleTargetType?: string(name='RuleTargetType', description='The target type of the action. Valid values:
 
-- `Rename`: Renames an object.
-
-- `AddColumn`: Adds a column.
-
-- `HandleDml`: Handles DML operations.', example='Rename'),
-          ruleName?: string(name='RuleName', description='The name of the transformation rule. The name must be unique for a specific combination of `RuleActionType` and `RuleTargetType` and can be up to 50 characters long.', example='rename_rule_1'),
-          ruleTargetType?: string(name='RuleTargetType', description='The type of the target object. Valid values:
-
-- `Table` (table)
-
-- `Schema` (schema)
-
-- `Database` (database)', example='Table'),
+- Table: table.
+- Schema: schema.
+- Database: database.', example='Table'),
         }
-      ](name='TransformationRules', description='The transformation rules for the source objects.'),
+      ](name='TransformationRules', description='The transformation rules applied to the source objects.'),
     }
-  ](name='TableMappings', description='A list of object transformation mappings. Each mapping specifies a set of selection rules for source objects and a list of transformation rules that apply to the selected objects.
+  ](name='TableMappings', description='The list of synchronization object transformation mappings. Each element in the list describes a set of source synchronization object selection rules and a list of synchronization object transformation rules applied to the selected objects. This parameter is required for update operations. If this parameter is not provided, the API returns a 400 error.
+
 
 > [ { "SourceObjectSelectionRules":[ { "ObjectType":"Database", "Action":"Include", "ExpressionType":"Exact", "Expression":"biz_db" }, { "ObjectType":"Schema", "Action":"Include", "ExpressionType":"Exact", "Expression":"s1" }, { "ObjectType":"Table", "Action":"Include", "ExpressionType":"Exact", "Expression":"table1" } ], "TransformationRuleNames":[ { "RuleName":"my_database_rename_rule", "RuleActionType":"Rename", "RuleTargetType":"Schema" } ] } ]', shrink='json', position='Body'),
   transformationRules?: [ 
     {
-      ruleActionType?: string(name='RuleActionType', description='The type of the action. Valid values:
+      ruleActionType?: string(name='RuleActionType', description='The action type. Valid values:
 
-- `DefinePrimaryKey`: Defines a primary key.
+- DefinePrimaryKey: defines the primary key.
+- Rename: renames the object.
+- AddColumn: adds a column.
+- HandleDml: handles DML operations.
+- DefineIncrementalCondition: defines the incremental condition.
+- DefineCycleScheduleSettings: defines the periodic scheduling settings.
+- DefinePartitionKey: defines the partition key.', example='Rename'),
+      ruleExpression?: string(name='RuleExpression', description='The rule expression in JSON string format.
 
-- `Rename`: Renames an object.
-
-- `AddColumn`: Adds a column.
-
-- `HandleDml`: Handles DML operations.
-
-- `DefineIncrementalCondition`: Defines an incremental condition.
-
-- `DefineCycleScheduleSettings`: Defines periodic scheduling settings.
-
-- `DefinePartitionKey`: Defines a partition key.', example='Rename'),
-      ruleExpression?: string(name='RuleExpression', description='The rule expression, specified as a JSON string.
-
-
-
-
-1. Rename rule (`Rename`)
-
-
-
-
-- Example: `{"expression":"${srcDatasourceName}_${srcDatabaseName}_0922"}`
-- `expression`: The expression for the rename transformation rule. The expression supports variables, including `${srcDatasourceName}` (source data source name), `${srcDatabaseName}` (source database name), and `${srcTableName}` (source table name).
-
-
-
-
-2. Add column rule (`AddColumn`)
-
-
-
-
-- Example: `{"columns":[{"columnName":"my_add_column","columnValueType":"Constant","columnValue":"123"}]}`
-- If this rule is not specified, no columns are added or copied.
-- `columnName`: The name of the column to add.
-- `columnValueType`: The value type of the added column. Valid values: `Constant` and `Variable`.
-- `columnValue`: The value of the added column. If `columnValueType` is `Constant`, the value is a custom constant of the string type. If `columnValueType` is `Variable`, the value is a built-in variable. Valid built-in variables: `EXECUTE_TIME` (execution time, Long type), `DB_NAME_SRC` (source database name, String type), `DATASOURCE_NAME_SRC` (source data source name, String type), `TABLE_NAME_SRC` (source table name, String type), `DB_NAME_DEST` (destination database name, String type), `DATASOURCE_NAME_DEST` (destination data source name, String type), `TABLE_NAME_DEST` (destination table name, String type), and `DB_NAME_SRC_TRANSED` (transformed database name, String type).
-
-
-
-
-3. Define primary key rule (`DefinePrimaryKey`)
-
-
-
-
-- Example: `{"columns":["ukcolumn1","ukcolumn2"]}`
-- If this rule is not specified, the primary key of the source is used by default.
-- Data Integration does not modify the structure of an existing destination table. If a specified primary key column does not exist in the table, the synchronization job fails to start.
-- When a destination table is automatically created, Data Integration includes the defined primary key columns in the structure. If a specified primary key column is not in the destination column set, the synchronization job fails to start.
-
-
-
-
-4. DML handling rule (`HandleDml`)
-
-
-
-
-- Example: `{"dmlPolicies":[{"dmlType":"Delete","dmlAction":"Filter","filterCondition":"id > 1"}]}`
-- If this rule is not specified, the default action for `Insert`, `Update`, and `Delete` operations is `Normal`.
-- `dmlType`: The DML operation type. Valid values: `Insert`, `Update`, and `Delete`.
-- `dmlAction`: The DML handling policy. Valid values: `Normal` (process the operation), `Ignore` (ignore the operation), `Filter` (conditionally process the operation, used when `dmlType` is `Update` or `Delete`), and `LogicalDelete` (perform a logical delete).
-- `filterCondition`: The DML filter condition, used when `dmlAction` is `Filter`.
-
-
-
-
-5. Incremental condition rule (`DefineIncrementalCondition`)
-
-
-
-
-- Example: `{"where":"id > 0"}`
-- The `WHERE` clause for the incremental condition.
-
-
-
-
-6. Periodic scheduling rule (`DefineCycleScheduleSettings`)
-
-
-
-
-- Example: `{"cronExpress":" * * * * * *", "cycleType":"1"}`
-- Specifies the scheduling parameters for a periodic job.
-
-
-
-
-7. Define partition key rule (`DefinePartitionKey`)
-
-
-
-
-- Example: `{"columns":["id"]}`
+1. Rename rule (Rename)
+- Example: {"expression":"${srcDatasourceName}_${srcDatabaseName}_0922"}
+- expression: the expression for the rename transformation rule. Supported variables in the expression include: ${srcDatasourceName} (source data source name), ${srcDatabaseName} (source database name), and ${srcTableName} (source table name).
+2. Add column rule (AddColumn)
+- Example: {"columns":[{"columnName":"my_add_column","columnValueType":"Constant","columnValue":"123"}]}
+- If not specified, the default rule is to add no columns and perform no replication.
+- columnName: the name of the added column.
+- columnValueType: the value type of the added column. Valid values: Constant and Variable.
+- columnValue: the value of the added column. When columnValueType is set to Constant, the value is a custom constant of the String type. When columnValueType is set to Variable, the value is a built-in variable. Valid built-in variables include: EXECUTE_TIME (execution time, Long type), DB_NAME_SRC (source database name, String type), DATASOURCE_NAME_SRC (source data source name, String type), TABLE_NAME_SRC (source table name, String type), DB_NAME_DEST (destination database name, String type), DATASOURCE_NAME_DEST (destination data source name, String type), TABLE_NAME_DEST (destination table name, String type), and DB_NAME_SRC_TRANSED (transformed database name, String type).
+3. Specify the primary key column names for the destination table (DefinePrimaryKey)
+- Example: {"columns":["ukcolumn1","ukcolumn2"]}
+- If not specified, the source primary key columns are used by default.
+- When the destination is an existing table: the Data Integration system does not modify the destination table schema. If the specified primary key columns are not in the destination column set, an error is reported when the task starts.
+- When the destination is an automatically created table: the Data Integration system automatically creates the destination table schema, which includes the defined primary key columns. If the specified primary key columns are not in the destination column set, an error is reported when the task starts.
+4. DML handling rule (HandleDml)
+- Example: {"dmlPolicies":[{"dmlType":"Delete","dmlAction":"Filter","filterCondition":"id > 1"}]}
+- If not specified, the default rule is Normal for Insert, Update, and Delete.
+- dmlType: the DML operation type. Valid values: Insert, Update, and Delete.
+- dmlAction: the DML handling policy. Valid values: Normal (normal processing), Ignore (ignore), Filter (conditional normal processing, used when dmlType is Update or Delete), and LogicalDelete (logical deletion).
+- filterCondition: the DML filter condition, used when dmlAction is set to Filter.
+5. Incremental condition (DefineIncrementalCondition)
+- Example: {"where":"id > 0"}
+- Specifies the incremental filter condition.
+6. Periodic scheduling parameters (DefineCycleScheduleSettings)
+- Example: {"cronExpress":" * * * * * *", "cycleType":"1"}
+- Specifies the scheduling parameters for periodically scheduled tasks.
+7. Specify the partition key (DefinePartitionKey)
+- Example: {"columns":["id"]}
 - Specifies the partition key.', example='{"expression":"${srcDatasoureName}_${srcDatabaseName}"}'),
-      ruleName?: string(name='RuleName', description='The name of the transformation rule. The name must be unique for a specific combination of `RuleActionType` and `RuleTargetType` and can be up to 50 characters long.', example='rename_rule_1'),
-      ruleTargetType?: string(name='RuleTargetType', description='The type of the target object. Valid values:
+      ruleName?: string(name='RuleName', description='The rule name. The rule name must be unique when the action type and the target type of the action are the same. The name cannot exceed 50 characters in length.', example='rename_rule_1'),
+      ruleTargetType?: string(name='RuleTargetType', description='The target type of the action. Valid values:
 
-- `Table` (table)
-
-- `Schema` (schema)
-
-- `Database` (database)', example='Table'),
+- Table: table.
+- Schema: schema.
+- Database: database.', example='Table'),
     }
-  ](name='TransformationRules', description='A list of transformation rule definitions.
-
-> [ { "RuleName":"my_database_rename_rule", "RuleActionType":"Rename", "RuleTargetType":"Schema", "RuleExpression":"{"expression":"${srcDatasoureName}_${srcDatabaseName}"}" } ]', shrink='json', position='Body'),
+  ](name='TransformationRules', description='The list of synchronization object transformation rule definitions.
+>[ { "RuleName":"my_database_rename_rule", "RuleActionType":"Rename", "RuleTargetType":"Schema", "RuleExpression":"{"expression":"${srcDatasoureName}_${srcDatabaseName}"}" } ]', shrink='json', position='Body'),
 }
 
 model UpdateDIJobResponseBody = {
-  requestId?: string(name='RequestId', description='The ID of the request. You can use this ID to troubleshoot issues.', example='AAC30B35-820D-5F3E-A42C-E96BB****'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful. Valid values:
-
-- `true`: The request was successful.
-
-- `false`: The request failed.', example='true'),
+  requestId?: string(name='RequestId', description='The request ID. You can use the ID to locate logs and troubleshoot issues.', example='AAC30B35-820D-5F3E-A42C-E96BB****'),
+  success?: boolean(name='Success', description='Indicates whether the call was successful. Valid values:
+- true: The call was successful.
+- false: The call failed.', example='true'),
 }
 
 model UpdateDIJobResponse = {
@@ -28660,7 +29148,7 @@ model UpdateDIJobResponse = {
 }
 
 /**
-  * @description This feature requires DataWorks Basic Edition or higher.
+  * @description You must purchase DataWorks Basic Edition or a higher edition to use this feature.
   * @param request  the request parameters of UpdateDIJob  UpdateDIJobRequest
   * @return UpdateDIJobResponse
  */
@@ -31723,7 +32211,7 @@ async function uploadSemanticFile(request: UploadSemanticFileRequest): UploadSem
 }
 
 model SuccessInfoValue = {
-  success?: boolean(name='Success', description='Indicates whether the operation was successful.', example='true'),
+  success?: boolean(name='Success', description='Indicates whether the operation is successful.', example='true'),
   message?: string(name='Message', description='The error message.', example='The task does not exist.'),
 }
 
