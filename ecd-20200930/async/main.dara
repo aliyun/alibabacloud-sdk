@@ -154,16 +154,16 @@ This parameter is required.', example='SystemFileEditor'),
 }
 
 model Permission {
-  createTime?: string(name='CreateTime', description='The creation time.'),
-  description?: string(name='Description', description='The description.', example='示例安全组规则'),
+  createTime?: string(name='CreateTime', description='The creation time.', example='2018-12-12T07:28:38Z'),
+  description?: string(name='Description', description='The description.', example='Sample security group rule'),
   destCidrIp?: string(name='DestCidrIp', description='The destination CIDR block.', example='198.51.100.0/24'),
-  ipProtocol?: string(name='IpProtocol', description='The protocol type.'),
-  nicType?: string(name='NicType', description='The NIC type.'),
-  policy?: string(name='Policy', description='The policy.'),
-  portRange?: string(name='PortRange', description='The port range.'),
-  priority?: string(name='Priority', description='The priority.'),
+  ipProtocol?: string(name='IpProtocol', description='The protocol type.', example='TCP'),
+  nicType?: string(name='NicType', description='The NIC type.', example='intranet'),
+  policy?: string(name='Policy', description='The policy.', example='Accept'),
+  portRange?: string(name='PortRange', description='The port range.', example='80/80'),
+  priority?: string(name='Priority', description='The priority.', example='1'),
   sourceCidrIp?: string(name='SourceCidrIp', description='The source CIDR block.', example='192.0.2.0/24'),
-  sourcePortRange?: string(name='SourcePortRange', description='The source port range.'),
+  sourcePortRange?: string(name='SourcePortRange', description='The source port range.', example='80/80'),
 }
 
 model ActivateOfficeSiteRequest {
@@ -1784,6 +1784,9 @@ model CreateCenterPolicyRequest {
       bucketRegionId?: string(name='BucketRegionId', description='The region where the user\\"s OSS bucket is located. It must be the same as the actual region of the bucket.', example='cn-beijing'),
     }
   ](name='AppScreenshotBuckets', description='The list of custom OSS buckets for mobile screenshots in the screen capture prevention feature.', position='Query'),
+  appScreenshotNoticeColor?: string(name='AppScreenshotNoticeColor', description='The color of the mobile screenshot reminder prompt text in hexadecimal format.', example='#000000', position='Query'),
+  appScreenshotNoticeEn?: string(name='AppScreenshotNoticeEn', description='The English prompt text for mobile screenshot reminders.', example='Screen recording and screenshots on the cloud desktop are prohibited. Your actions and content will be reported to the administrator and audited in real time.', position='Query'),
+  appScreenshotNoticeZh?: string(name='AppScreenshotNoticeZh', description='The Chinese prompt text for mobile screenshot reminders.', example='Taking screenshots or recording the screen of a cloud desktop is prohibited. Your screenshot and screen recording activities, along with the captured content, are reported to the administrator in real time and logged for auditing. Violations will be penalized in accordance with company policies.', position='Query'),
   authorizeAccessPolicyRule?: [ 
     {
       cidrIp?: string(name='CidrIp', description='The client access IP address range, which is an IPv4 CIDR block.', example='47.100.XX.XX/16'),
@@ -1856,7 +1859,7 @@ This parameter is required.', example='1', position='Query'),
       outClipboardSizeUnit?: string(name='OutClipboardSizeUnit', description='The unit of the maximum size for a single clipboard transfer from the cloud computer.', example='MB'),
     }
   ](name='ClipboardGraineds', description='The fine-grained clipboard control configuration.', position='Query'),
-  clipboardScope?: string(name='ClipboardScope', description='The clipboard scope.', example='GLOBAL', position='Query'),
+  clipboardScope?: string(name='ClipboardScope', description='The clipboard scope.', example='global', position='Query'),
   colorEnhancement?: string(name='ColorEnhancement', description='Specifies whether color enhancement is enabled for design and 3D application common scenarios.', example='off', position='Query'),
   cpdDriveClipboard?: string(name='CpdDriveClipboard', description='Specifies whether to enable the local drive clipboard feature. Valid values:
 - on: Enabled.
@@ -1952,6 +1955,7 @@ This parameter is required.', example='1', position='Query'),
   memoryRateLimit?: int32(name='MemoryRateLimit', description='The overall memory usage percentage. Valid values: 70 to 90.', example='70', position='Query'),
   memorySampleDuration?: int32(name='MemorySampleDuration', description='The overall memory sampling duration. Valid values: 30 to 60. Unit: seconds.', example='40', position='Query'),
   memorySingleRateLimit?: int32(name='MemorySingleRateLimit', description='The memory usage percentage of a single process. Valid values: 30 to 60.', example='40', position='Query'),
+  mindCenterConfig?: string(name='MindCenterConfig', description='The MindCenter policy configuration.', example='{\\"items\\":[\\"English\\",1],\\"enabled\\":true}', position='Query'),
   mobileRestart?: string(name='MobileRestart', description='Specifies whether to provide a restart button in the floating ball of the cloud computer when you connect to the cloud computer from a mobile client (Android client<props="china"> and iOS client).
 
 > This parameter applies only to mobile clients of V7.4 or later.', example='off', position='Query'),
@@ -3655,40 +3659,23 @@ async function createSimpleOfficeSite(request: CreateSimpleOfficeSiteRequest): C
 
 model CreateSnapshotRequest {
   description?: string(name='Description', description='The description of the snapshot. The description can be up to 128 characters in length.', example='testDescription', maxLength=128, position='Query'),
-  desktopId: string(name='DesktopId', description='The ID of the cloud computer.
+  desktopId: string(name='DesktopId', description='The ID of the cloud desktop.
 
 This parameter is required.', example='ecd-gx2x1dhsmucyy****"', position='Query'),
-  regionId: string(name='RegionId', description='The region ID. You can call the [DescribeRegions](https://help.aliyun.com/document_detail/196646.html) operation to query the most recent region list.
+  regionId: string(name='RegionId', description='The region ID. You can call the [DescribeRegions](https://help.aliyun.com/document_detail/196646.html) operation to query the list of regions supported by Elastic Desktop Service.
 
 This parameter is required.', example='cn-hangzhou', position='Query'),
-  snapshotName: string(name='SnapshotName', description='The name of the snapshot. The name must be 2 to 127 characters in length. The name must start with a letter. The name can contain letters, digits, underscores (_), and hyphens (-). The name cannot start with `auto` because snapshots whose names start with auto are recognized as automatic snapshots.
+  retentionDays?: int32(name='RetentionDays', description='The number of days for which the snapshot is retained. Valid values: 1 to 180. If you do not specify this parameter, the original retention behavior applies.', example='7', position='Query'),
+  snapshotName: string(name='SnapshotName', description='The display name of the snapshot. The name must be 2 to 127 characters in length and start with a letter or a Chinese character. It can contain digits, underscores (_), and hyphens (-). To prevent name conflicts with automatic snapshots, the name cannot start with `auto`.
 
 This parameter is required.', example='testSnapshotName', minLength=2, maxLength=128, position='Query'),
   sourceDiskType: string(name='SourceDiskType', description='The type of the disk for which you want to create a snapshot.
-
-Valid values:
-
-- system: system disk
-
-  <!-- -->
-
-  <!-- -->
-
-  <!-- -->
-
-- data: data disk
-
-  <!-- -->
-
-  <!-- -->
-
-  <!-- -->
 
 This parameter is required.', example='system', position='Query'),
 }
 
 model CreateSnapshotResponseBody = {
-  requestId?: string(name='RequestId', description='The ID of the region.', example='3EB7FCEE-D731-4948-85A3-4B2C341CA983'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='3EB7FCEE-D731-4948-85A3-4B2C341CA983'),
   snapshotId?: string(name='SnapshotId', description='The ID of the snapshot.', example='s-2ze81owrnv9pity4****'),
 }
 
@@ -3699,7 +3686,7 @@ model CreateSnapshotResponse = {
 }
 
 /**
-  * @description The cloud computer must be in the **Running** or **Stopped** state.
+  * @description The cloud desktop must be in the **Running** or **Stopped** state.
   * @param request  the request parameters of CreateSnapshot  CreateSnapshotRequest
   * @return CreateSnapshotResponse
  */
@@ -4384,7 +4371,7 @@ This parameter is required.', example='cn-hangzhou', position='Query'),
 }
 
 model DeleteEduRoomResponseBody = {
-  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
 }
 
 model DeleteEduRoomResponse = {
@@ -5271,6 +5258,9 @@ model DescribeCenterPolicyListResponseBody = {
           bucketRegionId?: string(name='BucketRegionId', description='The region where the user\\"s OSS bucket is located. It must be the same as the actual region of the bucket.', example='cn-beijing'),
         }
       ](name='AppScreenshotBuckets', description='The list of custom OSS buckets for mobile screenshots in screen capture prevention.'),
+      appScreenshotNoticeColor?: string(name='AppScreenshotNoticeColor', description='The color of the mobile screenshot reminder text in hexadecimal format.', example='#000000'),
+      appScreenshotNoticeEn?: string(name='AppScreenshotNoticeEn', description='The mobile screenshot reminder text in English.', example='Screen recording and screenshots on the cloud desktop are prohibited. Your actions and content will be reported to the administrator and audited in real time.'),
+      appScreenshotNoticeZh?: string(name='AppScreenshotNoticeZh', description='The mobile screenshot reminder text in Chinese.', example='禁止对云电脑进行截屏、录屏。您的截屏/录屏动作及截屏/录屏的内容已实时上报管理员并纳入审计，违规行为将按公司相关规定予以处罚'),
       authorizeAccessPolicyRules?: [ 
         {
           cidrIp?: string(name='CidrIp', description='The CIDR block for client access. The value must be an IPv4 CIDR block.', example='47.100.XX.XX/16'),
@@ -5425,6 +5415,7 @@ model DescribeCenterPolicyListResponseBody = {
       memoryRateLimit?: int32(name='MemoryRateLimit', description='The overall memory usage percentage. Valid values: 70 to 90.', example='70'),
       memorySampleDuration?: int32(name='MemorySampleDuration', description='The overall memory sampling duration. Valid values: 30 to 60. Unit: seconds.', example='30'),
       memorySingleRateLimit?: int32(name='MemorySingleRateLimit', description='The memory usage percentage for a single process. Valid values: 30 to 60.', example='30'),
+      mindCenterConfig?: string(name='MindCenterConfig', description='The MindCenter policy configuration.', example='{\\"items\\":[\\"English\\",1],\\"enabled\\":true}'),
       mobileRestart?: string(name='MobileRestart', description='Specifies whether to provide a restart button on the floating ball when you connect to a cloud desktop from a mobile client (Android client<props="china"> and iOS client).
 
 > This parameter applies only to mobile clients of V7.4 or later.', example='off'),
@@ -8927,7 +8918,7 @@ model DescribePolicyGroupsRequest {
   pageNumber?: int32(name='PageNumber', description='The current page number when paging in a paged query.', example='1', position='Query'),
   pageSize?: int32(name='PageSize', description='The maximum number of entries to return per page when paging in a paged query.    
 Default value: 20.', example='20', position='Query'),
-  policyGroupId?: [ string ](name='PolicyGroupId', description='The IDs of the cloud desktop policies.', example='system-all-enabled-policy', position='Query'),
+  policyGroupId?: [ string ](name='PolicyGroupId', description='The IDs of the cloud desktop policies.', position='Query'),
   regionId: string(name='RegionId', description='The region ID. You can call the [DescribeRegions](~~DescribeRegions~~) operation to query the list of regions supported by Wuying Workspace.
 
 This parameter is required.', example='cn-hangzhou', position='Query'),
@@ -8957,6 +8948,9 @@ model DescribePolicyGroupsResponseBody = {
           bucketRegionId?: string(name='BucketRegionId', description='The region where the user\\"s OSS bucket is located. It must match the actual region of the bucket.', example='cn-hangzhou'),
         }
       ](name='AppScreenshotBuckets', description='The list of custom Object Storage Service (OSS) buckets for mobile screenshots with screen capture prevention.'),
+      appScreenshotNoticeColor?: string(name='AppScreenshotNoticeColor', description='The color of the mobile screenshot reminder text in hexadecimal format.', example='#000000'),
+      appScreenshotNoticeEn?: string(name='AppScreenshotNoticeEn', description='The mobile screenshot reminder text in English.', example='Screen recording and screenshots on the cloud desktop are prohibited. Your actions and content will be reported to the administrator and audited in real time.'),
+      appScreenshotNoticeZh?: string(name='AppScreenshotNoticeZh', description='The mobile screenshot reminder text in Chinese.', example='Taking screenshots or recording the screen of cloud computers is prohibited. Your screenshot and screen recording activities, along with the captured content, are reported to the administrator in real time and recorded for auditing. Violations will be penalized according to company policies'),
       authorizeAccessPolicyRules?: [ 
         {
           cidrIp?: string(name='CidrIp', description='The client access IP address CIDR block. The value must be an IPv4 CIDR block.', example='47.100.XX.XX/16'),
@@ -9110,6 +9104,7 @@ model DescribePolicyGroupsResponseBody = {
       memoryRateLimit?: int32(name='MemoryRateLimit', description='The overall memory usage percentage. Valid values: 70 to 90.', example='70'),
       memorySampleDuration?: int32(name='MemorySampleDuration', description='The overall memory sampling duration. Valid values: 30 to 60. Unit: seconds.', example='30'),
       memorySingleRateLimit?: int32(name='MemorySingleRateLimit', description='The memory usage percentage for a single process. Valid values: 30 to 60.', example='30'),
+      mindCenterConfig?: string(name='MindCenterConfig', description='The MindCenter policy configuration.', example='{\\"items\\":[\\"English\\",1],\\"enabled\\":true}'),
       mobileRestart?: string(name='MobileRestart', description='Specifies whether to provide a restart button in the floating menu of the cloud desktop when you connect to the cloud desktop from a mobile client, including Android and iOS clients.
 
 > This feature is only applicable to mobile clients of V7.4 or later.', example='off'),
@@ -10612,7 +10607,7 @@ This parameter is required.', example='cn-hangzhou', position='Query'),
 }
 
 model DescribeUserOssPathResponseBody = {
-  ossPath?: string(name='OssPath', description='The OSS path associated with the current user by Elastic Desktop Service.', example='oss://example-bucket'),
+  ossPath?: string(name='OssPath', description='The OSS path associated with the current user by Wuying Workspace.', example='oss://example-bucket'),
   requestId?: string(name='RequestId', description='The ID of the request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
 }
 
@@ -10959,11 +10954,11 @@ async function describeVulDesktops(request: DescribeVulDesktopsRequest): Describ
 
 model DescribeVulDetailsRequest {
   aliasName?: string(name='AliasName', description='The alias of the vulnerability.', example='RHSA-2020:1176: avahi security update', position='Query'),
-  lang?: string(name='Lang', description='The language of the request and response. Valid values:
+  lang?: string(name='Lang', description='The language of the request and response messages. Valid values:
 
-- zh: Chinese
-- en: English', example='zh', position='Query'),
-  name: string(name='Name', description='The RPM name. You can call [DescribeVulList](https://help.aliyun.com/document_detail/223907.html) to obtain this value.
+- zh: Chinese.
+- en: English.', example='zh', position='Query'),
+  name: string(name='Name', description='The RPM name.
 
 This parameter is required.', example='5003243', position='Query'),
   regionId: string(name='RegionId', description='The region ID.
@@ -10971,8 +10966,8 @@ This parameter is required.', example='5003243', position='Query'),
 This parameter is required.', example='cn-hangzhou', position='Query'),
   type: string(name='Type', description='The vulnerability type. Valid values:
 
-- cve: Linux software vulnerability
-- sys: Windows system vulnerability
+- cve: Linux software vulnerability.
+- sys: Windows system vulnerability.
 
 This parameter is required.', example='sys', position='Query'),
 }
@@ -10980,9 +10975,9 @@ This parameter is required.', example='sys', position='Query'),
 model DescribeVulDetailsResponseBody = {
   cves?: [ 
     {
-      cveId?: string(name='CveId', description='The CVE ID.', example='CVE-2017-6***'),
-      cvssScore?: string(name='CvssScore', description='The Common Vulnerability Scoring System (CVSS) score of the vulnerability, which evaluates the severity of the vulnerability. A higher score indicates a more severe vulnerability. Valid values: 0 to 10.', example='9.1'),
-      summary?: string(name='Summary', description='The vulnerability summary.', example='This update makes quality improvements to the servicing stack, which is the component that installs Windows updates. Servicing stack updates (SSUs) ensure that you have a robust and reliable servicing stack so that your devices can receive and install Microsoft updates'),
+      cveId?: string(name='CveId', description='The vulnerability ID.', example='CVE-2017-6***'),
+      cvssScore?: string(name='CvssScore', description='The CVSS impact score of the vulnerability, which is used to evaluate the severity of the vulnerability. A higher score indicates a more severe vulnerability. Valid values: 0 to 10.', example='9.1'),
+      summary?: string(name='Summary', description='The vulnerability summary.', example='This update includes quality improvements to the servicing stack, which is the component that installs Windows updates. Servicing stack updates (SSUs) ensure that you have a robust and reliable servicing stack so that your devices can receive and install Microsoft updates'),
       title?: string(name='Title', description='The vulnerability title.', example='2021-05 Servicing Stack Update for Windows Server 2019 for x64-based Systems (KB5003243)'),
     }
   ](name='Cves', description='The array of vulnerability details.'),
@@ -11883,8 +11878,8 @@ model GetExportTransferFileRecordsResultRequest {
 }
 
 model GetExportTransferFileRecordsResultResponseBody = {
-  isCompleted?: boolean(name='IsCompleted', description='Indicates whether the export task is complete.'),
-  requestId?: string(name='RequestId', description='The unique identifier of the API request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
+  isCompleted?: boolean(name='IsCompleted', description='Indicates whether the export task is completed.'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
   url?: string(name='Url', description='The URL of the exported result file.', example='https://example-bucket.oss-cn-shanghai.aliyuncs.com/export_folder//export-transferfile-auditlogs.csv'),
 }
 
@@ -11942,7 +11937,7 @@ This parameter is required.', example='cn-hangzhou', position='Query'),
 }
 
 model GetP2PTokenResponseBody = {
-  p2PToken?: string(name='P2PToken', description='The short-lived P2P token, which is valid for 10 minutes.', example='0123456789abcdef0123456789abcdef'),
+  p2PToken?: string(name='P2PToken', description='The short-lived P2P credential, which is valid for 10 minutes.', example='0123456789abcdef0123456789abcdef'),
   requestId?: string(name='RequestId', description='The request ID.', example='1CBAFFAB-B697-4049-A9B1-67E1FC5F****'),
 }
 
@@ -11988,7 +11983,7 @@ async function getPeripheralDriverSwitchStatus(request: GetPeripheralDriverSwitc
 }
 
 model GetSamlIdpMetadataRequest {
-  directoryId?: string(name='DirectoryId', description='The ID of the office network for which you want to query the SAML IdP metadata.', example='cn-hangzhou+dir-66xxxx', position='Query'),
+  directoryId?: string(name='DirectoryId', description='The ID of the workspace for which you want to query the SAML IdP metadata.', example='cn-hangzhou+dir-66xxxx', position='Query'),
   regionId: string(name='RegionId', description='The region ID.
 
 This parameter is required.', example='cn-hangzhou', position='Query'),
@@ -11996,7 +11991,7 @@ This parameter is required.', example='cn-hangzhou', position='Query'),
 
 model GetSamlIdpMetadataResponseBody = {
   data?: string(name='Data', description='The queried SAML IdP metadata.', example='&lt;EntityDescriptor ID********Descriptor&gt;'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
+  requestId?: string(name='RequestId', description='The unique identifier of the API request.', example='A87DBB05-653A-5E4B-B72B-5F4A1E07****'),
 }
 
 model GetSamlIdpMetadataResponse = {
@@ -13288,6 +13283,9 @@ model ModifyCenterPolicyRequest {
       bucketRegionId?: string(name='BucketRegionId', description='The region where the user\\"s OSS bucket is located. The value must match the actual region of the bucket.', example='cn-hangzhou'),
     }
   ](name='AppScreenshotBuckets', description='The list of custom OSS buckets for mobile screenshots used for screen capture prevention.', position='Query'),
+  appScreenshotNoticeColor?: string(name='AppScreenshotNoticeColor', description='The color of the mobile screenshot reminder text in hexadecimal format.', example='#000000', position='Query'),
+  appScreenshotNoticeEn?: string(name='AppScreenshotNoticeEn', description='The mobile screenshot reminder text (English).', example='Screen recording and screenshots on the cloud desktop are prohibited. Your actions and content will be reported to the administrator and audited in real time.', position='Query'),
+  appScreenshotNoticeZh?: string(name='AppScreenshotNoticeZh', description='The mobile screenshot reminder text (Chinese).', example='禁止对云电脑进行截屏、录屏。您的截屏/录屏动作及截屏/录屏的内容已实时上报管理员并纳入审计，违规行为将按公司相关规定予以处罚', position='Query'),
   authorizeAccessPolicyRule?: [ 
     {
       cidrIp?: string(name='CidrIp', description='The client access IPv4 CIDR block.', example='47.100.XX.XX/16'),
@@ -13358,7 +13356,7 @@ This parameter is required.', example='1', position='Query'),
       outClipboardSizeUnit?: string(name='OutClipboardSizeUnit', description='The unit for the maximum size limit of a single clipboard transfer from the cloud desktop.', example='MB'),
     }
   ](name='ClipboardGraineds', description='The fine-grained clipboard control configuration.', position='Query'),
-  clipboardScope?: string(name='ClipboardScope', description='The effective scope of the clipboard.', example='GLOBAL', position='Query'),
+  clipboardScope?: string(name='ClipboardScope', description='The effective scope of the clipboard.', example='global', position='Query'),
   colorEnhancement?: string(name='ColorEnhancement', description='Specifies whether color enhancement is enabled in common scenarios for design and 3D applications.', example='off', position='Query'),
   cpdDriveClipboard?: string(name='CpdDriveClipboard', description='The local drive clipboard feature switch. Valid values:
 - on: Enabled.
@@ -13450,6 +13448,7 @@ This parameter is required.', example='1', position='Query'),
   memoryRateLimit?: int32(name='MemoryRateLimit', description='The overall memory utilization percentage. Valid values: 70 to 90.', example='70', position='Query'),
   memorySampleDuration?: int32(name='MemorySampleDuration', description='The overall memory sampling duration. Valid values: 30 to 60. Unit: seconds.', example='40', position='Query'),
   memorySingleRateLimit?: int32(name='MemorySingleRateLimit', description='The memory utilization percentage of a single process. Valid values: 30 to 60.', example='40', position='Query'),
+  mindCenterConfig?: string(name='MindCenterConfig', description='The MindCenter policy configuration.', example='{\\"items\\":[\\"English\\",1],\\"enabled\\":true}', position='Query'),
   mobileRestart?: string(name='MobileRestart', description='Specifies whether to provide a restart button in the floating ball of the cloud desktop when you connect to the cloud desktop from a mobile client (Android client<props="china"> and iOS client).
 
 > This applies only to mobile clients of V7.4 or later.', example='off', position='Query'),
@@ -13996,30 +13995,30 @@ async function modifyCustomizedListHeaders(request: ModifyCustomizedListHeadersR
 }
 
 model ModifyDesktopChargeTypeRequest {
-  autoPay?: boolean(name='AutoPay', description='Specifies whether to automatically pay for the order when you change the billing method to subscription.', example='false', position='Query'),
+  autoPay?: boolean(name='AutoPay', description='Specifies whether automatic payment is enabled for the order fees when you change to the subscription billing method.', example='false', position='Query'),
   chargeType?: string(name='ChargeType', description='The target billing method.', example='PrePaid', position='Query'),
   desktopId: [ string ](name='DesktopId', description='The IDs of the cloud desktops. You can specify 1 to 20 IDs.
 
-This parameter is required.', example='ecd-gx2x1dhsmucyy****', position='Query'),
-  period?: int32(name='Period', description='The subscription duration of the cloud desktop when you change the billing method to subscription. The unit is specified by PeriodUnit. This parameter takes effect and is required only when ChargeType is set to PrePaid.
+This parameter is required.', example='["ecd-gx2x1dhsmucyy****"]', position='Query'),
+  period?: int32(name='Period', description='The subscription duration of the cloud desktop when you change to the subscription billing method. The unit is specified by PeriodUnit. This parameter takes effect and is required only when ChargeType is set to PrePaid.
 
 - If PeriodUnit is set to Week, the valid value is 1.
-- If PeriodUnit is set to Month, valid values for this parameter are 1, 2, 3, and 6.
-- If PeriodUnit is set to Year, valid values for this parameter are 1, 2, 3, 4, and 5.', example='1', position='Query'),
-  periodUnit?: string(name='PeriodUnit', description='The unit of the subscription duration when you change the billing method to subscription.', example='Month', position='Query'),
-  promotionId?: string(name='PromotionId', description='The ID of the promotion.', example='50003836003****', position='Query'),
+- If PeriodUnit is set to Month, valid values are 1, 2, 3, and 6.
+- If PeriodUnit is set to Year, valid values are 1, 2, 3, 4, and 5.', example='1', position='Query'),
+  periodUnit?: string(name='PeriodUnit', description='The unit of the subscription duration when you change to the subscription billing method.', example='Month', position='Query'),
+  promotionId?: string(name='PromotionId', description='The promotion ID.', example='50003836003****', position='Query'),
   regionId: string(name='RegionId', description='The region ID. You can call the [DescribeRegions](https://help.aliyun.com/document_detail/196646.html) operation to query the regions supported by WUYING Workspace.
 
 This parameter is required.', example='cn-hangzhou', position='Query'),
-  resellerOwnerUid?: long(name='ResellerOwnerUid', description='The user ID for resource ownership in the reseller mode. You do not need to specify this parameter in the non-reseller mode.', example='1422724566551XXX', position='Query'),
-  useDuration?: int32(name='UseDuration', description='> This parameter is in closed beta and is not publicly available.', example='120', position='Query'),
+  resellerOwnerUid?: long(name='ResellerOwnerUid', description='The user ID of the resource owner in reseller mode. You do not need to specify this parameter if you are not in reseller mode.', example='1422724566551XXX', position='Query'),
+  useDuration?: int32(name='UseDuration', description='> This parameter is in invitational preview and is not available to the public.', example='120', position='Query'),
 }
 
 model ModifyDesktopChargeTypeResponseBody = {
   desktopId?: [ string ](name='DesktopId', description='The IDs of the cloud desktops. If multiple cloud desktops are created in a single call, multiple cloud desktop IDs are returned.'),
-  orderId?: string(name='OrderId', description='The ID of the order.', example='123456789'),
-  requestId?: string(name='RequestId', description='The ID of the request.', example='1CBAFFAB-B697-4049-A9B1-67E1FC5F****'),
-  taskId?: string(name='TaskId', description='The ID of the file transfer task.', example='task_abc123'),
+  orderId?: string(name='OrderId', description='The order ID.', example='123456789'),
+  requestId?: string(name='RequestId', description='The request ID.', example='1CBAFFAB-B697-4049-A9B1-67E1FC5F****'),
+  taskId?: string(name='TaskId', description='The file transfer task ID.', example='task_abc123'),
 }
 
 model ModifyDesktopChargeTypeResponse = {
@@ -14030,8 +14029,10 @@ model ModifyDesktopChargeTypeResponse = {
 
 /**
   * @description - Before you call this operation, make sure that you fully understand the billing methods of cloud desktops. For more information, see [Billing overview](https://help.aliyun.com/document_detail/188395.html).
-  * - When you call this operation, make sure that the target cloud desktop is in the Running or Stopped state and has no overdue payments.
-  * - After the order is paid, the system starts to change the billing method of the cloud desktop. During the change, the cloud desktop is in the Upgrade/Downgrade state and does not support other operations, such as starting, stopping, or changing configurations.
+  * - Before you call this operation, make sure that the target cloud desktop has no overdue payments and meets the following status requirements:
+  *   - When you change the billing method from pay-as-you-go or monthly duration package to subscription (unlimited duration), the cloud desktop must be in the Running state. If the cloud desktop is stopped or in hibernation, start or wake it up first, and then change the billing method after it enters the Running state.
+  *   - When you change the billing method from subscription or monthly duration package to pay-as-you-go, the cloud desktop can be in the Running or Stopped state.
+  * - After the order is paid, the system starts to change the billing method of the cloud desktop. During the change, the cloud desktop is in the specification change state and does not support other operations, such as starting, stopping, or changing configurations.
   * <props="china">When you change the billing method from subscription to pay-as-you-go, a refund quota limit applies. For more information, see [Change the billing method from subscription to pay-as-you-go](https://help.aliyun.com/document_detail/439964.html).
   * @param request  the request parameters of ModifyDesktopChargeType  ModifyDesktopChargeTypeRequest
   * @return ModifyDesktopChargeTypeResponse
