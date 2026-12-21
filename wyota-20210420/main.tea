@@ -792,11 +792,13 @@ async function closeFeedbackIssue(request: CloseFeedbackIssueRequest): CloseFeed
 }
 
 model CreateUserInvitationCodeRequest {
+  adDomain?: string(name='AdDomain', description='UserType 为 AD 时必填，指定账号所属的企业 AD 域名；SIMPLE 用户不传。', example='corp.example.com'),
   endUserId?: string(name='EndUserId', description='The logon identifier (EndUserId) of a single user, used for compatibility with single-user creation. You must specify either this parameter or EndUserIds, but not both. If neither is specified, PARAMETER_MISSING is returned. If both are specified, PARAM_ERROR is returned.', example='user-001'),
   endUserIds?: [ string ](name='EndUserIds', description='The array of user logon identifiers (EndUserIds). You must specify either this parameter or EndUserId. You can specify 1 to 100 unique, non-empty strings at a time, and a code is generated for each user. If any user does not exist, USER_NOT_FOUND is returned. If the array is empty, or contains duplicate items, empty items, or non-string items, PARAM_ERROR is returned.'),
   terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group. The group must belong to the current account and must not be deleted. After the corresponding terminal uses the management code to complete management, it is added to this group. If the group does not exist, is deleted, or does not belong to the current account, TERMINAL_GROUP_NOT_FOUND is returned.
 
 This parameter is required.', example='tg-example'),
+  userType?: string(name='UserType', description='用户类型，取值 SIMPLE（便捷账号，默认）或 AD（企业 AD 域账号）。', example='AD'),
   validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the management code, in minutes. A value of -1 indicates that the code is permanently valid. For values between 60 and 1440, only integer multiples of 60 (1 to 24 hours) are allowed. For values greater than 1440, only integer multiples of 1440 are allowed, up to a maximum of 12960 (2 to 9 days). If any other value is specified, PARAM_ERROR is returned. The server calculates the validity period based on this duration.
 
 This parameter is required.', example='1440'),
@@ -806,6 +808,7 @@ model CreateUserInvitationCodeResponseBody = {
   code?: string(name='Code', description='The business error code. This field may be empty if the call is successful. If the call fails, a value such as PARAM_ERROR indicates that the parameter value is invalid.', example='PARAM_ERROR'),
   data?: [ 
     {
+      adDomain?: string(name='AdDomain', description='企业 AD 域名；便捷账号为空。', example='corp.example.com'),
       bindTime?: string(name='BindTime', description='The binding time when the terminal uses the code to complete management. This field is empty for a newly created code because it is not yet bound to a terminal.', example='null'),
       endUserId?: string(name='EndUserId', description='The logon identifier (EndUserId) of the user corresponding to the management code.', example='user-001'),
       expireTime?: string(name='ExpireTime', description='The expiration time of the management code calculated by the server. This field is empty if the code is permanently valid. To determine whether the code has expired, use the Expired field.', example='null'),
@@ -817,6 +820,7 @@ model CreateUserInvitationCodeResponseBody = {
       terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group specified for the management code.', example='tg-example'),
       terminalGroupName?: string(name='TerminalGroupName', description='The display name of the terminal group. This creation operation does not populate this display field, so it may be empty in the creation response.', example='null'),
       userName?: string(name='UserName', description='The display name of the user. This creation operation does not populate this display field, so it may be empty in the creation response.', example='null'),
+      userType?: string(name='UserType', description='账号类型，取值 SIMPLE（便捷账号）或 AD（企业 AD 域账号）。', example='AD'),
       uuid?: string(name='Uuid', description='The UUID of the terminal that uses the code to complete management. This field is empty for a newly created code because it is not yet bound to a terminal.', example='null'),
       validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the management code, in minutes. The value is the same as the request value. A value of -1 indicates that the code is permanently valid.', example='1440'),
     }
@@ -853,6 +857,9 @@ model CreateUserInvitationCodeResponse = {
 async function createUserInvitationCodeWithOptions(request: CreateUserInvitationCodeRequest, runtime: Util.RuntimeOptions): CreateUserInvitationCodeResponse {
   Util.validateModel(request);
   var body : map[string]any = {};
+  if (!Util.isUnset(request.adDomain)) {
+    body['AdDomain'] = request.adDomain;
+  }
   if (!Util.isUnset(request.endUserId)) {
     body['EndUserId'] = request.endUserId;
   }
@@ -861,6 +868,9 @@ async function createUserInvitationCodeWithOptions(request: CreateUserInvitation
   }
   if (!Util.isUnset(request.terminalGroupId)) {
     body['TerminalGroupId'] = request.terminalGroupId;
+  }
+  if (!Util.isUnset(request.userType)) {
+    body['UserType'] = request.userType;
   }
   if (!Util.isUnset(request.validityMinutes)) {
     body['ValidityMinutes'] = request.validityMinutes;
@@ -2423,6 +2433,7 @@ async function listUserBindInfos(request: ListUserBindInfosRequest): ListUserBin
 }
 
 model ListUserInvitationCodesRequest {
+  adDomain?: string(name='AdDomain', description='按企业 AD 域名筛选（仅 AD 账号适用）；不传则不过滤。', example='corp.example.com'),
   endUserId?: string(name='EndUserId', description='The user logon name. Queries all matching records of the user by exact match of the logon name.', example='user-001'),
   invitationCode?: string(name='InvitationCode', description='The user-specific eight-digit management invitation code. Exact match is performed as a string, and leading zeros are retained.', example='01234567'),
   pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1'),
@@ -2431,6 +2442,7 @@ model ListUserInvitationCodesRequest {
   status?: string(name='Status', description='The usage status used to filter the results. ACTIVE indicates that the binding is not completed, and USED indicates that the binding is completed. To determine whether the code has expired, read the Expired field.', example='USED'),
   terminalGroupId?: string(name='TerminalGroupId', description='Filters the results by the ID of the terminal group to which the invitation code belongs.', example='tg-example'),
   userName?: string(name='UserName', description='The display name used to search for the user. If no matching user is found, an empty list is returned.', example='Xiaoyun'),
+  userType?: string(name='UserType', description='按账号类型筛选，取值 SIMPLE（便捷账号）或 AD（企业 AD 域账号）；不传则不过滤。', example='AD'),
 }
 
 model ListUserInvitationCodesResponseBody = {
@@ -2438,6 +2450,7 @@ model ListUserInvitationCodesResponseBody = {
   currentPage?: int32(name='CurrentPage', description='The current page number. Pages start from 1.', example='1'),
   data?: [ 
     {
+      adDomain?: string(name='AdDomain', description='企业 AD 域名；便捷账号为空。', example='corp.example.com'),
       bindTime?: string(name='BindTime', description='The time when the binding of the code was completed, including the time zone offset. This field is empty if the binding is not completed.', example='2026-10-15T08:05:00.000+00:00'),
       endUserId?: string(name='EndUserId', description='The user logon name corresponding to the code.', example='user-001'),
       expireTime?: string(name='ExpireTime', description='The expiration time of the invitation code, including the time zone offset. This field is empty if the code is permanently valid.', example='2026-10-16T08:00:00.000+00:00'),
@@ -2449,6 +2462,7 @@ model ListUserInvitationCodesResponseBody = {
       terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group corresponding to the code.', example='tg-example'),
       terminalGroupName?: string(name='TerminalGroupName', description='The name of the terminal group. This field can be empty if group information is not obtained.', example='R&D terminals'),
       userName?: string(name='UserName', description='The display name of the user. If the user has a different nickname, both the logon name and the nickname are returned. This field can be empty if user details are not obtained.', example='user-001 (Xiaoyun)'),
+      userType?: string(name='UserType', description='账号类型，取值 SIMPLE（便捷账号）或 AD（企业 AD 域账号）。', example='AD'),
       uuid?: string(name='Uuid', description='The UUID of the terminal that has occupied or redeemed the code. An empty value indicates that no device currently occupies the code. If a value is present, check the Status field to determine whether the binding is completed.', example='00000000-0000-4000-8000-000000000002'),
       validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the invitation code, in minutes. A value of -1 indicates that the code is permanently valid.', example='1440'),
     }
@@ -2479,6 +2493,9 @@ model ListUserInvitationCodesResponse = {
 async function listUserInvitationCodesWithOptions(request: ListUserInvitationCodesRequest, runtime: Util.RuntimeOptions): ListUserInvitationCodesResponse {
   Util.validateModel(request);
   var body : map[string]any = {};
+  if (!Util.isUnset(request.adDomain)) {
+    body['AdDomain'] = request.adDomain;
+  }
   if (!Util.isUnset(request.endUserId)) {
     body['EndUserId'] = request.endUserId;
   }
@@ -2502,6 +2519,9 @@ async function listUserInvitationCodesWithOptions(request: ListUserInvitationCod
   }
   if (!Util.isUnset(request.userName)) {
     body['UserName'] = request.userName;
+  }
+  if (!Util.isUnset(request.userType)) {
+    body['UserType'] = request.userType;
   }
   var req = new OpenApi.OpenApiRequest{ 
     body = OpenApiUtil.parseToMap(body),
@@ -2625,7 +2645,7 @@ model ModifyP2pDesktopEgressModeRequest {
   desktopId?: string(name='DesktopId', description='The instance ID of the cloud desktop.
 
 This parameter is required.', example='ecd-7gghnwdsgst8ysg1m'),
-  egressMode?: string(name='EgressMode', description='The P2P single-desktop egress mode. Valid values: DIRECT (direct cloud egress) and BACKFLOW (user backflow).
+  egressMode?: string(name='EgressMode', description='The egress mode for a single P2P desktop. Valid values: DIRECT (direct cloud egress) and BACKFLOW (user backflow).
 
 This parameter is required.', example='DIRECT'),
   regionId?: string(name='RegionId', description='The region ID of the cloud desktop, such as cn-hangzhou.
@@ -2644,7 +2664,7 @@ model ModifyP2pDesktopEgressModeResponse = {
 }
 
 /**
- * @summary Modifies the P2P single-desktop egress mode.
+ * @summary Modifies the egress mode of a single P2P desktop.
  *
  * @param request ModifyP2pDesktopEgressModeRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -2680,7 +2700,7 @@ async function modifyP2pDesktopEgressModeWithOptions(request: ModifyP2pDesktopEg
 }
 
 /**
- * @summary Modifies the P2P single-desktop egress mode.
+ * @summary Modifies the egress mode of a single P2P desktop.
  *
  * @param request ModifyP2pDesktopEgressModeRequest
  * @return ModifyP2pDesktopEgressModeResponse
