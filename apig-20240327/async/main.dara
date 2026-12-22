@@ -216,11 +216,12 @@ model AiSecurityGuardConfig {
   checkResponseImage?: boolean(name='checkResponseImage', description='Specifies whether to check the response images.', example='false'),
   consumerConfigBindings?: [ 
     {
-      matchType?: string(name='matchType', description='The match type for consumer names. Valid values: exact (exact match), prefix (prefix match), regexp (regular expression match), and all (matches any consumer). Rules of the all type must be placed at the end of the binding list.', example='exact'),
-      name?: string(name='name', description='The match condition for the consumer name. If matchType is exact, enter the full consumer name. If matchType is prefix, enter the name prefix. If matchType is regexp, enter a regular expression. The value cannot be empty for these three types. If matchType is all, the value must be an empty string.', example='example-consumer'),
+      matchType?: string(name='matchType', description='The match type. Valid values: exact (exact match), prefix (prefix match), regexp (regular expression), and all (global fallback). A maximum of one all rule is allowed, and it must be placed at the end.', example='exact'),
+      name?: string(name='name', description='The name. If the match type is exact, enter the full consumer name or group name. If the match type is prefix, enter the name prefix. If the match type is regexp, enter a regular expression. Group rules compare group names one by one. If the match type is all, enter an empty string.', example='example-consumer'),
+      subjectType?: string(name='subjectType', description='The matching subject. A value of consumer indicates a consumer, and consumer_group indicates a consumer group. If omitted, the match is based on the consumer. The all rule does not distinguish between matching subjects.', example='consumer_group'),
       templateId?: string(name='templateId', description='The ID of the bound security guardrail configuration. This parameter cannot be empty. You can query the ID by calling the ListAiSecurityGuardConfigs operation and use the returned templateId.', example='apig_0123456789abcdef'),
     }
-  ](name='consumerConfigBindings', description='The bindings between consumers and security guardrail configurations. An empty array explicitly clears the pending configurations.'),
+  ](name='consumerConfigBindings', description='Matches consumers or consumer groups in order. The first match determines the guardrail configuration. An empty array clears the pending configuration.'),
   consumerRequestCheckService?: [ 
     {
       matchType?: string(name='matchType', description='The consumer match type.', example='exact'),
@@ -9456,6 +9457,7 @@ This parameter is required.', example='20', minimum=1, maximum=100, position='Qu
 model ListConsumerConsoleSummariesResponseBody = {
   code?: string(name='code', description='The response status code. A value of Ok indicates success, and a specific business error code indicates failure.', example='Ok'),
   data?: {
+    agentIdentityImportEnabled?: boolean(name='agentIdentityImportEnabled', description='Indicates whether Agent Identity console import is enabled in the current region. Returns false if it is not enabled.', example='true'),
     complete?: boolean(name='complete', description='Specifies whether the query result is complete. A successful response returns a complete projection.'),
     counts?: {
       all?: int32(name='all', description='The total number of readable consumers in the local region.', example='4'),
@@ -10687,19 +10689,19 @@ model ListHttpApiOperationsRequest {
   httpApiId: string(name='httpApiId', description='The ID of the target HTTP API.
 
 This parameter is required.', example='api-xxx', position='Path'),
-  consumerAuthorizationRuleId?: string(name='consumerAuthorizationRuleId', description='The ID of the consumer authorization rule used to filter API operations. The response only includes authorized API operations.', example='cas-xxx', position='Query'),
+  consumerAuthorizationRuleId?: string(name='consumerAuthorizationRuleId', description='The ID of the consumer authorization rule used to filter the API operation list. The response only includes authorized API operations.', example='cas-xxx', position='Query'),
   enableAuth?: boolean(name='enableAuth', description='Specifies whether to enable the authentication filter.', example='true', position='Query'),
   forDeploy?: boolean(name='forDeploy', description='Specifies whether the request is for a deployment scenario.', example='true', position='Query'),
-  gatewayId?: string(name='gatewayId', description='The ID of the gateway used as a filter.', example='gw-001', position='Query'),
-  method?: string(name='method', description='The HTTP request method used to filter API operations.', example='GET', position='Query'),
-  name?: string(name='name', description='The exact name of the API operation used for the search.', example='getUserInfo', position='Query'),
-  nameLike?: string(name='nameLike', description='The API operation name prefix used to search for API operations.', example='GetUser', position='Query'),
+  gatewayId?: string(name='gatewayId', description='The ID of the gateway used to filter API operations.', example='gw-001', position='Query'),
+  method?: string(name='method', description='The HTTP method used to filter API operations.', example='GET', position='Query'),
+  name?: string(name='name', description='The exact name used to filter API operations.', example='getUserInfo', position='Query'),
+  nameLike?: string(name='nameLike', description='The name prefix used to filter API operations.', example='GetUser', position='Query'),
   pageNumber?: int32(name='pageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1', position='Query'),
   pageSize?: int32(name='pageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10', position='Query'),
-  pathLike?: string(name='pathLike', description='The path prefix used to search for API operations.', example='/v1', position='Query'),
-  withConsumerInEnvironmentId?: string(name='withConsumerInEnvironmentId', description='The ID of the environment. The response includes the list of authorization rules for a specified consumer in this environment for each API operation. You must also specify the withConsumerInfoById parameter.', example='env-xxx', deprecated='true', position='Query'),
-  withConsumerInfoById?: string(name='withConsumerInfoById', description='Specifies whether to include the list of authorization rules for a specified consumer in a specified environment for each API operation in the response. You must also specify the withConsumerInEnvironmentId parameter.', example='cs-xxx', position='Query'),
-  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The ID of the plugin used to retrieve plugin release information.', example='pl-xxx', position='Query'),
+  pathLike?: string(name='pathLike', description='The path prefix used to filter API operations.', example='/v1', position='Query'),
+  withConsumerInEnvironmentId?: string(name='withConsumerInEnvironmentId', description='The list of authorization rules for a specified consumer in a specified environment, included in each API operation information in the response. You must also specify the withConsumerInfoById field.', example='env-xxx', deprecated='true', position='Query'),
+  withConsumerInfoById?: string(name='withConsumerInfoById', description='The list of authorization rules for a specified consumer in a specified environment, included in each API operation information in the response. You must also specify the withConsumerInEnvironmentId field.', example='cs-xxx', position='Query'),
+  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The ID of the plugin used to retrieve the plugin release information.', example='pl-xxx', position='Query'),
 }
 
 model ListHttpApiOperationsResponseBody = {
@@ -10711,7 +10713,7 @@ model ListHttpApiOperationsResponseBody = {
     pageNumber?: int32(name='pageNumber', description='The current page number. Pages start from 1.', example='1'),
     pageSize?: int32(name='pageSize', description='The number of API operations returned per page.', example='10'),
     totalSize?: int32(name='totalSize', description='The total number of API operations that meet the filter conditions.', example='10'),
-  }(name='data', description='The list of API operations, including pagination information and API operation entries.'),
+  }(name='data', description='The API operation list data, which includes pagination information and API operation entries.'),
   message?: string(name='message', description='The response message, which describes the request processing result.', example='success'),
   requestId?: string(name='requestId', description='The request ID, which is used to track the call.', example='585657D2-1C20-5B8A-AF17-D727C6490BE4'),
 }
@@ -10723,7 +10725,7 @@ model ListHttpApiOperationsResponse = {
 }
 
 /**
-  * @description Queries a list of API operations for a specified HTTP API. Supports filtering by request method, path prefix, and API operation name, and returns pagination information.
+  * @description Queries the list of API operations for a specified HTTP API. Supports filtering by request method, path prefix, and API operation name, and returns pagination information.
   * @param request  the request parameters of ListHttpApiOperations  ListHttpApiOperationsRequest
   * @return ListHttpApiOperationsResponse
  */
@@ -10782,27 +10784,25 @@ async function listHttpApiRoutes(request: ListHttpApiRoutesRequest): ListHttpApi
 
 model ListHttpApisRequest {
   gatewayId?: string(name='gatewayId', description='The ID of the cloud-native API gateway.', example='gw-cq2avtllh****', position='Query'),
-  gatewayType?: string(name='gatewayType', description='The type of the gateway associated with the HTTP API. Valid values:
-- API: cloud-native API gateway.
-- AI: AI gateway.', example='API', position='Query'),
-  keyword?: string(name='keyword', description='The search keyword. Fuzzy match by API name and exact match by API ID are supported.', example='test-', position='Query'),
+  gatewayType?: string(name='gatewayType', description='The type of the gateway associated with the HTTP API. Valid values: API (cloud-native API gateway) and AI (AI gateway).', example='API', position='Query'),
+  keyword?: string(name='keyword', description='The search keyword. Supports fuzzy search by API name or exact search by API ID.', example='test-', position='Query'),
   name?: string(name='name', description='The name for exact search.', example='login', position='Query'),
   pageNumber?: int32(name='pageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1', position='Query'),
-  pageSize?: int32(name='pageSize', description='The page size. Valid values: 1 to 500. Default value: 10.', example='10', position='Query'),
-  resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-ahr5uil8raz0rq3b', position='Query'),
+  pageSize?: int32(name='pageSize', description='The number of entries per page. Valid values: 1 to 500. Default value: 10.', example='10', position='Query'),
+  resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-ahr5uil8raz0rq3b', position='Query'),
   types?: string(name='types', description='The type of the HTTP API. You can specify multiple types separated by commas (,). Valid values:
 - Http
 - Rest
 - Websocket
 - HttpIngress', example='Http,Rest', position='Query'),
-  withAPIsPublishedToEnvironment?: boolean(name='withAPIsPublishedToEnvironment', description='Specifies whether to return the APIs published to the specified environment.', example='true', position='Query'),
-  withAuthPolicyInEnvironmentId?: string(name='withAuthPolicyInEnvironmentId', description='The environment ID. If specified, the response includes the consumer authentication policy information for the specified environment ID in each API detail.', example='env-xxx', deprecated='true', position='Query'),
+  withAPIsPublishedToEnvironment?: boolean(name='withAPIsPublishedToEnvironment', description='Specifies whether to return the information of APIs published to the specified environment.', example='true', position='Query'),
+  withAuthPolicyInEnvironmentId?: string(name='withAuthPolicyInEnvironmentId', description='Specifies whether each API entry in the response includes consumer authentication policy information for the specified environment ID.', example='env-xxx', deprecated='true', position='Query'),
   withAuthPolicyList?: boolean(name='withAuthPolicyList', description='Specifies whether the permission authentication policy is enabled.', example='true', position='Query'),
-  withConsumerInfoById?: string(name='withConsumerInfoById', description='The consumer ID. If specified, the response includes the list of authorization rules for the specified consumer ID in each API detail.', example='cs-xxx', position='Query'),
-  withEnvironmentInfo?: boolean(name='withEnvironmentInfo', description='The environment context.', example='true', position='Query'),
+  withConsumerInfoById?: string(name='withConsumerInfoById', description='Specifies whether each API entry in the response includes the list of authorization rules for the specified consumer ID.', example='cs-xxx', position='Query'),
+  withEnvironmentInfo?: boolean(name='withEnvironmentInfo', description='Specifies whether to include the environment context.', example='true', position='Query'),
   withEnvironmentInfoById?: string(name='withEnvironmentInfoById', description='The environment ID.', example='env-ctovu5mm1hksb4q8ln40', deprecated='true', position='Query'),
   withIngressInfo?: boolean(name='withIngressInfo', description='Specifies whether to include ingress information.', example='false', position='Query'),
-  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The plugin ID. Used to retrieve the plugin release information based on this plugin ID.', example='pl-ct9qn3um1hktue8dqol0', position='Query'),
+  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The ID of the plugin. Retrieves the plugin publication information based on the plugin ID.', example='pl-ct9qn3um1hktue8dqol0', position='Query'),
   withPolicyConfigs?: boolean(name='withPolicyConfigs', description='Specifies whether to include policy information.', example='false', position='Query'),
 }
 
