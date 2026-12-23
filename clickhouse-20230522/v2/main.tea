@@ -850,11 +850,29 @@ async function createEndpoint(request: CreateEndpointRequest): CreateEndpointRes
 }
 
 model CreateLangfuseInstanceRequest {
-  clickHouseInstanceId?: string(name='ClickHouseInstanceId', description='The ID of the ApsaraDB for ClickHouse instance. Both Community Edition and Enterprise Edition are supported.
+  clickHouseInstanceId?: string(name='ClickHouseInstanceId', description='The ID of the ApsaraDB for ClickHouse instance. Both ApsaraDB for ClickHouse Community Edition and Enterprise Edition are supported.
 
 This parameter is required.', example='cc-****'),
-  clickHouseInstanceType?: string(name='ClickHouseInstanceType', description='The type of the ApsaraDB for ClickHouse instance. Both Community Edition and Enterprise Edition are supported.', example='enterprise'),
+  clickHouseInstanceType?: string(name='ClickHouseInstanceType', description='The type of the ApsaraDB for ClickHouse instance. Both ApsaraDB for ClickHouse Community Edition and Enterprise Edition are supported.', example='enterprise'),
   clientToken?: string(name='ClientToken', description='The idempotence parameter.', example='E3872AD5-EC4A-45F8-B445-F*******'),
+  multiZone?: [ 
+    {
+      vSwitchIds?: [ string ](name='VSwitchIds', description='该可用区的交换机ID列表，仅支持一个交换机；交换机必须属于源ClickHouse实例的VPC及指定可用区。', example='["vsw-bp17twg9b01cjz4nw2uyh"]'),
+      zoneId?: string(name='ZoneId', example='cn-hangzhou-h'),
+    }
+  ](name='MultiZone', description='可选。显式传入时使用完整列表，未传时继承源ClickHouse实例拓扑。支持1至3个不同可用区，每区恰好一个交换机。所有交换机必须属于源ClickHouse实例的VPC及指定可用区，允许与源实例跨可用区。'),
+  regionId?: string(name='RegionId', description='The region ID.
+
+This parameter is required.', example='cn-hangzhou'),
+}
+
+model CreateLangfuseInstanceShrinkRequest {
+  clickHouseInstanceId?: string(name='ClickHouseInstanceId', description='The ID of the ApsaraDB for ClickHouse instance. Both ApsaraDB for ClickHouse Community Edition and Enterprise Edition are supported.
+
+This parameter is required.', example='cc-****'),
+  clickHouseInstanceType?: string(name='ClickHouseInstanceType', description='The type of the ApsaraDB for ClickHouse instance. Both ApsaraDB for ClickHouse Community Edition and Enterprise Edition are supported.', example='enterprise'),
+  clientToken?: string(name='ClientToken', description='The idempotence parameter.', example='E3872AD5-EC4A-45F8-B445-F*******'),
+  multiZoneShrink?: string(name='MultiZone', description='可选。显式传入时使用完整列表，未传时继承源ClickHouse实例拓扑。支持1至3个不同可用区，每区恰好一个交换机。所有交换机必须属于源ClickHouse实例的VPC及指定可用区，允许与源实例跨可用区。'),
   regionId?: string(name='RegionId', description='The region ID.
 
 This parameter is required.', example='cn-hangzhou'),
@@ -876,13 +894,18 @@ model CreateLangfuseInstanceResponse = {
 /**
  * @summary Creates a Langfuse instance.
  *
- * @param request CreateLangfuseInstanceRequest
+ * @param tmpReq CreateLangfuseInstanceRequest
  * @param runtime runtime options for this request RuntimeOptions
  * @return CreateLangfuseInstanceResponse
  */
 @context("createLangfuseInstanceWithContext")
-async function createLangfuseInstanceWithOptions(request: CreateLangfuseInstanceRequest, runtime: $RuntimeOptions): CreateLangfuseInstanceResponse {
-  request.validate();
+async function createLangfuseInstanceWithOptions(tmpReq: CreateLangfuseInstanceRequest, runtime: $RuntimeOptions): CreateLangfuseInstanceResponse {
+  tmpReq.validate();
+  var request = new CreateLangfuseInstanceShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!$isNull(tmpReq.multiZone)) {
+    request.multiZoneShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.multiZone, 'MultiZone', 'json');
+  }
   var query = {};
   if (!$isNull(request.clickHouseInstanceId)) {
     query['ClickHouseInstanceId'] = request.clickHouseInstanceId;
@@ -892,6 +915,9 @@ async function createLangfuseInstanceWithOptions(request: CreateLangfuseInstance
   }
   if (!$isNull(request.clientToken)) {
     query['ClientToken'] = request.clientToken;
+  }
+  if (!$isNull(request.multiZoneShrink)) {
+    query['MultiZone'] = request.multiZoneShrink;
   }
   if (!$isNull(request.regionId)) {
     query['RegionId'] = request.regionId;
@@ -3287,38 +3313,42 @@ This parameter is required.', example='cn-hangzhou'),
 
 model DescribeLangfuseInstanceAttributeResponseBody = {
   data?: {
-    aiGatewayInstanceName?: string(name='AiGatewayInstanceName', description='The name of the associated AI gateway instance, in the format of cgw- followed by 16 hexadecimal characters. This parameter is empty if no AI gateway is associated.', example='cgw-3f7a1c9e2b4d6058'),
+    aiGatewayInstanceName?: string(name='AiGatewayInstanceName', description='The name of the associated AI gateway instance. The format is cgw- followed by 16 hexadecimal characters. If no AI gateway is associated, an empty value is returned.', example='cgw-3f7a1c9e2b4d6058'),
     chargeType?: string(name='ChargeType', description='The billing method.', example='POSTPAY'),
     clickhouseDatabase?: string(name='ClickhouseDatabase', description='The name of the ApsaraDB for ClickHouse database used by Langfuse.', example='langfuse'),
     clickhouseInstanceId?: string(name='ClickhouseInstanceId', description='The ID of the ApsaraDB for ClickHouse instance used by the Langfuse instance.', example='cc-abcd1234'),
     clickhouseInstanceType?: string(name='ClickhouseInstanceType', description='The type of the ApsaraDB for ClickHouse instance used by Langfuse, such as Enterprise Edition or Community Edition.', example='enterprise'),
-    createTime?: string(name='CreateTime', description='The creation time of the cluster in the yyyy-MM-ddTHH:mm:ssZ format.', example='2023-09-14T08:14:48Z'),
+    createTime?: string(name='CreateTime', description='The creation time of the cluster. Format: yyyy-MM-ddTHH:mm:ssZ.', example='2023-09-14T08:14:48Z'),
     DBInstanceId?: string(name='DBInstanceId', description='The cluster ID.', example='cc-bp100p4q1g9z3****'),
     deploySchema?: string(name='DeploySchema', description='The zone deployment status of the cluster. Valid values:
-- single_az: The server is deployed in the primary zone specified by ZoneId.
-- multi_az: The server is deployed in multiple zones specified by MultiZones.
-The keeper is always deployed in multiple zones specified by MultiZones.', example='single_az'),
+
+- single_az: The server is deployed to the primary zone specified by ZoneId.
+- multi_az: The server is deployed to multiple zones specified by MultiZones.
+
+The keeper is always deployed to multiple zones specified by MultiZones.', example='single_az'),
     description?: string(name='Description', description='The cluster description.', example='Cluster test'),
     disableSignup?: boolean(name='DisableSignup', description='Specifies whether registration through the Langfuse UI is disabled. Valid values:
 - true: Registration is disabled.
 - false: Registration is allowed.
-Default value: false.'),
-    disableUsernamePassword?: boolean(name='DisableUsernamePassword', description='Specifies whether username and password logon is disabled. Valid values:
-- true: Disabled.
-- false: Allowed.
-Default value: false. If username and password logon is disabled, users can only log on through SSO.'),
+If this parameter is not specified, false is returned.'),
+    disableUsernamePassword?: boolean(name='DisableUsernamePassword', description='Specifies whether logon with a username and password is disabled. Valid values:
+- true: Logon with a username and password is disabled.
+- false: Logon with a username and password is allowed.
+If this parameter is not specified, false is returned. After logon with a username and password is disabled, users can only log on through SSO.'),
     engine?: string(name='Engine', description='The engine type.', example='clickhouse'),
     engineVersion?: string(name='EngineVersion', description='The DPI engine version.', example='23.8'),
-    expireTime?: string(name='ExpireTime', description='The expiration time of the cluster in the yyyy-MM-ddTHH:mm:ssZ format. This parameter is empty for pay-as-you-go clusters.', example='2024-04-17T08:14:48Z'),
+    expireTime?: string(name='ExpireTime', description='The expiration time of the cluster. Format: yyyy-MM-ddTHH:mm:ssZ.
+> For pay-as-you-go clusters, no expiration time is available and an empty value is returned.', example='2024-04-17T08:14:48Z'),
     instanceClass?: string(name='InstanceClass', description='The instance class. Valid values:
+
 - enterprise: Enterprise Edition.', example='enterprise'),
     latestEngineMinorVersion?: string(name='LatestEngineMinorVersion', description='The latest minor engine version.', example='23.8.1.41495_6'),
     lockMode?: string(name='LockMode', description='The lock mode of the cluster.', example='0'),
     lockReason?: string(name='LockReason', description='The reason why the cluster is locked.', example='nolock'),
-    loginEndpointType?: string(name='LoginEndpointType', description='The type of the logon access endpoint, which determines whether the SSO callback base URL uses a public endpoint or a VPC internal endpoint. Valid values:
-- public: Public network.
-- vpc: VPC internal network.
-Default value: public.', example='public'),
+    loginEndpointType?: string(name='LoginEndpointType', description='The type of the logon access endpoint, which determines whether the public endpoint or the VPC internal endpoint is used as the base URL for SSO callbacks. Valid values:
+- public: The public endpoint.
+- vpc: The VPC internal endpoint.
+If this parameter is not specified, public is returned.', example='public'),
     maintainEndTime?: string(name='MaintainEndTime', description='The end time of the maintenance window.', example='12:00Z'),
     maintainStartTime?: string(name='MaintainStartTime', description='The start time of the maintenance window.', example='11:00Z'),
     multiZones?: [ 
@@ -3331,7 +3361,7 @@ Default value: public.', example='public'),
     regionId?: string(name='RegionId', description='The region ID.', example='cn-hangzhou'),
     resourceGroupId?: string(name='ResourceGroupId', description='The resource group ID.', example='rg-acfmzygvt54****'),
     status?: string(name='Status', description='The instance status.', example='ACTIVATION'),
-    upgradeSwitchTime?: string(name='UpgradeSwitchTime', description='The scheduled switchover time for the upgrade last requested by calling UpgradeLangfuseMinorVersion, in the yyyy-MM-ddTHH:mm:ssZ format (UTC time). This parameter is empty if no upgrade is scheduled.', example='2026-05-10T05:00:00Z'),
+    upgradeSwitchTime?: string(name='UpgradeSwitchTime', description='The scheduled switchover time for the upgrade last requested by calling UpgradeLangfuseMinorVersion. Format: yyyy-MM-ddTHH:mm:ssZ (UTC). If no upgrade is scheduled, an empty value is returned.', example='2026-05-10T05:00:00Z'),
     vSwitchId?: string(name='VSwitchId', description='The vSwitch ID.', example='vsw-uf67ij56zm9x4uc6hmilg'),
     vpcId?: string(name='VpcId', description='The ID of the virtual private cloud (VPC).', example='vpc-wz9duj8xd6r1gzhsg*****'),
     zoneId?: string(name='ZoneId', description='The zone ID.', example='cn-hangzhou-h'),
@@ -3761,23 +3791,23 @@ model DescribeLangfuseSSOSettingsResponseBody = {
     ssoConfigs?: [ 
       {
         authAllowAccountLinking?: string(name='AuthAllowAccountLinking', description='Indicates whether accounts registered with the same email address through different methods can be merged into a single account.', example='true'),
-        authChecks?: string(name='AuthChecks', description='The authentication check parameters of the SSO configuration. Valid values: pkce, state, nonce, and none. Separate multiple parameters with commas (,).', example='pkce,state'),
-        authDomainsWithSSOEnforcement?: string(name='AuthDomainsWithSSOEnforcement', description='The email domain names that require SSO logon. Separate multiple domain names with commas (,).', example='company1.com,company2.com'),
+        authChecks?: string(name='AuthChecks', description='The authentication check parameter of the SSO configuration. Valid values: pkce, state, nonce, and none. Separate multiple values with commas (,).', example='pkce,state'),
+        authDomainsWithSSOEnforcement?: string(name='AuthDomainsWithSSOEnforcement', description='The email address domains that require SSO logon. Separate multiple domains with commas (,).', example='company1.com,company2.com'),
         authType?: string(name='AuthType', description='The SSO authentication type. Valid values:
 - **OIDC**
 - **OAUTH**', example='OIDC'),
         authUrl?: string(name='AuthUrl', description='The Auth URL parameter of the SSO configuration.', example='https://0pmkjn****.com/authorize'),
         clientAuthMethod?: string(name='ClientAuthMethod', description='The client authentication method parameter of the SSO configuration. Valid values: client_secret_basic and client_secret_post.', example='client_secret_basic'),
         clientID?: string(name='ClientID', description='The Client ID parameter of the SSO configuration.', example='24cf6d23*****'),
-        emailClaim?: string(name='EmailClaim', description='The parameter in the SSO endpoint response used to retrieve the user\\"s email address.', example='email'),
+        emailClaim?: string(name='EmailClaim', description='The parameter in the response from the SSO endpoint used to retrieve the user\\"s email address.', example='email'),
         enableSSOAuth?: string(name='EnableSSOAuth', description='Indicates whether logon through this SSO configuration is enabled.', example='true'),
-        idToken?: string(name='IdToken', description='Indicates whether to use the ID token. This parameter must be set to true for OIDC SSO logon.', example='true'),
+        idToken?: string(name='IdToken', description='Indicates whether the ID token is used. This parameter must be set to true for OIDC SSO logon.', example='true'),
         issuer?: string(name='Issuer', description='The Issuer URL parameter of the SSO configuration.', example='https://0pmkjn****.com'),
-        nameClaim?: string(name='NameClaim', description='The parameter in the SSO endpoint response used to retrieve the username.', example='name'),
-        scope?: string(name='Scope', description='The scope parameter of the SSO configuration. Separate multiple parameters with spaces.', example='openid email profile'),
+        nameClaim?: string(name='NameClaim', description='The parameter in the response from the SSO endpoint used to retrieve the username.', example='name'),
+        scope?: string(name='Scope', description='The scope parameter of the SSO configuration. Separate multiple values with spaces.', example='openid email profile'),
         ssoConfigId?: string(name='SsoConfigId', description='The ID of the SSO configuration.', example='sso_id'),
         ssoConfigName?: string(name='SsoConfigName', description='The name of the SSO configuration. This name is displayed on the Langfuse UI logon page.', example='SSO_Config_name'),
-        subClaim?: string(name='SubClaim', description='The parameter in the SSO endpoint response used to retrieve the unique ID of the user.', example='sub'),
+        subClaim?: string(name='SubClaim', description='The parameter in the response from the SSO endpoint used to retrieve the unique ID of the user.', example='sub'),
         tokenUrl?: string(name='TokenUrl', description='The Token URL parameter of the SSO configuration.', example='https://0pmkjn****.com/token'),
         userInfoUrl?: string(name='UserInfoUrl', description='The User Info URL parameter of the SSO configuration.', example='https://0pmkjn****.com/userinfo'),
       }
@@ -3793,7 +3823,7 @@ model DescribeLangfuseSSOSettingsResponse = {
 }
 
 /**
- * @summary Queries the SSO logon configuration of a Langfuse instance.
+ * @summary Queries the SSO logon configuration information of a Langfuse instance.
  *
  * @param request DescribeLangfuseSSOSettingsRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -3827,7 +3857,7 @@ async function describeLangfuseSSOSettingsWithOptions(request: DescribeLangfuseS
 }
 
 /**
- * @summary Queries the SSO logon configuration of a Langfuse instance.
+ * @summary Queries the SSO logon configuration information of a Langfuse instance.
  *
  * @param request DescribeLangfuseSSOSettingsRequest
  * @return DescribeLangfuseSSOSettingsResponse
@@ -5741,7 +5771,7 @@ This parameter is required.'),
 If username and password logon is disabled, users can log on only through SSO.
 
 This parameter is required.'),
-  loginEndpointType?: string(name='LoginEndpointType', description='The logon access endpoint type, which determines whether the SSO callback base URL uses a public endpoint or a VPC internal endpoint. Valid values:
+  loginEndpointType?: string(name='LoginEndpointType', description='The type of the logon endpoint. This parameter determines whether the SSO callback base URL uses a public endpoint or a VPC internal endpoint. Valid values:
 - public: public network.
 - vpc: VPC internal network.
 The value is case-insensitive.
@@ -5763,7 +5793,7 @@ model ModifyLangfuseLoginSettingsResponse = {
 }
 
 /**
- * @summary Updates the logon configuration of a Langfuse instance.
+ * @summary Modifies the logon configuration of a Langfuse instance.
  *
  * @param request ModifyLangfuseLoginSettingsRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -5806,7 +5836,7 @@ async function modifyLangfuseLoginSettingsWithOptions(request: ModifyLangfuseLog
 }
 
 /**
- * @summary Updates the logon configuration of a Langfuse instance.
+ * @summary Modifies the logon configuration of a Langfuse instance.
  *
  * @param request ModifyLangfuseLoginSettingsRequest
  * @return ModifyLangfuseLoginSettingsResponse
