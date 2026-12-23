@@ -36,6 +36,119 @@ function getEndpoint(productId: string, regionId: string, endpointRule: string, 
   return EndpointUtil.getEndpointRules(productId, regionId, endpointRule, network, suffix);
 }
 
+model AddNisTrafficAnalyzerDataMappingRequest {
+  dataSourceId?: string(name='DataSourceId', description='待关联的数据源 ID。业务必填。TrFlowlog 和 VpcFlowlog 填写流日志 ID，不能填写转发路由器、VPC 或交换机 ID；CbwpMetric 填写共享带宽实例 ID。', example='fl-bp1example****'),
+  dataSourceOwnerId?: string(name='DataSourceOwnerId', description='数据源所属账号 ID，使用数字字符串。当前账号接入可不传；该参数不提供跨账号访问授权。', example='190681413861****'),
+  dataSourceRegionId?: string(name='DataSourceRegionId', description='数据源所在的地域 ID。业务必填。请填写数据源的实际地域，且该地域需支持所选类型的数据源接入。', example='cn-hangzhou'),
+  dataSourceType?: string(name='DataSourceType', description='业务必填。数据源类型，区分大小写。
+
+- `TrFlowlog`：转发路由器流日志。
+- `VpcFlowlog`：VPC 流日志。
+- `CbwpMetric`：共享带宽指标数据。', example='VpcFlowlog'),
+  dryRun?: boolean(name='DryRun', description='是否只校验请求。
+
+- `true`：校验参数、资源归属和接入条件，不创建映射；校验通过返回错误码 `DryRunOperation`。
+- `false` 或不传：执行添加。', example='false'),
+  mappingName?: string(name='MappingName', description='数据源映射的名称，用于识别该关联。', example='vpc-flowlog-main'),
+  trafficAnalyzerId?: string(name='TrafficAnalyzerId', description='流量分析器 ID。业务必填，不能省略。分析器需属于当前调用账号且处于允许添加数据源的状态。', example='nta-e821ed6cdb504a4e****'),
+}
+
+model AddNisTrafficAnalyzerDataMappingResponseBody = {
+  mappingId?: string(name='MappingId', description='新建的数据源映射 ID。后续修改或移除映射时使用。', example='dm-1234567890abcdef****'),
+  mappingName?: string(name='MappingName', description='数据源映射的名称。', example='vpc-flowlog-main'),
+  requestId?: string(name='RequestId', description='本次请求的 ID，用于定位调用问题。', example='11111111-2222-3333-4444-555555555555'),
+  trafficAnalyzerId?: string(name='TrafficAnalyzerId', description='该映射关联的流量分析器 ID。', example='nta-e821ed6cdb504a4e****'),
+}
+
+model AddNisTrafficAnalyzerDataMappingResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: AddNisTrafficAnalyzerDataMappingResponseBody(name='body'),
+}
+
+/**
+ * @summary 将已有数据源关联到指定流量分析器，返回新建映射的 ID、名称和分析器 ID。
+ *
+ * @description 调用本接口，将已有数据源关联到指定流量分析器。
+ * 调用前请确保：
+ * - 流量分析器存在、属于当前调用账号，且处于允许添加数据源的状态。
+ * - 数据源存在，类型、地域、版本和状态满足接入要求。
+ * - 数据源的聚合间隔不大于流量分析器配置中的最小统计间隔。
+ * - 数据源尚未建立映射。同一数据源不能重复关联，也不能同时关联到多个流量分析器。
+ * 类型相关限制：
+ * - `TrFlowlog`：流日志版本需要不低于 3，分析器不能仅配置一元组分析。
+ * - `CbwpMetric`：分析器需要包含一元组分析配置。
+ * 接口返回成功表示映射已创建，不能据此判断分析结果已产生。请调用 `ListNisTrafficAnalyzerDataMappings` 核对映射。
+ * 如需预检查，将 `DryRun` 设置为 `true`。收到 `DryRunOperation` 表示预检查通过，本次未创建映射；实际创建时再提交 `DryRun=false` 的请求。若返回 `DuplicatedParam.DataSourceId`，请先查询已有映射，避免重复添加。
+ *
+ * @param request AddNisTrafficAnalyzerDataMappingRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return AddNisTrafficAnalyzerDataMappingResponse
+ */
+async function addNisTrafficAnalyzerDataMappingWithOptions(request: AddNisTrafficAnalyzerDataMappingRequest, runtime: Util.RuntimeOptions): AddNisTrafficAnalyzerDataMappingResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.dataSourceId)) {
+    query['DataSourceId'] = request.dataSourceId;
+  }
+  if (!Util.isUnset(request.dataSourceOwnerId)) {
+    query['DataSourceOwnerId'] = request.dataSourceOwnerId;
+  }
+  if (!Util.isUnset(request.dataSourceRegionId)) {
+    query['DataSourceRegionId'] = request.dataSourceRegionId;
+  }
+  if (!Util.isUnset(request.dataSourceType)) {
+    query['DataSourceType'] = request.dataSourceType;
+  }
+  if (!Util.isUnset(request.dryRun)) {
+    query['DryRun'] = request.dryRun;
+  }
+  if (!Util.isUnset(request.mappingName)) {
+    query['MappingName'] = request.mappingName;
+  }
+  if (!Util.isUnset(request.trafficAnalyzerId)) {
+    query['TrafficAnalyzerId'] = request.trafficAnalyzerId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'AddNisTrafficAnalyzerDataMapping',
+    version = '2021-12-16',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 将已有数据源关联到指定流量分析器，返回新建映射的 ID、名称和分析器 ID。
+ *
+ * @description 调用本接口，将已有数据源关联到指定流量分析器。
+ * 调用前请确保：
+ * - 流量分析器存在、属于当前调用账号，且处于允许添加数据源的状态。
+ * - 数据源存在，类型、地域、版本和状态满足接入要求。
+ * - 数据源的聚合间隔不大于流量分析器配置中的最小统计间隔。
+ * - 数据源尚未建立映射。同一数据源不能重复关联，也不能同时关联到多个流量分析器。
+ * 类型相关限制：
+ * - `TrFlowlog`：流日志版本需要不低于 3，分析器不能仅配置一元组分析。
+ * - `CbwpMetric`：分析器需要包含一元组分析配置。
+ * 接口返回成功表示映射已创建，不能据此判断分析结果已产生。请调用 `ListNisTrafficAnalyzerDataMappings` 核对映射。
+ * 如需预检查，将 `DryRun` 设置为 `true`。收到 `DryRunOperation` 表示预检查通过，本次未创建映射；实际创建时再提交 `DryRun=false` 的请求。若返回 `DuplicatedParam.DataSourceId`，请先查询已有映射，避免重复添加。
+ *
+ * @param request AddNisTrafficAnalyzerDataMappingRequest
+ * @return AddNisTrafficAnalyzerDataMappingResponse
+ */
+async function addNisTrafficAnalyzerDataMapping(request: AddNisTrafficAnalyzerDataMappingRequest): AddNisTrafficAnalyzerDataMappingResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return addNisTrafficAnalyzerDataMappingWithOptions(request, runtime);
+}
+
 model CreateAndAnalyzeNetworkPathRequest {
   protocol?: string(name='Protocol', description='The protocol type. Valid values:
 - **tcp**: Transmission Control Protocol (TCP).
@@ -4652,6 +4765,260 @@ async function listNisInspectionTasksWithOptions(request: ListNisInspectionTasks
 async function listNisInspectionTasks(request: ListNisInspectionTasksRequest): ListNisInspectionTasksResponse {
   var runtime = new Util.RuntimeOptions{};
   return listNisInspectionTasksWithOptions(request, runtime);
+}
+
+model ListNisTrafficAnalyzerDataMappingsRequest {
+  dataSourceId?: string(name='DataSourceId', example='fl-bp1example****'),
+  dataSourceRegionId?: string(name='DataSourceRegionId', example='cn-hangzhou'),
+  dataSourceType?: string(name='DataSourceType', example='VpcFlowlog'),
+  mappingId?: string(name='MappingId', example='dm-1234567890abcdef****'),
+  mappingName?: string(name='MappingName', example='vpc-flowlog-main'),
+  maxResults?: int32(name='MaxResults', example='20'),
+  nextToken?: string(name='NextToken', example='2A07PfBPlzmmNi/75Qca****'),
+  status?: string(name='Status', example='Added'),
+  trafficAnalyzerId?: string(name='TrafficAnalyzerId', example='nta-e821ed6cdb504a4e****'),
+}
+
+model ListNisTrafficAnalyzerDataMappingsResponseBody = {
+  mappings?: [ 
+    {
+      creationTime?: string(name='CreationTime', example='2026-11-02 15:56:53'),
+      dataSourceId?: string(name='DataSourceId', example='fl-bp1example****'),
+      dataSourceOwnerId?: string(name='DataSourceOwnerId', example='190681413861****'),
+      dataSourceRegionId?: string(name='DataSourceRegionId', example='cn-hangzhou'),
+      dataSourceType?: string(name='DataSourceType', example='VpcFlowlog'),
+      mappingId?: string(name='MappingId', example='dm-1234567890abcdef****'),
+      mappingName?: string(name='MappingName', example='vpc-flowlog-main'),
+      status?: string(name='Status', example='Added'),
+      trafficAnalyzerId?: string(name='TrafficAnalyzerId', example='nta-e821ed6cdb504a4e****'),
+    }
+  ](name='Mappings'),
+  maxResults?: int32(name='MaxResults', example='20'),
+  nextToken?: string(name='NextToken', example='2A07PfBPlzmmNi/75Qca****'),
+  requestId?: string(name='RequestId', example='11111111-2222-3333-4444-555555555555'),
+  totalCount?: int32(name='TotalCount', example='0'),
+}
+
+model ListNisTrafficAnalyzerDataMappingsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListNisTrafficAnalyzerDataMappingsResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询数据源信息
+ *
+ * @description 调用本接口，查询当前账号下指定分析器或数据源的映射信息。
+ * `TrafficAnalyzerId` 和 `DataSourceId` 至少填写一个。即使指定了 `MappingId` 或 `MappingName`，也需要满足这一条件。
+ * 多个有效筛选条件按“且”的关系组合，ID、地域、类型及映射名称使用完整值匹配。可选筛选条件不使用时请省略，不要传入空字符串。
+ * 按数据源 ID 查询时，如果该数据源没有映射，可能返回 `ResourceNotFound.DataSourceId`。查询某个分析器下是否存在映射，建议传入分析器 ID，并使用 `MappingId` 进一步筛选。
+ * 首次查询不传 `NextToken`。如响应包含非空令牌，将其原样传入下一次请求并保持查询条件一致，一直查询到不再返回有效令牌。不要仅根据本页记录数量判断是否还有下一页。
+ *
+ * @param request ListNisTrafficAnalyzerDataMappingsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListNisTrafficAnalyzerDataMappingsResponse
+ */
+async function listNisTrafficAnalyzerDataMappingsWithOptions(request: ListNisTrafficAnalyzerDataMappingsRequest, runtime: Util.RuntimeOptions): ListNisTrafficAnalyzerDataMappingsResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.dataSourceId)) {
+    query['DataSourceId'] = request.dataSourceId;
+  }
+  if (!Util.isUnset(request.dataSourceRegionId)) {
+    query['DataSourceRegionId'] = request.dataSourceRegionId;
+  }
+  if (!Util.isUnset(request.dataSourceType)) {
+    query['DataSourceType'] = request.dataSourceType;
+  }
+  if (!Util.isUnset(request.mappingId)) {
+    query['MappingId'] = request.mappingId;
+  }
+  if (!Util.isUnset(request.mappingName)) {
+    query['MappingName'] = request.mappingName;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['MaxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['NextToken'] = request.nextToken;
+  }
+  if (!Util.isUnset(request.status)) {
+    query['Status'] = request.status;
+  }
+  if (!Util.isUnset(request.trafficAnalyzerId)) {
+    query['TrafficAnalyzerId'] = request.trafficAnalyzerId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListNisTrafficAnalyzerDataMappings',
+    version = '2021-12-16',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询数据源信息
+ *
+ * @description 调用本接口，查询当前账号下指定分析器或数据源的映射信息。
+ * `TrafficAnalyzerId` 和 `DataSourceId` 至少填写一个。即使指定了 `MappingId` 或 `MappingName`，也需要满足这一条件。
+ * 多个有效筛选条件按“且”的关系组合，ID、地域、类型及映射名称使用完整值匹配。可选筛选条件不使用时请省略，不要传入空字符串。
+ * 按数据源 ID 查询时，如果该数据源没有映射，可能返回 `ResourceNotFound.DataSourceId`。查询某个分析器下是否存在映射，建议传入分析器 ID，并使用 `MappingId` 进一步筛选。
+ * 首次查询不传 `NextToken`。如响应包含非空令牌，将其原样传入下一次请求并保持查询条件一致，一直查询到不再返回有效令牌。不要仅根据本页记录数量判断是否还有下一页。
+ *
+ * @param request ListNisTrafficAnalyzerDataMappingsRequest
+ * @return ListNisTrafficAnalyzerDataMappingsResponse
+ */
+async function listNisTrafficAnalyzerDataMappings(request: ListNisTrafficAnalyzerDataMappingsRequest): ListNisTrafficAnalyzerDataMappingsResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return listNisTrafficAnalyzerDataMappingsWithOptions(request, runtime);
+}
+
+model ModifyNisTrafficAnalyzerDataMappingRequest {
+  mappingId?: string(name='MappingId', description='The ID of the data source mapping to be modified. You can obtain the ID by calling ListNisTrafficAnalyzerDataMappings.
+
+This parameter is required.', example='dm-1234567890abcdef****'),
+  mappingName?: string(name='MappingName', description='The new name of the mapping. If this parameter is omitted, is an empty string, or contains only whitespace characters, the original name remains unchanged. You cannot use these values to clear the name.', example='vpc-flowlog-production'),
+}
+
+model ModifyNisTrafficAnalyzerDataMappingResponseBody = {
+  mappingId?: string(name='MappingId', description='The ID of the data source mapping involved in this operation.', example='dm-1234567890abcdef****'),
+  requestId?: string(name='RequestId', description='The ID of the request. You can use the ID to troubleshoot issues.', example='11111111-2222-3333-4444-555555555555'),
+}
+
+model ModifyNisTrafficAnalyzerDataMappingResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ModifyNisTrafficAnalyzerDataMappingResponseBody(name='body'),
+}
+
+/**
+ * @summary Modifies the name of an existing data source mapping.
+ *
+ * @description Modifies the name of an existing data source mapping.
+ * This operation does not change the analyzer, data source, or region associated with the mapping. If `MappingName` is omitted, is an empty string, or contains only whitespace characters, the original name remains unchanged. You cannot use these values to clear the name.
+ * After the modification, you can call `ListNisTrafficAnalyzerDataMappings` and specify the analyzer ID and mapping ID to verify the new name.
+ *
+ * @param request ModifyNisTrafficAnalyzerDataMappingRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ModifyNisTrafficAnalyzerDataMappingResponse
+ */
+async function modifyNisTrafficAnalyzerDataMappingWithOptions(request: ModifyNisTrafficAnalyzerDataMappingRequest, runtime: Util.RuntimeOptions): ModifyNisTrafficAnalyzerDataMappingResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.mappingId)) {
+    query['MappingId'] = request.mappingId;
+  }
+  if (!Util.isUnset(request.mappingName)) {
+    query['MappingName'] = request.mappingName;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ModifyNisTrafficAnalyzerDataMapping',
+    version = '2021-12-16',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Modifies the name of an existing data source mapping.
+ *
+ * @description Modifies the name of an existing data source mapping.
+ * This operation does not change the analyzer, data source, or region associated with the mapping. If `MappingName` is omitted, is an empty string, or contains only whitespace characters, the original name remains unchanged. You cannot use these values to clear the name.
+ * After the modification, you can call `ListNisTrafficAnalyzerDataMappings` and specify the analyzer ID and mapping ID to verify the new name.
+ *
+ * @param request ModifyNisTrafficAnalyzerDataMappingRequest
+ * @return ModifyNisTrafficAnalyzerDataMappingResponse
+ */
+async function modifyNisTrafficAnalyzerDataMapping(request: ModifyNisTrafficAnalyzerDataMappingRequest): ModifyNisTrafficAnalyzerDataMappingResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return modifyNisTrafficAnalyzerDataMappingWithOptions(request, runtime);
+}
+
+model RemoveNisTrafficAnalyzerDataMappingRequest {
+  dryRun?: boolean(name='DryRun', example='false'),
+  mappingId?: string(name='MappingId', example='dm-1234567890abcdef****'),
+}
+
+model RemoveNisTrafficAnalyzerDataMappingResponseBody = {
+  requestId?: string(name='RequestId', example='11111111-2222-3333-4444-555555555555'),
+}
+
+model RemoveNisTrafficAnalyzerDataMappingResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: RemoveNisTrafficAnalyzerDataMappingResponseBody(name='body'),
+}
+
+/**
+ * @summary 解绑数据源信息
+ *
+ * @description 调用本接口，移除数据源与流量分析器之间的映射。
+ * 本接口操作对象为映射关系，不用于删除流量分析器或原始流日志资源。对于转发路由器流日志，解除关联还涉及数据源侧状态同步，接口成功不代表所有下游同步已即时完成。
+ * 映射不存在或已被移除时，再次调用可能返回 `ResourceNotFound.MappingId`。如需确认映射是否已移除，可调用 `ListNisTrafficAnalyzerDataMappings`，传入原分析器 ID 和映射 ID，检查返回列表。
+ * 执行前可设置 `DryRun=true` 预检查。收到 `DryRunOperation` 表示预检查通过，本次未移除映射；实际移除时设置 `DryRun=false`。
+ *
+ * @param request RemoveNisTrafficAnalyzerDataMappingRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return RemoveNisTrafficAnalyzerDataMappingResponse
+ */
+async function removeNisTrafficAnalyzerDataMappingWithOptions(request: RemoveNisTrafficAnalyzerDataMappingRequest, runtime: Util.RuntimeOptions): RemoveNisTrafficAnalyzerDataMappingResponse {
+  Util.validateModel(request);
+  var query = {};
+  if (!Util.isUnset(request.dryRun)) {
+    query['DryRun'] = request.dryRun;
+  }
+  if (!Util.isUnset(request.mappingId)) {
+    query['MappingId'] = request.mappingId;
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'RemoveNisTrafficAnalyzerDataMapping',
+    version = '2021-12-16',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 解绑数据源信息
+ *
+ * @description 调用本接口，移除数据源与流量分析器之间的映射。
+ * 本接口操作对象为映射关系，不用于删除流量分析器或原始流日志资源。对于转发路由器流日志，解除关联还涉及数据源侧状态同步，接口成功不代表所有下游同步已即时完成。
+ * 映射不存在或已被移除时，再次调用可能返回 `ResourceNotFound.MappingId`。如需确认映射是否已移除，可调用 `ListNisTrafficAnalyzerDataMappings`，传入原分析器 ID 和映射 ID，检查返回列表。
+ * 执行前可设置 `DryRun=true` 预检查。收到 `DryRunOperation` 表示预检查通过，本次未移除映射；实际移除时设置 `DryRun=false`。
+ *
+ * @param request RemoveNisTrafficAnalyzerDataMappingRequest
+ * @return RemoveNisTrafficAnalyzerDataMappingResponse
+ */
+async function removeNisTrafficAnalyzerDataMapping(request: RemoveNisTrafficAnalyzerDataMappingRequest): RemoveNisTrafficAnalyzerDataMappingResponse {
+  var runtime = new Util.RuntimeOptions{};
+  return removeNisTrafficAnalyzerDataMappingWithOptions(request, runtime);
 }
 
 model SendNapalStreamMessageRequest {
