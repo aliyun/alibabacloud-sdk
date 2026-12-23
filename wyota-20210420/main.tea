@@ -792,41 +792,41 @@ async function closeFeedbackIssue(request: CloseFeedbackIssueRequest): CloseFeed
 }
 
 model CreateUserInvitationCodeRequest {
-  adDomain?: string(name='AdDomain', description='UserType 为 AD 时必填，指定账号所属的企业 AD 域名；SIMPLE 用户不传。', example='corp.example.com'),
-  endUserId?: string(name='EndUserId', description='The logon identifier (EndUserId) of a single user, used for compatibility with single-user creation. You must specify either this parameter or EndUserIds, but not both. If neither is specified, PARAMETER_MISSING is returned. If both are specified, PARAM_ERROR is returned.', example='user-001'),
-  endUserIds?: [ string ](name='EndUserIds', description='The array of user logon identifiers (EndUserIds). You must specify either this parameter or EndUserId. You can specify 1 to 100 unique, non-empty strings at a time, and a code is generated for each user. If any user does not exist, USER_NOT_FOUND is returned. If the array is empty, or contains duplicate items, empty items, or non-string items, PARAM_ERROR is returned.'),
+  adDomain?: string(name='AdDomain', description='Required when UserType is set to AD. Specifies the enterprise AD domain name to which the account belongs. Do not specify this parameter for SIMPLE users.', example='corp.example.com'),
+  endUserId?: string(name='EndUserId', description='The logon identifier (EndUserId) of a single user, used for single-user creation compatibility. You must specify either this parameter or EndUserIds, but not both. If neither is specified, PARAMETER_MISSING is returned. If both are specified, PARAM_ERROR is returned.', example='user-001'),
+  endUserIds?: [ string ](name='EndUserIds', description='The array of user logon identifiers (EndUserIds). You must specify either this parameter or EndUserId. You can specify 1 to 100 unique, non-empty strings at a time, and one code is generated for each user. If any user does not exist, USER_NOT_FOUND is returned. If the array is empty, or contains duplicate items, empty items, or non-string items, PARAM_ERROR is returned.'),
   terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group. The group must belong to the current account and must not be deleted. After the corresponding terminal uses the management code to complete management, it is added to this group. If the group does not exist, is deleted, or does not belong to the current account, TERMINAL_GROUP_NOT_FOUND is returned.
 
 This parameter is required.', example='tg-example'),
-  userType?: string(name='UserType', description='用户类型，取值 SIMPLE（便捷账号，默认）或 AD（企业 AD 域账号）。', example='AD'),
-  validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the management code, in minutes. A value of -1 indicates that the code is permanently valid. For values between 60 and 1440, only integer multiples of 60 (1 to 24 hours) are allowed. For values greater than 1440, only integer multiples of 1440 are allowed, up to a maximum of 12960 (2 to 9 days). If any other value is specified, PARAM_ERROR is returned. The server calculates the validity period based on this duration.
+  userType?: string(name='UserType', description='The user type. Valid values: SIMPLE (convenience account, default) and AD (enterprise AD domain account).', example='AD'),
+  validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the management code, in minutes. A value of -1 indicates that the code is permanently valid. For values between 60 and 1440, only integer multiples of 60 (1 to 24 hours) are allowed. For values greater than 1440, only integer multiples of 1440 are allowed, up to a maximum of 12960 (2 to 9 days). Other values return PARAM_ERROR. The server calculates the validity period based on this duration.
 
 This parameter is required.', example='1440'),
 }
 
 model CreateUserInvitationCodeResponseBody = {
-  code?: string(name='Code', description='The business error code. This field may be empty if the call is successful. If the call fails, a value such as PARAM_ERROR indicates that the parameter value is invalid.', example='PARAM_ERROR'),
+  code?: string(name='Code', description='The business error code. This field may be empty upon success. Upon failure, a value such as PARAM_ERROR indicates that the parameter value is invalid.', example='PARAM_ERROR'),
   data?: [ 
     {
-      adDomain?: string(name='AdDomain', description='企业 AD 域名；便捷账号为空。', example='corp.example.com'),
-      bindTime?: string(name='BindTime', description='The binding time when the terminal uses the code to complete management. This field is empty for a newly created code because it is not yet bound to a terminal.', example='null'),
-      endUserId?: string(name='EndUserId', description='The logon identifier (EndUserId) of the user corresponding to the management code.', example='user-001'),
-      expireTime?: string(name='ExpireTime', description='The expiration time of the management code calculated by the server. This field is empty if the code is permanently valid. To determine whether the code has expired, use the Expired field.', example='null'),
-      expired?: boolean(name='Expired', description='The expiration flag calculated by the server. A value of true indicates that the validity period has expired. A value of false indicates that the code has not expired or is permanently valid. This field is independent of the usage status indicated by Status.'),
+      adDomain?: string(name='AdDomain', description='The enterprise AD domain name. This field is empty for convenience accounts.', example='corp.example.com'),
+      bindTime?: string(name='BindTime', description='The binding time when the terminal uses the code to complete management, in ISO 8601 format, UTC time zone, accurate to milliseconds. This field is empty for newly created codes because no terminal is bound yet.', example='null'),
+      endUserId?: string(name='EndUserId', description='The user logon identifier (EndUserId) corresponding to the management code.', example='user-001'),
+      expireTime?: string(name='ExpireTime', description='The expiration time of the management code calculated by the server, in ISO 8601 format, UTC time zone, accurate to milliseconds. This field is empty when the code is permanently valid. To check whether the code has expired, use the Expired field.', example='null'),
+      expired?: boolean(name='Expired', description='Indicates whether the code has expired as calculated by the server. A value of true indicates that the validity period has expired. A value of false indicates that the code has not expired or is permanently valid. This field is independent of the usage status in the Status field.'),
       gmtCreate?: string(name='GmtCreate', description='The creation time of the management code, generated by the server.', example='2026-10-15T08:00:00.000+00:00'),
       invitationCode?: string(name='InvitationCode', description='The generated eight-digit terminal management invitation code. It is processed as a string and leading zeros are preserved.', example='01234567'),
-      platform?: string(name='Platform', description='The client type of the bound terminal. This field is empty for a newly created code because it is not yet bound to a terminal.', example='null'),
-      status?: string(name='Status', description='The usage status of the management code. A value of ACTIVE indicates that the code is unused. A value of USED indicates that the code is used. The creation response returns ACTIVE. Expiration does not change the usage status. Use the Expired field to determine whether the code has expired.', example='ACTIVE'),
-      terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group specified for the management code.', example='tg-example'),
-      terminalGroupName?: string(name='TerminalGroupName', description='The display name of the terminal group. This creation operation does not populate this display field, so it may be empty in the creation response.', example='null'),
-      userName?: string(name='UserName', description='The display name of the user. This creation operation does not populate this display field, so it may be empty in the creation response.', example='null'),
-      userType?: string(name='UserType', description='账号类型，取值 SIMPLE（便捷账号）或 AD（企业 AD 域账号）。', example='AD'),
-      uuid?: string(name='Uuid', description='The UUID of the terminal that uses the code to complete management. This field is empty for a newly created code because it is not yet bound to a terminal.', example='null'),
+      platform?: string(name='Platform', description='The client type of the bound terminal. This field is empty for newly created codes because no terminal is bound yet.', example='null'),
+      status?: string(name='Status', description='The usage status of the management code. Valid values: ACTIVE (unused) and USED (used). The creation response returns ACTIVE. Expiration does not change the usage status. Use the Expired field to check for expiration.', example='ACTIVE'),
+      terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group specified by the management code.', example='tg-example'),
+      terminalGroupName?: string(name='TerminalGroupName', description='The display name of the terminal group. This creation operation does not populate this display field, and it may be empty in the creation response.', example='null'),
+      userName?: string(name='UserName', description='The display name of the user. This creation operation does not populate this display field, and it may be empty in the creation response.', example='null'),
+      userType?: string(name='UserType', description='The account type. Valid values: SIMPLE (convenience account) and AD (enterprise AD domain account).', example='AD'),
+      uuid?: string(name='Uuid', description='The UUID of the terminal that uses the code to complete management. This field is empty for newly created codes because no terminal is bound yet.', example='null'),
       validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the management code, in minutes. The value is the same as the request value. A value of -1 indicates that the code is permanently valid.', example='1440'),
     }
   ](name='Data', description='The array of created management invitation code records. Each user corresponds to one record. An array is returned even for single-user creation.'),
   httpStatusCode?: int32(name='HttpStatusCode', description='The HTTP status code of the backend business response. A value of 200 indicates success. A value of 400 indicates parameter or business validation failure. A value of 500 indicates a system error.', example='200'),
-  message?: string(name='Message', description='The business error message. This field may be empty if the call is successful. If the call fails, this field describes the cause of the error.', example='PARAM_ERROR'),
+  message?: string(name='Message', description='The business error message. This field may be empty upon success. Upon failure, it describes the cause of the error.', example='PARAM_ERROR'),
   requestId?: string(name='RequestId', description='The request ID, used to locate call logs and troubleshoot issues.', example='00000000-0000-4000-8000-000000000001'),
   success?: boolean(name='Success', description='Indicates whether the business processing is successful. A value of true indicates success. A value of false indicates failure.'),
 }
@@ -841,13 +841,13 @@ model CreateUserInvitationCodeResponse = {
  * @summary Creates dedicated terminal management invitation codes for one or more users under the current Alibaba Cloud account, generates an eight-digit code for each user, and uniformly specifies the terminal group and validity period.
  *
  * @description ## Usage notes
- * - Call this operation over HTTPS POST, sign the request by using an AccessKey pair or STS credentials, and grant the ecd:CreateUserInvitationCode permission. You can only create management codes for users and terminal groups that belong to the Alibaba Cloud account of the caller identity.
+ * - Call this operation over HTTPS POST. Sign the request by using an AccessKey pair or STS credentials, and grant the ecd:CreateUserInvitationCode permission. You can only create management codes for users and terminal groups that belong to the Alibaba Cloud account of the caller identity.
  * - You must specify either EndUserIds or the single-user compatible parameter EndUserId. Batch requests support 1 to 100 users. An independent eight-digit management code is generated for each user. Empty items or duplicate users are not supported.
- * - Users in a single request use the same TerminalGroupId and ValidityMinutes. Repeated calls can create multiple different management codes for the same user.
- * - Both users and groups must already exist and belong to the current account. The group cannot be in the deleted state. After parameter and user validation passes, the entire batch is written. The system does not create codes user by user and return partial results.
- * - A management code is a terminal redemption credential. Provide it to the corresponding user only through trusted channels and avoid recording the complete code in public logs.
- * - The returned Data is always an array, even if only one code is created, in which case it is a single-element array. Creating a code does not mean that the terminal has completed management. A UUID and binding time are generated only after the device uses the code to complete management.
- * - Status indicates only the usage status: ACTIVE means unused, and USED means used. To determine whether a code has expired, refer to the Expired field returned by the server. The EXPIRED status is not used.
+ * - Users in a single request share the same TerminalGroupId and ValidityMinutes. Repeated calls can create multiple different management codes for the same user.
+ * - Both the users and the group must already exist and belong to the current account. The group must not be deleted. After parameter and user validation passes, the entire batch is written. The system does not create codes user by user or return partial results.
+ * - A management code is a terminal redemption credential. Provide it to the corresponding user only through trusted channels and avoid logging the complete code in public logs.
+ * - The Data field in the response is always an array, even if only one code is created. Creating a code does not mean that the terminal has completed management. A UUID and binding time are generated only after the device uses the code to complete management.
+ * - Status indicates only the usage status: ACTIVE means unused, and USED means used. To check whether a code has expired, refer to the Expired field returned by the server. The EXPIRED status is not used.
  * - This operation does not have a ClientToken parameter for business idempotence. Resending a creation request may generate a new management code. If you encounter uncertain results such as timeouts, check whether the code has been created before retrying unconditionally.
  *
  * @param request CreateUserInvitationCodeRequest
@@ -896,13 +896,13 @@ async function createUserInvitationCodeWithOptions(request: CreateUserInvitation
  * @summary Creates dedicated terminal management invitation codes for one or more users under the current Alibaba Cloud account, generates an eight-digit code for each user, and uniformly specifies the terminal group and validity period.
  *
  * @description ## Usage notes
- * - Call this operation over HTTPS POST, sign the request by using an AccessKey pair or STS credentials, and grant the ecd:CreateUserInvitationCode permission. You can only create management codes for users and terminal groups that belong to the Alibaba Cloud account of the caller identity.
+ * - Call this operation over HTTPS POST. Sign the request by using an AccessKey pair or STS credentials, and grant the ecd:CreateUserInvitationCode permission. You can only create management codes for users and terminal groups that belong to the Alibaba Cloud account of the caller identity.
  * - You must specify either EndUserIds or the single-user compatible parameter EndUserId. Batch requests support 1 to 100 users. An independent eight-digit management code is generated for each user. Empty items or duplicate users are not supported.
- * - Users in a single request use the same TerminalGroupId and ValidityMinutes. Repeated calls can create multiple different management codes for the same user.
- * - Both users and groups must already exist and belong to the current account. The group cannot be in the deleted state. After parameter and user validation passes, the entire batch is written. The system does not create codes user by user and return partial results.
- * - A management code is a terminal redemption credential. Provide it to the corresponding user only through trusted channels and avoid recording the complete code in public logs.
- * - The returned Data is always an array, even if only one code is created, in which case it is a single-element array. Creating a code does not mean that the terminal has completed management. A UUID and binding time are generated only after the device uses the code to complete management.
- * - Status indicates only the usage status: ACTIVE means unused, and USED means used. To determine whether a code has expired, refer to the Expired field returned by the server. The EXPIRED status is not used.
+ * - Users in a single request share the same TerminalGroupId and ValidityMinutes. Repeated calls can create multiple different management codes for the same user.
+ * - Both the users and the group must already exist and belong to the current account. The group must not be deleted. After parameter and user validation passes, the entire batch is written. The system does not create codes user by user or return partial results.
+ * - A management code is a terminal redemption credential. Provide it to the corresponding user only through trusted channels and avoid logging the complete code in public logs.
+ * - The Data field in the response is always an array, even if only one code is created. Creating a code does not mean that the terminal has completed management. A UUID and binding time are generated only after the device uses the code to complete management.
+ * - Status indicates only the usage status: ACTIVE means unused, and USED means used. To check whether a code has expired, refer to the Expired field returned by the server. The EXPIRED status is not used.
  * - This operation does not have a ClientToken parameter for business idempotence. Resending a creation request may generate a new management code. If you encounter uncertain results such as timeouts, check whether the code has been created before retrying unconditionally.
  *
  * @param request CreateUserInvitationCodeRequest
@@ -2433,16 +2433,16 @@ async function listUserBindInfos(request: ListUserBindInfosRequest): ListUserBin
 }
 
 model ListUserInvitationCodesRequest {
-  adDomain?: string(name='AdDomain', description='按企业 AD 域名筛选（仅 AD 账号适用）；不传则不过滤。', example='corp.example.com'),
+  adDomain?: string(name='AdDomain', description='Filters by enterprise AD domain name (applicable only to AD accounts). If this parameter is not specified, no filtering is performed.', example='corp.example.com'),
   endUserId?: string(name='EndUserId', description='The user logon name. Queries all matching records of the user by exact match of the logon name.', example='user-001'),
   invitationCode?: string(name='InvitationCode', description='The user-specific eight-digit management invitation code. Exact match is performed as a string, and leading zeros are retained.', example='01234567'),
   pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1'),
   pageSize?: int32(name='PageSize', description='The number of entries to return on each page. Valid values: 1 to 100. Default value: 20.', example='20'),
-  searchKeyword?: string(name='SearchKeyword', description='Specifies the keyword for exact match against the invitation code or the user logon name EndUserId. Leading and trailing whitespaces are removed.', example='user-001'),
-  status?: string(name='Status', description='The usage status used to filter the results. ACTIVE indicates that the binding is not completed, and USED indicates that the binding is completed. To determine whether the code has expired, read the Expired field.', example='USED'),
-  terminalGroupId?: string(name='TerminalGroupId', description='Filters the results by the ID of the terminal group to which the invitation code belongs.', example='tg-example'),
+  searchKeyword?: string(name='SearchKeyword', description='Specifies the keyword for exact matching of the invitation code or the user logon name EndUserId. Leading and trailing whitespaces are removed.', example='user-001'),
+  status?: string(name='Status', description='Filters by usage status. ACTIVE indicates that the binding is not completed, and USED indicates that the binding is completed. To determine whether the code has expired, read Expired.', example='USED'),
+  terminalGroupId?: string(name='TerminalGroupId', description='Filters by the ID of the terminal group to which the invitation code belongs.', example='tg-example'),
   userName?: string(name='UserName', description='The display name used to search for the user. If no matching user is found, an empty list is returned.', example='Xiaoyun'),
-  userType?: string(name='UserType', description='按账号类型筛选，取值 SIMPLE（便捷账号）或 AD（企业 AD 域账号）；不传则不过滤。', example='AD'),
+  userType?: string(name='UserType', description='Filters by account type. Valid values: SIMPLE (convenience account) and AD (enterprise AD domain account). If this parameter is not specified, no filtering is performed.', example='AD'),
 }
 
 model ListUserInvitationCodesResponseBody = {
@@ -2450,28 +2450,28 @@ model ListUserInvitationCodesResponseBody = {
   currentPage?: int32(name='CurrentPage', description='The current page number. Pages start from 1.', example='1'),
   data?: [ 
     {
-      adDomain?: string(name='AdDomain', description='企业 AD 域名；便捷账号为空。', example='corp.example.com'),
-      bindTime?: string(name='BindTime', description='The time when the binding of the code was completed, including the time zone offset. This field is empty if the binding is not completed.', example='2026-10-15T08:05:00.000+00:00'),
+      adDomain?: string(name='AdDomain', description='The enterprise AD domain name. This field is empty for convenience accounts.', example='corp.example.com'),
+      bindTime?: string(name='BindTime', description='The time when the binding of the code is completed, including the time zone offset. This field is empty if the binding is not completed.', example='2026-10-15T08:05:00.000+00:00'),
       endUserId?: string(name='EndUserId', description='The user logon name corresponding to the code.', example='user-001'),
       expireTime?: string(name='ExpireTime', description='The expiration time of the invitation code, including the time zone offset. This field is empty if the code is permanently valid.', example='2026-10-16T08:00:00.000+00:00'),
-      expired?: boolean(name='Expired', description='The expiration flag determined by the server. A value of true indicates that the code has expired. A value of false indicates that the code has not expired or is permanently valid. To determine the binding result, you must also read the Status field.', example='false'),
+      expired?: boolean(name='Expired', description='The expiration flag determined by the server. true indicates that the code has expired. false indicates that the code has not expired or is permanently valid. To determine the binding result, you must also read Status.', example='false'),
       gmtCreate?: string(name='GmtCreate', description='The creation time of the invitation code, including the time zone offset.', example='2026-10-15T08:00:00.000+00:00'),
       invitationCode?: string(name='InvitationCode', description='The user-specific eight-digit management invitation code, which may contain leading zeros.', example='01234567'),
       platform?: string(name='Platform', description='The client platform of the terminal. This field can be empty if platform information is not obtained.', example='Windows'),
       status?: string(name='Status', description='The usage status of the invitation code. USED indicates that the binding is completed. ACTIVE indicates that the binding is not completed. If the status is ACTIVE and Uuid has a value, it indicates that the device has occupied the code.', example='USED'),
       terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group corresponding to the code.', example='tg-example'),
-      terminalGroupName?: string(name='TerminalGroupName', description='The name of the terminal group. This field can be empty if group information is not obtained.', example='R&D terminals'),
+      terminalGroupName?: string(name='TerminalGroupName', description='The name of the terminal group. This field can be empty if group information is not obtained.', example='R&D terminal'),
       userName?: string(name='UserName', description='The display name of the user. If the user has a different nickname, both the logon name and the nickname are returned. This field can be empty if user details are not obtained.', example='user-001 (Xiaoyun)'),
-      userType?: string(name='UserType', description='账号类型，取值 SIMPLE（便捷账号）或 AD（企业 AD 域账号）。', example='AD'),
-      uuid?: string(name='Uuid', description='The UUID of the terminal that has occupied or redeemed the code. An empty value indicates that no device currently occupies the code. If a value is present, check the Status field to determine whether the binding is completed.', example='00000000-0000-4000-8000-000000000002'),
+      userType?: string(name='UserType', description='The account type. Valid values: SIMPLE (convenience account) and AD (enterprise AD domain account).', example='AD'),
+      uuid?: string(name='Uuid', description='The UUID of the terminal that occupies or has redeemed the code. An empty value indicates that no device currently occupies the code. If a value is present, check Status to determine whether the binding is completed.', example='00000000-0000-4000-8000-000000000002'),
       validityMinutes?: int32(name='ValidityMinutes', description='The validity period of the invitation code, in minutes. A value of -1 indicates that the code is permanently valid.', example='1440'),
     }
   ](name='Data', description='The matched invitation code records on the current page, returned in descending order of record ID.'),
   httpStatusCode?: int32(name='HttpStatusCode', description='The HTTP status code of the request.', example='200'),
-  isVip?: int32(name='IsVip', description='A reserved field in the paginated response. This operation does not set this value. Use Status, Expired, and Uuid to determine the status of the invitation code.', example='0'),
+  isVip?: int32(name='IsVip', description='A reserved field in the paginated response. This value is not set in this operation. Use Status, Expired, and Uuid to determine the invitation code status.', example='0'),
   message?: string(name='Message', description='The business error message. This field can be empty if the query is successful.', example='Parameter error'),
-  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to locate the call log.', example='00000000-0000-4000-8000-000000000001'),
-  success?: boolean(name='Success', description='Indicates whether the query was successful. A value of true indicates success. A value of false indicates failure.', example='true'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to locate call logs.', example='00000000-0000-4000-8000-000000000001'),
+  success?: boolean(name='Success', description='Indicates whether the query is successful. true indicates success. false indicates failure.', example='true'),
   totalCount?: int32(name='TotalCount', description='The total number of records that meet the filter conditions.', example='1'),
 }
 
@@ -2482,9 +2482,9 @@ model ListUserInvitationCodesResponse = {
 }
 
 /**
- * @summary Performs a paging query for user-specific terminal management invitation codes under the current Alibaba Cloud account to check the usage status, validity period, and attached terminals of specified invitation codes.
+ * @summary Performs a paging query for user-specific terminal management invitation codes under the current Alibaba Cloud account to check the usage status, validity period, and bound terminals of a specified invitation code.
  *
- * @description To verify a management application, pass the InvitationCode returned during creation. A single user can have multiple invitation codes. A Status of USED indicates that the code has been bound, and BindTime is the completion time. If Status is ACTIVE and Uuid has a value, the device has occupied the code, but the binding is still pending confirmation. Only when an exact match record simultaneously meets the conditions of Status being ACTIVE, Expired being true, and Uuid being empty, it indicates that the code has expired and is not occupied by any device. If no record is found or an error occurs during the call, the binding result of the code cannot be determined.
+ * @description To verify a management application, pass the InvitationCode returned during creation. A single user can have multiple invitation codes. A Status of USED indicates that the code has been bound, and BindTime is the completion time. When Status is ACTIVE and Uuid has a value, the device has occupied the code, and the binding is still pending confirmation. Only when an exact match record simultaneously meets the conditions of Status being ACTIVE, Expired being true, and Uuid being empty, it indicates that the code has expired and is not occupied by any device. If no record is found or an error occurs during the call, the binding result of the code cannot be determined.
  *
  * @param request ListUserInvitationCodesRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -2541,9 +2541,9 @@ async function listUserInvitationCodesWithOptions(request: ListUserInvitationCod
 }
 
 /**
- * @summary Performs a paging query for user-specific terminal management invitation codes under the current Alibaba Cloud account to check the usage status, validity period, and attached terminals of specified invitation codes.
+ * @summary Performs a paging query for user-specific terminal management invitation codes under the current Alibaba Cloud account to check the usage status, validity period, and bound terminals of a specified invitation code.
  *
- * @description To verify a management application, pass the InvitationCode returned during creation. A single user can have multiple invitation codes. A Status of USED indicates that the code has been bound, and BindTime is the completion time. If Status is ACTIVE and Uuid has a value, the device has occupied the code, but the binding is still pending confirmation. Only when an exact match record simultaneously meets the conditions of Status being ACTIVE, Expired being true, and Uuid being empty, it indicates that the code has expired and is not occupied by any device. If no record is found or an error occurs during the call, the binding result of the code cannot be determined.
+ * @description To verify a management application, pass the InvitationCode returned during creation. A single user can have multiple invitation codes. A Status of USED indicates that the code has been bound, and BindTime is the completion time. When Status is ACTIVE and Uuid has a value, the device has occupied the code, and the binding is still pending confirmation. Only when an exact match record simultaneously meets the conditions of Status being ACTIVE, Expired being true, and Uuid being empty, it indicates that the code has expired and is not occupied by any device. If no record is found or an error occurs during the call, the binding result of the code cannot be determined.
  *
  * @param request ListUserInvitationCodesRequest
  * @return ListUserInvitationCodesResponse
@@ -2943,6 +2943,7 @@ async function setLocationInfo(request: SetLocationInfoRequest): SetLocationInfo
 }
 
 model SetLoginConfigRequest {
+  hideOrgIdPage?: boolean(name='HideOrgIdPage', description='控制纳管软终端在登录流程中是否隐藏组织 ID 页面。取值：true（隐藏）、false（不隐藏，默认）。不传时保留分组原有配置。', example='true'),
   mainBizType?: string(name='MainBizType', description='The main business type.', example='enterprise'),
   officeSiteId?: string(name='OfficeSiteId', description='The ID of the office network used to configure passwordless logon.', example='cn-hangzhou+dir-363353****'),
   terminalGroupId?: string(name='TerminalGroupId', description='The ID of the terminal group for which to configure passwordless logon.', example='tg-example'),
@@ -2972,6 +2973,9 @@ model SetLoginConfigResponse = {
 async function setLoginConfigWithOptions(request: SetLoginConfigRequest, runtime: Util.RuntimeOptions): SetLoginConfigResponse {
   Util.validateModel(request);
   var body : map[string]any = {};
+  if (!Util.isUnset(request.hideOrgIdPage)) {
+    body['HideOrgIdPage'] = request.hideOrgIdPage;
+  }
   if (!Util.isUnset(request.mainBizType)) {
     body['MainBizType'] = request.mainBizType;
   }
