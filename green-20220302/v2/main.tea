@@ -720,15 +720,12 @@ async function fileModeration(request: FileModerationRequest): FileModerationRes
 }
 
 model ImageAsyncModerationRequest {
-  service?: string(name='Service', description='The moderation services supported by Image Moderation Enhancement Edition. Valid values:
-- baselineCheck: General baseline check.
-- baselineCheck_pro: General baseline check - Professional Edition.
-- baselineCheck_cb: General baseline check - Overseas Edition.
-- tonalityImprove: Content governance moderation.
-- aigcCheck: AIGC image moderation.
-- profilePhotoCheck: Profile photo moderation.
-- advertisingCheck: Marketing material moderation.
-- liveStreamCheck: Video or live stream snapshot moderation.', example='baselineCheck'),
+  service?: string(name='Service', description='The detection services supported by enhanced image detection. Valid values:
+- postImageCheckByVL: image moderation service that integrates large and small models
+- postImageCheckByVL_cb: image moderation service that integrates large and small models (international edition)
+- adCheckByVL: ad traffic diversion detection service based on large models
+- baselineCheckByVL: general-purpose image moderation service based on large models
+- aigcDetector_explain: AI-generated image detection service (explainable edition)', example='postImageCheckByVL'),
   serviceParameters?: string(name='ServiceParameters', description='The parameter set for the content moderation object in JSON character string format. When you specify imageUrl, the URL must be accessible from the Content Moderation backend via Direct Internet Access. Internal network URLs that require authentication, private links with access restrictions, or temporarily invalid URLs are not supported. Otherwise, a download error(imageUrl) fault is returned.', example='{"imageUrl":"https://img.alicdn.com/tfs/TB1U4r9AeH2gK0jSZJnXXaT1FXa-2880-480.png","dataId":"img123****"}'),
 }
 
@@ -955,76 +952,66 @@ async function imageBatchModeration(request: ImageBatchModerationRequest): Image
 }
 
 model ImageModerationRequest {
-  service?: string(name='Service', description='The detection types supported by Image Moderation Enhanced Edition. Valid values:
-- baselineCheck: general baseline check
-- baselineCheck_pro: general baseline check (Professional Edition)
-- baselineCheck_cb: general baseline check (Overseas Edition)
-- tonalityImprove: content governance detection
-- aigcCheck: AIGC image detection
-- aigcViolationDetection: AIGC image infringement detection
-- aigcDetector: AIGC image generation determination
-- profilePhotoCheck: profile picture detection
-- postImageCheck: post and comment image detection
-- advertisingCheck: marketing material detection
-- liveStreamCheck: video or live stream screenshot detection
-- generalOcr: general image and text OCR
-- generalRecognition: universal image recognition
-- postImageCheckByVL: image moderation service with large and small model fusion
-- postImageCheckByVL_cb: image moderation service with large and small model fusion (Overseas Edition)
-- baselineCheckByVL: general image moderation large model service', example='baselineCheck'),
+  service?: string(name='Service', description='The detection types supported by Enhanced Image Moderation. Valid values:
+- postImageCheckByVL: image moderation service integrating large and small models
+- postImageCheckByVL_cb: image moderation service integrating large and small models (Global Edition)
+- adCheckByVL: ad traffic diversion detection service based on large models
+- baselineCheckByVL: general-purpose image moderation large model service
+- aigcDetectorFull: AI-generated image detection with implicit identifiers
+- aigcDetector_ultra: AI-generated image detection (Ultimate Edition)', example='baselineCheck'),
   serviceParameters?: string(name='ServiceParameters', description='The parameter set for the content moderation object. The value is a JSON string.
-- imageUrl: the URL of the object to be moderated. Required.
-- dataId: the data ID corresponding to the moderation object. Optional.
-- referer: the Referer request header, used for scenarios such as hotlink protection. Optional.', example='{"imageUrl":"https://img.alicdn.com/tfs/TB1U4r9AeH2gK0jSZJnXXaT1FXa-2880-480.png","dataId":"img1234567"}'),
+- imageUrl: the URL of the object to be moderated. This parameter is required.
+- dataId: the data ID of the object to be moderated. This parameter is optional.
+- referer: the Referer request header, which is used in scenarios such as hotlink protection. This parameter is optional.', example='{"imageUrl":"https://img.alicdn.com/tfs/TB1U4r9AeH2gK0jSZJnXXaT1FXa-2880-480.png","dataId":"img1234567"}'),
 }
 
 model ImageModerationResponseBody = {
-  code?: int32(name='Code', description='The return code. A value of 200 indicates success.', example='200'),
+  code?: int32(name='Code', description='The response code. A value of 200 indicates success.', example='200'),
   data?: {
     accountId?: string(name='AccountId', description='The account ID passed in the request.', example='testaccountid123'),
     dataId?: string(name='DataId', description='The data ID of the moderated object.
 
-> If the dataId request parameter is passed in the moderation request, the corresponding dataId is returned here.', example='fb5ffab1-993b-449f-b8d6-b97d5e3331f2'),
+> If the dataId request parameter is specified in the moderation request, the corresponding data ID is returned.', example='fb5ffab1-993b-449f-b8d6-b97d5e3331f2'),
     ext?: {
       aigcData?: {
         AIGC?: {
           contentProducer?: string(name='ContentProducer', description='The code or name of the service provider, which is used to identify the content producer.', example='001191******M000100Y43'),
-          contentPropagator?: string(name='ContentPropagator', description='The name, number, or code of the distribution platform. For services that provide synthetic content generated by artificial intelligence, this value can be the same as ContentProducer.', example='001191******M000100Y43'),
-          label?: string(name='Label', description='Indicates whether the content is generated by artificial intelligence. Valid values:
+          contentPropagator?: string(name='ContentPropagator', description='The name, number, or code of the distribution platform. For services that provide artificial intelligence-generated synthetic content, this value can be the same as ContentProducer.', example='001191******M000100Y43'),
+          label?: string(name='Label', description='Indicates whether the content is generated by AI. Valid values:
 
-- 1: The content is generated or synthesized through artificial intelligence content generation.
+- 1: The content is a result of artificial intelligence content generation and synthesis.
 
-- 2: (Distribution platform only) The content may be generated or synthesized through artificial intelligence content generation.
+- 2: (Distribution platform only) The content may be a result of artificial intelligence content generation and synthesis.
 
-- 3: (Distribution platform only) The content is suspected to be generated or synthesized through artificial intelligence content generation.', example='1'),
+- 3: (Distribution platform only) The content is suspected to be a result of artificial intelligence content generation and synthesis.', example='1'),
           produceID?: string(name='ProduceID', description='The content production ID, which is a unique identifier used by the production platform to trace the synthesized content.', example='123******456'),
           propagateID?: string(name='PropagateID', description='The content distribution ID, which is a unique identifier assigned by the distribution platform to the distributed synthesized content.', example='123******456'),
           reservedCode1?: string(name='ReservedCode1', description='The reserved field.
 
-This field can store information used by the synthetic content service provider to independently implement security protection and protect the integrity of the content and labels. You can implement secure storage and verification of key information through a hashing mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
+This field can store information used by the synthetic content service provider to independently implement security protection and protect the integrity of the content and labels. You can implement secure storage and verification of critical information by using a hash mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
           reservedCode2?: string(name='ReservedCode2', description='The reserved field.
 
-This field can be used by the content distribution service provider to independently implement security protection and protect the integrity of the content and labels. You can implement secure storage and verification of key information through a hashing mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
-        }(name='AIGC', description='The AIGC implicit label detection information.'),
-      }(name='AigcData', description='The AI-generated content (AIGC) implicit label detection information in the image.'),
+This field can be used by the content distribution service provider to independently implement security protection and protect the integrity of the content and labels. You can implement secure storage and verification of critical information by using a hash mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
+        }(name='AIGC', description='The detection results of implicit AIGC labels.'),
+      }(name='AigcData', description='The detection results of implicit AI-generated content (AIGC) labels in the image.'),
       customImage?: [ 
         {
-          imageId?: string(name='ImageId', description='The ID of the hit custom image.', example='123456'),
-          libId?: string(name='LibId', description='The ID of the hit custom image library.', example='ImageLibrary123'),
-          libName?: string(name='LibName', description='The name of the hit custom image library.', example='ImageLibrary123'),
+          imageId?: string(name='ImageId', description='The ID of the matched custom image.', example='123456'),
+          libId?: string(name='LibId', description='The ID of the matched custom image library.', example='Library123'),
+          libName?: string(name='LibName', description='The name of the matched custom image library.', example='Library123'),
         }
-      ](name='CustomImage', description='The list of hit information in custom image libraries.'),
+      ](name='CustomImage', description='The list of matched custom image libraries.'),
       faceData?: [ 
         {
           age?: int32(name='Age', description='The age recognition result.', example='18'),
           bang?: {
-            confidence?: float(name='Confidence', description='The confidence level of the bangs recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='81.88'),
+            confidence?: float(name='Confidence', description='The confidence score of the bangs recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='81.88'),
             value?: string(name='Value', description='The recognition result of whether the person has bangs. Valid values:
 - Has: The person has bangs.
 - None: The person does not have bangs.', example='Has'),
           }(name='Bang', description='The recognition result of whether the person has bangs.'),
           gender?: {
-            confidence?: float(name='Confidence', description='The confidence level of the gender recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='81.88'),
+            confidence?: float(name='Confidence', description='The confidence score of the gender recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='81.88'),
             value?: string(name='Value', description='The gender recognition result. Valid values:
 
 - Male: Male.
@@ -1039,7 +1026,7 @@ This field can be used by the content distribution service provider to independe
 
 - Sunglass: Wearing sunglasses.', example='Common'),
           hairstyle?: {
-            confidence?: float(name='Confidence', description='The confidence level of the hairstyle recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='81.88'),
+            confidence?: float(name='Confidence', description='The confidence score of the hairstyle recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='81.88'),
             value?: string(name='Value', description='The hairstyle recognition result. Valid values:
 
 - Bald: Bald.
@@ -1049,7 +1036,7 @@ This field can be used by the content distribution service provider to independe
 - Short: Short hair.', example='Short'),
           }(name='Hairstyle', description='The hairstyle recognition result.'),
           hat?: {
-            confidence?: float(name='Confidence', description='The confidence level of the hat recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='88.88'),
+            confidence?: float(name='Confidence', description='The confidence score of the hat recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='88.88'),
             value?: string(name='Value', description='The recognition result of whether the person is wearing a hat. Valid values:
 
 - Wear: Wearing a hat.
@@ -1059,11 +1046,11 @@ This field can be used by the content distribution service provider to independe
           location?: {
             h?: int32(name='H', description='The height of the face area. Unit: pixels.', example='26'),
             w?: int32(name='W', description='The width of the face area. Unit: pixels.', example='83'),
-            x?: int32(name='X', description='The distance from the upper-left corner of the face area to the y-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='41'),
-            y?: int32(name='Y', description='The distance from the upper-left corner of the face area to the x-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='84'),
+            x?: int32(name='X', description='The distance from the upper-left corner of the face area to the y-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='41'),
+            y?: int32(name='Y', description='The distance from the upper-left corner of the face area to the x-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='84'),
           }(name='Location', description='The face location information.'),
           mask?: {
-            confidence?: float(name='Confidence', description='The confidence level of the mask recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='99.99'),
+            confidence?: float(name='Confidence', description='The confidence score of the mask recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='99.99'),
             value?: string(name='Value', description='The recognition result of whether the person is wearing a mask. Valid values:
 
 - Wear: Wearing a mask.
@@ -1071,7 +1058,7 @@ This field can be used by the content distribution service provider to independe
 - None: Not wearing a mask.', example='Wear'),
           }(name='Mask', description='The recognition result of whether the person is wearing a mask.'),
           mustache?: {
-            confidence?: float(name='Confidence', description='The confidence level of the mustache recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='99.99'),
+            confidence?: float(name='Confidence', description='The confidence score of the mustache recognition result. Valid values: 0 to 100. A higher value indicates a more reliable result.', example='99.99'),
             value?: string(name='Value', description='The recognition result of whether the person has a mustache. Valid values:
 
 - Has: The person has a mustache.
@@ -1079,10 +1066,10 @@ This field can be used by the content distribution service provider to independe
 - None: The person does not have a mustache.', example='Has'),
           }(name='Mustache', description='The recognition result of whether the person has a mustache.'),
           quality?: {
-            blur?: float(name='Blur', description='The blur level of the face image. Valid values: 0 to 100. A higher score indicates a blurrier image.
+            blur?: float(name='Blur', description='The blur level of the face image. Valid values: 0 to 100. A higher value indicates a blurrier image.
 
 Recommended value range: 0 to 25.', example='5.88'),
-            integrity?: float(name='Integrity', description='The integrity level of the face. Valid values: 0 to 100. A higher score indicates a more complete face.
+            integrity?: float(name='Integrity', description='The completeness of the face. Valid values: 0 to 100. A higher value indicates a more complete face.
 
 Recommended value range: 80 to 100.', example='100.0'),
             pitch?: float(name='Pitch', description='The pitch angle of the face.
@@ -1095,7 +1082,7 @@ Recommended value range: -30 to 30.', example='5.18'),
 
 Recommended value range: -30 to 30.', example='5.18'),
           }(name='Quality', description='The quality information of the face image.'),
-          smile?: float(name='Smile', description='The smile level of the face. Valid values: 0 to 100. A higher score indicates a bigger smile.', example='85.88'),
+          smile?: float(name='Smile', description='The smile level of the face. Valid values: 0 to 100. A higher value indicates a bigger smile.', example='85.88'),
         }
       ](name='FaceData', description='The face attribute detection results.'),
       logoData?: [ 
@@ -1103,12 +1090,12 @@ Recommended value range: -30 to 30.', example='5.18'),
           location?: {
             h?: int32(name='H', description='The height of the recognized area. Unit: pixels.', example='440'),
             w?: int32(name='W', description='The width of the recognized area. Unit: pixels.', example='330'),
-            x?: int32(name='X', description='The distance from the upper-left corner of the recognized area to the y-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='11'),
-            y?: int32(name='Y', description='The distance from the upper-left corner of the recognized area to the x-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='22'),
+            x?: int32(name='X', description='The distance from the upper-left corner of the recognized area to the y-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='11'),
+            y?: int32(name='Y', description='The distance from the upper-left corner of the recognized area to the x-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='22'),
           }(name='Location', description='The location information of the logo.'),
           logo?: [ 
             {
-              confidence?: float(name='Confidence', description='The confidence score. Valid values: 0 to 100. The score is accurate to two decimal places.', example='99.1'),
+              confidence?: float(name='Confidence', description='The confidence score. Valid values: 0 to 100. The value is rounded to two decimal places.', example='99.1'),
               label?: string(name='Label', description='The logo category.', example='logo_sns'),
               name?: string(name='Name', description='The logo name.', example='DingTalk'),
             }
@@ -1120,22 +1107,22 @@ Recommended value range: -30 to 30.', example='5.18'),
           location?: {
             h?: int32(name='H', description='The height of the text area. Unit: pixels.', example='44'),
             w?: int32(name='W', description='The width of the text area. Unit: pixels.', example='33'),
-            x?: int32(name='X', description='The distance from the upper-left corner of the text area to the y-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='11'),
-            y?: int32(name='Y', description='The distance from the upper-left corner of the text area to the x-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='22'),
+            x?: int32(name='X', description='The distance from the upper-left corner of the text area to the y-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='11'),
+            y?: int32(name='Y', description='The distance from the upper-left corner of the text area to the x-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='22'),
           }(name='Location', description='The text line and coordinate information.'),
-          text?: string(name='Text', description='A single piece of recognized text.', example='abcd'),
+          text?: string(name='Text', description='The recognized text string.', example='abcd'),
         }
       ](name='OcrResult', description='The optical character recognition (OCR) results of the image.'),
       publicFigure?: [ 
         {
-          figureId?: string(name='FigureId', description='The ID of the recognized public figure.', example='xxx001'),
-          figureName?: string(name='FigureName', description='The name of the recognized public figure.', example='yzazhzou'),
+          figureId?: string(name='FigureId', description='The ID of the recognized figure.', example='xxx001'),
+          figureName?: string(name='FigureName', description='The name of the recognized figure.', example='yzazhzou'),
           location?: [ 
             {
               h?: int32(name='H', description='The height of the recognized area. Unit: pixels.', example='440'),
               w?: int32(name='W', description='The width of the recognized area. Unit: pixels.', example='330'),
-              x?: int32(name='X', description='The distance from the upper-left corner of the recognized area to the y-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='11'),
-              y?: int32(name='Y', description='The distance from the upper-left corner of the recognized area to the x-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='22'),
+              x?: int32(name='X', description='The distance from the upper-left corner of the recognized area to the y-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='11'),
+              y?: int32(name='Y', description='The distance from the upper-left corner of the recognized area to the x-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='22'),
             }
           ](name='Location', description='The location information of the logo.'),
         }
@@ -1143,13 +1130,13 @@ Recommended value range: -30 to 30.', example='5.18'),
       recognition?: [ 
         {
           classification?: string(name='Classification', description='The category for universal image recognition.', example='Office building'),
-          confidence?: float(name='Confidence', description='The confidence score, ranging from 0 to 100, rounded to two decimal places. No confidence score is returned when nonLabel is returned.', example='81.22'),
+          confidence?: float(name='Confidence', description='The confidence score, which ranges from 0 to 100 and is rounded to two decimal places. No confidence score is returned when the label is nonLabel.', example='81.22'),
         }
       ](name='Recognition', description='The universal image recognition results.'),
       textInImage?: {
         customText?: [ 
           {
-            keyWords?: string(name='KeyWords', description='The custom words. Separate multiple words with commas.', example='Custom word 1,Custom word 2'),
+            keyWords?: string(name='KeyWords', description='The custom words. Multiple words are separated by commas.', example='Custom word 1,Custom word 2'),
             libId?: string(name='LibId', description='The ID of the custom library.', example='123456'),
             libName?: string(name='LibName', description='The name of the custom library.', example='Custom library 1'),
           }
@@ -1159,8 +1146,8 @@ Recommended value range: -30 to 30.', example='5.18'),
             location?: {
               h?: int32(name='H', description='The height of the text area. Unit: pixels.', example='33'),
               w?: int32(name='W', description='The width of the text area. Unit: pixels.', example='44'),
-              x?: int32(name='X', description='The distance from the upper-left corner of the text area to the y-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='11'),
-              y?: int32(name='Y', description='The distance from the upper-left corner of the text area to the x-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='22'),
+              x?: int32(name='X', description='The distance from the upper-left corner of the text area to the y-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='11'),
+              y?: int32(name='Y', description='The distance from the upper-left corner of the text area to the x-axis, with the upper-left corner of the image as the coordinate origin. Unit: pixels.', example='22'),
             }(name='Location', description='The text line and coordinate information.'),
             text?: string(name='Text', description='The text information.', example='abcd'),
           }
@@ -1184,20 +1171,20 @@ Recommended value range: -30 to 30.', example='5.18'),
         "TempUrl": "https://oss-cip-hangzhou.oss-cn-hangzhou.aliyuncs.com/cip-media/image/09888bed/3_f00001.jpg"
     }
 ]'),
-    frameNum?: int32(name='FrameNum', description='The number of result frames.', example='1'),
+    frameNum?: int32(name='FrameNum', description='The number of frames in the result.', example='1'),
     manualTaskId?: string(name='ManualTaskId', description='The ID of the manual review task.', example='xxxxx-xxxxx'),
     result?: [ 
       {
-        confidence?: float(name='Confidence', description='The confidence score, ranging from 0 to 100, rounded to two decimal places. Some labels do not have a confidence score.', example='81.22'),
+        confidence?: float(name='Confidence', description='The confidence score, which ranges from 0 to 100 and is rounded to two decimal places. Some labels do not have a confidence score.', example='81.22'),
         description?: string(name='Description', description='The description.', example='No risk detected'),
-        label?: string(name='Label', description='The label returned after the image content detection operation. Multiple labels and scores may be detected for the same image.', example='violent_explosion'),
+        label?: string(name='Label', description='The label returned after the image content detection operation. Multiple labels and scores may be returned for a single image.', example='violent_explosion'),
         riskLevel?: string(name='RiskLevel', description='The risk level.', example='high'),
       }
-    ](name='Result', description='The array of image detection results, including risk labels and confidence scores.'),
+    ](name='Result', description='The array of results, including risk labels and confidence scores for image detection.'),
     riskLevel?: string(name='RiskLevel', description='The risk level.', example='high'),
   }(name='Data', description='The image content moderation results.'),
   msg?: string(name='Msg', description='The response message for the request.', example='OK'),
-  requestId?: string(name='RequestId', description='The ID of the request. The ID is a unique identifier generated by Alibaba Cloud for the request and can be used to troubleshoot issues.', example='6CF2815C-C8C7-4A01-B52E-FF6E24F53492'),
+  requestId?: string(name='RequestId', description='The ID of the request. This is a unique identifier generated by Alibaba Cloud for the request and can be used to troubleshoot and locate issues.', example='6CF2815C-C8C7-4A01-B52E-FF6E24F53492'),
 }
 
 model ImageModerationResponse = {
@@ -1207,12 +1194,12 @@ model ImageModerationResponse = {
 }
 
 /**
- * @summary Moderates images.
+ * @summary Identifies content or elements in images that violate online content distribution regulations, disrupt platform content order, or degrade user experience. The API supports more than 90 content risk labels and over 100 risk control items. It enables you to implement further moderation or governance measures for specific images based on the comprehensive risk labels and confidence scores returned by the API, in accordance with industry-specific regulations or platform content governance rules.
  *
- * @description Before calling this API operation, complete the following tasks:
- * 1. [Activate Content Moderation Enhanced Edition](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn).
- * 2. Fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/467826.html?#section-h06-qz6-1pt) of Image Moderation Enhanced Edition.
- * 3. For more information about how to use the API operation and its parameters, refer to the [API operation documentation](https://help.aliyun.com/document_detail/467829.html).
+ * @description Before calling this API operation, make sure that the following requirements are met:
+ * 1. You have activated [Content Moderation Enhanced Edition](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn).
+ * 2. You fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/467826.html?#section-h06-qz6-1pt) of Image Moderation Enhanced Edition.
+ * 3. For more information about how to use the API operation and its parameters, refer to the [API operation reference](https://help.aliyun.com/document_detail/467829.html).
  *
  * @param request ImageModerationRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -1246,12 +1233,12 @@ async function imageModerationWithOptions(request: ImageModerationRequest, runti
 }
 
 /**
- * @summary Moderates images.
+ * @summary Identifies content or elements in images that violate online content distribution regulations, disrupt platform content order, or degrade user experience. The API supports more than 90 content risk labels and over 100 risk control items. It enables you to implement further moderation or governance measures for specific images based on the comprehensive risk labels and confidence scores returned by the API, in accordance with industry-specific regulations or platform content governance rules.
  *
- * @description Before calling this API operation, complete the following tasks:
- * 1. [Activate Content Moderation Enhanced Edition](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn).
- * 2. Fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/467826.html?#section-h06-qz6-1pt) of Image Moderation Enhanced Edition.
- * 3. For more information about how to use the API operation and its parameters, refer to the [API operation documentation](https://help.aliyun.com/document_detail/467829.html).
+ * @description Before calling this API operation, make sure that the following requirements are met:
+ * 1. You have activated [Content Moderation Enhanced Edition](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn).
+ * 2. You fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/467826.html?#section-h06-qz6-1pt) of Image Moderation Enhanced Edition.
+ * 3. For more information about how to use the API operation and its parameters, refer to the [API operation reference](https://help.aliyun.com/document_detail/467829.html).
  *
  * @param request ImageModerationRequest
  * @return ImageModerationResponse
@@ -2508,30 +2495,30 @@ async function multimodalAsyncModeration(request: MultimodalAsyncModerationReque
 }
 
 model TextModerationRequest {
-  service?: string(name='Service', description='The type of the moderation service. Valid values:
-- nickname_detection: user nickname
-- chat_detection: chat interaction
-- comment_detection: feed comment
-- pgc_detection: PGC educational material', example='nickname_detection'),
-  serviceParameters?: string(name='ServiceParameters', description='The parameter set required for the moderation service. The value is a JSON string.', example='{"content":"The map is still dark"}'),
+  service?: string(name='Service', description='The service is offline and unavailable. The type of the moderation service. Valid values:
+- nickname_detection: user nicknames
+- chat_detection: chat interactions
+- comment_detection: feed comments
+- pgc_detection: professionally generated content (PGC) for teaching materials', example='nickname_detection'),
+  serviceParameters?: string(name='ServiceParameters', description='The set of parameters required by the moderation service. The value is a JSON string.', example='{"content":"The map is still dark"}'),
 }
 
 model TextModerationResponseBody = {
   code?: int32(name='Code', description='The error code.', example='200'),
   data?: {
-    accountId?: string(name='accountId', description='The account ID passed in the request parameters.', example='123456'),
+    accountId?: string(name='accountId', description='The account ID passed in the request parameters by the customer.', example='123456'),
     dataId?: string(name='dataId', description='The data ID of the moderated object.
-> If dataId is specified in the moderation request parameters, the corresponding dataId is returned.', example='text1234'),
+> If the dataId parameter is passed in the request parameters, the corresponding data ID is returned here.', example='text1234'),
     descriptions?: string(name='descriptions', description='The label description.', example='Suspected advertising content'),
-    deviceId?: string(name='deviceId', description='The device ID passed in the request parameters.', example='device-demo-001'),
+    deviceId?: string(name='deviceId', description='The device ID passed in the request parameters by the customer.', example='device-demo-001'),
     ext?: {
       llmContent?: {
-        outputText?: string(name='outputText', description='The output content.', example='Normal. The text contains no risky content'),
+        outputText?: string(name='outputText', description='The output content.', example='Normal. No risky content in the text'),
       }(name='llmContent', description='The output content of the large language model.'),
     }(name='ext', description='The auxiliary reference information for the text.'),
     labels?: string(name='labels', description='The labels. Multiple labels are separated by commas (,). Valid values:
-- ad: advertisement
-- profanity: profanity
+- ad: advertising
+- profanity: abuse
 - contraband: contraband
 - sexual_content: pornography
 - violence: violence and terrorism
@@ -2540,19 +2527,19 @@ model TextModerationResponseBody = {
 - negative_content: negative scenario
 - cyberbullying: cyberbullying
 - C_customized: custom library hit', example='porn'),
-    manualTaskId?: string(name='manualTaskId', description='The manual moderation task ID.', example='xxxxx-xxxxx'),
-    reason?: string(name='reason', description='The JSON string for cause identification, which contains the following fields:
-1. riskTips: the fine-grained labels.
-2. riskWords: the hit risk words.
-3. adNums: the hit advertisement accounts.
-4. customizedWords: the hit custom words.
-5. customizedLibs: the names of the hit custom word libraries.
+    manualTaskId?: string(name='manualTaskId', description='The ID of the manual moderation task.', example='xxxxx-xxxxx'),
+    reason?: string(name='reason', description='The JSON string for cause location. The string contains the following fields:
+1. riskTips: the fine-grained labels
+2. riskWords: the hit risk words
+3. adNums: the hit advertising accounts
+4. customizedWords: the hit custom words
+5. customizedLibs: the names of the hit custom word libraries
 6. riskLevel: the risk level, which is returned based on the risk level recommended by the system. Valid values:
 - high: high risk
 - medium: medium risk
-- low: low risk', example='{\\"riskLevel\\":\\"high\\",\\"riskTips\\":\\"Pornography_Vulgar words\\",\\"riskWords\\":\\"Pornographic services\\"}'),
+- low: low risk', example='{"riskLevel":"high","riskTips":"Pornography_Vulgar words","riskWords":"Pornographic services"}'),
   }(name='Data', description='The moderation result data.'),
-  message?: string(name='Message', description='The response message returned for the request.', example='OK'),
+  message?: string(name='Message', description='The response message of the request.', example='OK'),
   requestId?: string(name='RequestId', description='The request ID.', example='AAAAAA-BBBB-CCCCC-DDDD-EEEEEEEE****'),
 }
 
@@ -2563,9 +2550,9 @@ model TextModerationResponse = {
 }
 
 /**
- * @summary Provides content moderation services for various business scenarios by using dynamic policies and model-enhanced adversarial mutation to identify various violation risks.
+ * @summary **[Important]** This API operation has been retired and is no longer available. Do not use it. For text moderation, use the TextModerationPlus API operation.
  *
- * @description Before calling this operation, make sure that you fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/464388.html?#section-itm-m2s-ugq) of Text Moderation Enhanced Edition.
+ * @description This API operation is offline. Do not use it. For text moderation, use the TextModerationPlus API operation. Before using this API operation, make sure that you fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/464388.html?#section-itm-m2s-ugq) of the enhanced text moderation service.
  *
  * @param request TextModerationRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -2599,9 +2586,9 @@ async function textModerationWithOptions(request: TextModerationRequest, runtime
 }
 
 /**
- * @summary Provides content moderation services for various business scenarios by using dynamic policies and model-enhanced adversarial mutation to identify various violation risks.
+ * @summary **[Important]** This API operation has been retired and is no longer available. Do not use it. For text moderation, use the TextModerationPlus API operation.
  *
- * @description Before calling this operation, make sure that you fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/464388.html?#section-itm-m2s-ugq) of Text Moderation Enhanced Edition.
+ * @description This API operation is offline. Do not use it. For text moderation, use the TextModerationPlus API operation. Before using this API operation, make sure that you fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/464388.html?#section-itm-m2s-ugq) of the enhanced text moderation service.
  *
  * @param request TextModerationRequest
  * @return TextModerationResponse
@@ -2612,19 +2599,19 @@ async function textModeration(request: TextModerationRequest): TextModerationRes
 }
 
 model TextModerationPlusRequest {
-  service?: string(name='Service', description='The type of the moderation service.', example='ugc_moderation_byllm'),
-  serviceParameters?: string(name='ServiceParameters', description='The parameter set required for the moderation service. The value is a JSON string.', example='{
+  service?: string(name='Service', description='The type of the moderation service.', example='ugc_moderation_byllm_pro'),
+  serviceParameters?: string(name='ServiceParameters', description='The parameter set required by the moderation service. The value is a JSON string.', example='{
         "content": "Test content"
     }'),
 }
 
 model TextModerationPlusResponseBody = {
-  code?: int32(name='Code', description='The return code. A value of 200 indicates success.', example='200'),
+  code?: int32(name='Code', description='The status code. A value of 200 indicates success.', example='200'),
   data?: {
-    accountId?: string(name='AccountId', description='The AccountId parameter specified in the request.', example='123456789'),
+    accountId?: string(name='AccountId', description='The AccountId parameter provided in the request.', example='123456789'),
     advice?: [ 
       {
-        answer?: string(name='Answer', description='The answer.', example='This is a sample answer'),
+        answer?: string(name='Answer', description='The reply.', example='This is a sample reply'),
         hitLabel?: string(name='HitLabel', description='The matched label.', example='inappropriate_profanity'),
         hitLibName?: string(name='HitLibName', description='The name of the matched library.', example='Sample keyword dictionary'),
       }
@@ -2639,32 +2626,32 @@ model TextModerationPlusResponseBody = {
       }
     ](name='AttackResult', description='The prompt attack detection result.'),
     dataId?: string(name='DataId', description='The data ID of the moderated object.
-> If dataId is specified in the request parameters, the corresponding data ID is returned here.', example='text1234'),
+> If you specify the dataId request parameter, the corresponding data ID is returned.', example='text1234'),
     detectedLanguage?: string(name='DetectedLanguage', description='The detected language.', example='en'),
     ext?: {
       llmContent?: {
-        outputText?: string(name='OutputText', description='The output content.', example='Normal. The text contains no risky content'),
+        outputText?: string(name='OutputText', description='The output content.', example='Normal. No risk content is detected in the text'),
       }(name='LlmContent', description='The output content of the large language model.'),
     }(name='Ext', description='The auxiliary reference information for the text.'),
-    manualTaskId?: string(name='ManualTaskId', description='The ID of the manual moderation task.', example='xxxxx-xxxxx'),
+    manualTaskId?: string(name='ManualTaskId', description='The ID of the manual review task.', example='xxxxx-xxxxx'),
     result?: [ 
       {
         confidence?: float(name='Confidence', description='The confidence score. Valid values: 0 to 100. The score is accurate to two decimal places.', example='81.22'),
         customizedHit?: [ 
           {
-            keyWords?: string(name='KeyWords', description='The matched keywords, separated by commas.', example='Custom keywords'),
+            keyWords?: string(name='KeyWords', description='The matched keywords, separated by commas.', example='Custom keyword'),
             libName?: string(name='LibName', description='The name of the library.', example='Test dictionary'),
           }
-        ](name='CustomizedHit', description='The custom keyword matches.'),
+        ](name='CustomizedHit', description='The matched custom keywords.'),
         description?: string(name='Description', description='The label description.', example='No risk detected'),
         label?: string(name='Label', description='The label.', example='porn'),
         riskPositions?: [ 
           {
             endPos?: int32(name='EndPos', description='The end position of the sensitive word.', example='6'),
-            riskWord?: string(name='RiskWord', description='The violating keyword.', example='Word A'),
+            riskWord?: string(name='RiskWord', description='The non-compliant keyword.', example='Word A'),
             startPos?: int32(name='StartPos', description='The start position of the sensitive word.', example='4'),
           }
-        ](name='RiskPositions', description='The position information of risk words.'),
+        ](name='RiskPositions', description='The position information of the risk words.'),
         riskWords?: string(name='RiskWords', description='The matched risk keywords.', example='Word A, Word B'),
       }
     ](name='Result', description='The result.'),
@@ -2692,9 +2679,9 @@ model TextModerationPlusResponse = {
 }
 
 /**
- * @summary Provides the PLUS edition of the enhanced text moderation service, which moderates input prompts and generated text for large language models (LLMs). It supports retrieving standard answers for specific model input prompts and allows you to enable or disable moderation labels.
+ * @summary Provides the Text Moderation Plus service, which supports a wide range of risk labels and fine-grained detection switches.
  *
- * @description Before you call this operation, make sure that you have [activated the enhanced Content Moderation service](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn) and fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/2671445.html?#section-6od-32j-99n) of the PLUS edition of the enhanced text moderation service.
+ * @description Before you call this operation, make sure that you have [activated Content Moderation Enhanced](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn) and fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/2671445.html?#section-6od-32j-99n) of Text Moderation Plus.
  *
  * @param request TextModerationPlusRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -2728,9 +2715,9 @@ async function textModerationPlusWithOptions(request: TextModerationPlusRequest,
 }
 
 /**
- * @summary Provides the PLUS edition of the enhanced text moderation service, which moderates input prompts and generated text for large language models (LLMs). It supports retrieving standard answers for specific model input prompts and allows you to enable or disable moderation labels.
+ * @summary Provides the Text Moderation Plus service, which supports a wide range of risk labels and fine-grained detection switches.
  *
- * @description Before you call this operation, make sure that you have [activated the enhanced Content Moderation service](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn) and fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/2671445.html?#section-6od-32j-99n) of the PLUS edition of the enhanced text moderation service.
+ * @description Before you call this operation, make sure that you have [activated Content Moderation Enhanced](https://common-buy.aliyun.com/?commodityCode=lvwang_cip_public_cn) and fully understand the [billing methods and pricing](https://help.aliyun.com/document_detail/2671445.html?#section-6od-32j-99n) of Text Moderation Plus.
  *
  * @param request TextModerationPlusRequest
  * @return TextModerationPlusResponse
@@ -2960,7 +2947,7 @@ async function videoModerationCancel(request: VideoModerationCancelRequest): Vid
 
 model VideoModerationResultRequest {
   service?: string(name='Service', description='The ServiceCode for video moderation.', example='videoDetection'),
-  serviceParameters?: string(name='ServiceParameters', description='The set of parameters required by the moderation service. Specify the taskId of the moderation task to query. You can specify only one taskId at a time.', example='{"taskId":"au_f_8PoWiZKoLbczp5HRn69VdT-1y8@U5"}'),
+  serviceParameters?: string(name='ServiceParameters', description='The parameter set required by the moderation service. Specify the taskId of the moderation task to query. You can specify only one taskId at a time.', example='{"taskId":"au_f_8PoWiZKoLbczp5HRn69VdT-1y8@U5"}'),
 }
 
 model VideoModerationResultResponseBody = {
@@ -2970,10 +2957,10 @@ model VideoModerationResultResponseBody = {
       audioSummarys?: [ 
         {
           description?: string(name='Description', description='The label description.', example='Suspected prohibited content'),
-          label?: string(name='Label', description='The audio label in the video.', example='profanity'),
-          labelSum?: int32(name='LabelSum', description='The number of times the label appears.', example='8'),
+          label?: string(name='Label', description='The video audio tag.', example='profanity'),
+          labelSum?: int32(name='LabelSum', description='The number of times the tag appears.', example='8'),
         }
-      ](name='AudioSummarys', description='The summary of audio labels.'),
+      ](name='AudioSummarys', description='The summary of audio tags.'),
       riskLevel?: string(name='RiskLevel', description='The risk level. This value is returned based on the configured high and low risk scores. Valid values:
 
 - high: High risk.
@@ -2995,7 +2982,7 @@ model VideoModerationResultResponseBody = {
               confidence?: float(name='Confidence', description='The confidence level.', example='99.9'),
               customizedHit?: [ 
                 {
-                  keyWords?: string(name='KeyWords', description='The custom word.', example='fxxk'),
+                  keyWords?: string(name='KeyWords', description='The custom keywords.', example='fxxk'),
                   libName?: string(name='LibName', description='The name of the custom library.', example='Backup dictionary 02'),
                 }
               ](name='CustomizedHit', description='The list of matched custom libraries.'),
@@ -3011,7 +2998,7 @@ model VideoModerationResultResponseBody = {
               ](name='RiskPositions', description='The list of risk positions.'),
               riskWords?: string(name='RiskWords', description='The matched risk content.', example='fxxk'),
             }
-          ](name='Result', description='The text moderation result.'),
+          ](name='Result', description='The text detection result.'),
           riskLevel?: string(name='RiskLevel', description='The risk level. This value is returned based on the configured high and low risk scores. Valid values:
 
 - high: High risk.
@@ -3021,37 +3008,98 @@ model VideoModerationResultResponseBody = {
 - low: Low risk.
 
  - none: No risk detected.', example='high'),
-          riskTips?: string(name='RiskTips', description='The details of the matched risk.', example='""'),
+          riskTips?: string(name='RiskTips', description='The details of the matched risks.', example='""'),
           riskWords?: string(name='RiskWords', description='The matched risk keywords.', example='""'),
-          score?: float(name='Score', description='The risk score. The default range is 0 to 99.', example='5'),
+          score?: float(name='Score', description='The risk score. Default range: 0 to 99.', example='5'),
           startTime?: long(name='StartTime', description='The start time of the segment, in seconds.', example='0'),
           startTimestamp?: long(name='StartTimestamp', description='The start timestamp, accurate to milliseconds.', example='1659935002123'),
-          text?: string(name='Text', description='The transcribed text of the audio segment.', example='The weather is really nice today'),
-          url?: string(name='Url', description='The temporary URL of the audio segment file.', example='http://xxxx.abc.img'),
+          text?: string(name='Text', description='The transcribed text of the audio for the segment.', example='The weather is really nice today'),
+          url?: string(name='Url', description='The temporary URL of the audio file for the segment.', example='http://xxxx.abc.img'),
         }
       ](name='SliceDetails', description='The list of audio segments.'),
-    }(name='AudioResult', description='The segmented moderation results for the audio in the video.'),
+    }(name='AudioResult', description='The audio moderation segment results for the video.'),
+    coverResult?: {
+      errorCode?: int32(name='ErrorCode', description='The error code.', example='404'),
+      errorMessage?: string(name='ErrorMessage', description='The error message for incremental data migration failure.', example='image url is invalid'),
+      results?: [ 
+        {
+          aigcData?: {
+            explain?: string(name='Explain', description='The comprehensive large model forgery detection analysis report.', example='#### General AIGC detection analysis
+- **Tool rating**: Low (0.152)
+- **AI visible watermark**: None
+- **Visual key points**: The cover composition is natural, the lighting is consistent, and no structural distortions or logic faults common in AIGC are observed.'),
+          }(name='AigcData', description='Reserved field 1.'),
+          customImage?: [ 
+            {
+              imageId?: string(name='ImageId', description='The ID of the matched custom image.', example='12345678'),
+              libId?: string(name='LibId', description='The ID of the custom library.', example='1234'),
+            }
+          ](name='CustomImage', description='The list of hits in the custom image library.'),
+          logoData?: [ 
+            {
+              location?: {
+                h?: int32(name='H', description='The height of the recognition area in pixels.', example='120'),
+                w?: int32(name='W', description='The W value of the coordinate point.', example='100'),
+                x?: int32(name='X', description='The distance from the top-left corner of the recognition area to the y-axis in pixels, with the top-left corner of the image as the coordinate origin.', example='100'),
+                y?: int32(name='Y', description='The distance from the top-left corner of the identified area to the x-axis, with the top-left corner of the image as the origin. Unit: pixels.', example='80'),
+              }(name='Location', description='The location information of the identified figure.'),
+              logo?: [ 
+                {
+                  confidence?: long(name='Confidence', description='The confidence score of the value.', example='99'),
+                  label?: string(name='Label', description='The label.', example='pt_logotoSocialNetwork'),
+                  name?: string(name='Name', description='The display name of the service.', example='Tiktok'),
+                }
+              ](name='Logo', description='The confidence score, which ranges from 0 to 100 and is rounded to two decimal places.'),
+            }
+          ](name='LogoData', description='The logo information.'),
+          publicFigure?: [ 
+            {
+              figureId?: string(name='FigureId', description='The code of the recognized public figure.', example='xxx001'),
+              figureName?: string(name='FigureName', description='The name of the identified figure.', example='Zhang San'),
+              location?: [ 
+                {
+                  h?: int32(name='H', description='The height of the text area. Unit: pixels.', example='20'),
+                  w?: int32(name='W', description='The W value of the coordinate point.', example='20'),
+                  x?: int32(name='X', description='The distance from the top-left corner of the face area to the y-axis in pixels, with the top-left corner of the image as the coordinate origin.', example='20'),
+                  y?: int32(name='Y', description='The distance from the upper-left corner of the text area to the x-axis, with the upper-left corner of the image as the origin. Unit: pixels.', example='20'),
+                }
+              ](name='Location', description='The distance from the top-left corner of the identified area to the x-axis, with the top-left corner of the image as the origin. Unit: pixels.'),
+            }
+          ](name='PublicFigure', description='The code of the recognized public figure.'),
+          result?: [ 
+            {
+              confidence?: float(name='Confidence', description='The confidence level of the label.', example='100'),
+              description?: string(name='Description', description='The label description.', example='Politics-related'),
+              label?: string(name='Label', description='The label.', example='politics'),
+            }
+          ](name='Result', description='The description corresponding to the label.'),
+          service?: string(name='Service', description='The service.', example='videoAigcDetector'),
+          textInImage?: map[string]any(name='TextInImage', description='The text line and coordinate information.', example='{"ocrData":["Text in the image"]}'),
+          vlContent?: {
+            outputText?: string(name='OutputText', description='The output text of the foundation model.', example='The image displays a normal landscape with no violating content detected'),
+          }(name='VlContent', description='The foundation model results.'),
+        }
+      ](name='Results', description='The risk labels.'),
+      riskLevel?: string(name='RiskLevel', description='The risk level.', example='medium'),
+      status?: string(name='Status', description='The status.', example='Success'),
+    }(name='CoverResult', description='The cover result.'),
     dataId?: string(name='DataId', description='The value of the dataId parameter passed in the API request. This field is not returned if the parameter is not specified in the request.', example='product_content-2055763'),
     ext?: {
       aigcData?: {
         AIGC?: {
           contentProducer?: string(name='ContentProducer', description='The code or name of the service provider, which is used to identify the content producer.', example='001191******M000100Y43'),
-          contentPropagator?: string(name='ContentPropagator', description='The name, ID, or code of the distribution platform. For services that provide artificial intelligence generated and synthesized content, this value can be the same as ContentProducer.', example='001191******M000100Y43'),
-          label?: string(name='Label', description='Indicates whether the content is generated by artificial intelligence. Valid values:
+          contentPropagator?: string(name='ContentPropagator', description='The name, ID, or code of the distribution platform. For services that provide artificial intelligence generated or synthesized content, this value can be the same as ContentProducer.', example='001191******M000100Y43'),
+          label?: string(name='Label', description='Indicates whether the content is generated by AI. Valid values:
 
-- 1: The content is produced by artificial intelligence content generation and synthesis.
+- 1: The content is generated or synthesized through artificial intelligence content generation.
 
-- 2: (For distribution platforms only) The content may be produced by artificial intelligence content generation and synthesis.
+- 2: (Distribution platforms only) The content may be generated or synthesized by artificial intelligence.
 
-- 3: (For distribution platforms only) The content is suspected to be produced by artificial intelligence content generation and synthesis.', example='1'),
+- 3: (Distribution platforms only) The content is suspected to be generated or synthesized through artificial intelligence content generation.', example='1'),
           produceID?: string(name='ProduceID', description='The content production ID, which is a unique identifier used by the production platform to trace the synthesized content.', example='123******456'),
-          propagateID?: string(name='PropagateID', description='The content distribution ID, which is a unique identifier assigned by the distribution platform to the distributed synthesized content.', example='123******456'),
-          reservedCode1?: string(name='ReservedCode1', description='The reserved field.
-
-This field can store information used by the synthetic content service provider to independently implement security protection and ensure the integrity of the content and identifiers. Secure storage and verification of key information can be implemented through a hash mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
-          reservedCode2?: string(name='ReservedCode2', description='The reserved field.
-
-This field can store information used by the content distribution service provider to independently implement security protection and ensure the integrity of the content and identifiers. Secure storage and verification of key information can be implemented through a hash mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
+          propagateID?: string(name='PropagateID', description='The content propagation ID, which is a unique identifier assigned by the distribution platform to the distributed generated or synthesized content.', example='123******456'),
+          reservedCode1?: string(name='ReservedCode1', description='The reserved field. This field can store information used by the generative synthesis service provider to independently carry out security protection and protect the integrity of the content and identifiers. Key information can be securely stored and verified through a hash mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
+          reservedCode2?: string(name='ReservedCode2', description='The reserved field. This field can store information used by the content distribution service provider to independently carry out security protection and protect the integrity of the content and identifiers. Key information can be securely stored and verified through a hash mechanism based on ContentProducer and ProduceID.', example='d41d**********427e'),
         }(name='AIGC', description='The AIGC metadata.'),
         result?: string(name='Result', description='The detection results.', example='None'),
       }(name='AigcData', description='The AIGC metadata detection results.'),
@@ -3061,27 +3109,27 @@ This field can store information used by the content distribution service provid
       frameSummarys?: [ 
         {
           description?: string(name='Description', description='The description of the Label field.', example='No risk detected'),
-          label?: string(name='Label', description='The label of the video frame.', example='violent_armedForces'),
-          labelSum?: int32(name='LabelSum', description='The number of times the label appears.', example='8'),
+          label?: string(name='Label', description='The video frame tag.', example='violent_armedForces'),
+          labelSum?: int32(name='LabelSum', description='The number of times the tag appears.', example='8'),
         }
-      ](name='FrameSummarys', description='The summary of labels for video frames.'),
+      ](name='FrameSummarys', description='The summary of video frame tags.'),
       frames?: [ 
         {
-          offset?: float(name='Offset', description='The offset of the captured frame.', example='338'),
+          offset?: float(name='Offset', description='The frame capture offset.', example='338'),
           results?: [ 
             {
               aigcData?: {
-                explain?: string(name='Explain', description='The corresponding detailed explanation.', example='#### General AIGC detection analysis
+                explain?: string(name='Explain', description='The detailed explanation.', example='#### General AIGC detection analysis
 - **Tool rating**: Low (0.152)
 - **AI visible watermark**: None
-- **Visual key points**: The certificate layout is standard, the font rendering is normal, and no structural distortions or logical errors common in AIGC are observed'),
-              }(name='AigcData', description='The AIGC-related detection results.'),
+- **Visual key points**: The document layout is standard, the font rendering is normal, and no structural distortions or logic faults common in AIGC are observed.'),
+              }(name='AigcData', description='The AIGC detection results.'),
               customImage?: [ 
                 {
                   imageId?: string(name='ImageId', description='The ID of the matched custom image.', example='1234'),
                   libId?: string(name='LibId', description='The ID of the matched custom image library.', example='12345678'),
                 }
-              ](name='CustomImage', description='The information about the matched custom image library.'),
+              ](name='CustomImage', description='The information about the matched custom image library, returned when a custom image library is matched.'),
               logoData?: [ 
                 {
                   location?: {
@@ -3092,13 +3140,13 @@ This field can store information used by the content distribution service provid
                   }(name='Location', description='The text line and coordinate information.'),
                   logo?: [ 
                     {
-                      confidence?: long(name='confidence', description='The confidence score. Valid values: 0 to 100. The score is accurate to two decimal places.', example='99'),
+                      confidence?: long(name='confidence', description='The confidence score, which ranges from 0 to 100 and is rounded to two decimal places.', example='99'),
                       label?: string(name='label', description='The matched label.', example='pt_logotoSocialNetwork'),
-                      name?: string(name='name', description='The logo name.', example='** Satellite TV'),
+                      name?: string(name='name', description='The name of the logo.', example='** Satellite TV'),
                     }
                   ](name='Logo', description='The logo information.'),
                 }
-              ](name='LogoData', description='The logo information returned when a logo is detected in the video.'),
+              ](name='LogoData', description='The logo information, returned when the video contains a logo.'),
               publicFigure?: [ 
                 {
                   figureId?: string(name='FigureId', description='The code of the recognized public figure.', example='xxx001'),
@@ -3107,26 +3155,26 @@ This field can store information used by the content distribution service provid
                     {
                       h?: int32(name='H', description='The height.', example='222'),
                       w?: int32(name='W', description='The width.', example='111'),
-                      x?: int32(name='X', description='The x-coordinate of the starting point.', example='111'),
-                      y?: int32(name='Y', description='The y-coordinate of the starting point.', example='222'),
+                      x?: int32(name='X', description='The X-coordinate of the starting point.', example='111'),
+                      y?: int32(name='Y', description='The Y-coordinate of the starting point.', example='222'),
                     }
                   ](name='Location', description='The location of the recognized public figure.'),
                 }
-              ](name='PublicFigure', description='The recognized public figure when a specific person is detected in the video.'),
+              ](name='PublicFigure', description='The code of the recognized public figure, returned when the video contains a specific public figure.'),
               result?: [ 
                 {
-                  confidence?: float(name='Confidence', description='The confidence score. Valid values: 0 to 100. The score is accurate to two decimal places.', example='50'),
+                  confidence?: float(name='Confidence', description='The confidence score, which ranges from 0 to 100 and is rounded to two decimal places.', example='50'),
                   description?: string(name='Description', description='The description of the Label field.', example='No risk detected'),
-                  label?: string(name='Label', description='The category of the moderation result.', example='bloody'),
+                  label?: string(name='Label', description='The classification of the detection result.', example='bloody'),
                 }
-              ](name='Result', description='The details of the matched result.'),
-              service?: string(name='Service', description='The type of the image moderation service.', example='tonalityImprove'),
-              textInImage?: map[string]any(name='TextInImage', description='The text information in the matched image.', example='{"OcrDatas":["Great Wall Ora"]}'),
+              ](name='Result', description='The details of the matched results.'),
+              service?: string(name='Service', description='The image moderation service type.', example='tonalityImprove'),
+              textInImage?: map[string]any(name='TextInImage', description='The text information in the matched image.', example='{"OcrDatas":["Great Wall ORA"]}'),
               vlContent?: {
-                outputText?: string(name='OutputText', description='The output text of the large model.', example='in the picture XXX'),
-              }(name='VlContent', description='The large model results.'),
+                outputText?: string(name='OutputText', description='The output text of the foundation model.', example='in the picture XXX'),
+              }(name='VlContent', description='The foundation model results.'),
             }
-          ](name='Results', description='The details of the frame moderation result.'),
+          ](name='Results', description='The details of the frame detection results.'),
           riskLevel?: string(name='RiskLevel', description='The risk level. This value is returned based on the configured high and low risk scores. Valid values:
 
 - high: High risk.
@@ -3136,10 +3184,10 @@ This field can store information used by the content distribution service provid
 - low: Low risk.
 
  - none: No risk detected.', example='high'),
-          tempUrl?: string(name='TempUrl', description='The temporary URL of the captured frame image.', example='http://xxxx.abc.jpg'),
+          tempUrl?: string(name='TempUrl', description='The temporary access URL of the captured frame image.', example='http://xxxx.abc.jpg'),
           timestamp?: long(name='Timestamp', description='The absolute timestamp. Unit: milliseconds.', example='1684559739000'),
         }
-      ](name='Frames', description='The information about the captured video frames that contain matched labels.'),
+      ](name='Frames', description='The information about the video frames that contain matched tags.'),
       riskLevel?: string(name='RiskLevel', description='The risk level. This value is returned based on the configured high and low risk scores. Valid values:
 
 - high: High risk.
@@ -3162,9 +3210,37 @@ This field can store information used by the content distribution service provid
 
  - none: No risk detected.', example='high'),
     taskId?: string(name='TaskId', description='The task ID.', example='xxxxx-xxxxx'),
+    titleResult?: {
+      errorCode?: int32(name='ErrorCode', description='The error code.', example='404'),
+      errorMessage?: string(name='ErrorMessage', description='The safe English error message.', example='content is blank'),
+      result?: [ 
+        {
+          confidence?: float(name='Confidence', description='The confidence level.', example='50'),
+          customizedHit?: [ 
+            {
+              keyWords?: string(name='KeyWords', description='The custom keywords.', example='fxxk'),
+              libName?: string(name='LibName', description='The name of the custom library.', example='Sample image library'),
+            }
+          ](name='CustomizedHit', description='The list of matched custom libraries.'),
+          description?: string(name='Description', description='The description.', example='Suspected prohibited content'),
+          label?: string(name='Label', description='The label.', example='porn'),
+          riskLevel?: string(name='RiskLevel', description='The risk level.', example='none'),
+          riskPositions?: [ 
+            {
+              endPos?: int32(name='EndPos', description='The end position.', example='3'),
+              riskWord?: string(name='RiskWord', description='The detected sensitive word.', example='fxxk'),
+              startPos?: int32(name='StartPos', description='The start position.', example='0'),
+            }
+          ](name='RiskPositions', description='The list of risk positions.'),
+          riskWords?: string(name='RiskWords', description='The matched risk content.', example='fxxk'),
+        }
+      ](name='Result', description='The text detection result.'),
+      status?: string(name='Status', description='The detection result status.', example='Fail'),
+      text?: string(name='Text', description='The title detection results.', example='This is a title'),
+    }(name='TitleResult', description='The title detection results.'),
   }(name='Data', description='The moderation result data.'),
   message?: string(name='Message', description='The return message.', example='success finished'),
-  requestId?: string(name='RequestId', description='The ID of the request. It is a unique identifier generated by Alibaba Cloud for the request and can be used for troubleshooting.', example='6CF2815C-C8C7-4A01-B52E-FF6E24F53492'),
+  requestId?: string(name='RequestId', description='The ID of the request. This unique identifier is generated by Alibaba Cloud for the request and can be used for troubleshooting.', example='6CF2815C-C8C7-4A01-B52E-FF6E24F53492'),
 }
 
 model VideoModerationResultResponse = {
@@ -3174,9 +3250,9 @@ model VideoModerationResultResponse = {
 }
 
 /**
- * @summary Queries the task result of the video moderation node in Video Moderation Enhanced Edition.
+ * @summary Retrieves the task result of the moderation node for Video Moderation Enhanced Edition.
  *
- * @description This API operation is free of charge. Set the query interval to 30 seconds (that is, query the results 30 seconds after submitting the asynchronous moderation task). The maximum interval must not exceed 24 hours. Otherwise, the results are automatically deleted.
+ * @description This operation is free of charge. Set the query interval to 30 seconds (query the results 30 seconds after submitting the asynchronous moderation task). The maximum interval must not exceed 24 hours. Otherwise, the results are automatically deleted.
  *
  * @param request VideoModerationResultRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -3210,9 +3286,9 @@ async function videoModerationResultWithOptions(request: VideoModerationResultRe
 }
 
 /**
- * @summary Queries the task result of the video moderation node in Video Moderation Enhanced Edition.
+ * @summary Retrieves the task result of the moderation node for Video Moderation Enhanced Edition.
  *
- * @description This API operation is free of charge. Set the query interval to 30 seconds (that is, query the results 30 seconds after submitting the asynchronous moderation task). The maximum interval must not exceed 24 hours. Otherwise, the results are automatically deleted.
+ * @description This operation is free of charge. Set the query interval to 30 seconds (query the results 30 seconds after submitting the asynchronous moderation task). The maximum interval must not exceed 24 hours. Otherwise, the results are automatically deleted.
  *
  * @param request VideoModerationResultRequest
  * @return VideoModerationResultResponse
