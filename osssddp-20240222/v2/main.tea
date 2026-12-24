@@ -1,0 +1,2444 @@
+/**
+ *
+ */
+import GatewayClient;
+import OpenApi;
+import OpenApi.OpenApiUtil;
+
+extends OpenApi;
+
+
+init(config: OpenApiUtil.Config){
+  super(config);
+  @productId = 'OssSddp';
+  var gatewayClient = new GatewayClient();
+  @spi = gatewayClient;
+  @endpointRule = 'regional';
+  
+  checkConfig(config);
+  @endpoint = getEndpoint('osssddp', @regionId, @endpointRule, @network, @suffix, @endpointMap, @endpoint);
+}
+
+function getEndpoint(productId: string, regionId: string, endpointRule: string, network: string, suffix: string, endpointMap: map[string]string, endpoint: string) throws: string{
+  if (!$isNull(endpoint)) {
+    return endpoint;
+  }
+  
+  if (!$isNull(endpointMap) && !$isNull(endpointMap[regionId])) {
+    return endpointMap[regionId];
+  }
+  return OpenApiUtil.getEndpointRules(productId, regionId, endpointRule, network, suffix);
+}
+
+model GetSddpVersionRequest {
+  clientToken?: string(name='ClientToken', description='The idempotency parameter. **[Deprecated]**', example='-'),
+}
+
+model GetSddpVersionResponseBody = {
+  content?: int32(name='Content', description='The Sensitive Data Discovery and Protection version number.', example='1'),
+  requestId?: string(name='RequestId', description='The request ID.', example='9A5A8001-B192-50DB-A3ED-7BF63D0741C9'),
+}
+
+model GetSddpVersionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: GetSddpVersionResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the Sensitive Data Discovery and Protection (SDDP) version information of the user.
+ *
+ * @param request GetSddpVersionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return GetSddpVersionResponse
+ */
+@context("getSddpVersionWithContext")
+async function getSddpVersionWithOptions(request: GetSddpVersionRequest, runtime: $RuntimeOptions): GetSddpVersionResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'GetSddpVersion',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the Sensitive Data Discovery and Protection (SDDP) version information of the user.
+ *
+ * @param request GetSddpVersionRequest
+ * @return GetSddpVersionResponse
+ */
+async function getSddpVersion(request: GetSddpVersionRequest): GetSddpVersionResponse {
+  var runtime = new $RuntimeOptions{};
+  return getSddpVersionWithOptions(request, runtime);
+}
+
+model SddpBatchCreateTasksRequest {
+  bucketList?: string(name='BucketList', description='The list of bucket names, separated by commas. The names must be unique, and all buckets must reside in the region specified by BucketRegionId.
+
+This parameter is required.', example='example-archive,example-logs'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region where the buckets reside. Specify this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  concurrency?: int32(name='Concurrency', description='The number of concurrent scanning tasks. The value must be a positive integer. Default value: 4.', example='4'),
+  incrementScan?: boolean(name='IncrementScan', description='Specifies whether to scan based on the incremental window. Set this parameter to true if the periodic task only needs to check new or modified objects within the window. Set this parameter to false or omit it if you want to scan the configured scope in each round. The sampling and directory depth configurations in UnStructIdentifyRange still apply.'),
+  instantlyScan?: boolean(name='InstantlyScan', description='Specifies whether to start the first scan as soon as possible. Set this parameter to true if you enable the identification feature for the first time and want to obtain results as soon as possible. Set this parameter to false or omit it if you want the scan to start at the beginning of the scheduled period.'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+  scanPeriodConfig?: string(name='ScanPeriodConfig', description='The periodic scheduling configuration. Pass a serialized JSON object string when you call the operation.
+
+| Key | JSON type | Required | Description |
+| --- | --- | --- | --- |
+| intervalType | string | Yes | The scheduling interval. Valid values: EveryDay, EveryWeek, and EveryMonth. |
+| runHour | integer | Yes | The hour at which the task is scheduled to run. Valid values: 0 to 23. |
+| runMinute | integer | Yes | The minute at which the task is scheduled to run. Valid values: 0 to 59. |
+| intervalDate | string | Required for weekly or monthly schedules | The day within the period. Specify a numeric string, such as "1". This parameter can be omitted for daily schedules. |
+
+- EveryDay: The task is scheduled at the specified time every day. This is suitable for buckets that are updated frequently. You can omit intervalDate.
+- EveryWeek: The task is scheduled on the selected days of the week. This is suitable for weekly summary objects. Valid values for intervalDate: 1 to 7, which correspond to Monday to Sunday.
+- EveryMonth: The task is scheduled on the selected days of the month. This is suitable for monthly archiving. Valid values for intervalDate: 1 to 28.
+
+For example, schedule the task to run at 02:00 every Monday.
+
+```json
+{
+  "intervalType": "EveryWeek",
+  "intervalDate": "1",
+  "runHour": 2,
+  "runMinute": 0
+}
+```
+
+This parameter is required.', example='{"intervalType":"EveryDay","runHour":2,"runMinute":0}'),
+  unStructIdentifyRange?: string(name='UnStructIdentifyRange', description='The scanning scope. Pass a serialized JSON object string when you call the operation. The bucket names and their order in bucketList must exactly match those in BucketList. All buckets share the same scope and sampling configurations.
+
+| Key | JSON type | Required | Description |
+| --- | --- | --- | --- |
+| type | integer | Yes | The scope type. 0: the entire bucket. This is suitable for unified identification by bucket. 1: specific objects selected by using include and exclude. This is suitable for limiting business directories or excluding archive directories. |
+| bucketList | string[] | Yes | The list of bucket names to scan. |
+| include | object | No | Optional when type is set to 1. Retains only objects that meet the configured inclusion conditions. If omitted, no inclusion scope is specified. |
+| exclude | object | No | Optional when type is set to 1. Excludes objects that match any of the configured exclusion conditions. If omitted, no objects are excluded. |
+| sampleRate | integer | No | The denominator of the sampling ratio. Valid values: 10, 100, 1000, and 10000, which correspond to sampling ratios of 1/10, 1/100, 1/1000, and 1/10000. If omitted, a full scan is performed. |
+| depth | integer | No | The maximum scanning depth. Valid values: 1 to 10. The depth of root-level objects is 1, and the depth of reports/a.pdf is 2. If omitted, all levels are scanned. |
+
+include and exclude use the same filtering structure. The following three keys are optional strings. Separate multiple values with commas, such as ".pdf,.csv".
+
+| Key | Matching method | Example |
+| --- | --- | --- |
+| path | Matches any directory level where the object resides. Use directory names or relative paths without leading or trailing slashes. | "reports,finance/daily" |
+| prefix | Matches the file name prefix after the directory is removed. | "invoice-,report-" |
+| fileType | Matches the file name suffix. Use suffixes with a period to limit the file extensions. | ".pdf,.csv" |
+
+For example, scan PDF and CSV files in the reports directory, exclude the reports/archive directory and its subdirectories, sample 1/100 of the files, and read up to the third level.
+
+```json
+{
+  "type": 1,
+  "bucketList": [
+    "example-archive",
+    "example-logs"
+  ],
+  "include": {
+    "path": "reports",
+    "fileType": ".pdf,.csv"
+  },
+  "exclude": {
+    "path": "reports/archive"
+  },
+  "sampleRate": 100,
+  "depth": 3
+}
+```
+
+This parameter is required.', example='{"type":0,"bucketList":["example-archive","example-logs"]}'),
+}
+
+model SddpBatchCreateTasksResponseBody = {
+  failedCount?: int32(name='FailedCount', description='The number of buckets for which task creation failed.', example='1'),
+  items?: [ 
+    {
+      bucketName?: string(name='BucketName', description='The name of the OSS bucket.', example='example-archive'),
+      code?: string(name='Code', description='The error code returned when the processing of the bucket fails.', example='oss_task_create_failed'),
+      message?: string(name='Message', description='The error message returned when the processing of the bucket fails.', example='The OSS task could not be created. Please retry.'),
+      success?: boolean(name='Success', description='Indicates whether the bucket is processed. A value of true indicates that a task ID is returned. A value of false indicates that the processing failed.'),
+      taskId?: long(name='TaskId', description='The task ID returned when the processing is successful. You can use this ID to query or manage the task for the bucket.', example='452801'),
+    }
+  ](name='Items', description='The processing results of each bucket, returned in the same order as the input in BucketList.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to query the call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  successCount?: int32(name='SuccessCount', description='The number of successfully processed buckets, including buckets for which an existing task ID is returned.', example='1'),
+}
+
+model SddpBatchCreateTasksResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpBatchCreateTasksResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates multiple OSS console identification tasks.
+ *
+ * @param request SddpBatchCreateTasksRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpBatchCreateTasksResponse
+ */
+@context("sddpBatchCreateTasksWithContext")
+async function sddpBatchCreateTasksWithOptions(request: SddpBatchCreateTasksRequest, runtime: $RuntimeOptions): SddpBatchCreateTasksResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketList)) {
+    query['BucketList'] = request.bucketList;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.concurrency)) {
+    query['Concurrency'] = request.concurrency;
+  }
+  if (!$isNull(request.incrementScan)) {
+    query['IncrementScan'] = request.incrementScan;
+  }
+  if (!$isNull(request.instantlyScan)) {
+    query['InstantlyScan'] = request.instantlyScan;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.scanPeriodConfig)) {
+    query['ScanPeriodConfig'] = request.scanPeriodConfig;
+  }
+  if (!$isNull(request.unStructIdentifyRange)) {
+    query['UnStructIdentifyRange'] = request.unStructIdentifyRange;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpBatchCreateTasks',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates multiple OSS console identification tasks.
+ *
+ * @param request SddpBatchCreateTasksRequest
+ * @return SddpBatchCreateTasksResponse
+ */
+async function sddpBatchCreateTasks(request: SddpBatchCreateTasksRequest): SddpBatchCreateTasksResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpBatchCreateTasksWithOptions(request, runtime);
+}
+
+model SddpCheckServiceLinkedRoleRequest {
+  lang?: string(name='Lang', example='zh_cn'),
+}
+
+model SddpCheckServiceLinkedRoleResponseBody = {
+  exists?: boolean(name='Exists'),
+  requestId?: string(name='RequestId', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpCheckServiceLinkedRoleResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpCheckServiceLinkedRoleResponseBody(name='body'),
+}
+
+/**
+ * @summary 检查数安服务关联角色
+ *
+ * @description 角色不存在时 Exists 返回 false。可调用 SddpCreateServiceLinkedRole 创建角色。
+ *
+ * @param request SddpCheckServiceLinkedRoleRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpCheckServiceLinkedRoleResponse
+ */
+@context("sddpCheckServiceLinkedRoleWithContext")
+async function sddpCheckServiceLinkedRoleWithOptions(request: SddpCheckServiceLinkedRoleRequest, runtime: $RuntimeOptions): SddpCheckServiceLinkedRoleResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpCheckServiceLinkedRole',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 检查数安服务关联角色
+ *
+ * @description 角色不存在时 Exists 返回 false。可调用 SddpCreateServiceLinkedRole 创建角色。
+ *
+ * @param request SddpCheckServiceLinkedRoleRequest
+ * @return SddpCheckServiceLinkedRoleResponse
+ */
+async function sddpCheckServiceLinkedRole(request: SddpCheckServiceLinkedRoleRequest): SddpCheckServiceLinkedRoleResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpCheckServiceLinkedRoleWithOptions(request, runtime);
+}
+
+model SddpCreateServiceLinkedRoleRequest {
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+}
+
+model SddpCreateServiceLinkedRoleResponseBody = {
+  hasPermission?: boolean(name='HasPermission', description='Indicates whether the service-linked role is successfully activated. Valid values:
+- true: Activated.
+- false: Not activated.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request. You can use the ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpCreateServiceLinkedRoleResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpCreateServiceLinkedRoleResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a service-linked role for Sensitive Data Discovery and Protection for the current account to allow the service to access authorized OSS resources.
+ *
+ * @description The caller must have the permissions to create the service-linked role. You can call SddpCheckServiceLinkedRole to check whether the role already exists.
+ *
+ * @param request SddpCreateServiceLinkedRoleRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpCreateServiceLinkedRoleResponse
+ */
+@context("sddpCreateServiceLinkedRoleWithContext")
+async function sddpCreateServiceLinkedRoleWithOptions(request: SddpCreateServiceLinkedRoleRequest, runtime: $RuntimeOptions): SddpCreateServiceLinkedRoleResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpCreateServiceLinkedRole',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a service-linked role for Sensitive Data Discovery and Protection for the current account to allow the service to access authorized OSS resources.
+ *
+ * @description The caller must have the permissions to create the service-linked role. You can call SddpCheckServiceLinkedRole to check whether the role already exists.
+ *
+ * @param request SddpCreateServiceLinkedRoleRequest
+ * @return SddpCreateServiceLinkedRoleResponse
+ */
+async function sddpCreateServiceLinkedRole(request: SddpCreateServiceLinkedRoleRequest): SddpCreateServiceLinkedRoleResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpCreateServiceLinkedRoleWithOptions(request, runtime);
+}
+
+model SddpCreateTaskRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the OSS bucket resides. Specify this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  concurrency?: int32(name='Concurrency', description='The number of concurrent scan threads. The value must be a positive integer. Default value: 4.', example='4'),
+  incrementScan?: boolean(name='IncrementScan', description='Specifies whether to scan based on an incremental window. Set this parameter to true if the periodic task only needs to check new or modified objects within the window. Set this parameter to false or leave it empty if you want to scan the configured scope in each run. The sampling rate and directory depth specified in `UnStructIdentifyRange` still apply.'),
+  instantlyScan?: boolean(name='InstantlyScan', description='Specifies whether to start the first scan as soon as possible. Set this parameter to true if you enable the identification feature for the first time and want to obtain results as soon as possible. Set this parameter to false or leave it empty if you want the scan to start at the scheduled time.'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values include zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+  scanPeriodConfig?: string(name='ScanPeriodConfig', description='The periodic scheduling configuration. Pass a serialized JSON object string when you call the operation.
+
+| Key | JSON type | Required | Description |
+| --- | --- | --- | --- |
+| `intervalType` | string | Yes | The scheduling period. Valid values: `EveryDay`, `EveryWeek`, and `EveryMonth`. |
+| `runHour` | integer | Yes | The hour for the scheduled run, ranging from 0 to 23. |
+| `runMinute` | integer | Yes | The minute for the scheduled run, ranging from 0 to 59. |
+| `intervalDate` | string | Required for weekly or monthly schedules | The day within the period. Enter a numeric string, such as `"1"`. This parameter can be omitted for daily schedules. |
+
+- `EveryDay`: Schedules the task at the specified time every day. This is suitable for buckets with high-frequency updates. You can omit `intervalDate`.
+- `EveryWeek`: Schedules the task on the selected day of the week. This is suitable for weekly aggregated objects. `intervalDate` ranges from 1 to 7, which correspond to Monday through Sunday.
+- `EveryMonth`: Schedules the task on the selected day of the month. This is suitable for monthly archiving. `intervalDate` ranges from 1 to 28.
+
+For example, schedule the task to run at 02:00 every Monday.
+
+```json
+{
+  "intervalType": "EveryWeek",
+  "intervalDate": "1",
+  "runHour": 2,
+  "runMinute": 0
+}
+```
+
+This parameter is required.', example='{"intervalType":"EveryDay","runHour":2,"runMinute":0}'),
+  unStructIdentifyRange?: string(name='UnStructIdentifyRange', description='The scan scope. Pass a serialized JSON object string when you call the operation. For `bucketList`, specify only the bucket defined by `BucketName`.
+
+| Key | JSON type | Required | Description |
+| --- | --- | --- | --- |
+| `type` | integer | Yes | `0`: Scans the entire bucket. This is suitable for unified identification by bucket. `1`: Selects objects based on `include` and `exclude`. This is suitable for limiting business directories or excluding archive directories. |
+| `bucketList` | string[] | Yes | The list of bucket names to scan. |
+| `include` | object | No | Optional when `type` is set to `1`. Retains only objects that meet the configured inclusion conditions. If omitted, the inclusion scope is not limited. |
+| `exclude` | object | No | Optional when `type` is set to `1`. Excludes objects that match any of the configured exclusion conditions. If omitted, no objects are excluded. |
+| `sampleRate` | integer | No | The denominator of the sampling ratio. Valid values: `10`, `100`, `1000`, and `10000`, which correspond to sampling rates of 1/10, 1/100, 1/1000, and 1/10000. If omitted, a full scan is performed. |
+| `depth` | integer | No | The maximum scan depth, ranging from 1 to 10. The depth of root-level objects is 1, and the depth of `reports/a.pdf` is 2. If omitted, all levels are scanned. |
+
+`include` and `exclude` use the same filtering structure. The following three keys are optional strings. Separate multiple values with commas, such as `".pdf,.csv"`.
+
+| Key | Matching method | Example |
+| --- | --- | --- |
+| `path` | Matches any directory level where the object resides. Use directory names or relative paths without leading or trailing slashes. | `"reports,finance/daily"` |
+| `prefix` | Matches the file name prefix after the directory is removed. | `"invoice-,report-"` |
+| `fileType` | Matches the file name extension. Use extensions with a period to restrict the file type. | `".pdf,.csv"` |
+
+For example, scan PDF and CSV files in the `reports` directory, exclude the `reports/archive` directory and its subdirectories, sample 1/100 of the files, and read up to the third level.
+
+```json
+{
+  "type": 1,
+  "bucketList": [
+    "example-archive"
+  ],
+  "include": {
+    "path": "reports",
+    "fileType": ".pdf,.csv"
+  },
+  "exclude": {
+    "path": "reports/archive"
+  },
+  "sampleRate": 100,
+  "depth": 3
+}
+```
+
+This parameter is required.', example='{"type":0,"bucketList":["example-archive"]}'),
+}
+
+model SddpCreateTaskResponseBody = {
+  content?: long(name='Content', description='The ID of the identification task returned after the task is created. If the task already exists, the existing task ID is returned.', example='452801'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use the ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpCreateTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpCreateTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary Creates a periodic sensitive data identification task for a specified OSS bucket and returns the task ID.
+ *
+ * @description The scan configuration applies to the bucket specified in the request. If the bucket already has a task of this type, the operation returns the existing task ID. You can call SddpGetTask to query the task, or call SddpModifyTask to modify the scan scope and scheduling configuration.
+ *
+ * @param request SddpCreateTaskRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpCreateTaskResponse
+ */
+@context("sddpCreateTaskWithContext")
+async function sddpCreateTaskWithOptions(request: SddpCreateTaskRequest, runtime: $RuntimeOptions): SddpCreateTaskResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.concurrency)) {
+    query['Concurrency'] = request.concurrency;
+  }
+  if (!$isNull(request.incrementScan)) {
+    query['IncrementScan'] = request.incrementScan;
+  }
+  if (!$isNull(request.instantlyScan)) {
+    query['InstantlyScan'] = request.instantlyScan;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.scanPeriodConfig)) {
+    query['ScanPeriodConfig'] = request.scanPeriodConfig;
+  }
+  if (!$isNull(request.unStructIdentifyRange)) {
+    query['UnStructIdentifyRange'] = request.unStructIdentifyRange;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpCreateTask',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Creates a periodic sensitive data identification task for a specified OSS bucket and returns the task ID.
+ *
+ * @description The scan configuration applies to the bucket specified in the request. If the bucket already has a task of this type, the operation returns the existing task ID. You can call SddpGetTask to query the task, or call SddpModifyTask to modify the scan scope and scheduling configuration.
+ *
+ * @param request SddpCreateTaskRequest
+ * @return SddpCreateTaskResponse
+ */
+async function sddpCreateTask(request: SddpCreateTaskRequest): SddpCreateTaskResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpCreateTaskWithOptions(request, runtime);
+}
+
+model SddpDeleteTaskRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the OSS bucket resides. Select this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  id?: long(name='Id', description='The ID of the recognition task. The value must match the task in the specified region and bucket.', example='452801'),
+  lang?: string(name='Lang', description='The language of the localized text in the response. Common values are zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+}
+
+model SddpDeleteTaskResponseBody = {
+  deleted?: boolean(name='Deleted', description='Indicates whether the deletion request is processed. A value of true indicates that the corresponding task is deleted or did not exist.'),
+  requestId?: string(name='RequestId', description='The ID of the request. You can use the ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpDeleteTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpDeleteTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary Deletes the periodic recognition task for a specified OSS bucket and revokes the data security authorization for the bucket.
+ *
+ * @description Deleting a task also clears its associated subtasks and execution records. If the bucket does not have a corresponding task, the API operation still returns a success response. To temporarily stop scheduling, use SddpUpdateTaskStatus.
+ *
+ * @param request SddpDeleteTaskRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpDeleteTaskResponse
+ */
+@context("sddpDeleteTaskWithContext")
+async function sddpDeleteTaskWithOptions(request: SddpDeleteTaskRequest, runtime: $RuntimeOptions): SddpDeleteTaskResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.id)) {
+    query['Id'] = request.id;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpDeleteTask',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Deletes the periodic recognition task for a specified OSS bucket and revokes the data security authorization for the bucket.
+ *
+ * @description Deleting a task also clears its associated subtasks and execution records. If the bucket does not have a corresponding task, the API operation still returns a success response. To temporarily stop scheduling, use SddpUpdateTaskStatus.
+ *
+ * @param request SddpDeleteTaskRequest
+ * @return SddpDeleteTaskResponse
+ */
+async function sddpDeleteTask(request: SddpDeleteTaskRequest): SddpDeleteTaskResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpDeleteTaskWithOptions(request, runtime);
+}
+
+model SddpDetectOssObjectRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the OSS bucket resides. Specify this region when you call this operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+  objectKey?: string(name='ObjectKey', description='The full name of the object, including the directory prefix. The object key is case-sensitive.
+
+This parameter is required.', example='reports/2026/summary.pdf'),
+  resultId?: string(name='ResultId', description='Omit this parameter when you submit a task for the first time. Specify the ResultId returned by the submit operation when you query the results.', example='6ba7b811-9dad-41d1-80b4-00c04fd430c8'),
+}
+
+model SddpDetectOssObjectResponseBody = {
+  errorMessage?: string(name='ErrorMessage', description='The cause returned when the identification task fails.', example='The file scan timed out. Please submit a new scan.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use the ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  result?: {
+    bucketName?: string(name='BucketName', description='The name of the OSS bucket.', example='example-archive'),
+    category?: long(name='Category', description='The file format ID determined by the identification engine.', example='1'),
+    fileCategoryCode?: long(name='FileCategoryCode', description='The file category code. You can call SddpListFileCategories to obtain this code.', example='3'),
+    fileMd5?: string(name='FileMd5', description='The MD5 digest of the object content.', example='57a449cbbe0cdd5ce7ef446aa96fbda1'),
+    isSensitive?: boolean(name='IsSensitive', description='Specifies whether sensitive data is identified. A value of true indicates that sensitive data is identified.'),
+    mimeType?: string(name='MimeType', description='The MIME type of the object.', example='application/pdf'),
+    objectKey?: string(name='ObjectKey', description='The full name of the object, including the directory prefix. The object key is case-sensitive.', example='reports/2026/summary.pdf'),
+    riskLevelId?: long(name='RiskLevelId', description='The risk level ID. ID `1` corresponds to `S0`, and IDs `2` to `11` correspond to `S1` to `S10` in sequence. A larger number indicates a higher risk level.', example='3'),
+    ruleCount?: int32(name='RuleCount', description='The number of identification rules hit by the object.', example='3'),
+    sensitiveCount?: int32(name='SensitiveCount', description='The number of sensitive data entries hit in the object.', example='12'),
+    sensitiveData?: [ 
+      {
+        category?: string(name='Category', description='The data category of the hit entry.', example='Email'),
+        count?: long(name='Count', description='The number of times the rule is hit.', example='12'),
+        data?: [ string ](name='Data', description='The hit samples returned for the entry.'),
+        description?: string(name='Description', description='The description of the hit data category or rule.', example='Email address'),
+        id?: long(name='Id', description='The ID of the identification rule associated with the hit entry.', example='2601'),
+        sensitiveLevel?: long(name='SensitiveLevel', description='The sensitivity level of the hit entry.', example='2'),
+      }
+    ](name='SensitiveData', description='The hit sensitive data entries, including the identification rules and hit information.'),
+    size?: long(name='Size', description='The size of the object. Unit: bytes.', example='1048576'),
+    templateId?: long(name='TemplateId', description='The ID of the identification template used for OSS.', example='99'),
+  }(name='Result', description='The single-file identification results. This parameter is returned only when State is SUCCESS.'),
+  resultId?: string(name='ResultId', description='The result ID of the identification task. Pass this ID back as the ResultId request parameter when you query the results.', example='6ba7b811-9dad-41d1-80b4-00c04fd430c8'),
+  state?: string(name='State', description='The asynchronous status of the single-file identification task. This status determines whether to continue querying the results. Valid values:
+- `PROCESSING`: The task is submitted or being processed. Retain the ResultId and continue to query the results by using the same region, bucket, and object name.
+- `SUCCESS`: The identification task is complete. Read Result to obtain the hit data and risk level.
+- `FAILED`: The identification task failed. Read ErrorMessage and check object access or file format, or resubmit the task based on the cause.', example='PROCESSING'),
+}
+
+model SddpDetectOssObjectResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpDetectOssObjectResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs an asynchronous commit for sensitive data detection on a specified OSS object, or queries the detection results of a commit by result ID.
+ *
+ * @description When submitting a task, specify BucketRegionId, BucketName, and ObjectKey, and omit ResultId. Save the returned ResultId and call this operation to query the results by using the same account, region, bucket, and object name. You can continue to query the results when State is PROCESSING, read Result when State is SUCCESS, and read ErrorMessage when State is FAILED. Result status records are retained for 24 hours.
+ *
+ * @param request SddpDetectOssObjectRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpDetectOssObjectResponse
+ */
+@context("sddpDetectOssObjectWithContext")
+async function sddpDetectOssObjectWithOptions(request: SddpDetectOssObjectRequest, runtime: $RuntimeOptions): SddpDetectOssObjectResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.objectKey)) {
+    query['ObjectKey'] = request.objectKey;
+  }
+  if (!$isNull(request.resultId)) {
+    query['ResultId'] = request.resultId;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpDetectOssObject',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Performs an asynchronous commit for sensitive data detection on a specified OSS object, or queries the detection results of a commit by result ID.
+ *
+ * @description When submitting a task, specify BucketRegionId, BucketName, and ObjectKey, and omit ResultId. Save the returned ResultId and call this operation to query the results by using the same account, region, bucket, and object name. You can continue to query the results when State is PROCESSING, read Result when State is SUCCESS, and read ErrorMessage when State is FAILED. Result status records are retained for 24 hours.
+ *
+ * @param request SddpDetectOssObjectRequest
+ * @return SddpDetectOssObjectResponse
+ */
+async function sddpDetectOssObject(request: SddpDetectOssObjectRequest): SddpDetectOssObjectResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpDetectOssObjectWithOptions(request, runtime);
+}
+
+model SddpGetBucketInfoRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The region hint used to query bucket metadata. If you omit this parameter, the region where the service is deployed is used.', example='cn-hangzhou'),
+  lang?: string(name='Lang', description='The language for localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+}
+
+model SddpGetBucketInfoResponseBody = {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.', example='example-archive'),
+  regionId?: string(name='RegionId', description='The actual region of the bucket returned by OSS.', example='cn-hangzhou'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpGetBucketInfoResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpGetBucketInfoResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the name and actual region of a specified Object Storage Service (OSS) bucket in the current account.
+ *
+ * @description This operation queries bucket metadata from OSS by using a service-linked role. Use the returned RegionId to call subsequent recognition task or dashboard operations.
+ *
+ * @param request SddpGetBucketInfoRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpGetBucketInfoResponse
+ */
+@context("sddpGetBucketInfoWithContext")
+async function sddpGetBucketInfoWithOptions(request: SddpGetBucketInfoRequest, runtime: $RuntimeOptions): SddpGetBucketInfoResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpGetBucketInfo',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the name and actual region of a specified Object Storage Service (OSS) bucket in the current account.
+ *
+ * @description This operation queries bucket metadata from OSS by using a service-linked role. Use the returned RegionId to call subsequent recognition task or dashboard operations.
+ *
+ * @param request SddpGetBucketInfoRequest
+ * @return SddpGetBucketInfoResponse
+ */
+async function sddpGetBucketInfo(request: SddpGetBucketInfoRequest): SddpGetBucketInfoResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpGetBucketInfoWithOptions(request, runtime);
+}
+
+model SddpGetBucketStatisticsRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region to which the bucket belongs. Select this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+}
+
+model SddpGetBucketStatisticsResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  ruleList?: [ 
+    {
+      count?: long(name='Count', description='The total number of hits of the rule across all recognized objects in the bucket.', example='42'),
+      id?: long(name='Id', description='The ID of the recognition rule.', example='2601'),
+      name?: string(name='Name', description='The name of the recognition rule.', example='Email address'),
+    }
+  ](name='RuleList', description='The top five recognition rules sorted in descending order of the total number of hits.'),
+  stat?: {
+    modelTagStat?: [ 
+      {
+        count?: long(name='Count', description='The number of distinct objects that hit the tag.', example='8'),
+        id?: long(name='Id', description='The ID of the model tag.', example='101'),
+        name?: string(name='Name', description='The name of the model tag. Available only when the name is included in the response.', example='Sensitive data'),
+      }
+    ](name='ModelTagStat', description='The number of objects based on the tag statistics for model labels. A single object can hit multiple labels.'),
+    sensitiveIdentifyStat?: {
+      identifiedCount?: long(name='IdentifiedCount', description='The number of recognized objects included in the statistics.', example='30'),
+      sensitiveCount?: long(name='SensitiveCount', description='The number of objects that hit at least one piece of sensitive data.', example='8'),
+      total?: long(name='Total', description='The total number of objects included in the recognition result statistics.', example='30'),
+    }(name='SensitiveIdentifyStat', description='The number of recognized objects and sensitive objects in the bucket.'),
+  }(name='Stat', description='The number of objects in the bucket counted by model tags and sensitive data recognition results.'),
+  usageStatistics?: string(name='UsageStatistics', description='The OSS recognition usage of the bucket, returned as a JSON object string. It can be used to compare the cumulative total of the current month with the previous full calendar month.
+
+| Key | JSON type | Description |
+| --- | --- | --- |
+| `available` | boolean | Specifies whether the usage data is obtained. If the value is false, only this flag is returned. You can query the data later. |
+| `currentStartDate`, `currentEndDate` | string | The first day of the current month and the day of the query. |
+| `previousStartDate`, `previousEndDate` | string | The first and last days of the previous full calendar month. |
+| `current`, `previous` | object | The cumulative usage of the current month and the full usage of the previous month. |
+| `current.textDetectSize`, `previous.textDetectSize` | integer | The amount of data for text recognition, in bytes. |
+| `current.aiTextUsed`, `previous.aiTextUsed` | integer | The AI text recognition usage, in the number of calls. |
+| `current.aiImageUsed`, `previous.aiImageUsed` | integer | The AI image recognition usage, in the number of calls. |
+
+The four date fields use the `YYYY-MM-DD` format in UTC+8. The following is an example when available is true.
+
+```json
+{
+  "available": true,
+  "currentStartDate": "2026-12-01",
+  "currentEndDate": "2026-12-18",
+  "previousStartDate": "2026-11-01",
+  "previousEndDate": "2026-11-30",
+  "current": {
+    "textDetectSize": 1048576,
+    "aiTextUsed": 12,
+    "aiImageUsed": 3
+  },
+  "previous": {
+    "textDetectSize": 2097152,
+    "aiTextUsed": 28,
+    "aiImageUsed": 7
+  }
+}
+```', example='{"available":true,"currentStartDate":"2026-12-01","currentEndDate":"2026-12-18","previousStartDate":"2026-11-01","previousEndDate":"2026-11-30","current":{"textDetectSize":1048576,"aiTextUsed":12,"aiImageUsed":3},"previous":{"textDetectSize":2097152,"aiTextUsed":28,"aiImageUsed":7}}'),
+}
+
+model SddpGetBucketStatisticsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpGetBucketStatisticsResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the recognition summary of a specified OSS bucket, including the number of objects, sensitive data, rule hits, model tags, and scan usage.
+ *
+ * @description Calculated based on the OSS recognition results in the specified region, where each object is subject to the latest recognition result. Usage is calculated in UTC+8, comparing the cumulative total of the current month with the previous full calendar month. The unit of textDetectSize is bytes, and the units of aiTextUsed and aiImageUsed are the number of calls. If available is false, the usage data is temporarily unavailable.
+ *
+ * @param request SddpGetBucketStatisticsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpGetBucketStatisticsResponse
+ */
+@context("sddpGetBucketStatisticsWithContext")
+async function sddpGetBucketStatisticsWithOptions(request: SddpGetBucketStatisticsRequest, runtime: $RuntimeOptions): SddpGetBucketStatisticsResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpGetBucketStatistics',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the recognition summary of a specified OSS bucket, including the number of objects, sensitive data, rule hits, model tags, and scan usage.
+ *
+ * @description Calculated based on the OSS recognition results in the specified region, where each object is subject to the latest recognition result. Usage is calculated in UTC+8, comparing the cumulative total of the current month with the previous full calendar month. The unit of textDetectSize is bytes, and the units of aiTextUsed and aiImageUsed are the number of calls. If available is false, the usage data is temporarily unavailable.
+ *
+ * @param request SddpGetBucketStatisticsRequest
+ * @return SddpGetBucketStatisticsResponse
+ */
+async function sddpGetBucketStatistics(request: SddpGetBucketStatisticsRequest): SddpGetBucketStatisticsResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpGetBucketStatisticsWithOptions(request, runtime);
+}
+
+model SddpGetDataDashboardRequest {
+  bucketName?: string(name='BucketName', description='A compatibility parameter. The region-level dashboard queries the entire region by default. Passing this value does not filter the results by bucket.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region to which the bucket belongs. Select this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+}
+
+model SddpGetDataDashboardResponseBody = {
+  content?: [ 
+    {
+      content?: string(name='Content', description='The JSON string of the dashboard item. After parsing it once, use the ItemKey of the same record to select the following structures.
+
+| ItemKey | Parsed structure and fields |
+| --- | --- |
+| `assetCount` | Object. The root key is oss. oss.totalCount and oss.sensitiveCount represent the number of objects. oss.riskCountList is an array of risk levels containing id, name, and count. oss.tagCountList is an array of model tags containing id and count. |
+| `assetTopRule` | Array. The id of each element is the rule ID, name is the rule name, and count is the number of hits. |
+| `assetTopSensitiveRule` | Array. The elements are the same as those in assetTopRule, but the scope is sensitive rules. |
+| `assetTopFileCategory` | Array. The id of each element is the file category code, name is the category name, and count is the number of objects in the category. |
+| `assetCountTrend` | Array. The date of each element is the UNIX timestamp in milliseconds corresponding to 00:00:00 of the day in UTC+8. value.totalCount and value.sensitiveCount represent the number of objects and the number of sensitive objects, respectively. |
+| `usageStatistics` | Object. The root key available is a Boolean value. If it is true, the dates and usage for the current month and the previous full month are also returned. `current` and `previous` contain textDetectSize (the number of bytes for text recognition), aiTextUsed (the number of AI text calls), and aiImageUsed (the number of AI image calls). |
+
+**assetCount**
+```json
+{
+  "oss": {
+    "totalCount": 30,
+    "sensitiveCount": 8,
+    "riskCountList": [
+      {
+        "id": 3,
+        "name": "S2",
+        "count": 8
+      }
+    ],
+    "tagCountList": [
+      {
+        "id": 101,
+        "count": 8
+      }
+    ]
+  }
+}
+```
+
+**assetTopRule and assetTopSensitiveRule**
+```json
+[
+  {
+    "id": 2601,
+    "name": "Email address",
+    "count": 42
+  }
+]
+```
+
+**assetTopFileCategory**
+```json
+[
+  {
+    "id": 3,
+    "name": "PDF",
+    "count": 12
+  }
+]
+```
+
+**assetCountTrend**
+```json
+[
+  {
+    "date": 1797523200000,
+    "value": {
+      "totalCount": 30,
+      "sensitiveCount": 8
+    }
+  }
+]
+```
+
+**usageStatistics**
+
+| Key | JSON type | Description |
+| --- | --- | --- |
+| `available` | boolean | Specifies whether the usage data is obtained. If the value is false, only this flag is returned. You can query it later. |
+| `currentStartDate` and `currentEndDate` | string | The first day of the current month and the day of the query. |
+| `previousStartDate` and `previousEndDate` | string | The first and last days of the previous full calendar month. |
+| `current` and `previous` | object | The cumulative usage of the current month and the full usage of the previous month. |
+| `current.textDetectSize` and `previous.textDetectSize` | integer | The amount of data for text recognition, in bytes. |
+| `current.aiTextUsed` and `previous.aiTextUsed` | integer | The AI text recognition usage, in the number of calls. |
+| `current.aiImageUsed` and `previous.aiImageUsed` | integer | The AI image recognition usage, in the number of calls. |
+
+The four date fields use the `YYYY-MM-DD` format in UTC+8. The following example shows the response when available is true.
+
+```json
+{
+  "available": true,
+  "currentStartDate": "2026-12-01",
+  "currentEndDate": "2026-12-18",
+  "previousStartDate": "2026-11-01",
+  "previousEndDate": "2026-11-30",
+  "current": {
+    "textDetectSize": 1048576,
+    "aiTextUsed": 12,
+    "aiImageUsed": 3
+  },
+  "previous": {
+    "textDetectSize": 2097152,
+    "aiTextUsed": 28,
+    "aiImageUsed": 7
+  }
+}
+```', example='{"oss":{"totalCount":30,"sensitiveCount":8,"riskCountList":[{"id":3,"name":"S2","count":8}],"tagCountList":[{"id":101,"count":8}]}}'),
+      itemKey?: string(name='ItemKey', description='The identifier of the dashboard data item. Use this field to determine how to parse Content.
+- `assetCount`: Displays the total number of objects, the number of sensitive objects, risk distribution, and tag distribution.
+- `assetTopRule`: Displays the most frequently matched recognition rules.
+- `assetTopSensitiveRule`: Displays the most frequently matched sensitive rules.
+- `assetTopFileCategory`: Displays the file categories with the most objects.
+- `assetCountTrend`: Displays the trends of the total number of objects and the number of sensitive objects.
+- `usageStatistics`: Compares the cumulative recognition usage of the current month with that of the previous full calendar month.', example='assetCount'),
+    }
+  ](name='Content', description='The list of dashboard data items. Each item is identified by ItemKey, and Content contains the corresponding JSON string.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use it to query the call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpGetDataDashboardResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpGetDataDashboardResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the Object Storage Service (OSS) recognition overview for a specified region under the current account, including asset counts, rule hits, file categorization, trends, and recognition usage.
+ *
+ * @description Calculates data based on OSS recognition results in the specified region. Each object uses its latest recognition result. The aggregation scope is the specified region. Usage is calculated in UTC+8, comparing the cumulative total of the current month with the previous full calendar month. The unit of textDetectSize is bytes, and the units of aiTextUsed and aiImageUsed are API calls. If available is false, usage data is temporarily unavailable.
+ *
+ * @param request SddpGetDataDashboardRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpGetDataDashboardResponse
+ */
+@context("sddpGetDataDashboardWithContext")
+async function sddpGetDataDashboardWithOptions(request: SddpGetDataDashboardRequest, runtime: $RuntimeOptions): SddpGetDataDashboardResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpGetDataDashboard',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the Object Storage Service (OSS) recognition overview for a specified region under the current account, including asset counts, rule hits, file categorization, trends, and recognition usage.
+ *
+ * @description Calculates data based on OSS recognition results in the specified region. Each object uses its latest recognition result. The aggregation scope is the specified region. Usage is calculated in UTC+8, comparing the cumulative total of the current month with the previous full calendar month. The unit of textDetectSize is bytes, and the units of aiTextUsed and aiImageUsed are API calls. If available is false, usage data is temporarily unavailable.
+ *
+ * @param request SddpGetDataDashboardRequest
+ * @return SddpGetDataDashboardResponse
+ */
+async function sddpGetDataDashboard(request: SddpGetDataDashboardRequest): SddpGetDataDashboardResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpGetDataDashboardWithOptions(request, runtime);
+}
+
+model SddpGetObjectRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the bucket resides. Specify this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values include zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+  objectName?: string(name='ObjectName', description='The full name of the object, also known as the object key. The name is case-sensitive and can be up to 4,096 characters in length.
+
+This parameter is required.', example='reports/2026/summary.pdf'),
+}
+
+model SddpGetObjectResponseBody = {
+  ossObjectDetail?: {
+    ruleList?: [ 
+      {
+        categoryName?: string(name='CategoryName', description='The categorization name of the rule hits.', example='Contact information'),
+        count?: long(name='Count', description='The number of times the rule is hit.', example='12'),
+        modelTags?: [ 
+          {
+            id?: long(name='Id', description='The ID of the model tag.', example='101'),
+            name?: string(name='Name', description='The name of the model tag. This field is available only when the name is included in the response.', example='Sensitive data'),
+          }
+        ](name='ModelTags', description='The list of tags associated with the hit model.'),
+        riskLevelId?: long(name='RiskLevelId', description='The risk level of the rule hits. The risk level ID. An ID of `1` corresponds to `S0`, and IDs `2` to `11` correspond to `S1` to `S10` respectively. A larger number indicates a higher risk level.', example='3'),
+        ruleName?: string(name='RuleName', description='The name of the hit recognition rule.', example='Email address'),
+        sampleList?: [ string ](name='SampleList', description='The list of hit samples returned for the rule.'),
+        sampleListString?: string(name='SampleListString', description='The raw JSON array string of hit samples. When parsed, it becomes a string array where each string represents a sample. For example, the following array contains one email sample. You can directly use the parsed SampleList field.
+
+```json
+[
+  "name@example.com"
+]
+```', example='["name@example.com"]'),
+      }
+    ](name='RuleList', description='The hit details sorted by rule ID. An empty list is returned if no rules are hit for the object.'),
+  }(name='OssObjectDetail', description='The details of rule hits for the current object.'),
+  requestId?: string(name='RequestId', description='The unique ID of the request. You can use this ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpGetObjectResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpGetObjectResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the details of rule hits in the latest recognition result of a specified OSS object.
+ *
+ * @description You can obtain the object name by calling SddpListObjects. This operation reads existing results. To submit a new single-file recognition task, call SddpDetectOssObject.
+ *
+ * @param request SddpGetObjectRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpGetObjectResponse
+ */
+@context("sddpGetObjectWithContext")
+async function sddpGetObjectWithOptions(request: SddpGetObjectRequest, runtime: $RuntimeOptions): SddpGetObjectResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.objectName)) {
+    query['ObjectName'] = request.objectName;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpGetObject',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the details of rule hits in the latest recognition result of a specified OSS object.
+ *
+ * @description You can obtain the object name by calling SddpListObjects. This operation reads existing results. To submit a new single-file recognition task, call SddpDetectOssObject.
+ *
+ * @param request SddpGetObjectRequest
+ * @return SddpGetObjectResponse
+ */
+async function sddpGetObject(request: SddpGetObjectRequest): SddpGetObjectResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpGetObjectWithOptions(request, runtime);
+}
+
+model SddpGetTaskRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region to which the bucket belongs. Specify this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  id?: long(name='Id', description='The ID of the recognition task. If specified, it must match the task in the specified region and bucket.', example='452801'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+}
+
+model SddpGetTaskResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use the ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  taskDetail?: {
+    concurrency?: int32(name='Concurrency', description='The number of concurrent scans configured for the task.', example='4'),
+    gmtCreate?: long(name='GmtCreate', description='The time when the task was created. The value is a UNIX timestamp in milliseconds.', example='1797552000000'),
+    id?: long(name='Id', description='The ID of the recognition task.', example='452801'),
+    incrementScan?: boolean(name='IncrementScan', description='Specifies whether incremental scanning is enabled for the task. Valid values:
+- true: Enabled.
+- false: Disabled.'),
+    instanceId?: string(name='InstanceId', description='The ID of the data asset instance. This operation returns the name of the bucket that corresponds to the task.', example='example-archive'),
+    instantlyScan?: boolean(name='InstantlyScan', description='The saved immediate scan option. A value of true indicates that immediate scheduling is required when the configuration is saved.'),
+    lastEndTime?: long(name='LastEndTime', description='The end time of the last run. The value is a UNIX timestamp in milliseconds. This parameter is empty if the end time is not recorded.', example='1797555600000'),
+    lastFinishTime?: long(name='LastFinishTime', description='The completion time of the last run, which corresponds to LastEndTime. The value is a UNIX timestamp in milliseconds. This parameter is empty if the end time is not recorded.', example='1797555600000'),
+    lastStartTime?: long(name='LastStartTime', description='The start time of the last run. The value is a UNIX timestamp in milliseconds. This parameter is empty if no run records exist.', example='1797552000000'),
+    name?: string(name='Name', description='The name of the recognition task, which uses the bucket name.', example='example-archive'),
+    regionId?: string(name='RegionId', description='The ID of the OSS region.', example='cn-hangzhou'),
+    scanPeriodConfig?: string(name='ScanPeriodConfig', description='The saved periodic scheduling configuration, returned as a JSON object string. After parsing, intervalType is a string and can be `EveryDay` (daily), `EveryWeek` (weekly), or `EveryMonth` (monthly). runHour and runMinute are integers. intervalDate is the day value within the period, ranging from 1 to 7 for weekly and 1 to 28 for monthly. For complete rules, see ScanPeriodConfig in SddpCreateTask.
+
+```json
+{
+  "intervalType": "EveryWeek",
+  "intervalDate": "1",
+  "runHour": 2,
+  "runMinute": 0
+}
+```', example='{"intervalType":"EveryDay","runHour":2,"runMinute":0}'),
+    status?: int32(name='Status', description='The scheduling switch of the recognition task. Valid values:
+- `1`: Enabled. Periodic scheduling is allowed.
+- `2`: Paused. Subsequent periodic tasks are not generated during the pause period.
+You can modify the value by calling SddpUpdateTaskStatus.', example='1'),
+    unStructIdentifyRange?: string(name='UnStructIdentifyRange', description='The saved scan scope, returned as a JSON object string. After parsing, type is an integer. Valid values: `0` (the entire bucket) and `1` (filtered by conditions). bucketList is a string array. include and exclude are optional objects that contain the string keys path, prefix, and fileType. sampleRate and depth are optional integers. instantlyScan and incrementScan are booleans, which record the immediate scan and incremental scan settings saved when the task is created or updated. For complete rules, see UnStructIdentifyRange in SddpCreateTask.
+
+```json
+{
+  "type": 1,
+  "bucketList": [
+    "example-archive"
+  ],
+  "include": {
+    "path": "reports",
+    "fileType": ".pdf,.csv"
+  },
+  "exclude": {
+    "path": "reports/archive"
+  },
+  "sampleRate": 100,
+  "depth": 3,
+  "instantlyScan": false,
+  "incrementScan": true
+}
+```', example='{"type":0,"bucketList":["example-archive"]}'),
+  }(name='TaskDetail', description='The task details, including the scheduling configuration, scan scope, enabling status, and run time.'),
+}
+
+model SddpGetTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpGetTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the configuration and last run time of a recognition task for a specified OSS bucket.
+ *
+ * @description Locates a recognition task by region and bucket. If no corresponding task has been created, the task details are empty. If an ID is provided, it must match the task of the specified bucket.
+ *
+ * @param request SddpGetTaskRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpGetTaskResponse
+ */
+@context("sddpGetTaskWithContext")
+async function sddpGetTaskWithOptions(request: SddpGetTaskRequest, runtime: $RuntimeOptions): SddpGetTaskResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.id)) {
+    query['Id'] = request.id;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpGetTask',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the configuration and last run time of a recognition task for a specified OSS bucket.
+ *
+ * @description Locates a recognition task by region and bucket. If no corresponding task has been created, the task details are empty. If an ID is provided, it must match the task of the specified bucket.
+ *
+ * @param request SddpGetTaskRequest
+ * @return SddpGetTaskResponse
+ */
+async function sddpGetTask(request: SddpGetTaskRequest): SddpGetTaskResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpGetTaskWithOptions(request, runtime);
+}
+
+model SddpGetTemplateRequest {
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+}
+
+model SddpGetTemplateResponseBody = {
+  categoryList?: [ 
+    {
+      categoryType?: int32(name='CategoryType', description='The record type in the template tree. 0 indicates a category node used to organize models. 1 indicates a model that performs recognition. Only model IDs can be passed to SddpUpdateTemplateRuleStatus.', example='1'),
+      confidence?: string(name='Confidence', description='The hit threshold configuration of the model, returned as a JSON object string. OSS object recognition primarily reads unstructuredAsset.
+
+| Key | JSON type | Description |
+| --- | --- | --- |
+| unstructuredAsset | integer | The minimum number of hits for unstructured assets. For example, if the value is 3, the threshold is 3 hits. |
+| structuredAsset | number | The hit ratio for structured assets that may be provided in the shared model, ranging from 0 to 1. For example, 0.01 indicates 1%. |
+
+```json
+{
+  "unstructuredAsset": 3,
+  "structuredAsset": 0.01
+}
+```', example='{"unstructuredAsset":1}'),
+      description?: string(name='Description', description='The description of the category or recognition model.', example='Identifies email addresses in files'),
+      gmtModified?: long(name='GmtModified', description='The time when the category or model record was last modified. The value is a UNIX timestamp in milliseconds.', example='1797552000000'),
+      id?: long(name='Id', description='The ID of the category or recognition model.', example='2601'),
+      identificationRuleNames?: string(name='IdentificationRuleNames', description='The names of the built-in rules associated with the recognition model.', example='Email address'),
+      llmStatus?: int32(name='LlmStatus', description='The AI recognition switch. 1 indicates that AI recognition is enabled for the model, and 0 indicates that it is disabled. The model switch is managed separately by Status.', example='1'),
+      name?: string(name='Name', description='The name of the category or recognition model.', example='Email address'),
+      parentCategoryId?: long(name='ParentCategoryId', description='The ID of the parent category.', example='2600'),
+      riskLevelId?: long(name='RiskLevelId', description='The risk level ID. ID 1 corresponds to S0, and IDs 2 to 11 correspond to S1 to S10 respectively. A larger number indicates a higher risk level. This level indicates the risk associated with a model hit.', example='3'),
+      status?: int32(name='Status', description='The model switch. 1 indicates that the model is enabled for recognition, and 0 indicates that it is disabled. You can use this parameter to adjust the data categories covered by the built-in OSS recognition template.', example='1'),
+    }
+  ](name='CategoryList', description='The list of categories and recognition models in the built-in template. Each record is identified by its CategoryType.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpGetTemplateResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpGetTemplateResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the categories, recognition models, and model switches of the built-in new national standard recognition template for OSS in the current account.
+ *
+ * @description Returns the categories and recognition models in the built-in OSS template. You can use the model ID to call SddpUpdateTemplateRuleStatus to modify the model switch or the AI recognition switch.
+ *
+ * @param request SddpGetTemplateRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpGetTemplateResponse
+ */
+@context("sddpGetTemplateWithContext")
+async function sddpGetTemplateWithOptions(request: SddpGetTemplateRequest, runtime: $RuntimeOptions): SddpGetTemplateResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpGetTemplate',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the categories, recognition models, and model switches of the built-in new national standard recognition template for OSS in the current account.
+ *
+ * @description Returns the categories and recognition models in the built-in OSS template. You can use the model ID to call SddpUpdateTemplateRuleStatus to modify the model switch or the AI recognition switch.
+ *
+ * @param request SddpGetTemplateRequest
+ * @return SddpGetTemplateResponse
+ */
+async function sddpGetTemplate(request: SddpGetTemplateRequest): SddpGetTemplateResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpGetTemplateWithOptions(request, runtime);
+}
+
+model SddpListBucketStatusRequest {
+  authStatus?: int32(name='AuthStatus', description='Filters buckets by the Data Security Center authorization status. A value of `1` queries buckets for which recognition tasks are created, which is suitable for verifying covered assets. A value of `0` queries buckets for which no recognition tasks are created, which is suitable for identifying coverage gaps. If omitted, all statuses are queried.', example='1'),
+  bucketName?: string(name='BucketName', description='Filters buckets by inclusion matching on the bucket name. If left empty, all status records in the region are queried.', example='example'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region to which the bucket belongs. Select this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  currentPage?: int32(name='CurrentPage', description='The page number. Pages start from 1. Default value: 1.', example='1'),
+  lang?: string(name='Lang', description='The language of the localized text in the response. Common values are zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+  pageSize?: int32(name='PageSize', description='The maximum number of records to return per page. Valid values: 1 to 100. Default value: 20.', example='20'),
+}
+
+model SddpListBucketStatusResponseBody = {
+  currentPage?: int32(name='CurrentPage', description='The current page number returned.', example='1'),
+  items?: [ 
+    {
+      authStatus?: int32(name='AuthStatus', description='The Data Security Center authorization status of the bucket. A value of `1` indicates that a recognition task is created, and the authorization is retained even if the task is paused. A value of `0` indicates that no recognition task is created.', example='1'),
+      bucketName?: string(name='BucketName', description='The name of the OSS bucket.', example='example-archive'),
+      regionId?: string(name='RegionId', description='The ID of the OSS region.', example='cn-hangzhou'),
+      storageSize?: long(name='StorageSize', description='The capacity of the synchronized bucket, in bytes. This parameter is empty if the capacity has not been synchronized.', example='1048576'),
+    }
+  ](name='Items', description='The list of buckets that meet the filtering conditions for region, name, and authorization status.'),
+  pageSize?: int32(name='PageSize', description='The number of records per page used for the current pagination.', example='10'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  totalCount?: int32(name='TotalCount', description='The total number of records that meet the current query conditions.', example='12'),
+}
+
+model SddpListBucketStatusResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpListBucketStatusResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries OSS buckets that have been synchronized in a specified region by using paging, and filters the results by name and Data Security Center authorization status.
+ *
+ * @description The authorization status is based on whether a recognition task exists for the bucket. Paused tasks still retain authorization. For newly created buckets, you can call SddpSyncAssets to trigger asset synchronization and then query the synchronized records.
+ *
+ * @param request SddpListBucketStatusRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpListBucketStatusResponse
+ */
+@context("sddpListBucketStatusWithContext")
+async function sddpListBucketStatusWithOptions(request: SddpListBucketStatusRequest, runtime: $RuntimeOptions): SddpListBucketStatusResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.authStatus)) {
+    query['AuthStatus'] = request.authStatus;
+  }
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.currentPage)) {
+    query['CurrentPage'] = request.currentPage;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpListBucketStatus',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries OSS buckets that have been synchronized in a specified region by using paging, and filters the results by name and Data Security Center authorization status.
+ *
+ * @description The authorization status is based on whether a recognition task exists for the bucket. Paused tasks still retain authorization. For newly created buckets, you can call SddpSyncAssets to trigger asset synchronization and then query the synchronized records.
+ *
+ * @param request SddpListBucketStatusRequest
+ * @return SddpListBucketStatusResponse
+ */
+async function sddpListBucketStatus(request: SddpListBucketStatusRequest): SddpListBucketStatusResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpListBucketStatusWithOptions(request, runtime);
+}
+
+model SddpListDashboardBucketsRequest {
+  bucketName?: string(name='BucketName', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='This parameter is required.', example='cn-hangzhou'),
+  currentPage?: int32(name='CurrentPage', example='1'),
+  lang?: string(name='Lang', example='zh_cn'),
+  orderBy?: string(name='OrderBy', example='SensitiveCount desc'),
+  pageSize?: int32(name='PageSize', example='10'),
+  riskLevels?: string(name='RiskLevels', example='2,3'),
+  searchKey?: string(name='SearchKey', example='example'),
+}
+
+model SddpListDashboardBucketsResponseBody = {
+  currentPage?: int32(name='CurrentPage', example='1'),
+  items?: [ 
+    {
+      countDetails?: string(name='CountDetails', example='22,0,8,0,0,0,0,0,0,0,0'),
+      id?: string(name='Id', example='example-archive'),
+      lastFinishTime?: long(name='LastFinishTime', example='1797552000000'),
+      modelTags?: [ 
+        {
+          id?: long(name='Id', example='101'),
+          name?: string(name='Name', example='敏感数据'),
+        }
+      ](name='ModelTags'),
+      name?: string(name='Name', example='example-archive'),
+      productCode?: string(name='ProductCode', example='OSS'),
+      regionId?: string(name='RegionId', example='cn-hangzhou'),
+      regionName?: string(name='RegionName', example='华东1（杭州）'),
+      riskLevelId?: long(name='RiskLevelId', example='3'),
+      sensitiveCount?: long(name='SensitiveCount', example='8'),
+      templateId?: long(name='TemplateId', example='99'),
+      totalCount?: long(name='TotalCount', example='30'),
+    }
+  ](name='Items'),
+  pageSize?: int32(name='PageSize', example='10'),
+  requestId?: string(name='RequestId', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  totalCount?: long(name='TotalCount', example='12'),
+}
+
+model SddpListDashboardBucketsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpListDashboardBucketsResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询 OSS 地域识别看板：listBuckets
+ *
+ * @description 根据指定地域的 OSS 识别结果计算，每个对象以最新一次识别结果为准。筛选在按 Bucket 聚合之后应用。分页偏移量（CurrentPage 减 1 后乘以 PageSize）不得超过 1000000。
+ *
+ * @param request SddpListDashboardBucketsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpListDashboardBucketsResponse
+ */
+@context("sddpListDashboardBucketsWithContext")
+async function sddpListDashboardBucketsWithOptions(request: SddpListDashboardBucketsRequest, runtime: $RuntimeOptions): SddpListDashboardBucketsResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.currentPage)) {
+    query['CurrentPage'] = request.currentPage;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.orderBy)) {
+    query['OrderBy'] = request.orderBy;
+  }
+  if (!$isNull(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  if (!$isNull(request.riskLevels)) {
+    query['RiskLevels'] = request.riskLevels;
+  }
+  if (!$isNull(request.searchKey)) {
+    query['SearchKey'] = request.searchKey;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpListDashboardBuckets',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询 OSS 地域识别看板：listBuckets
+ *
+ * @description 根据指定地域的 OSS 识别结果计算，每个对象以最新一次识别结果为准。筛选在按 Bucket 聚合之后应用。分页偏移量（CurrentPage 减 1 后乘以 PageSize）不得超过 1000000。
+ *
+ * @param request SddpListDashboardBucketsRequest
+ * @return SddpListDashboardBucketsResponse
+ */
+async function sddpListDashboardBuckets(request: SddpListDashboardBucketsRequest): SddpListDashboardBucketsResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpListDashboardBucketsWithOptions(request, runtime);
+}
+
+model SddpListFileCategoriesRequest {
+  bucketName?: string(name='BucketName', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='This parameter is required.', example='cn-hangzhou'),
+  lang?: string(name='Lang', example='zh_cn'),
+}
+
+model SddpListFileCategoriesResponseBody = {
+  fileCategoryList?: [ 
+    {
+      code?: long(name='Code', example='3'),
+      name?: string(name='Name', example='文档'),
+    }
+  ](name='FileCategoryList'),
+  requestId?: string(name='RequestId', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpListFileCategoriesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpListFileCategoriesResponseBody(name='body'),
+}
+
+/**
+ * @summary 查询 OSS 地域识别看板：listFileCategories
+ *
+ * @description 将返回的 Code 用作 SddpListObjects 的 FileCategoryCode，可按文件分类筛选对象。
+ *
+ * @param request SddpListFileCategoriesRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpListFileCategoriesResponse
+ */
+@context("sddpListFileCategoriesWithContext")
+async function sddpListFileCategoriesWithOptions(request: SddpListFileCategoriesRequest, runtime: $RuntimeOptions): SddpListFileCategoriesResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpListFileCategories',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 查询 OSS 地域识别看板：listFileCategories
+ *
+ * @description 将返回的 Code 用作 SddpListObjects 的 FileCategoryCode，可按文件分类筛选对象。
+ *
+ * @param request SddpListFileCategoriesRequest
+ * @return SddpListFileCategoriesResponse
+ */
+async function sddpListFileCategories(request: SddpListFileCategoriesRequest): SddpListFileCategoriesResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpListFileCategoriesWithOptions(request, runtime);
+}
+
+model SddpListObjectsRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region to which the bucket belongs. Select this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  currentPage?: int32(name='CurrentPage', description='The page number. Pages start from 1. Default value: 1.', example='1'),
+  fileCategoryCode?: long(name='FileCategoryCode', description='The file category code. You can call the SddpListFileCategories operation to obtain the available codes and names, and then use a code to filter objects of a specific category. If this parameter is not specified, objects of all file categories are queried.', example='3'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+  name?: string(name='Name', description='Filters objects by matching a substring in the object name. The maximum length is 4,096 characters.', example='reports/'),
+  orderBy?: string(name='OrderBy', description='The sorting format consists of a field name, a space, and a direction. asc indicates ascending order, and desc indicates descending order. Sorting by Size is used to view larger objects, sorting by SensitiveCount is used to view objects with more sensitive data, and sorting by RuleCount is used to view objects with more rule hits. Objects with the same value are sorted in ascending order of object name.', example='Size desc'),
+  pageSize?: int32(name='PageSize', description='The maximum number of records to return per page. Valid values: 1 to 100. Default value: 10.', example='10'),
+  riskLevels?: string(name='RiskLevels', description='Filters objects by risk level ID. ID 1 corresponds to S0, and IDs 2 to 11 correspond to S1 to S10 in sequence. Separate multiple IDs with commas (,). For example, 3,4 queries objects with a risk level of S2 or S3. If this parameter is not specified, risk levels are not limited.', example='2,3'),
+  ruleIds?: string(name='RuleIds', description='Filters objects by the IDs of the hit recognition rules. Separate multiple numeric IDs with commas (,). Objects that hit any of the specified rules are selected.', example='2601,2602'),
+}
+
+model SddpListObjectsResponseBody = {
+  currentPage?: int32(name='CurrentPage', description='The page number of the returned page.', example='1'),
+  items?: [ 
+    {
+      bucketName?: string(name='BucketName', description='The name of the OSS bucket.', example='example-archive'),
+      fileCategoryCode?: long(name='FileCategoryCode', description='The file category code. You can call the SddpListFileCategories operation to obtain it.', example='3'),
+      fileCategoryName?: string(name='FileCategoryName', description='The name of the file category.', example='Document'),
+      id?: string(name='Id', description='The object identifier, which is the same as Name.', example='reports/2026/summary.pdf'),
+      lastScanTime?: long(name='LastScanTime', description='The latest scan time of the object, which is a UNIX timestamp in milliseconds.', example='1797552000000'),
+      name?: string(name='Name', description='The full name of the object, which is the object key. It includes the directory prefix and is case-sensitive.', example='reports/2026/summary.pdf'),
+      regionId?: string(name='RegionId', description='The ID of the OSS region.', example='cn-hangzhou'),
+      riskLevelId?: long(name='RiskLevelId', description='The risk level of the object recognition result. ID `1` corresponds to `S0`, and IDs `2` to `11` correspond to `S1` to `S10` in sequence. A larger number indicates a higher risk level.', example='3'),
+      ruleCount?: long(name='RuleCount', description='The number of recognition rules hit by the object.', example='3'),
+      sensitiveCount?: long(name='SensitiveCount', description='The number of sensitive data entries hit in the object.', example='12'),
+      size?: long(name='Size', description='The size of the object, in bytes.', example='1048576'),
+    }
+  ](name='Items', description='The OSS object recognition results on the current page.'),
+  pageSize?: int32(name='PageSize', description='The number of records per page used for the current pagination.', example='10'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  truncated?: boolean(name='Truncated', description='Indicates whether there is a next page under the current filter conditions. A value of true indicates that more data is available, and a value of false indicates that the last page is returned.'),
+}
+
+model SddpListObjectsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpListObjectsResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs a paged query on the object recognition results of a specified Object Storage Service (OSS) bucket, supporting paging and filtering by object name, risk level, rule, or file categorization.
+ *
+ * @description The results are calculated based on the OSS recognition results in the specified region. Each object is subject to its latest recognition result. If no sort field is specified, the results are sorted in descending order of scan time, and objects with the same scan time are sorted in ascending order of object name. If Truncated is true, you can add 1 to CurrentPage to query the next page. The pagination offset, which is calculated by subtracting 1 from CurrentPage and then multiplying the result by PageSize, cannot exceed 1,000,000.
+ *
+ * @param request SddpListObjectsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpListObjectsResponse
+ */
+@context("sddpListObjectsWithContext")
+async function sddpListObjectsWithOptions(request: SddpListObjectsRequest, runtime: $RuntimeOptions): SddpListObjectsResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.currentPage)) {
+    query['CurrentPage'] = request.currentPage;
+  }
+  if (!$isNull(request.fileCategoryCode)) {
+    query['FileCategoryCode'] = request.fileCategoryCode;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.name)) {
+    query['Name'] = request.name;
+  }
+  if (!$isNull(request.orderBy)) {
+    query['OrderBy'] = request.orderBy;
+  }
+  if (!$isNull(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  if (!$isNull(request.riskLevels)) {
+    query['RiskLevels'] = request.riskLevels;
+  }
+  if (!$isNull(request.ruleIds)) {
+    query['RuleIds'] = request.ruleIds;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpListObjects',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Performs a paged query on the object recognition results of a specified Object Storage Service (OSS) bucket, supporting paging and filtering by object name, risk level, rule, or file categorization.
+ *
+ * @description The results are calculated based on the OSS recognition results in the specified region. Each object is subject to its latest recognition result. If no sort field is specified, the results are sorted in descending order of scan time, and objects with the same scan time are sorted in ascending order of object name. If Truncated is true, you can add 1 to CurrentPage to query the next page. The pagination offset, which is calculated by subtracting 1 from CurrentPage and then multiplying the result by PageSize, cannot exceed 1,000,000.
+ *
+ * @param request SddpListObjectsRequest
+ * @return SddpListObjectsResponse
+ */
+async function sddpListObjects(request: SddpListObjectsRequest): SddpListObjectsResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpListObjectsWithOptions(request, runtime);
+}
+
+model SddpListRegionRequest {
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+}
+
+model SddpListRegionResponseBody = {
+  regionList?: [ 
+    {
+      bucketCount?: long(name='BucketCount', description='The number of synchronized buckets in the region.', example='12'),
+      regionId?: string(name='RegionId', description='The OSS region ID.', example='cn-hangzhou'),
+      regionName?: string(name='RegionName', description='The OSS region name.', example='China (Hangzhou)'),
+    }
+  ](name='RegionList', description='The list of regions that contain synchronized OSS buckets.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpListRegionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpListRegionResponseBody(name='body'),
+}
+
+/**
+ * @summary Queries the regions where OSS assets of the current account are synchronized and the number of buckets in each region.
+ *
+ * @description The results are sorted in descending order of the number of buckets. If the number of buckets is the same, the results are sorted in ascending order of region ID. Regions that are not synchronized to asset records do not appear in the results.
+ *
+ * @param request SddpListRegionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpListRegionResponse
+ */
+@context("sddpListRegionWithContext")
+async function sddpListRegionWithOptions(request: SddpListRegionRequest, runtime: $RuntimeOptions): SddpListRegionResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpListRegion',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Queries the regions where OSS assets of the current account are synchronized and the number of buckets in each region.
+ *
+ * @description The results are sorted in descending order of the number of buckets. If the number of buckets is the same, the results are sorted in ascending order of region ID. Regions that are not synchronized to asset records do not appear in the results.
+ *
+ * @param request SddpListRegionRequest
+ * @return SddpListRegionResponse
+ */
+async function sddpListRegion(request: SddpListRegionRequest): SddpListRegionResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpListRegionWithOptions(request, runtime);
+}
+
+model SddpListTasksRequest {
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the OSS region to which the bucket belongs. Specify this region when you call this operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  currentPage?: int32(name='CurrentPage', description='The page number. Pages start from 1. Default value: 1.', example='1'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values include zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+  name?: string(name='Name', description='The task name used for fuzzy match. The task name typically corresponds to the bucket name.', example='example'),
+  pageSize?: int32(name='PageSize', description='The number of entries to return per page. Valid values: 1 to 100. Default value: 10.', example='10'),
+}
+
+model SddpListTasksResponseBody = {
+  currentPage?: int32(name='CurrentPage', description='The current page number.', example='1'),
+  items?: [ 
+    {
+      gmtCreate?: long(name='GmtCreate', description='The time when the task was created. The value is a UNIX timestamp in milliseconds.', example='1797552000000'),
+      id?: long(name='Id', description='The ID of the identification task.', example='452801'),
+      incrementScan?: boolean(name='IncrementScan', description='Indicates whether incremental scan is enabled for the task. A value of true indicates that incremental scan is enabled, and a value of false indicates that it is disabled.'),
+      instanceId?: string(name='InstanceId', description='The ID of the data asset instance. This operation returns the name of the bucket associated with the task.', example='example-archive'),
+      instantlyScan?: boolean(name='InstantlyScan', description='The saved immediate scan option. A value of true indicates that immediate scheduling is required when the configuration is saved.'),
+      lastEndTime?: long(name='LastEndTime', description='The end time of the last run. The value is a UNIX timestamp in milliseconds. This parameter is empty if the end time is not recorded.', example='1797555600000'),
+      lastFinishTime?: long(name='LastFinishTime', description='The end time of the last run, which corresponds to LastEndTime. The value is a UNIX timestamp in milliseconds. This parameter is empty if the end time is not recorded.', example='1797555600000'),
+      lastStartTime?: long(name='LastStartTime', description='The start time of the last run. The value is a UNIX timestamp in milliseconds. This parameter is empty if no run records are available.', example='1797552000000'),
+      name?: string(name='Name', description='The name of the identification task. The task name is the bucket name.', example='example-archive'),
+      regionId?: string(name='RegionId', description='The ID of the OSS region.', example='cn-hangzhou'),
+      scanPeriodConfig?: string(name='ScanPeriodConfig', description='The saved periodic scheduling configuration, returned as a JSON object string. After parsing, intervalType is a string and can be `EveryDay` (daily), `EveryWeek` (weekly), or `EveryMonth` (monthly). runHour and runMinute are integers. intervalDate is the day value within the period, ranging from 1 to 7 for weekly and 1 to 28 for monthly. For complete rules, see ScanPeriodConfig in SddpCreateTask.
+
+```json
+{
+  "intervalType": "EveryWeek",
+  "intervalDate": "1",
+  "runHour": 2,
+  "runMinute": 0
+}
+```', example='{"intervalType":"EveryDay","runHour":2,"runMinute":0}'),
+      status?: int32(name='Status', description='The scheduling status of the identification task. Valid values: `1` (Enabled, which allows periodic scheduling) and `2` (Paused, during which no subsequent periodic tasks are generated). You can call the SddpUpdateTaskStatus operation to modify the status.', example='1'),
+      unStructIdentifyRange?: string(name='UnStructIdentifyRange', description='The saved scan scope, returned as a JSON object string. After parsing, type is an integer. A value of `0` indicates the entire bucket, and `1` indicates filtering by condition. bucketList is a string array. include and exclude are optional objects that contain the string keys path, prefix, and fileType. sampleRate and depth are optional integers. instantlyScan and incrementScan are booleans that record the immediate scan and incremental scan settings saved when the task is created or updated. For complete rules, see UnStructIdentifyRange in SddpCreateTask.
+
+```json
+{
+  "type": 1,
+  "bucketList": [
+    "example-archive"
+  ],
+  "include": {
+    "path": "reports",
+    "fileType": ".pdf,.csv"
+  },
+  "exclude": {
+    "path": "reports/archive"
+  },
+  "sampleRate": 100,
+  "depth": 3,
+  "instantlyScan": false,
+  "incrementScan": true
+}
+```', example='{"type":0,"bucketList":["example-archive"]}'),
+    }
+  ](name='Items', description='The OSS identification tasks on the current page.'),
+  pageSize?: int32(name='PageSize', description='The number of entries returned per page.', example='10'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  totalCount?: long(name='TotalCount', description='The total number of entries that meet the query conditions.', example='12'),
+}
+
+model SddpListTasksResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpListTasksResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs a paging query of Object Storage Service (OSS) epoch identification nodes in a specified region and allows filtering by node name.
+ *
+ * @param request SddpListTasksRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpListTasksResponse
+ */
+@context("sddpListTasksWithContext")
+async function sddpListTasksWithOptions(request: SddpListTasksRequest, runtime: $RuntimeOptions): SddpListTasksResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.currentPage)) {
+    query['CurrentPage'] = request.currentPage;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.name)) {
+    query['Name'] = request.name;
+  }
+  if (!$isNull(request.pageSize)) {
+    query['PageSize'] = request.pageSize;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpListTasks',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Performs a paging query of Object Storage Service (OSS) epoch identification nodes in a specified region and allows filtering by node name.
+ *
+ * @param request SddpListTasksRequest
+ * @return SddpListTasksResponse
+ */
+async function sddpListTasks(request: SddpListTasksRequest): SddpListTasksResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpListTasksWithOptions(request, runtime);
+}
+
+model SddpModifyTaskRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the OSS bucket resides. Specify this region when you call the operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  concurrency?: int32(name='Concurrency', description='The new scan concurrency. The value must be a positive integer. If this parameter is omitted, the existing configuration is used.', example='4'),
+  id?: long(name='Id', description='The ID of the identification task. The value must match the task in the specified region and bucket.', example='452801'),
+  incrementScan?: boolean(name='IncrementScan', description='Specifies whether to scan based on the incremental window. Set this parameter to true if the periodic task only needs to check new or modified objects within the window. Set this parameter to false or leave it empty if you want to scan the configured scope in each cycle. The sampling rate and directory depth specified in UnStructIdentifyRange still apply.'),
+  instantlyScan?: boolean(name='InstantlyScan', description='Specifies whether to start the first scan as soon as possible. Set this parameter to true if you enable the identification feature for the first time and want to obtain results as soon as possible. Set this parameter to false or leave it empty if you want the scan to start at the scheduled time.'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+  scanPeriodConfig?: string(name='ScanPeriodConfig', description='The periodic scheduling configuration. Pass a serialized JSON object string when you call the operation.
+
+| Key | JSON type | Required | Description |
+| --- | --- | --- | --- |
+| `intervalType` | string | Yes | The scheduling cycle. Valid values: `EveryDay`, `EveryWeek`, and `EveryMonth`. |
+| `runHour` | integer | Yes | The hour for the scheduled execution. Valid values: 0 to 23. |
+| `runMinute` | integer | Yes | The minute for the scheduled execution. Valid values: 0 to 59. |
+| `intervalDate` | string | Required for weekly or monthly schedules | The day within the cycle. Enter a numeric string, such as `"1"`. This parameter can be omitted for daily schedules. |
+
+- EveryDay: Schedules the task at the specified time every day. This is suitable for buckets that are updated frequently. You can omit intervalDate.
+- EveryWeek: Schedules the task on the selected days of the week. This is suitable for objects that are aggregated weekly. Valid values for intervalDate: 1 to 7, which correspond to Monday to Sunday.
+- EveryMonth: Schedules the task on the selected days of the month. This is suitable for monthly archiving. Valid values for intervalDate: 1 to 28.
+
+For example, schedule the task at 02:00 every Monday.
+
+```json
+{
+  "intervalType": "EveryWeek",
+  "intervalDate": "1",
+  "runHour": 2,
+  "runMinute": 0
+}
+```
+
+This parameter is required.', example='{"intervalType":"EveryDay","runHour":2,"runMinute":0}'),
+  unStructIdentifyRange?: string(name='UnStructIdentifyRange', description='The scan scope. Pass a serialized JSON object string when you call the operation. For bucketList, specify only the bucket defined by BucketName.
+
+| Key | JSON type | Required | Description |
+| --- | --- | --- | --- |
+| `type` | integer | Yes | `0`: Scans the entire bucket. This is suitable for unified identification by bucket. `1`: Selects objects based on include and exclude rules. This is suitable for limiting business directories or excluding archive directories. |
+| `bucketList` | string[] | Yes | The list of bucket names to scan. |
+| `include` | object | No | Optional when `type` is set to `1`. Retains only objects that meet the configured inclusion conditions. If omitted, no inclusion scope is specified. |
+| `exclude` | object | No | Optional when `type` is set to `1`. Excludes objects that match any configured exclusion condition. If omitted, no objects are excluded. |
+| `sampleRate` | integer | No | The denominator of the sampling rate. Valid values: `10`, `100`, `1000`, and `10000`, which correspond to sampling rates of 1/10, 1/100, 1/1000, and 1/10000. If omitted, a full scan is performed. |
+| `depth` | integer | No | The maximum scan depth. Valid values: 1 to 10. The depth of root-level objects is 1, and the depth of `reports/a.pdf` is 2. If omitted, all levels are scanned. |
+
+The include and exclude rules use the same filtering structure. The following three keys are optional strings. Separate multiple values with commas, such as `".pdf,.csv"`.
+
+| Key | Matching method | Example |
+| --- | --- | --- |
+| `path` | Matches any directory level where the object resides. Use directory names or relative paths without leading or trailing slashes. | `"reports,finance/daily"` |
+| `prefix` | Matches the file name prefix after the directory is removed. | `"invoice-,report-"` |
+| `fileType` | Matches the file name suffix. Use a suffix with a period to restrict the file extension. | `".pdf,.csv"` |
+
+For example, scan PDF and CSV files in the reports directory, exclude the reports/archive directory and its subdirectories, sample 1/100 of the files, and read up to the third level.
+
+```json
+{
+  "type": 1,
+  "bucketList": [
+    "example-archive"
+  ],
+  "include": {
+    "path": "reports",
+    "fileType": ".pdf,.csv"
+  },
+  "exclude": {
+    "path": "reports/archive"
+  },
+  "sampleRate": 100,
+  "depth": 3
+}
+```
+
+This parameter is required.', example='{"type":0,"bucketList":["example-archive"]}'),
+}
+
+model SddpModifyTaskResponseBody = {
+  content?: long(name='Content', description='The ID of the successfully modified identification task.', example='452801'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use this ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpModifyTaskResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpModifyTaskResponseBody(name='body'),
+}
+
+/**
+ * @summary Modifies the periodic identification task of a specified OSS bucket, including the scheduling cycle, scan scope, and scan concurrency.
+ *
+ * @description The bucket must already have an identification task. The request must include the complete periodic configuration and scan scope. To pause or resume the task, call SddpUpdateTaskStatus.
+ *
+ * @param request SddpModifyTaskRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpModifyTaskResponse
+ */
+@context("sddpModifyTaskWithContext")
+async function sddpModifyTaskWithOptions(request: SddpModifyTaskRequest, runtime: $RuntimeOptions): SddpModifyTaskResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.concurrency)) {
+    query['Concurrency'] = request.concurrency;
+  }
+  if (!$isNull(request.id)) {
+    query['Id'] = request.id;
+  }
+  if (!$isNull(request.incrementScan)) {
+    query['IncrementScan'] = request.incrementScan;
+  }
+  if (!$isNull(request.instantlyScan)) {
+    query['InstantlyScan'] = request.instantlyScan;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.scanPeriodConfig)) {
+    query['ScanPeriodConfig'] = request.scanPeriodConfig;
+  }
+  if (!$isNull(request.unStructIdentifyRange)) {
+    query['UnStructIdentifyRange'] = request.unStructIdentifyRange;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpModifyTask',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Modifies the periodic identification task of a specified OSS bucket, including the scheduling cycle, scan scope, and scan concurrency.
+ *
+ * @description The bucket must already have an identification task. The request must include the complete periodic configuration and scan scope. To pause or resume the task, call SddpUpdateTaskStatus.
+ *
+ * @param request SddpModifyTaskRequest
+ * @return SddpModifyTaskResponse
+ */
+async function sddpModifyTask(request: SddpModifyTaskRequest): SddpModifyTaskResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpModifyTaskWithOptions(request, runtime);
+}
+
+model SddpSyncAssetsRequest {
+  lang?: string(name='Lang', description='The language of the localized text in the response. Common values are zh_cn for Simplified Chinese and en_us for English.', example='zh_cn'),
+}
+
+model SddpSyncAssetsResponseBody = {
+  accepted?: boolean(name='Accepted', description='Indicates whether the asset synchronization request is accepted. A value of true indicates that the synchronization request has been sent and the assets will be updated subsequently.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+}
+
+model SddpSyncAssetsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpSyncAssetsResponseBody(name='body'),
+}
+
+/**
+ * @summary Asynchronously triggers the synchronization of Object Storage Service (OSS) bucket assets for the current account. After the request is accepted, you can query the synchronized asset records.
+ *
+ * @description Accepted indicates that the synchronization request is accepted. You can call SddpListRegion to view the regions of existing assets and then call SddpListBucketStatus to query the buckets in each region.
+ *
+ * @param request SddpSyncAssetsRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpSyncAssetsResponse
+ */
+@context("sddpSyncAssetsWithContext")
+async function sddpSyncAssetsWithOptions(request: SddpSyncAssetsRequest, runtime: $RuntimeOptions): SddpSyncAssetsResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpSyncAssets',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Asynchronously triggers the synchronization of Object Storage Service (OSS) bucket assets for the current account. After the request is accepted, you can query the synchronized asset records.
+ *
+ * @description Accepted indicates that the synchronization request is accepted. You can call SddpListRegion to view the regions of existing assets and then call SddpListBucketStatus to query the buckets in each region.
+ *
+ * @param request SddpSyncAssetsRequest
+ * @return SddpSyncAssetsResponse
+ */
+async function sddpSyncAssets(request: SddpSyncAssetsRequest): SddpSyncAssetsResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpSyncAssetsWithOptions(request, runtime);
+}
+
+model SddpUpdateTaskStatusRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket.
+
+This parameter is required.', example='example-archive'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the OSS bucket resides. Select this region when you call this operation.
+
+This parameter is required.', example='cn-hangzhou'),
+  id?: long(name='Id', description='The ID of the recognition task. The value must match the task in the specified region and bucket.', example='452801'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+  status?: int32(name='Status', description='Sets the scheduling status of the periodic task. A value of `1` indicates enabling or resuming, and subsequent tasks are scheduled based on the original cycle. A value of `2` indicates pausing, which temporarily stops scanning. Pausing prevents subsequent periodic scheduling and stops subtasks that are still being created or running.
+
+This parameter is required.', example='1'),
+}
+
+model SddpUpdateTaskStatusResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identifier of the request. You can use the ID to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  updated?: boolean(name='Updated', description='Indicates whether the task status has been updated. A value of true indicates that the request was successfully processed.'),
+}
+
+model SddpUpdateTaskStatusResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpUpdateTaskStatusResponseBody(name='body'),
+}
+
+/**
+ * @summary Pauses or resumes the periodic recognition task for a specified OSS bucket.
+ *
+ * @description Pausing prevents subsequent periodic scheduling and stops subtasks that are still being created or running. After resumption, subsequent tasks continue to be scheduled based on the original cycle.
+ *
+ * @param request SddpUpdateTaskStatusRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpUpdateTaskStatusResponse
+ */
+@context("sddpUpdateTaskStatusWithContext")
+async function sddpUpdateTaskStatusWithOptions(request: SddpUpdateTaskStatusRequest, runtime: $RuntimeOptions): SddpUpdateTaskStatusResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.id)) {
+    query['Id'] = request.id;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.status)) {
+    query['Status'] = request.status;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpUpdateTaskStatus',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Pauses or resumes the periodic recognition task for a specified OSS bucket.
+ *
+ * @description Pausing prevents subsequent periodic scheduling and stops subtasks that are still being created or running. After resumption, subsequent tasks continue to be scheduled based on the original cycle.
+ *
+ * @param request SddpUpdateTaskStatusRequest
+ * @return SddpUpdateTaskStatusResponse
+ */
+async function sddpUpdateTaskStatus(request: SddpUpdateTaskStatusRequest): SddpUpdateTaskStatusResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpUpdateTaskStatusWithOptions(request, runtime);
+}
+
+model SddpUpdateTemplateRuleStatusRequest {
+  id?: long(name='Id', description='The ID of the recognition model. You can obtain the ID by calling SddpGetTemplate.
+
+This parameter is required.', example='2601'),
+  lang?: string(name='Lang', description='The language of the localizable text in the response. Common values are zh_cn (Simplified Chinese) and en_us (English).', example='zh_cn'),
+  llmStatus?: int32(name='LlmStatus', description='The AI recognition switch. A value of `1` indicates that AI recognition is enabled for the model, and a value of `0` indicates that AI recognition is disabled. The model switch is managed separately by Status. If you only want to modify the model switch, you can omit this parameter to retain the existing setting.', example='1'),
+  status?: int32(name='Status', description='The model switch. A value of `1` indicates that the model is enabled for recognition, and a value of `0` indicates that the model is disabled. This parameter can be used to adjust the data categories covered by the fixed recognition template for OSS. If you only want to modify the AI recognition switch, you can omit this parameter to retain the existing setting.', example='1'),
+}
+
+model SddpUpdateTemplateRuleStatusResponseBody = {
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which can be used to query call records.', example='7C1D2A98-8B6C-4213-9139-861EDF84EE39'),
+  success?: boolean(name='Success', description='Indicates whether the switch update and rule publishing for the model were successful. A value of true indicates success.'),
+}
+
+model SddpUpdateTemplateRuleStatusResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: SddpUpdateTemplateRuleStatusResponseBody(name='body'),
+}
+
+/**
+ * @summary Modifies the model switch or AI recognition switch for a specified recognition model in the built-in new national standard template for OSS for the current account.
+ *
+ * @description Use SddpGetTemplate to obtain the model ID whose CategoryType is 1. Specify at least one of Status and LlmStatus. If you specify only one of them, the other switch retains its existing settings.
+ *
+ * @param request SddpUpdateTemplateRuleStatusRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return SddpUpdateTemplateRuleStatusResponse
+ */
+@context("sddpUpdateTemplateRuleStatusWithContext")
+async function sddpUpdateTemplateRuleStatusWithOptions(request: SddpUpdateTemplateRuleStatusRequest, runtime: $RuntimeOptions): SddpUpdateTemplateRuleStatusResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.id)) {
+    query['Id'] = request.id;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.llmStatus)) {
+    query['LlmStatus'] = request.llmStatus;
+  }
+  if (!$isNull(request.status)) {
+    query['Status'] = request.status;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'SddpUpdateTemplateRuleStatus',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Modifies the model switch or AI recognition switch for a specified recognition model in the built-in new national standard template for OSS for the current account.
+ *
+ * @description Use SddpGetTemplate to obtain the model ID whose CategoryType is 1. Specify at least one of Status and LlmStatus. If you specify only one of them, the other switch retains its existing settings.
+ *
+ * @param request SddpUpdateTemplateRuleStatusRequest
+ * @return SddpUpdateTemplateRuleStatusResponse
+ */
+async function sddpUpdateTemplateRuleStatus(request: SddpUpdateTemplateRuleStatusRequest): SddpUpdateTemplateRuleStatusResponse {
+  var runtime = new $RuntimeOptions{};
+  return sddpUpdateTemplateRuleStatusWithOptions(request, runtime);
+}
+
+model UpgradeSddpVersionRequest {
+  clientToken?: string(name='ClientToken', description='The idempotency parameter. **[Deprecated]**', example='-'),
+  ossVersion?: int32(name='OssVersion', description='The version number to upgrade to.', example='1'),
+}
+
+model UpgradeSddpVersionResponseBody = {
+  content?: string(name='Content', description='The Sensitive Data Discovery and Protection version number.', example='1'),
+  requestId?: string(name='RequestId', description='The request ID.', example='A0173970-0B6E-5C21-82B3-EBDFEA9E2946'),
+}
+
+model UpgradeSddpVersionResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpgradeSddpVersionResponseBody(name='body'),
+}
+
+/**
+ * @summary Upgrades the Sensitive Data Discovery and Protection (SDDP) version.
+ *
+ * @param request UpgradeSddpVersionRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return UpgradeSddpVersionResponse
+ */
+@context("upgradeSddpVersionWithContext")
+async function upgradeSddpVersionWithOptions(request: UpgradeSddpVersionRequest, runtime: $RuntimeOptions): UpgradeSddpVersionResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.clientToken)) {
+    query['ClientToken'] = request.clientToken;
+  }
+  if (!$isNull(request.ossVersion)) {
+    query['OssVersion'] = request.ossVersion;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'UpgradeSddpVersion',
+    version = '2024-02-22',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Upgrades the Sensitive Data Discovery and Protection (SDDP) version.
+ *
+ * @param request UpgradeSddpVersionRequest
+ * @return UpgradeSddpVersionResponse
+ */
+async function upgradeSddpVersion(request: UpgradeSddpVersionRequest): UpgradeSddpVersionResponse {
+  var runtime = new $RuntimeOptions{};
+  return upgradeSddpVersionWithOptions(request, runtime);
+}
+
