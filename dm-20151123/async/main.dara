@@ -23,11 +23,7 @@ init(configuration: ClientConfiguration){
   @version = '2015-11-23';
   @endpointRule = 'regional';
   @endpointMap = {
-    'ap-southeast-1' = 'dm.ap-southeast-1.aliyuncs.com',
-    'ap-southeast-2' = 'dm.ap-southeast-2.aliyuncs.com',
     'cn-hangzhou' = 'dm.aliyuncs.com',
-    'us-east-1' = 'dm.us-east-1.aliyuncs.com',
-    'eu-central-1' = 'dm.eu-central-1.aliyuncs.com',
   };
 }
 
@@ -36,19 +32,19 @@ function close(): void {
 }
 
 model AddIpfilterRequest {
-  ipAddress: string(name='IpAddress', description='IP Address/IP Range/IP Segment
+  ipAddress: string(name='IpAddress', description='The IP address, IP address range, or CIDR block.
 
-This parameter is required.', example='xxx.xxx.xxx.xxx
-xxx.xxx.xxx.xxx-xxx.xxx.xxx.xxx
-xxx.xxx.xxx.xxx/xxx', position='Query'),
+This parameter is required.', example='Single IP: xxx.xxx.xxx.xxx
+IP range: xxx.xxx.xxx.xxx-xxx.xxx.xxx.xxx
+CIDR: xxx.xxx.xxx.xxx/xxx', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
 }
 
 model AddIpfilterResponseBody = {
-  ipFilterId?: string(name='IpFilterId', description='ID corresponding to the IP', example='10795'),
-  requestId?: string(name='RequestId', description='Request ID', example='0E9282E8-DC08-5445-8FB0-B9F0CA28B249'),
+  ipFilterId?: string(name='IpFilterId', description='The ID of the IP filter.', example='10795'),
+  requestId?: string(name='RequestId', description='The request ID.', example='0E9282E8-DC08-5445-8FB0-B9F0CA28B249'),
 }
 
 model AddIpfilterResponse = {
@@ -70,13 +66,13 @@ model ApproveReplyMailAddressRequest {
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  ticket: string(name='Ticket', description='Email address Ticket credential, part of the string in the verification email\\"s URL.
+  ticket: string(name='Ticket', description='The ticket credential for the email address, which is a partial string included in the URL of the verification email.
 
 This parameter is required.', example='a724068dac9a45d19574375adeca0d7d', position='Query'),
 }
 
 model ApproveReplyMailAddressResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model ApproveReplyMailAddressResponse = {
@@ -95,60 +91,107 @@ async function approveReplyMailAddress(request: ApproveReplyMailAddressRequest):
 }
 
 model BatchSendMailRequest {
-  accountName: string(name='AccountName', description='The sending address configured in the management console.
+  accountName: string(name='AccountName', description='The sender address configured in the console.
 
 This parameter is required.', example='test@example.com', position='Query'),
-  addressType: int32(name='AddressType', description='- 0: Random account
-- 1: Sending address
+  addressType: int32(name='AddressType', description='Valid values:
+- 0: Random account.
+- 1: Sender address.
 
 This parameter is required.', example='1', minimum=0, maximum=1, position='Query'),
-  clickTrace?: string(name='ClickTrace', description='- 1: Enable data tracking function
-- 0 (default): Disable data tracking function', example='0', position='Query'),
-  domainAuth?: boolean(name='DomainAuth', position='Query'),
-  headers?: string(name='Headers', description='Currently, the standard fields that can be added to the email header are Message-ID, List-Unsubscribe, and List-Unsubscribe-Post. Standard fields will overwrite the existing values in the email header, while non-standard fields must start with X-User- and will be appended to the email header. Currently, up to 10 headers can be passed in JSON format, and both standard and non-standard fields must comply with the syntax requirements for headers.', example='{
-  "Message-ID": "<msg0001@example.com>",
-  "X-User-UID1": "UID-1-000001",
-  "X-User-UID2": "UID-2-000001"
+  clickTrace?: string(name='ClickTrace', description='Specifies whether to enable data tracking. Valid values:
+- 1: Enabled.
+- 0: Disabled. This is the default value.', example='0', position='Query'),
+  domainAuth?: boolean(name='DomainAuth', description='Specifies whether to enable domain-level authentication. Valid values:
+
+- true: Enables domain-level authentication.
+
+- false: Disables domain-level authentication.
+
+This parameter is used only for domain-level authentication. Ignore this parameter for sender address-level authentication.
+
+1. Create the address domain-auth-created-by-system@example.com in the console. Keep the prefix before @ fixed and use your own domain name as the suffix.
+
+2.
+
+**API scenario**
+
+If AccountName is set to the domain name, the recipient sees domain-auth-created-by-system@example.com as the sender.
+
+If AccountName is set to a custom sender address of the domain name, the recipient sees the custom sender address as the sender.
+
+**SMTP scenario**
+
+a. Call the ModifyPWByDomain operation to set the domain name password.
+
+b. Use the domain name and the set password for authentication. Pass a custom address, such as user@example.com, as the actual sender in the mailfrom parameter. The recipient sees user@example.com as the sender.', example='true', position='Query'),
+  headers?: string(name='Headers', description='The email header settings.
+
+Both standard and non-standard fields must comply with the syntax requirements for headers in the standard. For API email sending, you can pass up to 10 headers through the headers field. Headers that exceed the limit are ignored. SMTP has no limit.
+
+1. Standard fields
+
+Message-ID, List-Unsubscribe, and List-Unsubscribe-Post.
+
+Standard fields overwrite the original values in the email header.
+
+2. Non-standard fields
+
+Case-insensitive.
+
+a. Starts with X-User-: Not pushed to EventBridge (EB) or Message Service (MNS). This is required only for the API. SMTP allows any custom prefix.
+
+b. Starts with X-User-Notify-: Pushed to EB and MNS. Supported by both the API and SMTP.
+
+When pushed to EB or MNS, the header field includes these fields.', example='{
+      "Message-ID": "<d52ce63e-a0d5-4f95-b6a9-e1256a44f5fb@example.net>",
+      "X-User-UID1": "UID-1-000001",
+      "X-User-UID2": "UID-2-000001",
+      "X-User-Notify-UID1": "UID-3-000001",
+      "X-User-Notify-UID2": "UID-4-000001"
+	  
 }', position='Query'),
-  ipPoolId?: string(name='IpPoolId', description='dedicated IP pool ID. Users who have purchased an dedicated IP can use this parameter to specify the outgoing IP for this send operation.', example='xxx', position='Query'),
+  ipPoolId?: string(name='IpPoolId', description='The ID of the independent IP address pool. Users who have purchased independent IP addresses can use this parameter to specify the outbound IP address for this email sending.', example='e4xxxxxe-4xx0-4xx3-8xxa-74cxxxxx1cef', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   receivers?: [ 
     {
-      templateData?: map[string]string(name='TemplateData'),
-      to?: [ string ](name='To'),
+      templateData?: map[string]string(name='TemplateData', description='The email template parameters, which are of the JSON map data type.'),
+      to?: [ string ](name='To', description='The recipient list, which is an array.'),
     }
-  ](name='Receivers', shrink='json', position='Body'),
-  receiversName?: string(name='ReceiversName', description='The name of the recipient list that has been created and uploaded with recipients. Note: The recipient list should not be deleted until at least 10 minutes after the task is triggered, otherwise it may cause sending failure.', example='test2', position='Query'),
-  replyAddress?: string(name='ReplyAddress', description='Reply address', example='test2***@example.net', position='Query'),
-  replyAddressAlias?: string(name='ReplyAddressAlias', description='Alias for the reply address', example='Lucy', position='Query'),
+  ](name='Receivers', description='The recipient list. The number of recipients cannot exceed 100. This parameter and ReceiversName are mutually exclusive. If both Receivers and ReceiversName are specified, ReceiversName takes precedence. Example: [{"To":["Jackie@example.com"],"TemplateData":{"UserName":"Jackie"}},{"To":["Tom@example.com"],"TemplateData":{"UserName":"Tom"}}]', shrink='json', position='Body'),
+  receiversName?: string(name='ReceiversName', description='The name of the pre-created recipient list to which recipients have been uploaded.
+
+Note:
+
+The number of recipients in the list must not exceed the remaining daily quota. Otherwise, the email sending fails.
+
+The recipient list must not be deleted for at least 10 minutes after the task is triggered. Otherwise, the email sending may fail.', example='test2', position='Query'),
+  replyAddress?: string(name='ReplyAddress', description='The reply-to address.', example='test2***@example.net', position='Query'),
+  replyAddressAlias?: string(name='ReplyAddressAlias', description='The alias of the reply-to address.', example='Xiaohong', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  tagName?: string(name='TagName', description='Email tag name.', example='test3', position='Query'),
+  tagName?: string(name='TagName', description='The name of the email tag.', example='test3', position='Query'),
   templateContent?: {
-    alias?: string(name='Alias', example='Jackie'),
-    htmlBody?: string(name='HtmlBody', example='<h1>全场九折，仅限今日</h1>'),
-    subject?: string(name='Subject', example='黑色星期五，专属折扣来袭'),
-    textBody?: string(name='TextBody', example='全场九折，仅限今日'),
-  }(name='TemplateContent', shrink='json', position='Body'),
-  templateName?: string(name='TemplateName', description='The name of the template that has been created and approved in advance.', example='test1', position='Query'),
-  unSubscribeFilterLevel?: string(name='UnSubscribeFilterLevel', description='Filtering level. Refer to the [Unsubscribe Function Link Generation and Filtering Mechanism](https://help.aliyun.com/document_detail/2689048.html) document.
-- disabled: No filtering
-- default: Use the default strategy, bulk addresses use sender address-level filtering
-- mailfrom: Sender address-level filtering
-- mailfrom_domain: Sender domain-level filtering
-- edm_id: Account-level filtering', example='mailfrom_domain', position='Query'),
-  unSubscribeLinkType?: string(name='UnSubscribeLinkType', description='The type of generated unsubscribe link. Refer to the [Unsubscribe Function Link Generation and Filtering Mechanism](https://help.aliyun.com/document_detail/2689048.html) document.
-- disabled: Do not generate
-- default: Use the default strategy: Generate an unsubscribe link when a bulk-type sending address sends to specific domains, such as those containing keywords like "gmail", "yahoo",
-"google", "aol.com", "hotmail",
-"outlook", "ymail.com", etc.
-- zh-cn: Generate, for future content preparation
-- en-us: Generate, for future content preparation', example='default', position='Query'),
+    alias?: string(name='Alias', description='The display name of the sender.', example='Jackie'),
+    htmlBody?: string(name='HtmlBody', description='The HTML body of the email. Note: HtmlBody and TextBody are for different types of email content. You must specify one of them. The new SDK limits the Body parameter to approximately 8 MB (Java 1.4.0 and later, Python 3 1.4.0 and later, PHP 1.4.0 and later).', example='<h1>10% off storewide, today only</h1>'),
+    subject?: string(name='Subject', description='The subject of the email.', example='Black Friday, exclusive discounts are here'),
+    textBody?: string(name='TextBody', description='The text body of the email. Note: HtmlBody and TextBody are for different types of email content. You must specify one of them. The new SDK limits the Body parameter to approximately 8 MB (Java 1.4.0 and later, Python 3 1.4.0 and later, PHP 1.4.0 and later).', example='10% off storewide, today only'),
+  }(name='TemplateContent', description='The custom email content. You can directly specify the content to send without creating a template in advance. This parameter and TemplateName are mutually exclusive. If both TemplateContent and TemplateName are specified, TemplateName takes precedence.', shrink='json', position='Body'),
+  templateName?: string(name='TemplateName', description='The name of the pre-created and approved template.', example='test1', position='Query'),
+  unSubscribeFilterLevel?: string(name='UnSubscribeFilterLevel', description='The filtering level. For more information, see [Unsubscribe link generation and filtering mechanism](https://help.aliyun.com/document_detail/2689048.html). Valid values:
+- disabled: Does not filter.
+- default: Uses the default policy. Bulk addresses are filtered at the sender address level.
+- mailfrom: Filtered at the sender address level.
+- mailfrom_domain: Filtered at the sender domain name level.
+- edm_id: Filtered at the account level.', example='mailfrom_domain', position='Query'),
+  unSubscribeLinkType?: string(name='UnSubscribeLinkType', description='The type of the generated unsubscribe link. For more information, see [Unsubscribe link generation and filtering mechanism](https://help.aliyun.com/document_detail/2689048.html). Valid values:
+- disabled: Does not generate an unsubscribe link.
+- default: Uses the default policy. An unsubscribe link is generated when a bulk sender address sends emails to specific domain names, such as those containing the keywords "gmail", "yahoo", "google", "aol.com", "hotmail", "outlook", and "ymail.com". The display language is automatically identified based on the recipient\\"s browser settings.', example='default', position='Query'),
 }
 
 model BatchSendMailResponseBody = {
-  envId?: string(name='EnvId', description='Event ID', example='xxx'),
-  requestId?: string(name='RequestId', description='Request ID', example='12D086F6-8F31-4658-84C1-006DED011A85'),
+  envId?: string(name='EnvId', description='The event ID.', example='600000353132708528'),
+  requestId?: string(name='RequestId', description='The request ID.', example='12D086F6-8F31-4658-84C1-006DED011A85'),
 }
 
 model BatchSendMailResponse = {
@@ -200,6 +243,7 @@ async function changeDomainDkimRecord(request: ChangeDomainDkimRecordRequest): C
 model CheckDisposableRequest {
   regionId?: string(name='RegionId', example='cn-hangzhou', position='Host'),
   email?: string(name='Email', example='Txxxxm@xxxx.com', position='Query'),
+  timeout?: long(name='Timeout', example='5', position='Query'),
 }
 
 model CheckDisposableResponseBody = {
@@ -226,7 +270,7 @@ async function checkDisposable(request: CheckDisposableRequest): CheckDisposable
 }
 
 model CheckDomainRequest {
-  domainId: int32(name='DomainId', description='Domain ID.
+  domainId: int32(name='DomainId', description='The domain name ID.
 
 This parameter is required.', example='153345', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
@@ -235,11 +279,10 @@ This parameter is required.', example='153345', position='Query'),
 }
 
 model CheckDomainResponseBody = {
-  domainStatus?: int32(name='DomainStatus', description='Domain status. Indicates whether the verification was successful, with values as follows:
-
-- **0**: Available, verified successfully
-- **1**: Unavailable, verification failed', example='1'),
-  requestId?: string(name='RequestId', description='Request ID', example='F0B82E83-A1D9-4FE6-97D2-F4B231F80B02'),
+  domainStatus?: int32(name='DomainStatus', description='The domain name status. Indicates whether the verification is successful. Valid values:
+- **1**: Unavailable. The verification failed.
+- **Other than 1**: Available. The verification succeeded. For historical reasons, the actual returned value may be 0, 2, 3, or 4. Any value other than 1 indicates that the verification succeeded.', example='1'),
+  requestId?: string(name='RequestId', description='The request ID.', example='F0B82E83-A1D9-4FE6-97D2-F4B231F80B02'),
 }
 
 model CheckDomainResponse = {
@@ -258,20 +301,24 @@ async function checkDomain(request: CheckDomainRequest): CheckDomainResponse {
 }
 
 model CheckReplyToMailAddressRequest {
-  lang?: string(name='Lang', description='Language.
+  lang?: string(name='Lang', description='The language.
 
-en is English, and any other value or an empty value defaults to Chinese.', example='en', position='Query'),
-  mailAddressId: int32(name='MailAddressId', description='Sender Address ID
+Valid values:
+- en: English.
+- Empty or other values: Chinese.', example='en', position='Query'),
+  mailAddressId: int32(name='MailAddressId', description='The ID of the sender address.
 
 This parameter is required.', example='126545', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  region?: string(name='Region', description='Region', example='cn-hangzhou', position='Query'),
+  region?: string(name='Region', description='The region ID.
+
+For more information about other regions, see [service registration endpoints](https://help.aliyun.com/document_detail/2862356.html).', example='cn-hangzhou', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
 }
 
 model CheckReplyToMailAddressResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model CheckReplyToMailAddressResponse = {
@@ -281,9 +328,10 @@ model CheckReplyToMailAddressResponse = {
 }
 
 /**
-  * @param request  the request parameters of CheckReplyToMailAddress  CheckReplyToMailAddressRequest
+  * @deprecated OpenAPI CheckReplyToMailAddress is deprecated  * @param request  the request parameters of CheckReplyToMailAddress  CheckReplyToMailAddressRequest
   * @return CheckReplyToMailAddressResponse
  */
+// Deprecated
 async function checkReplyToMailAddress(request: CheckReplyToMailAddressRequest): CheckReplyToMailAddressResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'CheckReplyToMailAddress', 'POST', '/', 'json', false, 'json', request);
@@ -291,13 +339,13 @@ async function checkReplyToMailAddress(request: CheckReplyToMailAddressRequest):
 
 model ConfigSetCancelRelationFromAddressRequest {
   regionId?: string(name='RegionId', position='Host'),
-  fromAddress?: string(name='FromAddress', example='xxx@xxx.com', position='Query'),
-  id?: string(name='Id', example='xxx', position='Query'),
+  fromAddress?: string(name='FromAddress', description='The sender address. Required.', example='test@example.com', position='Query'),
+  id?: string(name='Id', description='The ID of the configuration set. Required.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
 }
 
 model ConfigSetCancelRelationFromAddressResponseBody = {
-  requestId?: string(name='RequestId', example='xxx'),
-  result?: boolean(name='Result', example='true'),
+  requestId?: string(name='RequestId', description='The request ID.', example='01A1570A-760E-5A3A-9F97-89C2FCFCDC10'),
+  result?: boolean(name='Result', description='The request result.', example='true'),
 }
 
 model ConfigSetCancelRelationFromAddressResponse = {
@@ -317,20 +365,26 @@ async function configSetCancelRelationFromAddress(request: ConfigSetCancelRelati
 
 model ConfigSetCreateRequest {
   regionId?: string(name='RegionId', position='Host'),
-  description?: string(name='Description', example='XXX', position='Query'),
-  ipPoolId?: string(name='IpPoolId', example='XXX', position='Query'),
-  isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff', position='Query'),
-  name?: string(name='Name', example='XXX', position='Query'),
+  description?: string(name='Description', description='The description of the configuration set. The description can be up to 50 characters in length.', example='This is a sample configuration set', position='Query'),
+  ipPoolId?: string(name='IpPoolId', description='The ID of the associated IP pool. This parameter is optional.', example='55xxxcff-ff22-4c00-854b-899xxxxxxe3a', position='Query'),
+  isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff', description='Specifies whether to fall back to the public channel when an issue occurs with the associated dedicated IP pool.
+
+- true: Falls back to the public channel. During each delivery attempt, the system excludes dedicated IPs that are throttled or blacklisted by the target mailbox provider and prioritizes other available IPs in the pool. If all IPs in the pool are throttled or blacklisted by the mailbox provider, the system automatically uses the public channel to ensure the delivery success rate. The system automatically resumes using dedicated IPs after the throttling or blacklisting is lifted.
+- false: Does not fall back to the public channel. The system uses only the associated dedicated IP pool. If IPs in the pool are throttled or blacklisted, the system continues to use them, which may cause delivery failures or delays but ensures that the sender IP is always your dedicated IP.', position='Query'),
+  name?: string(name='Name', description='The name of the configuration set. This parameter is required. The name can be up to 50 characters in length and must be unique.', example='demo-config', position='Query'),
   validationOption?: {
-    enabled?: boolean(name='Enabled'),
-    forbiddenStatusList?: [ string ](name='ForbiddenStatusList'),
-    forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList'),
-  }(name='ValidationOption', shrink='json', position='Query'),
+    enabled?: boolean(name='Enabled', description='Specifies whether to enable the email address validation feature.
+
+- true: Enables the feature. This is equivalent to the BASIC_ONLY mode of the ValidateEmail operation.
+- false: Disables the feature.'),
+    forbiddenStatusList?: [ string ](name='ForbiddenStatusList', description='The list of primary validation statuses for recipient addresses to block. The system pre-validates recipient addresses before sending emails. Emails with a primary validation status in this list are rejected.'),
+    forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList', description='The list of sub-validation statuses for recipient addresses to block. This list provides finer-grained blocking control than the primary status list. It takes effect as a union with ForbiddenStatusList. An email is blocked if its status matches any value in either list.'),
+  }(name='ValidationOption', description='The options for the email address validation feature.', shrink='json', position='Query'),
 }
 
 model ConfigSetCreateResponseBody = {
-  id?: string(name='Id', example='XXX'),
-  requestId?: string(name='RequestId', example='XXX'),
+  id?: string(name='Id', description='The ID of the configuration set.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='019F5E66-965D-5803-A16D-286C254A4B6E'),
 }
 
 model ConfigSetCreateResponse = {
@@ -350,12 +404,12 @@ async function configSetCreate(request: ConfigSetCreateRequest): ConfigSetCreate
 
 model ConfigSetDeleteRequest {
   regionId?: string(name='RegionId', position='Host'),
-  ids?: string(name='Ids', example='xxx', position='Query'),
-  isForce?: boolean(name='IsForce', example='true', position='Query'),
+  ids?: string(name='Ids', description='The IDs of the configuration sets. Separate multiple IDs with commas. Required.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
+  isForce?: boolean(name='IsForce', description='Specifies whether to force delete the sender address associate.', example='true', position='Query'),
 }
 
 model ConfigSetDeleteResponseBody = {
-  requestId?: string(name='RequestId', example='xxx'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='01A012AB-BDE6-57FD-AE7D-74E8599D0DB0'),
 }
 
 model ConfigSetDeleteResponse = {
@@ -375,26 +429,32 @@ async function configSetDelete(request: ConfigSetDeleteRequest): ConfigSetDelete
 
 model ConfigSetDetailRequest {
   regionId?: string(name='RegionId', position='Host'),
-  id?: string(name='Id', example='xxx', position='Query'),
+  id?: string(name='Id', description='The ID of the configuration set. This parameter is required.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
 }
 
 model ConfigSetDetailResponseBody = {
   detail?: {
-    description?: string(name='Description', example='xxx'),
-    id?: string(name='Id', example='xxx'),
+    description?: string(name='Description', description='The description.', example='This is a sample configuration set'),
+    id?: string(name='Id', description='The ID of the configuration set.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba'),
     ipPool?: {
-      ipPoolId?: string(name='IpPoolId', example='xxx'),
-      ipPoolName?: string(name='IpPoolName', example='xxx'),
-    }(name='IpPool'),
-    isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff'),
-    name?: string(name='Name', example='xxx'),
+      ipPoolId?: string(name='IpPoolId', description='The ID of the associated IP pool.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a'),
+      ipPoolName?: string(name='IpPoolName', description='The name of the associated IP pool.', example='demo-ip-pool'),
+    }(name='IpPool', description='The associated IP pool.'),
+    isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff', description='Specifies whether to fall back to the public channel for sending when an issue occurs with the associated dedicated IP pool.
+
+- true (Fallback): During each delivery, the system excludes dedicated IPs that are throttled or blacklisted by the destination mailbox provider, and prioritizes other available IPs in the pool. If all IPs in the pool are throttled or blacklisted by the provider, the system automatically switches to the public channel to ensure delivery success. The system automatically resumes using dedicated IPs after the throttling or blacklisting is lifted.
+- false (No fallback): The system uses only the associated dedicated IP pool for sending. If IPs in the pool are throttled or blacklisted, the system continues to use them for delivery, which may cause delivery failures or delays, but ensures that the sending IP is always your dedicated IP.', example='true'),
+    name?: string(name='Name', description='The name of the configuration set.', example='demo-config'),
     validationOption?: {
-      enabled?: boolean(name='Enabled'),
-      forbiddenStatusList?: [ string ](name='ForbiddenStatusList'),
-      forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList'),
-    }(name='ValidationOption'),
-  }(name='Detail'),
-  requestId?: string(name='RequestId', example='xxx'),
+      enabled?: boolean(name='Enabled', description='Specifies whether the address validation feature is enabled.
+
+- true: Enabled. This corresponds to the BASIC_ONLY mode of the ValidateEmail operation.
+- false: Disabled.', example='true'),
+      forbiddenStatusList?: [ string ](name='ForbiddenStatusList', description='The list of primary recipient address validation statuses to block. Before sending an email, the system pre-validates the recipient address. Emails whose primary validation status matches a status in this list are rejected.'),
+      forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList', description='The list of secondary recipient address validation statuses to block. This list provides more fine-grained blocking control than primary statuses and takes effect as a union with ForbiddenStatusList. An email is blocked if its status matches any status in either list.'),
+    }(name='ValidationOption', description='The address validation feature options.'),
+  }(name='Detail', description='The configuration set information.'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='2EFAAA31-5CA9-5EC6-9319-637E06782EB5'),
 }
 
 model ConfigSetDetailResponse = {
@@ -414,36 +474,40 @@ async function configSetDetail(request: ConfigSetDetailRequest): ConfigSetDetail
 
 model ConfigSetListRequest {
   regionId?: string(name='RegionId', position='Host'),
-  all?: boolean(name='All', example='false', position='Query'),
-  keyword?: string(name='Keyword', example='xxx', position='Query'),
-  pageIndex?: string(name='PageIndex', example='1', position='Query'),
-  pageSize?: string(name='PageSize', example='10', position='Query'),
+  all?: boolean(name='All', description='Specifies whether to query all configuration sets. Optional.', example='false', position='Query'),
+  keyword?: string(name='Keyword', description='The keyword used to search by name.', example='demo', position='Query'),
+  pageIndex?: string(name='PageIndex', description='The page number. Pages start from 1. Required.', example='1', position='Query'),
+  pageSize?: string(name='PageSize', description='The number of entries per page. Required.', example='10', position='Query'),
 }
 
 model ConfigSetListResponseBody = {
   configSets?: [ 
     {
-      description?: string(name='Description', example='xxx'),
-      fromAddresses?: [ string ](name='FromAddresses'),
-      id?: string(name='Id', example='xxx'),
+      description?: string(name='Description', description='The description.', example='This is a sample configuration set'),
+      fromAddresses?: [ string ](name='FromAddresses', description='The list of associated sender addresses.'),
+      id?: string(name='Id', description='The ID of the configuration set.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba'),
       ipPool?: {
-        ipPoolId?: string(name='IpPoolId', example='xxx'),
-        ipPoolName?: string(name='IpPoolName', example='xxx'),
-      }(name='IpPool'),
-      isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff'),
-      name?: string(name='Name', example='xxx'),
+        ipPoolId?: string(name='IpPoolId', description='The ID of the associated IP pool.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a'),
+        ipPoolName?: string(name='IpPoolName', description='The name of the associated IP pool.', example='demo-ip-pool'),
+      }(name='IpPool', description='The IP pool.'),
+      isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff', description='Specifies whether to fall back to the public channel when an issue occurs with the associated dedicated IP pool.
+- true (fallback): During each delivery, the system excludes dedicated IPs that are throttled or blocklisted by the destination mailbox provider and prioritizes other available IPs in the pool. If all IPs in the pool are throttled or blocklisted by the provider, the system automatically switches to the public channel to ensure delivery success. The system automatically resumes using dedicated IPs after the throttling or blocklisting is lifted.
+- false (no fallback): The system uses only the associated dedicated IP pool. If IPs in the pool are throttled or blocklisted, the system continues to use them, which may cause delivery failures or delays but ensures that the sender IP is always your dedicated IP.', example='true'),
+      name?: string(name='Name', description='The name of the configuration set.', example='demo-config'),
       validationOption?: {
-        enabled?: boolean(name='Enabled'),
-        forbiddenStatusList?: [ string ](name='ForbiddenStatusList'),
-        forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList'),
-      }(name='ValidationOption'),
+        enabled?: boolean(name='Enabled', description='Specifies whether the address validation feature is enabled.
+- true: Enabled. This corresponds to the BASIC_ONLY mode of the ValidateEmail operation.
+- false: Disabled.', example='true'),
+        forbiddenStatusList?: [ string ](name='ForbiddenStatusList', description='The list of primary recipient address validation statuses to block. Before sending, the system pre-validates the recipient address. Emails whose primary validation status matches a status in this list are rejected.'),
+        forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList', description='The list of secondary recipient address validation statuses to block. This provides finer-grained blocking control than primary statuses and takes effect as a union with ForbiddenStatusList. An email is blocked if its status matches any status in either list.'),
+      }(name='ValidationOption', description='The address validation feature options.'),
     }
-  ](name='ConfigSets'),
-  currentPage?: int32(name='CurrentPage', example='1'),
-  hasMore?: boolean(name='HasMore', example='false'),
-  pageSize?: int32(name='PageSize', example='10'),
-  requestId?: string(name='RequestId', example='xxx'),
-  totalCounts?: int32(name='TotalCounts', example='5'),
+  ](name='ConfigSets', description='The list of configuration sets.'),
+  currentPage?: int32(name='CurrentPage', description='The current page number.', example='1'),
+  hasMore?: boolean(name='HasMore', description='Indicates whether a next page exists.', example='false'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='019FE96C-7299-5447-AAEA-AC5629849EEF'),
+  totalCounts?: int32(name='TotalCounts', description='The total number of entries that meet the request conditions.', example='5'),
 }
 
 model ConfigSetListResponse = {
@@ -463,13 +527,13 @@ async function configSetList(request: ConfigSetListRequest): ConfigSetListRespon
 
 model ConfigSetRelationFromAddressRequest {
   regionId?: string(name='RegionId', position='Host'),
-  fromAddress?: string(name='FromAddress', example='xxx@xxx.com', position='Query'),
-  id?: string(name='Id', example='xxx', position='Query'),
+  fromAddress?: string(name='FromAddress', description='The sender address. Required.', example='test@example.com', position='Query'),
+  id?: string(name='Id', description='The ID of the sender configuration. Required.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
 }
 
 model ConfigSetRelationFromAddressResponseBody = {
-  requestId?: string(name='RequestId', example='xxx'),
-  result?: boolean(name='Result', example='true'),
+  requestId?: string(name='RequestId', description='The request ID.', example='136A0B50-E202-5C4F-8761-5E174C98F3B9'),
+  result?: boolean(name='Result', description='The operation result.', example='true'),
 }
 
 model ConfigSetRelationFromAddressResponse = {
@@ -489,21 +553,27 @@ async function configSetRelationFromAddress(request: ConfigSetRelationFromAddres
 
 model ConfigSetUpdateRequest {
   regionId?: string(name='RegionId', position='Host'),
-  description?: string(name='Description', example='XXX', position='Query'),
-  id?: string(name='Id', example='XXX', position='Query'),
-  ipPoolId?: string(name='IpPoolId', example='XXX', position='Query'),
-  isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff', position='Query'),
-  name?: string(name='Name', example='XXX', position='Query'),
+  description?: string(name='Description', description='The description of the configuration set. The description can be up to 50 characters in length.', example='This is a sample configuration set', position='Query'),
+  id?: string(name='Id', description='The ID of the configuration set. This parameter is required.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
+  ipPoolId?: string(name='IpPoolId', description='The ID of the associated IP pool. This parameter is optional.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a', position='Query'),
+  isPublicChannelBackoff?: boolean(name='IsPublicChannelBackoff', description='Specifies whether to fall back to the public channel for sending when an issue occurs with the associated dedicated IP pool.
+
+- true: Falls back. The system excludes dedicated IPs that are throttled or blacklisted by the destination mailbox provider during each delivery attempt, and prioritizes other available IPs in the pool. If all IPs in the pool are throttled or blacklisted by the provider, the system automatically switches to the public channel to ensure delivery success. The system automatically resumes using dedicated IPs after the throttling or blacklisting is lifted.
+- false: Does not fall back. The system uses only the associated dedicated IP pool for sending. If IPs in the pool are throttled or blacklisted, the system continues to use them, which may cause delivery failures or delays, but ensures that the sending IPs are always your dedicated IPs.', example='true', position='Query'),
+  name?: string(name='Name', description='The name of the configuration set. This parameter is required. The name can be up to 50 characters in length and must be unique.', example='demo-config', position='Query'),
   validationOption?: {
-    enabled?: boolean(name='Enabled'),
-    forbiddenStatusList?: [ string ](name='ForbiddenStatusList'),
-    forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList'),
-  }(name='ValidationOption', shrink='json', position='Query'),
+    enabled?: boolean(name='Enabled', description='Specifies whether to enable the email address validation feature.
+
+- true: Enabled. This corresponds to the BASIC_ONLY mode of the ValidateEmail operation.
+- false: Disabled.', example='true'),
+    forbiddenStatusList?: [ string ](name='ForbiddenStatusList', description='The list of primary validation statuses for recipient addresses that need to be blocked. The system pre-validates recipient addresses before sending. Emails whose primary validation status matches any status in this list will be rejected.'),
+    forbiddenSubStatusList?: [ string ](name='ForbiddenSubStatusList', description='The list of sub-statuses for recipient address validation that need to be blocked. This provides more fine-grained blocking control than primary statuses and takes effect as a union with ForbiddenStatusList. An email is blocked if it matches any status in either list.'),
+  }(name='ValidationOption', description='The options for the email address validation feature.', shrink='json', position='Query'),
 }
 
 model ConfigSetUpdateResponseBody = {
-  id?: string(name='Id', example='xxx'),
-  requestId?: string(name='RequestId', example='xxx'),
+  id?: string(name='Id', description='The ID of the configuration set.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='01A17B27-D521-50DB-872A-2C4C786A304E'),
 }
 
 model ConfigSetUpdateResponse = {
@@ -522,24 +592,27 @@ async function configSetUpdate(request: ConfigSetUpdateRequest): ConfigSetUpdate
 }
 
 model CreateDomainRequest {
-  domainName: string(name='DomainName', description='Domain name, length 1-50, can include numbers, uppercase letters, lowercase letters, ., and -.
+  domainName: string(name='DomainName', description='The domain name. The value must be 1 to 50 characters in length and can contain digits, uppercase letters, lowercase letters, periods (.), and hyphens (-).
 
 This parameter is required.', example='sub.example.com', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  dkimSelector?: string(name='dkimSelector', description='The selector field in the DKIM protocol, used to identify a specific public key. It is recommended to leave it blank, as the system will automatically generate it based on cluster information. If the user specifies it manually, for example, if the sending domain is "sub.example.com" and dkimSelector is set to "default", then the host record will be "default._domainkey.sub"
-Constraints: 
-1. The length must not exceed 60 characters. 
-2. It must consist of visible characters only. 
-3. It cannot start with a hyphen (-). 
-4. It cannot end with a hyphen (-). 
-5. It cannot contain any of the following characters: _ :;/!*~.@#$%^&()+=[{]}|?<>,\\""', example='default', position='Query'),
+  dkimSelector?: string(name='dkimSelector', description='The selector field in the DomainKeys Identified Mail (DKIM) protocol, which is used to identify a specific public key.
+Leave this parameter empty. The system automatically generates a value based on the cluster information.
+If you manually specify a value, for example, if the sending domain name is sub.example.com and the dkimSelector is set to default, the host record is default._domainkey.sub.
+
+Constraints:
+1. The value can be up to 60 characters in length.
+2. The value must consist of visible characters.
+3. The value cannot start with a hyphen (-).
+4. The value cannot end with a hyphen (-).
+5. The value cannot contain the following characters: _ :;/!*~.@#$%^&()+=[{]}|?<>,"\\"\\', example='default', position='Query'),
 }
 
 model CreateDomainResponseBody = {
-  domainId?: string(name='DomainId', description='Domain ID', example='158910'),
-  requestId?: string(name='RequestId', description='Request ID', example='B49AD828-25D1-488C-90B7-8853C1944486'),
+  domainId?: string(name='DomainId', description='The domain name ID.', example='158910'),
+  requestId?: string(name='RequestId', description='The request ID.', example='B49AD828-25D1-488C-90B7-8853C1944486'),
 }
 
 model CreateDomainResponse = {
@@ -558,26 +631,28 @@ async function createDomain(request: CreateDomainRequest): CreateDomainResponse 
 }
 
 model CreateMailAddressRequest {
-  accountName: string(name='AccountName', description='Sender\\"s email address
+  accountName: string(name='AccountName', description='The sender address.
 
-This parameter is required.', example='test1@example.com', position='Query'),
-  addressType?: string(name='AddressType', position='Query'),
+This parameter is required.', example='account@domain', position='Query'),
+  addressType?: string(name='AddressType', description='The type of the address to create. Valid values:
+EXTERNAL: The domain name to which the address belongs is not created in the system.
+INTERNAL: The domain name to which the address belongs is already created in the system.', example='EXTERNAL', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  replyAddress?: string(name='ReplyAddress', description='Reply-to address', example='test2@example.com', position='Query'),
+  replyAddress?: string(name='ReplyAddress', description='The reply address.', example='test1***@example.net', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  sendtype: string(name='Sendtype', description='Type of sending. Values:
+  sendtype: string(name='Sendtype', description='The sending type. Valid values:
 
-- batch: Bulk emails
+- batch: Batch emails.
 
-- trigger: Triggered emails
+- trigger: Triggered emails.
 
 This parameter is required.', example='batch', position='Query'),
 }
 
 model CreateMailAddressResponseBody = {
-  mailAddressId?: string(name='MailAddressId', description='Mail address ID', example='15123'),
-  requestId?: string(name='RequestId', description='Request ID', example='95A7D497-F8DD-4834-B81E-C1783236E55F'),
+  mailAddressId?: string(name='MailAddressId', description='The sender address ID.', example='15123'),
+  requestId?: string(name='RequestId', description='The request ID.', example='95A7D497-F8DD-4834-B81E-C1783236E55F'),
 }
 
 model CreateMailAddressResponse = {
@@ -596,12 +671,12 @@ async function createMailAddress(request: CreateMailAddressRequest): CreateMailA
 }
 
 model CreateReceiverRequest {
-  desc?: string(name='Desc', description='List description.', example='the description', position='Query'),
+  desc?: string(name='Desc', description='The description of the list.', example='Description', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  receiversAlias: string(name='ReceiversAlias', description='List alias, an email address less than 30 characters long.
+  receiversAlias: string(name='ReceiversAlias', description='The alias of the list. The alias must be an email address less than 30 characters in length.
 
 This parameter is required.', example='a***@example.net', position='Query'),
-  receiversName: string(name='ReceiversName', description='List name, must be unique, with a length of 1-30 characters.
+  receiversName: string(name='ReceiversName', description='The name of the list. The name must be unique and 1 to 30 characters in length.
 
 This parameter is required.', example='test', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
@@ -609,8 +684,8 @@ This parameter is required.', example='test', position='Query'),
 }
 
 model CreateReceiverResponseBody = {
-  receiverId?: string(name='ReceiverId', description='Receiver list ID', example='7312e09b8fffc5c7b2e2fbf5b6dc2073'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  receiverId?: string(name='ReceiverId', description='The ID of the recipient list.', example='7312e09b8fffc5c7b2e2fbf5b6dc2073'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model CreateReceiverResponse = {
@@ -632,15 +707,15 @@ model CreateTagRequest {
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  tagDescription?: string(name='TagDescription', description='Tag description', example='test description', position='Query'),
-  tagName: string(name='TagName', description='Tag name. Limitations: 1-50 characters, allowing English letters, numbers, and underscores.
+  tagDescription?: string(name='TagDescription', description='The description of the tag.', example='test description', position='Query'),
+  tagName: string(name='TagName', description='The name of the tag. The name must be 1 to 128 characters in length and can contain letters, digits, and underscores.
 
 This parameter is required.', example='test', position='Query'),
 }
 
 model CreateTagResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  tagId?: string(name='TagId', description='Tag ID', example='91141'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  tagId?: string(name='TagId', description='The ID of the tag.', example='91141'),
 }
 
 model CreateTagResponse = {
@@ -659,23 +734,25 @@ async function createTag(request: CreateTagRequest): CreateTagResponse {
 }
 
 model CreateTemplateRequest {
-  fromType?: int32(name='FromType', minimum=1, maximum=2, position='Query'),
+  fromType?: int32(name='FromType', description='**[Deprecated]** This parameter is retained for backward compatibility.', example='1', minimum=1, maximum=2, position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  remark?: string(name='Remark', position='Query'),
+  remark?: string(name='Remark', description='**[Deprecated]** This parameter is retained for backward compatibility.', example='Abandoned, historical reasons for compatibility', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  smsContent?: string(name='SmsContent', position='Query'),
-  smsType?: int32(name='SmsType', position='Query'),
-  templateName: string(name='TemplateName', description='This parameter is required.', example='001 Condom Manufacturer J48', position='Query'),
-  templateNickName?: string(name='TemplateNickName', position='Query'),
-  templateSubject?: string(name='TemplateSubject', position='Query'),
-  templateText?: string(name='TemplateText', position='Query'),
-  templateType?: int32(name='TemplateType', example='0', minimum=0, maximum=2, position='Query'),
+  smsContent?: string(name='SmsContent', description='**[Deprecated]** This parameter is retained for backward compatibility.', example='Abandoned, historical reasons for compatibility', position='Query'),
+  smsType?: int32(name='SmsType', description='**[Deprecated]** This parameter is retained for backward compatibility.', example='0', position='Query'),
+  templateName: string(name='TemplateName', description='The template name.
+
+This parameter is required.', example='template name', position='Query'),
+  templateNickName?: string(name='TemplateNickName', description='The sender nickname.', example='Tom', position='Query'),
+  templateSubject?: string(name='TemplateSubject', description='The email subject.', example='subject test', position='Query'),
+  templateText?: string(name='TemplateText', description='The email body.', example='<p>test</p>', position='Query'),
+  templateType?: int32(name='TemplateType', description='The templatetype.', example='0', minimum=0, maximum=2, position='Query'),
 }
 
 model CreateTemplateResponseBody = {
   requestId?: string(name='RequestId', description='idoftherequest', example='D1C7F6E1-6A4D-50B5-B864-640E9FCA8D0A'),
-  templateId?: int32(name='TemplateId', example='415366'),
+  templateId?: int32(name='TemplateId', description='The template ID.', example='415366'),
 }
 
 model CreateTemplateResponse = {
@@ -685,6 +762,11 @@ model CreateTemplateResponse = {
 }
 
 /**
+  * @description ## Request description
+  * - The **templateType** field specifies the type of the template to create. A value of 0 indicates an email template.
+  * - For an email template, you must specify `templateSubject` (the email subject), `templateNickName` (the sender nickname), and `templateText` (the HTML body of the email).
+  * - The template name (`templateName`) must be unique within the same account.
+  * - After creation, the template status is draft (TemplateStatus=0) by default. You must go to the DirectMail console > Template Management and click Submit for Review. After the template is approved (TemplateStatus=2), it can be used for BatchSendMail or batch sending in the console.
   * @param request  the request parameters of CreateTemplate  CreateTemplateRequest
   * @return CreateTemplateResponse
  */
@@ -694,7 +776,7 @@ async function createTemplate(request: CreateTemplateRequest): CreateTemplateRes
 }
 
 model CreateUserSuppressionRequest {
-  address?: string(name='Address', description='Email address or domain name', example='test@example.net', position='Query'),
+  address?: string(name='Address', description='Email address or domain name', example='Test@example.net orexample.net', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
@@ -722,16 +804,16 @@ async function createUserSuppression(request: CreateUserSuppressionRequest): Cre
 
 model DedicatedIpAutoRenewalRequest {
   regionId?: string(name='RegionId', position='Host'),
-  autoRenewal: string(name='AutoRenewal', description='Whether to enable auto-renewal
+  autoRenewal: string(name='AutoRenewal', description='Specifies whether to enable auto-renewal.
 
 This parameter is required.', example='false', position='Query'),
-  buyResourceIds: string(name='BuyResourceIds', description='Purchase instance ID, separated by English commas if multiple.
+  buyResourceIds: string(name='BuyResourceIds', description='The purchased instance IDs. Separate multiple instance IDs with commas.
 
-This parameter is required.', example='xxx,xxx', position='Query'),
+This parameter is required.', example='dmipsg15cdc5517xxxxxx696b25f47xxx86271,dmipsg15cdc5517xxxxxx696b25f47xxx86272', position='Query'),
 }
 
 model DedicatedIpAutoRenewalResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model DedicatedIpAutoRenewalResponse = {
@@ -751,12 +833,12 @@ async function dedicatedIpAutoRenewal(request: DedicatedIpAutoRenewalRequest): D
 
 model DedicatedIpChangeWarmupTypeRequest {
   regionId?: string(name='RegionId', position='Host'),
-  id?: string(name='Id', description='Dedicated IP ID', example='xxx', position='Query'),
-  warmupType?: string(name='WarmupType', description='Warmup method', example='sysCusStream', position='Query'),
+  id?: string(name='Id', description='The ID of the independent IP address, which is the same as the ID of the purchased instance.', example='dmipsg15cdc5517xxxxxx696b25f47xxx8627f', position='Query'),
+  warmupType?: string(name='WarmupType', description='The warm-up method.', example='sysCusStream', position='Query'),
 }
 
 model DedicatedIpChangeWarmupTypeResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
+  requestId?: string(name='RequestId', description='The request ID.', example='265120FF-FA90-51D8-9C75-9F2498941A9E'),
 }
 
 model DedicatedIpChangeWarmupTypeResponse = {
@@ -776,36 +858,45 @@ async function dedicatedIpChangeWarmupType(request: DedicatedIpChangeWarmupTypeR
 
 model DedicatedIpListRequest {
   regionId?: string(name='RegionId', position='Host'),
-  keyword?: string(name='Keyword', description='IP search keyword', example='xxx', position='Query'),
-  pageIndex?: int32(name='PageIndex', description='Pagination index, starting from 1', example='1', position='Query'),
-  pageSize?: int32(name='PageSize', description='Page size', example='10', position='Query'),
+  keyword?: string(name='Keyword', description='The keyword used to search for IP addresses.', example='192.0.2', position='Query'),
+  pageIndex?: int32(name='PageIndex', description='The page number. Pages start from 1.', example='1', position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10', position='Query'),
 }
 
 model DedicatedIpListResponseBody = {
-  currentPage?: int32(name='CurrentPage', description='Current page', example='1'),
-  hasMore?: boolean(name='HasMore', description='Whether there is a next page', example='false'),
+  currentPage?: int32(name='CurrentPage', description='The current page number.', example='1'),
+  hasMore?: boolean(name='HasMore', description='Indicates whether more pages are available.', example='false'),
   ips?: [ 
     {
-      expiredTime?: string(name='ExpiredTime', description='Expiration time', example='2025-06-12T09:19:20Z'),
-      id?: string(name='Id', description='IP ID, consistent with the purchased instance ID', example='xxx'),
-      instanceId?: string(name='InstanceId', description='Purchased instance ID', example='xxx'),
-      ip?: string(name='Ip', description='IP address', example='xxx'),
+      expiredTime?: string(name='ExpiredTime', description='The expiration time. The time is in the ISO 8601 standard in UTC and accurate to seconds.', example='2025-06-12T09:19:20Z'),
+      id?: string(name='Id', description='The IP address ID, which is the same as the purchased instance ID.', example='dmipsg15cdc5517xxxxxx696b25f47xxx8627f'),
+      instanceId?: string(name='InstanceId', description='The purchased instance ID.', example='dmipsg15cdc5517xxxxxx696b25f47xxx8627f'),
+      ip?: string(name='Ip', description='IP', example='121.77.140.211'),
       ipExt?: {
-        autoRenewal?: boolean(name='AutoRenewal', description='Whether auto-renewal is enabled', example='false'),
-        hasSendMail?: boolean(name='HasSendMail', description='Whether an email has been sent', example='true'),
-        lastWarmUpTypeChangedTime?: string(name='LastWarmUpTypeChangedTime'),
-      }(name='IpExt', description='Extended information'),
-      ipPoolName?: string(name='IpPoolName', description='Name of the IP pool', example='xxx'),
-      startTime?: string(name='StartTime', description='Purchase time', example='2025-05-12T09:19:20Z'),
-      status?: string(name='Status', description='IP status', example='sold'),
-      warmupStatus?: string(name='WarmupStatus', description='Warm-up status', example='finish'),
-      warmupType?: string(name='WarmupType', description='Warm-up method', example='cusSelfManager'),
-      zoneId?: string(name='ZoneId'),
+        autoRenewal?: boolean(name='AutoRenewal', description='Indicates whether auto-renewal is enabled.', example='false'),
+        hasSendMail?: boolean(name='HasSendMail', description='Indicates whether emails have been sent.', example='true'),
+        lastWarmUpTypeChangedTime?: string(name='LastWarmUpTypeChangedTime', description='The time when the warm-up status was changed. The time is in the ISO 8601 standard in UTC and accurate to milliseconds.', example='2025-08-07T07:23:49.329Z'),
+      }(name='IpExt', description='The extended information.'),
+      ipPoolName?: string(name='IpPoolName', description='The name of the IP pool to which the IP address belongs.', example='demo-ip-pool'),
+      startTime?: string(name='StartTime', description='The time when the IP address was purchased. The time is in the ISO 8601 standard in UTC and accurate to seconds.', example='2025-05-12T09:19:20Z'),
+      status?: string(name='Status', description='The status of the IP address.', example='sold'),
+      warmupStatus?: string(name='WarmupStatus', description='The warm-up status.', example='finish'),
+      warmupType?: string(name='WarmupType', description='The warm-up method.', example='cusSelfManager'),
+      zoneId?: string(name='ZoneId', description='The zone ID of the IP address.
+
+- ap-southeast-1a
+- ap-southeast-1b
+- cn-hangzhou-k
+- cn-shanghai-l
+- eu-central-1a
+- eu-central-1b
+- us-east-1a
+- us-east-1b', example='ap-southeast-1a'),
     }
-  ](name='Ips', description='IP list'),
-  pageSize?: int32(name='PageSize', description='Page size', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
-  totalCounts?: int32(name='TotalCounts', description='Total amount of purchased IP data', example='5'),
+  ](name='Ips', description='The list of IP addresses.'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='3F6950C8-BF20-5E72-9D01-3DF908520C01'),
+  totalCounts?: int32(name='TotalCounts', description='The total number of purchased IP addresses.', example='5'),
 }
 
 model DedicatedIpListResponse = {
@@ -830,12 +921,12 @@ model DedicatedIpNonePoolListRequest {
 model DedicatedIpNonePoolListResponseBody = {
   ips?: [ 
     {
-      id?: string(name='Id', description='Purchased instance ID', example='xxx'),
-      ip?: string(name='Ip', description='IP address', example='xxx'),
-      zoneId?: string(name='ZoneId'),
+      id?: string(name='Id', description='The instance ID of the purchased instance.', example='dmipsg15cdc5517xxxxxx696b25f47xxx8627f'),
+      ip?: string(name='Ip', description='The IP address.', example='172.20.2.246'),
+      zoneId?: string(name='ZoneId', description='The zone ID.', example='ap-southeast-1a'),
     }
-  ](name='Ips', description='Information on IPs not added to the IP pool'),
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
+  ](name='Ips', description='The information about the IP addresses that are not added to the IP pool.'),
+  requestId?: string(name='RequestId', description='The request ID.', example='53A4BD94-03B9-5D53-B8D7-19F200908C81'),
 }
 
 model DedicatedIpNonePoolListResponse = {
@@ -855,14 +946,13 @@ async function dedicatedIpNonePoolList(request: DedicatedIpNonePoolListRequest):
 
 model DedicatedIpPoolCreateRequest {
   regionId?: string(name='RegionId', position='Host'),
-  buyResourceIds?: string(name='BuyResourceIds', description='Purchased IP instance IDs, separated by commas; derived from the IP purchase instance IDs returned by the DedicatedIpNonePoolList interface.', example='xxx,xxx', position='Query'),
-  name?: string(name='Name', description='IP pool name;
-Length should be 1-50 characters, allowing English letters, numbers, _, and -. The name cannot be modified after the IP pool is created.', example='xxx', minLength=1, maxLength=50, position='Query'),
+  buyResourceIds?: string(name='BuyResourceIds', description='Instance IDs of the purchased IP instances. Separate multiple IDs with commas (,). You can obtain instance IDs from the response of the DedicatedIpNonePoolList operation.', example='dmipsg15cdc5517xxxxxx696b25f47xxx86271,dmipsg15cdc5517xxxxxx696b25f47xxx86272', position='Query'),
+  name?: string(name='Name', description='The name of the IP address pool. The name must be 1 to 50 characters in length and can contain letters, digits, underscores (_), and hyphens (-). The name cannot be modified after the IP address pool is created.', example='demo-ip-pool', minLength=1, maxLength=50, position='Query'),
 }
 
 model DedicatedIpPoolCreateResponseBody = {
-  id?: string(name='Id', description='IP pool ID', example='xxx'),
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
+  id?: string(name='Id', description='The ID of the IP address pool.', example='b4f9e2a1-6c30-4d85-a072-1e9c5f407b63'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model DedicatedIpPoolCreateResponse = {
@@ -882,11 +972,11 @@ async function dedicatedIpPoolCreate(request: DedicatedIpPoolCreateRequest): Ded
 
 model DedicatedIpPoolDeleteRequest {
   regionId?: string(name='RegionId', position='Host'),
-  id?: string(name='Id', example='xxx', position='Query'),
+  id?: string(name='Id', description='The ID of the IP pool.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a', position='Query'),
 }
 
 model DedicatedIpPoolDeleteResponseBody = {
-  requestId?: string(name='RequestId', example='xxx'),
+  requestId?: string(name='RequestId', description='The request ID.', example='01A17B26-BE4F-59BA-BBDC-55ED3C2D9612'),
 }
 
 model DedicatedIpPoolDeleteResponse = {
@@ -906,34 +996,34 @@ async function dedicatedIpPoolDelete(request: DedicatedIpPoolDeleteRequest): Ded
 
 model DedicatedIpPoolListRequest {
   regionId?: string(name='RegionId', position='Host'),
-  all?: boolean(name='All', position='Query'),
-  keyword?: string(name='Keyword', description='Search keyword for the name', example='xxx', position='Query'),
-  pageIndex?: int32(name='PageIndex', description='Page index, starting from 1', example='1', position='Query'),
-  pageSize?: int32(name='PageSize', description='Number of items per page', example='10', position='Query'),
-  poolId?: string(name='PoolId', example='44fb3ec8-1f87-42e4-866d-e23dad9e7c9a', position='Query'),
+  all?: boolean(name='All', description='Specifies whether to query all data.', example='false', position='Query'),
+  keyword?: string(name='Keyword', description='The keyword used to search by name.', example='demo', position='Query'),
+  pageIndex?: int32(name='PageIndex', description='The page number, starting from 1.', example='1', position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10', position='Query'),
+  poolId?: string(name='PoolId', description='The ID of the IP pool.', example='44fb3ec8-1f87-42e4-866d-e23dad9e7c9a', position='Query'),
 }
 
 model DedicatedIpPoolListResponseBody = {
-  currentPage?: string(name='CurrentPage', description='Current page', example='1'),
-  hasMore?: boolean(name='HasMore', description='Whether there is a next page', example='false'),
+  currentPage?: string(name='CurrentPage', description='The current page number.', example='1'),
+  hasMore?: boolean(name='HasMore', description='Indicates whether more pages are available.', example='false'),
   ipPools?: [ 
     {
-      createTime?: string(name='CreateTime', description='Creation time', example='2025-05-23T07:41:43Z'),
-      id?: string(name='Id', description='IP pool ID', example='xxx'),
-      ipCount?: int32(name='IpCount', description='Number of source IP addresses', example='1'),
+      createTime?: string(name='CreateTime', description='The time when the IP pool was created. The time follows the ISO 8601 standard in UTC and is accurate to seconds.', example='2025-05-23T07:41:43Z'),
+      id?: string(name='Id', description='The ID of the IP pool.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a'),
+      ipCount?: int32(name='IpCount', description='The number of source IP addresses.', example='1'),
       ips?: [ 
         {
-          id?: string(name='Id', description='Instance purchase ID', example='xxx'),
-          ip?: string(name='Ip', description='IP address', example='xxx'),
-          zoneId?: string(name='ZoneId'),
+          id?: string(name='Id', description='The instance ID.', example='dmipsg15cdc5517xxxxxx696b25f47xxx8627f'),
+          ip?: string(name='Ip', description='The IP address.', example='172.20.2.246'),
+          zoneId?: string(name='ZoneId', description='The zone ID.', example='us-east-1b'),
         }
-      ](name='Ips', description='List of IPs'),
-      name?: string(name='Name', description='IP pool name', example='xxx'),
+      ](name='Ips', description='The list of IP addresses.'),
+      name?: string(name='Name', description='The name of the IP pool.', example='demo-ip-pool'),
     }
-  ](name='IpPools', description='List of IP pools'),
-  pageSize?: string(name='PageSize', description='Page size', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
-  totalCounts?: int32(name='TotalCounts', description='Total number of data under the current request conditions', example='5'),
+  ](name='IpPools', description='The list of IP pools.'),
+  pageSize?: string(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='01A0AD1B-88B4-5A4F-88CE-110A1220F303'),
+  totalCounts?: int32(name='TotalCounts', description='The total number of entries that match the query conditions.', example='5'),
 }
 
 model DedicatedIpPoolListResponse = {
@@ -953,14 +1043,14 @@ async function dedicatedIpPoolList(request: DedicatedIpPoolListRequest): Dedicat
 
 model DedicatedIpPoolUpdateRequest {
   regionId?: string(name='RegionId', position='Host'),
-  buyResourceIds?: string(name='BuyResourceIds', description='Purchased IP instance IDs, separated by commas; sourced from the DedicatedIpNonePoolList API\\"s returned IP purchase instance IDs', example='xxx,xxx', position='Query'),
-  id?: string(name='Id', description='IP pool ID', example='xxx', position='Query'),
-  updateResource?: boolean(name='UpdateResource', description='Whether to change the associated IP, enter true', example='true', position='Query'),
+  buyResourceIds?: string(name='BuyResourceIds', description='Instance IDs of the purchased IP instances. Separate multiple IDs with commas. Instance IDs are returned by the DedicatedIpNonePoolList operation.', example='dmipsg15cdc5517xxxxxx696b25f47xxx86271,dmipsg15cdc5517xxxxxx696b25f47xxx86272', position='Query'),
+  id?: string(name='Id', description='The ID of the IP address pool.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a', position='Query'),
+  updateResource?: boolean(name='UpdateResource', description='Specifies whether to update the associated IP addresses. Set the value to true.', example='true', position='Query'),
 }
 
 model DedicatedIpPoolUpdateResponseBody = {
-  id?: string(name='Id', description='IP pool ID', example='xxx'),
-  requestId?: string(name='RequestId', description='Request ID', example='xxx'),
+  id?: string(name='Id', description='The ID of the IP address pool.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a'),
+  requestId?: string(name='RequestId', description='The request ID.', example='A9724682-1A02-5B00-9644-E13F5FE95556'),
 }
 
 model DedicatedIpPoolUpdateResponse = {
@@ -1033,15 +1123,15 @@ async function deleteInvalidAddress(request: DeleteInvalidAddressRequest): Delet
 }
 
 model DeleteIpfilterByEdmIdRequest {
-  fromType?: int32(name='FromType', description='Deprecated, kept for historical compatibility.', example='1', minimum=1, maximum=2, position='Query'),
-  id?: string(name='Id', description='Record ID', example='10120', position='Query'),
+  fromType?: int32(name='FromType', description='**[Deprecated]** Retained for backward compatibility.', example='0', minimum=1, maximum=2, position='Query'),
+  id?: string(name='Id', description='The record ID.', example='10120', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
 }
 
 model DeleteIpfilterByEdmIdResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID.', example='E3DFF97B-00CF-5333-8125-3D6819471984'),
+  requestId?: string(name='RequestId', description='The request ID.', example='E3DFF97B-00CF-5333-8125-3D6819471984'),
 }
 
 model DeleteIpfilterByEdmIdResponse = {
@@ -1116,7 +1206,7 @@ async function deleteReceiver(request: DeleteReceiverRequest): DeleteReceiverRes
 }
 
 model DeleteReceiverDetailRequest {
-  email?: string(name='Email', description='The single recipient to be deleted from the recipient list', example='test@example.com', position='Query'),
+  email?: string(name='Email', description='The single recipient to be deleted from the recipient list', example='Account+@+domain', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   receiverId: string(name='ReceiverId', description='Recipient list ID
 
@@ -1173,15 +1263,17 @@ async function deleteTag(request: DeleteTagRequest): DeleteTagResponse {
 }
 
 model DeleteTemplateRequest {
-  fromType?: int32(name='FromType', example='1', minimum=1, maximum=2, position='Query'),
+  fromType?: int32(name='FromType', description='The channel through which the user accesses the service. Default value: 1.', example='1', minimum=1, maximum=2, position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  templateId: int32(name='TemplateId', description='This parameter is required.', example='409481', position='Query'),
+  templateId: int32(name='TemplateId', description='The template ID.
+
+This parameter is required.', example='409481', position='Query'),
 }
 
 model DeleteTemplateResponseBody = {
-  requestId?: string(name='RequestId', example='BC57D49C-8005-5317-B2F3-D383276D0041'),
+  requestId?: string(name='RequestId', description='The unique request identity, automatically generated by the gateway for troubleshooting and Tracing Analysis.', example='BC57D49C-8005-5317-B2F3-D383276D0041'),
 }
 
 model DeleteTemplateResponse = {
@@ -1201,11 +1293,11 @@ async function deleteTemplate(request: DeleteTemplateRequest): DeleteTemplateRes
 
 model DeleteValidateFileRequest {
   regionId?: string(name='RegionId', position='Host'),
-  fileId?: string(name='FileId', example='xxxx-xxxx-xxxx-xxxx', position='Query'),
+  fileId?: string(name='FileId', description='The file ID returned by the submitted task.', example='xxxx-xxxx-xxxx-xxxx', position='Query'),
 }
 
 model DeleteValidateFileResponseBody = {
-  requestId?: string(name='RequestId', example='yyyy-yyyy-yyyy-yyyy'),
+  requestId?: string(name='RequestId', description='The request ID.', example='yyyy-yyyy-yyyy-yyyy'),
 }
 
 model DeleteValidateFileResponse = {
@@ -1230,29 +1322,29 @@ model DescAccountSummaryRequest {
 }
 
 model DescAccountSummaryResponseBody = {
-  dailyQuota?: int32(name='DailyQuota', description='Daily quota', example='2000'),
-  dailyRemainFreeQuota?: int32(name='DailyRemainFreeQuota', description='remaining amount of daily free quota', example='100'),
-  dayuStatus?: int32(name='DayuStatus', description='Dayu status (deprecated, retained for compatibility reasons.)', example='0'),
-  domains?: int32(name='Domains', description='Number of domains', example='1'),
-  enableTimes?: int32(name='EnableTimes', description='Effective time', example='0'),
-  ipChannelType?: string(name='IpChannelType'),
-  mailAddresses?: int32(name='MailAddresses', description='Number of sending addresses', example='0'),
-  maxQuotaLevel?: int32(name='MaxQuotaLevel', description='Maximum level', example='10'),
-  monthQuota?: int32(name='MonthQuota', description='Monthly quota', example='60000'),
-  quotaLevel?: int32(name='QuotaLevel', description='Credit level', example='2'),
-  receivers?: int32(name='Receivers', description='Number of recipients', example='0'),
-  remainFreeQuota?: int32(name='RemainFreeQuota', description='Remaining amount of total free quota', example='1910'),
-  requestId?: string(name='RequestId', description='Request ID', example='82B295BB-7E69-491F-9896-ECEAFF09E1A4'),
-  smsRecord?: int32(name='SmsRecord', description='Deprecated, retained for compatibility reasons.', example='0'),
-  smsSign?: int32(name='SmsSign', description='Deprecated, retained for compatibility reasons.', example='0'),
-  smsTemplates?: int32(name='SmsTemplates', description='Deprecated, retained for compatibility reasons.', example='0'),
-  tags?: int32(name='Tags', description='Number of tags', example='0'),
-  templates?: int32(name='Templates', description='Number of templates', example='1'),
-  userStatus?: int32(name='UserStatus', description='User status:
-1 Frozen
-2 In arrears
-4 Restricted from sending
-8 Logically deleted', example='0'),
+  dailyQuota?: int32(name='DailyQuota', description='The daily quota.', example='2000'),
+  dailyRemainFreeQuota?: int32(name='DailyRemainFreeQuota', description='The remaining daily free quota.', example='100'),
+  dayuStatus?: int32(name='DayuStatus', description='The status of Dayu. This parameter is deprecated and retained for compatibility.', example='0'),
+  domains?: int32(name='Domains', description='The number of domain names.', example='1'),
+  enableTimes?: int32(name='EnableTimes', description='The effective period.', example='0'),
+  ipChannelType?: string(name='IpChannelType', description='The type of the outbound IP channel.
+
+1. backup: A backup IP channel that is not actively maintained. Customers using this channel are advised to purchase a dedicated IP for better stability.
+
+2. normal: A normal IP channel that is continuously maintained by the email delivery team to ensure stable and reliable service.', example='normal'),
+  mailAddresses?: int32(name='MailAddresses', description='The number of sender addresses.', example='0'),
+  maxQuotaLevel?: int32(name='MaxQuotaLevel', description='The maximum reputation level.', example='10'),
+  monthQuota?: int32(name='MonthQuota', description='The monthly quota.', example='60000'),
+  quotaLevel?: int32(name='QuotaLevel', description='The reputation level.', example='2'),
+  receivers?: int32(name='Receivers', description='The number of recipients.', example='0'),
+  remainFreeQuota?: int32(name='RemainFreeQuota', description='The remaining free quota.', example='1910'),
+  requestId?: string(name='RequestId', description='The request ID.', example='82B295BB-7E69-491F-9896-ECEAFF09E1A4'),
+  smsRecord?: int32(name='SmsRecord', description='This parameter is deprecated. It is retained for compatibility.', example='0'),
+  smsSign?: int32(name='SmsSign', description='This parameter is deprecated. It is retained for compatibility.', example='0'),
+  smsTemplates?: int32(name='SmsTemplates', description='This parameter is deprecated. It is retained for compatibility.', example='0'),
+  tags?: int32(name='Tags', description='The number of tags.', example='0'),
+  templates?: int32(name='Templates', description='The number of templates.', example='1'),
+  userStatus?: int32(name='UserStatus', description='The status of the user. Valid values: 0: Normal. 1: Freeze. 2: Overdue payment. 4: Outbound messages are restricted. 8: The user is logically deleted.', example='0'),
 }
 
 model DescAccountSummaryResponse = {
@@ -1271,52 +1363,64 @@ async function descAccountSummary(request: DescAccountSummaryRequest): DescAccou
 }
 
 model DescDomainRequest {
-  domainId: int32(name='DomainId', description='Domain ID. Can be obtained through QueryDomainByParam.
+  domainId: int32(name='DomainId', description='The domain name ID. You can call the QueryDomainByParam operation to obtain the ID.
 
 This parameter is required.', example='13464', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  requireRealTimeDnsRecords?: boolean(name='RequireRealTimeDnsRecords', description='Determines whether to perform real-time DNS resolution', example='true', position='Query'),
+  requireRealTimeDnsRecords?: boolean(name='RequireRealTimeDnsRecords', description='Specifies whether real-time DNS resolution is required.', example='true', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
 }
 
 model DescDomainResponseBody = {
-  cnameAuthStatus?: string(name='CnameAuthStatus', description='CNAME verification flag, 0 for success, 1 for failure.', example='1'),
-  cnameConfirmStatus?: string(name='CnameConfirmStatus', description='Indicates whether the CNAME host record has been modified, 1 for modified (reverting to the original value also counts as modification), 0 for not modified.', example='0'),
-  cnameRecord?: string(name='CnameRecord', description='Custom part of the CNAME host record', example='dmtrace'),
-  createTime?: string(name='CreateTime', description='Creation time', example='2025-03-19T12:49Z'),
-  defaultDomain?: string(name='DefaultDomain', description='Whether it is the default domain,
+  cnameAuthStatus?: string(name='CnameAuthStatus', description='The CNAME verification status. Valid values:
+- 0: Successful.
+- 1: Failed.', example='1'),
+  cnameConfirmStatus?: string(name='CnameConfirmStatus', description='Indicates whether the host record of the CNAME record is modified. Valid values:
+- 1: Modified. Changing the value back to the original value is also considered a modification.
+- 0: Not modified.', example='0'),
+  cnameRecord?: string(name='CnameRecord', description='The custom part of the CNAME host record.', example='dmtrace'),
+  createTime?: string(name='CreateTime', description='The creation time in ISO 8601 UTC format, accurate to the minute.', example='2025-03-19T12:49Z'),
+  defaultDomain?: string(name='DefaultDomain', description='Indicates whether the domain name is the default domain name. Valid values:
 
-Value: 0 No (this field is deprecated)', example='0'),
-  dkimAuthStatus?: string(name='DkimAuthStatus', description='DKIM verification flag, indicating whether the DKIM record set by the user in DNS has passed validation, 0: Passed, 1: Not passed', example='0'),
-  dkimPublicKey?: string(name='DkimPublicKey', description='DKIM public key value, the value that users need to set for the DKIM record in DNS', example='v=DKIM1; k=rsa; p=MIGfMA0GCSqGSI...'),
-  dkimRR?: string(name='DkimRR', description='DKIM host record, the key that the user needs to set in the DNS for the DKIM record', example='aliyun-cn-hangzhou._domainkey.hangzhou26'),
-  dkimRsaLength?: int32(name='DkimRsaLength'),
-  dmarcAuthStatus?: int32(name='DmarcAuthStatus', description='DMARC verification flag, indicating whether the DMARC record set by the user in DNS has passed validation, 0: Passed, 1: Not passed', example='1'),
-  dmarcHostRecord?: string(name='DmarcHostRecord', description='DMARC host record value', example='_dmarc.xxx'),
-  dmarcRecord?: string(name='DmarcRecord', description='DMARC record value', example='v=DMARC1;p=none;rua=mailto:dmarc_report@service.aliyun.com'),
-  dnsDmarc?: string(name='DnsDmarc', description='DMARC record value resolved through the public domain name', example='v=DMARC1;p=none;rua=mailto:dmarc_report@service.aliyun.com'),
-  dnsMx?: string(name='DnsMx', description='MX record value resolved from the public network domain', example='mx01.dm.aliyun.com'),
-  dnsSpf?: string(name='DnsSpf', description='SPF record value resolved from the public network domain', example='v=xxxx'),
-  dnsTxt?: string(name='DnsTxt', description='Ownership record value resolved from the public network domain', example='0c40d5f125af4e42892a'),
-  domainId?: string(name='DomainId', description='Domain ID', example='158910'),
-  domainName?: string(name='DomainName', description='Domain name', example='test.example.net'),
-  domainStatus?: string(name='DomainStatus', description='Domain status. Indicates whether the verification was successful, with values:
+- 0: No. **[Deprecated]**', example='0'),
+  dkimAuthStatus?: string(name='DkimAuthStatus', description='The DKIM verification status, which indicates whether the DKIM record configured in DNS has passed the verification. Valid values:
+- 0: Passed.
+- 1: Failed.', example='0'),
+  dkimPublicKey?: string(name='DkimPublicKey', description='The DKIM public key value, which is the value of the DKIM record that you need to configure in DNS.', example='v=DKIM1; k=rsa; p=MIGfMA0GCSqGSI...'),
+  dkimRR?: string(name='DkimRR', description='The DKIM host record, which is the key of the DKIM record that you need to configure in DNS.', example='aliyun-cn-hangzhou._domainkey.hangzhou26'),
+  dkimRsaLength?: int32(name='DkimRsaLength', description='The length of the RSA key used for DKIM, such as 1024 or 2048.', example='1024'),
+  dmarcAuthStatus?: int32(name='DmarcAuthStatus', description='The DMARC verification status, which indicates whether the DMARC record configured in DNS has passed the verification. Valid values:
+- 0: Passed.
+- 1: Failed.', example='1'),
+  dmarcHostRecord?: string(name='DmarcHostRecord', description='The DMARC host record value.', example='_dmarc.example'),
+  dmarcRecord?: string(name='DmarcRecord', description='The DMARC record value.', example='v=DMARC1;p=none;rua=mailto:dmarc_report@service.aliyun.com'),
+  dnsDmarc?: string(name='DnsDmarc', description='The DMARC record value resolved through the public domain name.', example='v=DMARC1;p=none;rua=mailto:dmarc_report@service.aliyun.com'),
+  dnsMx?: string(name='DnsMx', description='The MX record value resolved through the public domain name.', example='mx01.dm.aliyun.com'),
+  dnsSpf?: string(name='DnsSpf', description='The SPF record value resolved through the public domain name.', example='v=spf1 include:spf1.dm.aliyun.com -all'),
+  dnsTxt?: string(name='DnsTxt', description='The ownership record value resolved through the public domain name.', example='0c40d5f125af4e42892a'),
+  domainId?: string(name='DomainId', description='The domain name ID.', example='158910'),
+  domainName?: string(name='DomainName', description='The domain name.', example='test.example.net'),
+  domainStatus?: string(name='DomainStatus', description='The domain name status, which indicates whether the verification is successful. Valid values:
 
-- **0**: Available, verified successfully
-- **1**: Unavailable, verification failed', example='1'),
-  domainType?: string(name='DomainType', description='Ownership record provided by the email push console', example='0c40d5f125af4e42892a'),
-  domainVersion?: int32(name='DomainVersion'),
-  hostRecord?: string(name='HostRecord', description='Host record', example='xxx'),
-  icpStatus?: string(name='IcpStatus', description='Filing status. **1** indicates filed, **0** indicates not filed.', example='1'),
-  mxAuthStatus?: string(name='MxAuthStatus', description='MX verification flag, 0 for success, 1 for failure.', example='1'),
-  mxRecord?: string(name='MxRecord', description='MX record value provided by the email push console', example='mx01.dm.aliyun.com'),
-  requestId?: string(name='RequestId', description='Request ID', example='51B74264-46B4-43C8-A9A0-6B8E8BC04F34'),
-  spfAuthStatus?: string(name='SpfAuthStatus', description='SPF verification flag, 0 for success, 1 for failure.', example='1'),
-  spfRecord?: string(name='SpfRecord', description='SPF record value provided by the email push console', example='include:spf1.dm.aliyun.com'),
-  spfRecordV2?: string(name='SpfRecordV2', description='SPF record. Previously, the SPF display content needed to be calculated by the calling end based on the spfRecord in the response. The new field spfRecordV2 replaces spfRecord, and the calling end can directly display this field after obtaining it;', example='v=spf1 include:spf1.dm.aliyun.com -all'),
-  tlDomainName?: string(name='TlDomainName', description='Primary domain', example='example.com'),
-  tracefRecord?: string(name='TracefRecord', description='CNAME record value provided by the email push console', example='tracedm.aliyuncs.com'),
+- **0**: Available. The verification is successful.
+- **1**: Unavailable. The verification fails.', example='1'),
+  domainType?: string(name='DomainType', description='The ownership record provided by the DirectMail console.', example='0c40d5f125af4e42892a'),
+  domainVersion?: int32(name='DomainVersion', description='The domain name version. A value of 0 indicates the legacy version, and a value of 1 indicates the new version. The configuration items required to pass the verification vary based on the version.', example='0'),
+  hostRecord?: string(name='HostRecord', description='The host record.', example='example'),
+  icpStatus?: string(name='IcpStatus', description='The ICP filing status. A value of **1** indicates that the domain name is filed. A value of **0** indicates that the domain name is not filed.', example='1'),
+  mxAuthStatus?: string(name='MxAuthStatus', description='The MX verification status. Valid values:
+- 0: Successful.
+- 1: Failed.', example='1'),
+  mxRecord?: string(name='MxRecord', description='The MX record value provided by the DirectMail console.', example='mx01.dm.aliyun.com'),
+  requestId?: string(name='RequestId', description='The request ID.', example='51B74264-46B4-43C8-A9A0-6B8E8BC04F34'),
+  spfAuthStatus?: string(name='SpfAuthStatus', description='The SPF verification status. Valid values:
+- 0: Successful.
+- 1: Failed.', example='1'),
+  spfRecord?: string(name='SpfRecord', description='The SPF record value provided by the DirectMail console.', example='include:spf1.dm.aliyun.com'),
+  spfRecordV2?: string(name='SpfRecordV2', description='The SPF record. Previously, the SPF display content needed to be calculated by the client based on the spfRecord field in the response. The new spfRecordV2 field replaces spfRecord, and the client can directly display the value of this field.', example='v=spf1 include:spf1.dm.aliyun.com -all'),
+  tlDomainName?: string(name='TlDomainName', description='The primary domain name.', example='example.com'),
+  tracefRecord?: string(name='TracefRecord', description='The CNAME record value provided by the DirectMail console.', example='tracedm.aliyuncs.com'),
 }
 
 model DescDomainResponse = {
@@ -1335,25 +1439,31 @@ async function descDomain(request: DescDomainRequest): DescDomainResponse {
 }
 
 model DescTemplateRequest {
-  fromType?: int32(name='FromType', minimum=1, maximum=2, position='Query'),
+  fromType?: int32(name='FromType', description='Deprecated. Retained for backward compatibility.', example='1', minimum=1, maximum=2, position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  templateId: int32(name='TemplateId', description='This parameter is required.', example='3xxxx2', position='Query'),
+  templateId: int32(name='TemplateId', description='The template ID.
+
+This parameter is required.', example='3xxxx2', position='Query'),
 }
 
 model DescTemplateResponseBody = {
-  createTime?: string(name='CreateTime', example='2019-09-29T13:28Z'),
-  remark?: string(name='Remark'),
-  requestId?: string(name='RequestId', example='95xxx5F'),
-  smsContent?: string(name='SmsContent'),
-  smsType?: string(name='SmsType'),
-  templateName?: string(name='TemplateName', example='test1'),
-  templateNickName?: string(name='TemplateNickName'),
-  templateStatus?: string(name='TemplateStatus', example='2'),
-  templateSubject?: string(name='TemplateSubject', example='test'),
-  templateText?: string(name='TemplateText', example='<p>1</p>'),
-  templateType?: string(name='TemplateType'),
+  createTime?: string(name='CreateTime', description='The time when the template was created.', example='2025-11-14T13:28Z'),
+  remark?: string(name='Remark', description='Deprecated. Retained for backward compatibility.', example='Abandoned, historical reasons for compatibility'),
+  requestId?: string(name='RequestId', description='The request ID.', example='95xxx5F'),
+  smsContent?: string(name='SmsContent', description='Deprecated. Retained for backward compatibility.', example='Abandoned, historical reasons for compatibility'),
+  smsType?: string(name='SmsType', description='Deprecated. Retained for backward compatibility.', example='Abandoned, historical reasons for compatibility'),
+  templateName?: string(name='TemplateName', description='The template name.', example='test1'),
+  templateNickName?: string(name='TemplateNickName', description='Deprecated. Retained for backward compatibility.', example='Abandoned, historical reasons for compatibility'),
+  templateStatus?: string(name='TemplateStatus', description='The template status. Valid values:
+- 0: draft.
+- 1: pending review.
+- 2: approved.
+- 3: rejected.', example='2'),
+  templateSubject?: string(name='TemplateSubject', description='The template subject, which is used to compose the email subject.', example='test'),
+  templateText?: string(name='TemplateText', description='The template content.', example='<p>1</p>'),
+  templateType?: string(name='TemplateType', description='Deprecated. Retained for backward compatibility.', example='Abandoned, historical reasons for compatibility'),
 }
 
 model DescTemplateResponse = {
@@ -1363,6 +1473,7 @@ model DescTemplateResponse = {
 }
 
 /**
+  * @description Queries template information.
   * @param request  the request parameters of DescTemplate  DescTemplateRequest
   * @return DescTemplateResponse
  */
@@ -1476,14 +1587,12 @@ model GetIpfilterListResponseBody = {
   data?: {
     ipfilters?: [ 
     {
-      createTime?: string(name='CreateTime', description='timestamp', example='1653547140'),
-      id?: string(name='Id', description='Record ID', example='10083'),
-      ipAddress?: string(name='IpAddress', description='IP address/IP range/IP segment', example='xxx.xxx.xxx.xxx
-xxx.xxx.xxx.xxx-xxx.xxx.xxx.xxx
-xxx.xxx.xxx.xxx/xxx'),
+      createTime?: string(name='CreateTime'),
+      id?: string(name='Id'),
+      ipAddress?: string(name='IpAddress'),
     }
   ](name='ipfilters')
-  }(name='data', description='Data records'),
+  }(name='data'),
 }
 
 model GetIpfilterListResponse = {
@@ -1588,56 +1697,63 @@ async function getSuppressionListLevel(request: GetSuppressionListLevelRequest):
 }
 
 model GetTrackListRequest {
-  accountName?: string(name='AccountName', description='Sender address.
+  accountName?: string(name='AccountName', description='The sender address.
 
-> If not filled, it represents all addresses; if TagName is provided, this parameter must not be empty.', example='test@example.com', position='Query'),
-  configSetId?: string(name='ConfigSetId', position='Query'),
-  dedicatedIp?: string(name='DedicatedIp', position='Query'),
-  dedicatedIpPoolId?: string(name='DedicatedIpPoolId', position='Query'),
-  domain?: string(name='Domain', example='dmdomain.com', position='Query'),
-  endTime: string(name='EndTime', description='End time, the span between start and end time cannot exceed 7 days. Format: yyyy-MM-dd.
+> If you do not specify this parameter, all addresses are queried. If TagName is specified, this parameter cannot be empty.', example='test@example.com', position='Query'),
+  configSetId?: string(name='ConfigSetId', description='The configuration set ID.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
+  dedicatedIp?: string(name='DedicatedIp', description='The dedicated IP address. This parameter is applicable to users with dedicated IP addresses. If you do not specify this parameter, data of all dedicated IP addresses is queried by default.', example='115.124.21.89', position='Query'),
+  dedicatedIpPoolId?: string(name='DedicatedIpPoolId', description='The ID of the dedicated IP address pool. This parameter is applicable to users with dedicated IP addresses. If you do not specify this parameter, data of all dedicated IP address pools is queried by default.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a', position='Query'),
+  domain?: string(name='Domain', description='The sender domain name.', example='dmdomain.com', position='Query'),
+  endTime: string(name='EndTime', description='The end time. The time span between the start time and the end time cannot exceed 7 days. Format: yyyy-MM-dd.
 
 This parameter is required.', example='2019-09-29', position='Query'),
-  esp?: string(name='Esp', position='Query'),
-  offset?: string(name='Offset', description='For the first query, set to 0; for subsequent queries, fixed at 1. 1 indicates pagination in ascending order by time. (This field is deprecated)', example='(This field is deprecated)', position='Query'),
-  offsetCreateTime?: string(name='OffsetCreateTime', description='Used for pagination. Not set for the first query, but for subsequent queries, it should be set to the value of OffsetCreateTime from the previous response. (This field is deprecated)', example='(This field is deprecated)', position='Query'),
-  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='(This field is deprecated)', example='(This field is deprecated)', position='Query'),
+  esp?: string(name='Esp', description='The Email Service Provider (ESP). This parameter is applicable to users with dedicated IP addresses. Valid values:
+- gmail.com
+- yahoo.com
+- outlook.com
+- icloud.com
+- others: other ESPs not listed above.
+
+If you do not specify this parameter, data of all ESPs is queried by default.', example='gmail.com', position='Query'),
+  offset?: string(name='Offset', description='**[Deprecated]** Set to 0 for the first query and 1 for subsequent queries. A value of 1 indicates paging in chronological order.', example='**[Deprecated]**', position='Query'),
+  offsetCreateTime?: string(name='OffsetCreateTime', description='**[Deprecated]** Used for pagination. Do not set this parameter for the first query. For subsequent queries, set this parameter to the value of OffsetCreateTime in the previous response.', example='**[Deprecated]**', position='Query'),
+  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='**[Deprecated]**', example='**[Deprecated]**', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNumber?: string(name='PageNumber', description='Page number', example='1', position='Query'),
-  pageSize?: string(name='PageSize', description='Page size', example='10', position='Query'),
+  pageNumber?: string(name='PageNumber', description='The page number.', example='1', position='Query'),
+  pageSize?: string(name='PageSize', description='The number of entries per page.', example='10', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  startTime: string(name='StartTime', description='Start time, which cannot be earlier than 30 days. Format: yyyy-MM-dd.
+  startTime: string(name='StartTime', description='The start time. The time cannot be earlier than 30 days ago. Format: yyyy-MM-dd.
 
 This parameter is required.', example='2019-09-29', position='Query'),
-  tagName?: string(name='TagName', description='Tag name', example='tagname', position='Query'),
-  total?: string(name='Total', description='(This field is deprecated)', example='(This field is deprecated)', position='Query'),
+  tagName?: string(name='TagName', description='The tag name.', example='tagname', position='Query'),
+  total?: string(name='Total', description='**[Deprecated]**', example='**[Deprecated]**', position='Query'),
 }
 
 model GetTrackListResponseBody = {
-  offsetCreateTime?: string(name='OffsetCreateTime', description='Used for pagination. Not set for the first query, but for subsequent queries, it should be set to the value of OffsetCreateTime from the previous response. (This field is deprecated)', example='(This field is deprecated)'),
-  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='(This field is deprecated)', example='(This field is deprecated)'),
-  pageNo?: int32(name='PageNo', description='Current page number', example='1'),
-  pageSize?: int32(name='PageSize', description='Number of items per page', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  total?: int32(name='Total', description='Total number of items', example='100'),
-  totalPages?: int32(name='TotalPages'),
+  offsetCreateTime?: string(name='OffsetCreateTime', description='**[Deprecated]** Used for pagination. Do not set this parameter for the first query. For subsequent queries, set this parameter to the value of OffsetCreateTime in the previous response.', example='**[Deprecated]**'),
+  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='**[Deprecated]**', example='**[Deprecated]**'),
+  pageNo?: int32(name='PageNo', description='The current page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  total?: int32(name='Total', description='The total number of entries.', example='100'),
+  totalPages?: int32(name='TotalPages', description='The total number of pages.', example='2'),
   data?: {
     stat?: [ 
     {
-      createTime?: string(name='CreateTime', description='Creation time', example='2019-09-29T13:28Z'),
-      rcptClickCount?: string(name='RcptClickCount', description='Click count', example='0'),
-      rcptClickRate?: string(name='RcptClickRate', description='Click rate', example='0'),
-      rcptOpenCount?: string(name='RcptOpenCount', description='Number of Opens', example='0'),
-      rcptOpenRate?: string(name='RcptOpenRate', description='Open rate', example='0'),
-      rcptUniqueClickCount?: string(name='RcptUniqueClickCount', description='Unique click count', example='0'),
-      rcptUniqueClickRate?: string(name='RcptUniqueClickRate', description='Unique click rate', example='0'),
-      rcptUniqueOpenCount?: string(name='RcptUniqueOpenCount', description='Unique open count', example='0'),
-      rcptUniqueOpenRate?: string(name='RcptUniqueOpenRate', description='Unique open rate', example='0'),
-      totalNumber?: string(name='TotalNumber', description='Total number', example='0'),
+      createTime?: string(name='CreateTime'),
+      rcptClickCount?: string(name='RcptClickCount'),
+      rcptClickRate?: string(name='RcptClickRate'),
+      rcptOpenCount?: string(name='RcptOpenCount'),
+      rcptOpenRate?: string(name='RcptOpenRate'),
+      rcptUniqueClickCount?: string(name='RcptUniqueClickCount'),
+      rcptUniqueClickRate?: string(name='RcptUniqueClickRate'),
+      rcptUniqueOpenCount?: string(name='RcptUniqueOpenCount'),
+      rcptUniqueOpenRate?: string(name='RcptUniqueOpenRate'),
+      totalNumber?: string(name='TotalNumber'),
     }
   ](name='stat')
-  }(name='data', description='Tracking data records'),
+  }(name='data'),
 }
 
 model GetTrackListResponse = {
@@ -1656,55 +1772,66 @@ async function getTrackList(request: GetTrackListRequest): GetTrackListResponse 
 }
 
 model GetTrackListByMailFromAndTagNameRequest {
-  accountName?: string(name='AccountName', description='Sender address.
+  accountName?: string(name='AccountName', description='The sender address.
 
-> If not filled, it represents all addresses; if there is a TagName, this parameter must not be empty.', example='e-service@amegroups.cn', position='Query'),
-  configSetId?: string(name='ConfigSetId', position='Query'),
-  dedicatedIp?: string(name='DedicatedIp', position='Query'),
-  dedicatedIpPoolId?: string(name='DedicatedIpPoolId', position='Query'),
-  endTime: string(name='EndTime', description='End time, with a span from the start time that cannot exceed 15 days. Format: yyyy-MM-dd.
+> If you do not specify this parameter, all addresses are queried. If TagName is specified, this parameter cannot be empty.', example='e-service@amegroups.cn', position='Query'),
+  configSetId?: string(name='ConfigSetId', description='The ID of the configuration set.', example='a3xxxfee-f95e-459c-a15e-fd5xxxxxx1ba', position='Query'),
+  dedicatedIp?: string(name='DedicatedIp', description='The dedicated IP address. For users with dedicated IP addresses, this parameter is used to query data for a specific dedicated IP address.
+
+If you do not specify this parameter, all data is queried by default.', example='115.124.21.89', position='Query'),
+  dedicatedIpPoolId?: string(name='DedicatedIpPoolId', description='The ID of the dedicated IP pool. For users with dedicated IP addresses, this parameter is used to query data for a specific dedicated IP pool.
+
+If you do not specify this parameter, all data is queried by default.', example='55xxxcff-ff22-4c00-854b-8997xxxxxx3a', position='Query'),
+  endTime: string(name='EndTime', description='The end time. The time span between the start time and the end time cannot exceed 15 days. Format: yyyy-MM-dd.
 
 This parameter is required.', example='2019-09-29', position='Query'),
-  esp?: string(name='Esp', position='Query'),
-  offset?: string(name='Offset', description='For the first query, set to 0; for subsequent queries, fixed at 1. 1 indicates pagination in ascending order by time. (This field is deprecated)', example='（本字段已废弃）', position='Query'),
-  offsetCreateTime?: string(name='OffsetCreateTime', description='Used for pagination. Not set for the first query; for subsequent queries, set to the value of OffsetCreateTime from the previous response. (This field is deprecated)', example='（本字段已废弃）', position='Query'),
-  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='(This field is deprecated)', example='（本字段已废弃）', position='Query'),
+  esp?: string(name='Esp', description='The Email Service Provider (ESP). For users with dedicated IP addresses, this parameter is used to query data for a specific ESP. Valid values:
+- gmail.com
+- yahoo.com
+- outlook.com
+- icloud.com
+- others: Data of ESPs other than the preceding ones.
+
+If you do not specify this parameter, all data is queried by default.', example='gmail.com', position='Query'),
+  offset?: string(name='Offset', description='**[Deprecated]** The value is 0 for the first query and fixed to 1 for subsequent queries. A value of 1 indicates a paging query in chronological order.', example='**[Deprecated]**', position='Query'),
+  offsetCreateTime?: string(name='OffsetCreateTime', description='**[Deprecated]** Used for pagination. Do not set this parameter for the first query. For subsequent queries, set this parameter to the value of OffsetCreateTime in the previous response.', example='**[Deprecated]**', position='Query'),
+  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='**[Deprecated]**', example='**[Deprecated]**', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNumber?: string(name='PageNumber', description='Current page number', example='1', position='Query'),
-  pageSize?: string(name='PageSize', description='Page size', example='10', position='Query'),
+  pageNumber?: string(name='PageNumber', description='The current page number.', example='1', position='Query'),
+  pageSize?: string(name='PageSize', description='The number of entries per page.', example='10', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  startTime: string(name='StartTime', description='Start time, which cannot be earlier than 30 days. Format: yyyy-MM-dd.
+  startTime: string(name='StartTime', description='The start time. The time cannot be earlier than 30 days ago. Format: yyyy-MM-dd.
 
 This parameter is required.', example='2019-09-29', position='Query'),
-  tagName?: string(name='TagName', description='Email tag. If not filled, it represents all tags.', example='Subscription', position='Query'),
-  total?: string(name='Total', description='(This field is deprecated)', example='（本字段已废弃）', position='Query'),
+  tagName?: string(name='TagName', description='The email tag. If you do not specify this parameter, all tags are queried.', example='Subscription', position='Query'),
+  total?: string(name='Total', description='**[Deprecated]**', example='**[Deprecated]**', position='Query'),
 }
 
 model GetTrackListByMailFromAndTagNameResponseBody = {
-  offsetCreateTime?: string(name='OffsetCreateTime', description='Used for pagination. Not set for the first query; for subsequent queries, set to the value of OffsetCreateTime from the previous response. (This field is deprecated)', example='（本字段已废弃）'),
-  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='(This field is deprecated)', example='（本字段已废弃）'),
-  pageNo?: int32(name='PageNo', description='Current page number', example='1'),
-  pageSize?: int32(name='PageSize', description='Page size', example='20'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  total?: int32(name='Total', description='(This field is deprecated)', example='4'),
-  totalPages?: string(name='TotalPages'),
+  offsetCreateTime?: string(name='OffsetCreateTime', description='**[Deprecated]** Used for pagination. Do not set this parameter for the first query. For subsequent queries, set this parameter to the value of OffsetCreateTime in the previous response.', example='**[Deprecated]**'),
+  offsetCreateTimeDesc?: string(name='OffsetCreateTimeDesc', description='**[Deprecated]**', example='**[Deprecated]**'),
+  pageNo?: int32(name='PageNo', description='The current page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='20'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  total?: int32(name='Total', description='**[Deprecated]**', example='4'),
+  totalPages?: string(name='TotalPages', description='The total number of pages.', example='2'),
   trackList?: {
     stat?: [ 
     {
-      createTime?: string(name='CreateTime', description='Creation time', example='2025-01-11T10:11Z'),
-      rcptClickCount?: string(name='RcptClickCount', description='Click count', example='0'),
-      rcptClickRate?: string(name='RcptClickRate', description='Click rate', example='0'),
-      rcptOpenCount?: string(name='RcptOpenCount', description='Number of opens', example='0'),
-      rcptOpenRate?: string(name='RcptOpenRate', description='Open rate', example='0'),
-      rcptUniqueClickCount?: string(name='RcptUniqueClickCount', description='Unique click count', example='0'),
-      rcptUniqueClickRate?: string(name='RcptUniqueClickRate', description='Unique click rate', example='0'),
-      rcptUniqueOpenCount?: string(name='RcptUniqueOpenCount', description='Unique open count', example='0'),
-      rcptUniqueOpenRate?: string(name='RcptUniqueOpenRate', description='Unique open rate', example='0'),
-      totalNumber?: string(name='TotalNumber', description='Total number', example='0'),
+      createTime?: string(name='CreateTime'),
+      rcptClickCount?: string(name='RcptClickCount'),
+      rcptClickRate?: string(name='RcptClickRate'),
+      rcptOpenCount?: string(name='RcptOpenCount'),
+      rcptOpenRate?: string(name='RcptOpenRate'),
+      rcptUniqueClickCount?: string(name='RcptUniqueClickCount'),
+      rcptUniqueClickRate?: string(name='RcptUniqueClickRate'),
+      rcptUniqueOpenCount?: string(name='RcptUniqueOpenCount'),
+      rcptUniqueOpenRate?: string(name='RcptUniqueOpenRate'),
+      totalNumber?: string(name='TotalNumber'),
     }
   ](name='Stat')
-  }(name='TrackList', description='Tracking data records'),
+  }(name='TrackList'),
 }
 
 model GetTrackListByMailFromAndTagNameResponse = {
@@ -1750,12 +1877,12 @@ async function getUser(request: GetUserRequest): GetUserResponse {
 
 model GetValidateFileRequest {
   regionId?: string(name='RegionId', position='Host'),
-  fileId?: string(name='FileId', example='xxxx-xxxx-xxxx-xxxx', position='Query'),
+  fileId?: string(name='FileId', description='The file ID returned after the task is submitted.', example='xxxx-xxxx-xxxx-xxxx', position='Query'),
 }
 
 model GetValidateFileResponseBody = {
-  fileUrl?: string(name='FileUrl', example='https://xxxxxx/yyy'),
-  requestId?: string(name='RequestId', example='yyyy-yyyy-yyyy-yyyy'),
+  fileUrl?: string(name='FileUrl', description='The download URL of the result file.', example='https://xxxxxx/yyy'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='yyyy-yyyy-yyyy-yyyy'),
 }
 
 model GetValidateFileResponse = {
@@ -1775,24 +1902,26 @@ async function getValidateFile(request: GetValidateFileRequest): GetValidateFile
 
 model GetValidateFileStatusRequest {
   regionId?: string(name='RegionId', position='Host'),
-  fileId: string(name='FileId', description='This parameter is required.', example='xxxx-xxxx-xxxx-xxxx', position='Query'),
+  fileId: string(name='FileId', description='The file ID returned after you submit the file for validation.
+
+This parameter is required.', example='xxxx-xxxx-xxxx-xxxx', position='Query'),
 }
 
 model GetValidateFileStatusResponseBody = {
-  catchAllNum?: string(name='CatchAllNum', example='2'),
-  completeTime?: string(name='CompleteTime', example='2000-01-01T00:00:00Z'),
-  doNotMailNum?: string(name='DoNotMailNum', example='1'),
-  fileId?: string(name='FileId'),
-  fileName?: string(name='FileName', example='file.txt'),
-  invalidNum?: string(name='InvalidNum', example='2'),
-  percentage?: string(name='Percentage', example='100%'),
-  processedNum?: string(name='ProcessedNum', example='10'),
-  requestId?: string(name='RequestId', example='yyyy-yyyy-yyyy-yyyy'),
-  status?: string(name='Status', example='completed'),
-  totalNum?: string(name='TotalNum', example='10'),
-  unknownNum?: string(name='UnknownNum', example='1'),
-  uploadTime?: string(name='UploadTime', example='2000-01-01T00:00:00Z'),
-  validNum?: string(name='ValidNum', example='4'),
+  catchAllNum?: string(name='CatchAllNum', description='The number of catch-all addresses.', example='2'),
+  completeTime?: string(name='CompleteTime', description='The task completion time.', example='2000-01-01T00:00:00Z'),
+  doNotMailNum?: string(name='DoNotMailNum', description='The number of do-not-mail addresses.', example='1'),
+  fileId?: string(name='FileId', description='The file ID.', example='xxxx-xxxx-xxxx-xxxx'),
+  fileName?: string(name='FileName', description='The file name.', example='file.txt'),
+  invalidNum?: string(name='InvalidNum', description='The number of invalid addresses.', example='2'),
+  percentage?: string(name='Percentage', description='The task completion percentage.', example='100%'),
+  processedNum?: string(name='ProcessedNum', description='The number of processed addresses.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='yyyy-yyyy-yyyy-yyyy'),
+  status?: string(name='Status', description='The task status.', example='completed'),
+  totalNum?: string(name='TotalNum', description='The total number of addresses in the file.', example='10'),
+  unknownNum?: string(name='UnknownNum', description='The number of unknown addresses.', example='1'),
+  uploadTime?: string(name='UploadTime', description='The upload time.', example='2000-01-01T00:00:00Z'),
+  validNum?: string(name='ValidNum', description='The number of valid addresses.', example='4'),
 }
 
 model GetValidateFileStatusResponse = {
@@ -1815,9 +1944,9 @@ model GetValidationQuotaRequest {
 }
 
 model GetValidationQuotaResponseBody = {
-  requestId?: string(name='RequestId', example='xxxx-xxxx-xxxx-xxxx'),
-  totalQuota?: int32(name='TotalQuota', example='10'),
-  usedQuota?: int32(name='UsedQuota', example='1'),
+  requestId?: string(name='RequestId', description='The request ID.', example='xxxx-xxxx-xxxx-xxxx'),
+  totalQuota?: int32(name='TotalQuota', description='The total available quota.', example='10'),
+  usedQuota?: int32(name='UsedQuota', description='The used quota.', example='1'),
 }
 
 model GetValidationQuotaResponse = {
@@ -1837,28 +1966,43 @@ async function getValidationQuota(request: GetValidationQuotaRequest): GetValida
 
 model ListBlockSendingRequest {
   regionId?: string(name='RegionId', position='Host'),
-  beginTime?: int32(name='BeginTime', example='1731463398242', position='Query'),
-  blockEmail?: string(name='BlockEmail', example='xxxx@rcpt.com', position='Query'),
-  blockType: string(name='BlockType', description='This parameter is required.', example='UNSUB', position='Query'),
-  endTime?: int32(name='EndTime', example='1732463398242', position='Query'),
-  maxResults?: int32(name='MaxResults', example='50', position='Query'),
-  nextToken?: string(name='NextToken', example='xxxxxyyyyyy', position='Query'),
-  senderEmail?: string(name='SenderEmail', example='xxxx@sender.com', position='Query'),
+  beginTime?: int32(name='BeginTime', description='The start of the time range to query blocked emails.', example='1763973206', position='Query'),
+  blockEmail?: string(name='BlockEmail', description='The recipient email address.', example='xxxx@rcpt.com', position='Query'),
+  blockType: string(name='BlockType', description='The type of block.
+
+- UNSUB: Unsubscribe
+
+- REPORT: Spam report
+
+This parameter is required.', example='UNSUB', position='Query'),
+  endTime?: int32(name='EndTime', description='The end of the time range to query blocked emails.', example='1764146006', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of entries to return.<br>
+Valid values: 1 to 500.<br>', example='50', position='Query'),
+  nextToken?: string(name='NextToken', description='The token used to start the query. If you do not specify this parameter, the query starts from the beginning of the results.', example='xxxxxyyyyyy', position='Query'),
+  senderEmail?: string(name='SenderEmail', description='The sender email address.', example='xxxx@sender.com', position='Query'),
 }
 
 model ListBlockSendingResponseBody = {
   data?: [ 
     {
-      blockEmail?: string(name='BlockEmail', example='xxxx@rcpt.com'),
-      blockTime?: int32(name='BlockTime', example='1723259364'),
-      reason?: int32(name='Reason', example='1'),
-      sendTime?: int32(name='SendTime', example='1723249364'),
-      senderEmail?: string(name='SenderEmail', example='xxxx@sender.com'),
+      blockEmail?: string(name='BlockEmail', description='The recipient email address.', example='xxxx@rcpt.com'),
+      blockTime?: int32(name='BlockTime', description='The time the block was initiated.', example='1723259364'),
+      reason?: int32(name='Reason', description='The reason for the block. The value is a bitset. The meaning of each bit is as follows:
+
+- 0: The reason is not specified.
+
+- 1: The recipient is not interested in the content.
+
+- 2: The content is repetitive.
+
+- 3: The content is sent too frequently.', example='1'),
+      sendTime?: int32(name='SendTime', description='The time the email was sent.', example='1723249364'),
+      senderEmail?: string(name='SenderEmail', description='The sender email address.', example='xxxx@sender.com'),
     }
-  ](name='Data'),
-  maxResults?: int32(name='MaxResults', example='50'),
-  nextToken?: string(name='NextToken', example='xxxxyyyy'),
-  requestId?: string(name='RequestId', example='XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX'),
+  ](name='Data', description='A list of data about unsubscribes or spam reports.'),
+  maxResults?: int32(name='MaxResults', description='The maximum number of entries returned.', example='50'),
+  nextToken?: string(name='NextToken', description='The token to retrieve the next page of results. An empty string indicates that no more data is available.', example='xxxxyyyy'),
+  requestId?: string(name='RequestId', description='The request ID.', example='XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX'),
 }
 
 model ListBlockSendingResponse = {
@@ -1868,6 +2012,7 @@ model ListBlockSendingResponse = {
 }
 
 /**
+  * @description Queries data about unsubscribes or spam reports.
   * @param request  the request parameters of ListBlockSending  ListBlockSendingRequest
   * @return ListBlockSendingResponse
  */
@@ -1894,16 +2039,14 @@ model ListUserSuppressionResponseBody = {
   data?: {
     userSuppressions?: [ 
     {
-      address?: string(name='Address', description='Email address or domain name', example='test@example.net'),
-      createTime?: int32(name='CreateTime', description='Creation time, timestamp, accurate to the second.', example='1715667435'),
-      lastBounceTime?: int32(name='LastBounceTime', description='Last bounce hit time, timestamp, accurate to the second.', example='1715667451'),
-      suppressionId?: int32(name='SuppressionId', description='Invalid address ID', example='59511'),
-      type?: string(name='Type', description='Source of entry, invalid address type
-- system
-- user', example='user'),
+      address?: string(name='Address'),
+      createTime?: int32(name='CreateTime'),
+      lastBounceTime?: int32(name='LastBounceTime'),
+      suppressionId?: int32(name='SuppressionId'),
+      type?: string(name='Type'),
     }
   ](name='UserSuppressions')
-  }(name='Data', description='Returned results.'),
+  }(name='Data'),
   pageNumber?: int32(name='PageNumber', description='Page number', example='1'),
   pageSize?: int32(name='PageSize', description='Page size', example='10'),
   requestId?: string(name='RequestId', description='Request ID', example='1A846D66-5EC7-551B-9687-5BF1963DCFC1'),
@@ -1927,38 +2070,42 @@ async function listUserSuppression(request: ListUserSuppressionRequest): ListUse
 
 model ListValidateFileRequest {
   regionId?: string(name='RegionId', position='Host'),
-  endTime: string(name='EndTime', description='This parameter is required.', example='2025-12-19T20:30:00Z', position='Query'),
-  fileKeyword?: string(name='FileKeyword', example='keyword', position='Query'),
-  page?: int32(name='Page', example='1', position='Query'),
-  pageSize?: int32(name='PageSize', example='10', position='Query'),
-  startTime: string(name='StartTime', description='This parameter is required.', example='2025-12-19T08:30:00Z', position='Query'),
+  endTime: string(name='EndTime', description='The end time. The time is in UTC and follows the RFC 3339 format.
+
+This parameter is required.', example='2025-12-19T20:30:00Z', position='Query'),
+  fileKeyword?: string(name='FileKeyword', description='A keyword in the file name.', example='keyword', position='Query'),
+  page?: int32(name='Page', description='The page number.', example='1', position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10', position='Query'),
+  startTime: string(name='StartTime', description='The start time. The time is in UTC and follows the RFC 3339 format.
+
+This parameter is required.', example='2025-12-19T08:30:00Z', position='Query'),
 }
 
 model ListValidateFileResponseBody = {
   files?: [ 
     {
-      catchAllNum?: string(name='CatchAllNum', example='1'),
-      completeTime?: string(name='CompleteTime', example='2000-01-01T00:00:00Z'),
-      doNotMailNum?: string(name='DoNotMailNum', example='0'),
-      fileId?: string(name='FileId', example='xxx'),
-      fileName?: string(name='FileName', example='test.csv'),
-      invalidNum?: string(name='InvalidNum', example='4'),
-      isDownloadable?: boolean(name='IsDownloadable', example='true'),
-      percentage?: string(name='Percentage', example='100%'),
-      processedNum?: string(name='ProcessedNum', example='10'),
-      status?: string(name='Status', example='completed'),
-      totalNum?: string(name='TotalNum', example='10'),
-      unknownNum?: string(name='UnknownNum', example='0'),
-      uploadTime?: string(name='UploadTime', example='2000-01-01T00:00:00Z'),
-      validNum?: string(name='ValidNum', example='5'),
+      catchAllNum?: string(name='CatchAllNum', description='The number of addresses with the validation result \\"CatchAll\\".', example='1'),
+      completeTime?: string(name='CompleteTime', description='The time when the task was completed.', example='2000-01-01T00:00:00Z'),
+      doNotMailNum?: string(name='DoNotMailNum', description='The number of addresses with the validation result \\"DoNotMail\\".', example='0'),
+      fileId?: string(name='FileId', description='The file ID.', example='29c8d740-6a15-4e93-b057-f1025a7c9d36'),
+      fileName?: string(name='FileName', description='The file name.', example='test.csv'),
+      invalidNum?: string(name='InvalidNum', description='The number of addresses with the validation result \\"Invalid\\".', example='4'),
+      isDownloadable?: boolean(name='IsDownloadable', description='Indicates whether the result can be downloaded.', example='true'),
+      percentage?: string(name='Percentage', description='The task execution progress.', example='100%'),
+      processedNum?: string(name='ProcessedNum', description='The number of addresses that have been validated.', example='10'),
+      status?: string(name='Status', description='The status of the task.', example='completed'),
+      totalNum?: string(name='TotalNum', description='The number of addresses to validate in the task.', example='10'),
+      unknownNum?: string(name='UnknownNum', description='The number of addresses with the validation result \\"Unknown\\".', example='0'),
+      uploadTime?: string(name='UploadTime', description='The time when the file was submitted.', example='2000-01-01T00:00:00Z'),
+      validNum?: string(name='ValidNum', description='The number of addresses with the validation result \\"Valid\\".', example='5'),
     }
-  ](name='Files'),
-  hasNext?: boolean(name='HasNext', example='true'),
-  page?: int32(name='Page', example='1'),
-  pageSize?: int32(name='PageSize', example='10'),
-  requestId?: string(name='RequestId', example='xxx'),
-  totalPages?: int32(name='TotalPages', example='10'),
-  totalSize?: int32(name='TotalSize', example='100'),
+  ](name='Files', description='The list of files.'),
+  hasNext?: boolean(name='HasNext', description='Indicates whether a next page of data exists.', example='true'),
+  page?: int32(name='Page', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  totalPages?: int32(name='TotalPages', description='The total number of pages.', example='10'),
+  totalSize?: int32(name='TotalSize', description='The total number of entries.', example='100'),
 }
 
 model ListValidateFileResponse = {
@@ -2028,7 +2175,7 @@ This parameter is required.', example='DM1mail1234', position='Query'),
 
 model ModifyPWByDomainResponseBody = {
   code?: string(name='Code', description='Status code', example='OK'),
-  message?: string(name='Message', description='Description of the status code', example='test'),
+  message?: string(name='Message', description='Description of the status code', example='Request succeeded.'),
   requestId?: string(name='RequestId', description='Request ID', example='02B2A890-CBD8-4806-9BCA-C93190CE7EF6'),
   success?: boolean(name='Success', description='Whether it was successful', example='true'),
 }
@@ -2081,22 +2228,26 @@ async function modifyTag(request: ModifyTagRequest): ModifyTagResponse {
 }
 
 model ModifyTemplateRequest {
-  fromType?: int32(name='FromType', example='1', minimum=1, maximum=2, position='Query'),
+  fromType?: int32(name='FromType', description='The source channel through which the user connects. Default value: 1.', example='1', minimum=1, maximum=2, position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  remark?: string(name='Remark', example='for verification', position='Query'),
+  remark?: string(name='Remark', description='The remarks or application description for the SMS template. This parameter is required only when the templatetype is SMS. Maximum length: 100 characters.', example='for verification', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  smsContent?: string(name='SmsContent', example='<p>hello {name}</p>', position='Query'),
-  smsType?: int32(name='SmsType', example='0', position='Query'),
-  templateId: int32(name='TemplateId', description='This parameter is required.', example='409481', position='Query'),
-  templateName: string(name='TemplateName', description='This parameter is required.', example='verification code', position='Query'),
-  templateNickName?: string(name='TemplateNickName', example='Lisa Gao', position='Query'),
-  templateSubject?: string(name='TemplateSubject', example='REAL\\"EN OPEN TONNAGE', position='Query'),
-  templateText?: string(name='TemplateText', example='<p>hello {name}</p>', position='Query'),
+  smsContent?: string(name='SmsContent', description='The body content of the SMS template. This parameter is required only when the templatetype is SMS. Length: 2 to 400 characters.', example='<p>hello {name}</p>', position='Query'),
+  smsType?: int32(name='SmsType', description='The business type of the SMS template. This parameter is required only when the templatetype is SMS.', example='0', position='Query'),
+  templateId: int32(name='TemplateId', description='The template ID.
+
+This parameter is required.', example='409481', position='Query'),
+  templateName: string(name='TemplateName', description='The template name. Maximum length: 30 characters.
+
+This parameter is required.', example='verification code', position='Query'),
+  templateNickName?: string(name='TemplateNickName', description='The nickname of the template or the alias of the sender. This parameter is required only when the templatetype is email. Maximum length: 30 characters.', example='Lisa Gao', position='Query'),
+  templateSubject?: string(name='TemplateSubject', description='The subject of the email template. This parameter is required only when the templatetype is email. Maximum length: 256 characters.', example='REAL\\"EN OPEN TONNAGE', position='Query'),
+  templateText?: string(name='TemplateText', description='The body content of the email. This parameter is required only when the templatetype is email. Maximum size: 1 MB.', example='<p>hello {name}</p>', position='Query'),
 }
 
 model ModifyTemplateResponseBody = {
-  requestId?: string(name='RequestId', example='C5AB05E9-D3CA-582E-9538-8C6C554040F6'),
+  requestId?: string(name='RequestId', description='The unique request identifier.', example='C5AB05E9-D3CA-582E-9538-8C6C554040F6'),
 }
 
 model ModifyTemplateResponse = {
@@ -2146,6 +2297,7 @@ model QueryDomainByParamRequest {
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
   status?: int32(name='Status', description='- 0 indicates normal
+
 - 1 indicates abnormal', example='0', minimum=0, maximum=2, position='Query'),
 }
 
@@ -2157,26 +2309,20 @@ model QueryDomainByParamResponseBody = {
   data?: {
     domain?: [ 
     {
-      cnameAuthStatus?: string(name='CnameAuthStatus', description='Track verification', example='0'),
-      confirmStatus?: string(name='ConfirmStatus', description='CName verification status, success: 0; failure: 1', example='0'),
-      createTime?: string(name='CreateTime', description='Creation time', example='2019-09-29T13:28Z'),
-      domainId?: string(name='DomainId', description='Domain ID', example='158923'),
-      domainName?: string(name='DomainName', description='Domain name', example='example.com'),
-      domainRecord?: string(name='DomainRecord', description='Domain record', example='6bd86901b9fe4618a046'),
-      domainStatus?: string(name='DomainStatus', description='Domain status.
-
-- 0: Available, verified
-- 1: Unavailable, verification failed', example='0'),
-      icpStatus?: string(name='IcpStatus', description='ICP filing status.
-
-- 1 indicates filed
-- 0 indicates not filed', example='1'),
-      mxAuthStatus?: string(name='MxAuthStatus', description='MX authentication status, success: 0, failure: 1.', example='0'),
-      spfAuthStatus?: string(name='SpfAuthStatus', description='SPF authentication status, success: 0, failure: 1.', example='0'),
-      utcCreateTime?: long(name='UtcCreateTime', description='Creation time in UTC format.', example='1569734892'),
+      cnameAuthStatus?: string(name='CnameAuthStatus'),
+      confirmStatus?: string(name='ConfirmStatus'),
+      createTime?: string(name='CreateTime'),
+      domainId?: string(name='DomainId'),
+      domainName?: string(name='DomainName'),
+      domainRecord?: string(name='DomainRecord'),
+      domainStatus?: string(name='DomainStatus'),
+      icpStatus?: string(name='IcpStatus'),
+      mxAuthStatus?: string(name='MxAuthStatus'),
+      spfAuthStatus?: string(name='SpfAuthStatus'),
+      utcCreateTime?: long(name='UtcCreateTime'),
     }
   ](name='domain')
-  }(name='data', description='List of domains'),
+  }(name='data'),
 }
 
 model QueryDomainByParamResponse = {
@@ -2195,29 +2341,29 @@ async function queryDomainByParam(request: QueryDomainByParamRequest): QueryDoma
 }
 
 model QueryInvalidAddressRequest {
-  endTime?: string(name='EndTime', description='End time, with a span from the start time that cannot exceed 30 days, in the format yyyy-MM-dd.', example='2019-09-29', position='Query'),
-  keyWord?: string(name='KeyWord', description='Keyword. If not provided, it represents all invalid addresses.', example='info', position='Query'),
-  length?: int32(name='Length', description='Number of items per request.', example='100', minimum=1, maximum=100, position='Query'),
-  nextStart?: string(name='NextStart', description='Request starting position.', example='***', position='Query'),
+  endTime?: string(name='EndTime', description='The end time. The time span between the start time and the end time cannot exceed 30 days. Format: yyyy-MM-dd.', example='2019-09-29', position='Query'),
+  keyWord?: string(name='KeyWord', description='The keyword. If left empty, all invalid addresses are returned.', example='info', position='Query'),
+  length?: int32(name='Length', description='The number of items to return per request.', example='100', minimum=1, maximum=100, position='Query'),
+  nextStart?: string(name='NextStart', description='The starting position of the request.', example='e2a6100001#102#1619601108#toaddress@example.com', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  startTime?: string(name='StartTime', description='Start time, which cannot be earlier than 30 days ago, in the format yyyy-MM-dd.', example='2019-09-29', position='Query'),
+  startTime?: string(name='StartTime', description='The start time. The time cannot be earlier than 30 days ago. Format: yyyy-MM-dd.', example='2019-09-29', position='Query'),
 }
 
 model QueryInvalidAddressResponseBody = {
-  nextStart?: string(name='NextStart', description='Next request starting position.', example='2'),
-  requestId?: string(name='RequestId', description='Request ID.', example='95A7D497-F8DD-4834-B81E-C1783236E55F'),
-  totalCount?: int32(name='TotalCount', description='Total count.', example='3'),
+  nextStart?: string(name='NextStart', description='The starting position for the next request.', example='2'),
+  requestId?: string(name='RequestId', description='The request ID.', example='95A7D497-F8DD-4834-B81E-C1783236E55F'),
+  totalCount?: int32(name='TotalCount', description='The total number of records.', example='3'),
   data?: {
     mailDetail?: [ 
     {
-      lastUpdateTime?: string(name='LastUpdateTime', description='Update time.', example='2021-04-28T17:11Z'),
-      toAddress?: string(name='ToAddress', description='Recipient address.', example='toaddress@example.com'),
-      utcLastUpdateTime?: long(name='UtcLastUpdateTime', description='Update time (in timestamp format).', example='1619601108'),
+      lastUpdateTime?: string(name='LastUpdateTime'),
+      toAddress?: string(name='ToAddress'),
+      utcLastUpdateTime?: long(name='UtcLastUpdateTime'),
     }
   ](name='mailDetail')
-  }(name='data', description='Records.'),
+  }(name='data'),
 }
 
 model QueryInvalidAddressResponse = {
@@ -2227,7 +2373,7 @@ model QueryInvalidAddressResponse = {
 }
 
 /**
-  * @description Retrieve deduplicated invalid address information. If an email is sent to the same invalid address multiple times, only the first occurrence will be recorded. The query should be based on the time when the address was first classified as invalid.
+  * @description Retrieves deduplicated invalid address information. If multiple emails are sent to the same invalid address, only the first occurrence is recorded. You must query based on the time when the address was first classified as invalid.
   * @param request  the request parameters of QueryInvalidAddress  QueryInvalidAddressRequest
   * @return QueryInvalidAddressResponse
  */
@@ -2237,49 +2383,46 @@ async function queryInvalidAddress(request: QueryInvalidAddressRequest): QueryIn
 }
 
 model QueryMailAddressByParamRequest {
-  keyWord?: string(name='KeyWord', description='Email address, length 1-60, supports numbers, letters, ., -, @.', example='sender@example.com', position='Query'),
+  keyWord?: string(name='KeyWord', description='The email address. The value must be 1 to 60 characters in length and can contain digits, letters, periods (.), hyphens (-), and at signs (@).', example='account@domain', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNo?: int32(name='PageNo', description='Current page number, default: 1', example='1', minimum=1, position='Query'),
-  pageSize?: int32(name='PageSize', description='Page size, default: 10', example='10', minimum=1, maximum=500, position='Query'),
+  pageNo?: int32(name='PageNo', description='The page number. Default value: 1.', example='1', minimum=1, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 10.', example='10', minimum=1, maximum=500, position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  sendtype?: string(name='Sendtype', description='Sending address type. Values:
+  sendtype?: string(name='Sendtype', description='The type of the sender address. Valid values:
 
-- batch: bulk email
-- trigger: triggered email', example='batch', position='Query'),
+- batch: bulk email.
+- trigger: triggered email.', example='batch', position='Query'),
 }
 
 model QueryMailAddressByParamResponseBody = {
-  pageNumber?: int32(name='PageNumber', description='Current page number', example='1'),
-  pageSize?: int32(name='PageSize', description='Page size', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='95A7D497-F8DD-4834-B81E-C1783236E55F'),
-  totalCount?: int32(name='TotalCount', description='Total count', example='2'),
+  pageNumber?: int32(name='PageNumber', description='The page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='95A7D497-F8DD-4834-B81E-C1783236E55F'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries.', example='2'),
   data?: {
     mailAddress?: [ 
     {
-      accountName?: string(name='AccountName', description='Sending address', example='sender@example.com'),
-      accountStatus?: string(name='AccountStatus', description='Account status, frozen: 1, normal: 0.', example='0'),
+      accountName?: string(name='AccountName'),
+      accountStatus?: string(name='AccountStatus'),
       addressType?: string(name='AddressType'),
       configSetId?: string(name='ConfigSetId'),
       configSetName?: string(name='ConfigSetName'),
-      createTime?: string(name='CreateTime', description='Creation time', example='2019-09-29T13:28Z'),
-      dailyCount?: string(name='DailyCount', description='Daily quota limit', example='10000'),
-      dailyReqCount?: string(name='DailyReqCount', description='Daily quota', example='100'),
-      domainStatus?: string(name='DomainStatus', description='Domain status, 0 indicates normal, 1 indicates abnormal.', example='0'),
-      mailAddressId?: string(name='MailAddressId', description='Sending address ID', example='12122'),
+      createTime?: string(name='CreateTime'),
+      dailyCount?: string(name='DailyCount'),
+      dailyReqCount?: string(name='DailyReqCount'),
+      domainStatus?: string(name='DomainStatus'),
+      mailAddressId?: string(name='MailAddressId'),
       mailAddressVerificationStatus?: string(name='MailAddressVerificationStatus'),
-      monthCount?: string(name='MonthCount', description='Monthly quota limit', example='300000'),
-      monthReqCount?: string(name='MonthReqCount', description='Monthly quota', example='20000'),
-      replyAddress?: string(name='ReplyAddress', description='Reply address', example='test@example.com'),
-      replyStatus?: string(name='ReplyStatus', description='Reply address status', example='0'),
+      monthCount?: string(name='MonthCount'),
+      monthReqCount?: string(name='MonthReqCount'),
+      replyAddress?: string(name='ReplyAddress'),
+      replyStatus?: string(name='ReplyStatus'),
       senderAddress?: string(name='SenderAddress'),
-      sendtype?: string(name='Sendtype', description='Sending address type. Values:
-
-- batch: bulk email
-- trigger: triggered email', example='batch'),
+      sendtype?: string(name='Sendtype'),
     }
   ](name='mailAddress')
-  }(name='data', description='List of sending addresses'),
+  }(name='data'),
 }
 
 model QueryMailAddressByParamResponse = {
@@ -2298,42 +2441,44 @@ async function queryMailAddressByParam(request: QueryMailAddressByParamRequest):
 }
 
 model QueryReceiverByParamRequest {
-  keyWord?: string(name='KeyWord', description='Keyword, defaults to all information if not specified', example='mesh-notification', position='Query'),
+  keyWord?: string(name='KeyWord', description='The keyword to search for recipient lists. If omitted, all recipient lists are returned.', example='mesh-notification', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNo?: int32(name='PageNo', description='Current page number', example='1', minimum=1, position='Query'),
-  pageSize?: int32(name='PageSize', description='Number of items per page, default: 10', example='10', minimum=1, maximum=50, position='Query'),
+  pageNo?: int32(name='PageNo', description='This deprecated field is kept for backward compatibility. You can omit this parameter.
+
+The page number.', example='1', minimum=1, position='Query'),
+  pageSize?: int32(name='PageSize', description='The page size. Default value: 100.
+
+Omitting this parameter returns all results. However, because the PageNo parameter is deprecated, the effect of PageSize on pagination is limited.', example='10', minimum=1, maximum=50, position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  status?: int32(name='Status', description='Delivery result. If not filled, it represents all statuses. Values:
+  status?: int32(name='Status', description='This deprecated field is kept for backward compatibility. You can omit this parameter.
 
-- 0: Success
-- 2: Invalid address
-- 3: Spam
-- 4: Failure', example='1', minimum=0, maximum=2, position='Query'),
+The list status. Valid values:
+
+- 0: uploading
+
+- 1: upload complete', example='1', minimum=0, maximum=2, position='Query'),
 }
 
 model QueryReceiverByParamResponseBody = {
-  nextStart?: string(name='NextStart', description='Used for pagination. If there are more results, set this returned value to the NextStart in the next request.', example='6aec200853#102#1638894326#test@example.com'),
-  pageSize?: int32(name='PageSize', description='Number of items displayed per page.', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  totalCount?: int32(name='TotalCount', description='Total count', example='15'),
+  nextStart?: string(name='NextStart', description='A token indicating that more results are available. To get the next page of results, include this token in the NextStart parameter of your next request.', example='6aec200853#102#1638894326#test@example.com'),
+  pageSize?: int32(name='PageSize', description='The number of entries returned per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  totalCount?: int32(name='TotalCount', description='The total count.', example='15'),
   data?: {
     receiver?: [ 
     {
-      count?: string(name='Count', description='Total number of recipient addresses', example='3'),
-      createTime?: string(name='CreateTime', description='Creation time', example='2019-09-29T13:28Z'),
-      desc?: string(name='Desc', description='Description', example='Description'),
-      receiverId?: string(name='ReceiverId', description='Recipient list ID', example='0c910a7143044b1e116719eb678907b3'),
-      receiversAlias?: string(name='ReceiversAlias', description='Recipient list alias', example='10***@example.com'),
-      receiversName?: string(name='ReceiversName', description='Recipient list name', example='TKP000442-333'),
-      receiversStatus?: string(name='ReceiversStatus', description='List status. Values:
-
-- 0: Uploading
-- 1: Upload completed', example='0'),
-      utcCreateTime?: long(name='UtcCreateTime', description='UTC formatted creation time', example='1569734892'),
+      count?: string(name='Count'),
+      createTime?: string(name='CreateTime'),
+      desc?: string(name='Desc'),
+      receiverId?: string(name='ReceiverId'),
+      receiversAlias?: string(name='ReceiversAlias'),
+      receiversName?: string(name='ReceiversName'),
+      receiversStatus?: string(name='ReceiversStatus'),
+      utcCreateTime?: long(name='UtcCreateTime'),
     }
   ](name='receiver')
-  }(name='data', description='Detailed information of the recipient list'),
+  }(name='data'),
 }
 
 model QueryReceiverByParamResponse = {
@@ -2371,13 +2516,13 @@ model QueryReceiverDetailResponseBody = {
   data?: {
     detail?: [ 
     {
-      createTime?: string(name='CreateTime', description='Creation Time', example='2019-09-29T13:28Z'),
-      data?: string(name='Data', description='Content', example='{\\"Domains\\": [\\"a.example.net\\", \\"b.example.net\\", \\"c.example.net\\", \\"d.example.net\\"]}'),
-      email?: string(name='Email', description='Recipient address', example='a***@example.net'),
-      utcCreateTime?: long(name='UtcCreateTime', description='Creation time in UTC format', example='1569734892'),
+      createTime?: string(name='CreateTime'),
+      data?: string(name='Data'),
+      email?: string(name='Email'),
+      utcCreateTime?: long(name='UtcCreateTime'),
     }
   ](name='detail')
-  }(name='data', description='Detailed information'),
+  }(name='data'),
 }
 
 model QueryReceiverDetailResponse = {
@@ -2396,28 +2541,28 @@ async function queryReceiverDetail(request: QueryReceiverDetailRequest): QueryRe
 }
 
 model QueryTagByParamRequest {
-  keyWord?: string(name='KeyWord', description='Tag name, length 1-50, defaults to all tags if not specified.', example='1aTag', position='Query'),
+  keyWord?: string(name='KeyWord', description='The tag name. The length must be 1 to 50 characters. Default value: all tags.', example='1aTag', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNo?: int32(name='PageNo', description='Page number', example='1', minimum=1, position='Query'),
-  pageSize?: int32(name='PageSize', description='Page size', example='10', minimum=1, maximum=500, position='Query'),
+  pageNo?: int32(name='PageNo', description='The page number.', example='1', minimum=1, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10', minimum=1, maximum=500, position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
 }
 
 model QueryTagByParamResponseBody = {
-  pageNumber?: int32(name='PageNumber', description='Current page number', example='5'),
-  pageSize?: int32(name='PageSize', description='Page size', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  totalCount?: int32(name='TotalCount', description='Total count', example='2'),
+  pageNumber?: int32(name='PageNumber', description='The current page number.', example='5'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries.', example='2'),
   data?: {
     tag?: [ 
     {
-      tagDescription?: string(name='TagDescription', description='Tag description', example='test description'),
-      tagId?: string(name='TagId', description='Tag ID', example='52366'),
-      tagName?: string(name='TagName', description='Tag name', example='hellopal'),
+      tagDescription?: string(name='TagDescription'),
+      tagId?: string(name='TagId'),
+      tagName?: string(name='TagName'),
     }
   ](name='tag')
-  }(name='data', description='Data records'),
+  }(name='data'),
 }
 
 model QueryTagByParamResponse = {
@@ -2436,39 +2581,39 @@ async function queryTagByParam(request: QueryTagByParamRequest): QueryTagByParam
 }
 
 model QueryTaskByParamRequest {
-  keyWord?: string(name='KeyWord', description='Keyword, defaults to all information', example='mesh-notification-788717', position='Query'),
+  keyWord?: string(name='KeyWord', description='The keyword. Default value: all.', example='mesh-notification-788717', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNo?: int32(name='PageNo', description='Current page number, default is 1', example='1', minimum=1, position='Query'),
-  pageSize?: int32(name='PageSize', description='Page size, default is 10', example='10', minimum=1, maximum=50, position='Query'),
+  pageNo?: int32(name='PageNo', description='The page number. Default value: 1.', example='1', minimum=1, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 10.', example='10', minimum=1, maximum=50, position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  status?: int32(name='Status', description='Status, defaults to all statuses', example='0', minimum=0, maximum=2, position='Query'),
+  status?: int32(name='Status', description='The status. Default value: all.', example='0', minimum=0, maximum=2, position='Query'),
 }
 
 model QueryTaskByParamResponseBody = {
-  pageNumber?: int32(name='PageNumber', description='Current page number', example='3'),
-  pageSize?: int32(name='PageSize', description='Page size', example='10'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  totalCount?: int32(name='TotalCount', description='Total count', example='15'),
+  pageNumber?: int32(name='PageNumber', description='The page number.', example='3'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='10'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries.', example='15'),
   data?: {
     task?: [ 
     {
-      addressType?: string(name='AddressType', description='Address type, sending address: 1; random address: 0;', example='0'),
+      addressType?: string(name='AddressType'),
       configSetId?: string(name='ConfigSetId'),
       configSetName?: string(name='ConfigSetName'),
-      createTime?: string(name='CreateTime', description='Creation time', example='2022-04-18T10:36Z'),
-      ipPoolId?: string(name='IpPoolId', description='dedicated IP pool ID.', example='xxx'),
-      ipPoolName?: string(name='IpPoolName', description='dedicated IP pool name.', example='test'),
-      receiversName?: string(name='ReceiversName', description='Receiver\\"s name', example='TKP000442-333'),
-      requestCount?: string(name='RequestCount', description='Request count', example='1'),
-      tagName?: string(name='TagName', description='Tag', example='202201'),
-      taskId?: string(name='TaskId', description='Task ID', example='1054296'),
-      taskStatus?: string(name='TaskStatus', description='Task status, sent successfully: 1', example='1'),
-      templateName?: string(name='TemplateName', description='Template name', example='Short Simple'),
-      utcCreateTime?: long(name='UtcCreateTime', description='Creation time in UTC format', example='1569734892'),
+      createTime?: string(name='CreateTime'),
+      ipPoolId?: string(name='IpPoolId'),
+      ipPoolName?: string(name='IpPoolName'),
+      receiversName?: string(name='ReceiversName'),
+      requestCount?: string(name='RequestCount'),
+      tagName?: string(name='TagName'),
+      taskId?: string(name='TaskId'),
+      taskStatus?: string(name='TaskStatus'),
+      templateName?: string(name='TemplateName'),
+      utcCreateTime?: long(name='UtcCreateTime'),
     }
   ](name='task')
-  }(name='data', description='Returned results'),
+  }(name='data'),
 }
 
 model QueryTaskByParamResponse = {
@@ -2487,34 +2632,34 @@ async function queryTaskByParam(request: QueryTaskByParamRequest): QueryTaskByPa
 }
 
 model QueryTemplateByParamRequest {
-  fromType?: int32(name='FromType', minimum=1, maximum=2, position='Query'),
-  keyWord?: string(name='KeyWord', example='test', position='Query'),
+  fromType?: int32(name='FromType', description='**[Deprecated]** This parameter is deprecated and retained only for backward compatibility.', example='Abandoned, historical reasons for compatibility', minimum=1, maximum=2, position='Query'),
+  keyWord?: string(name='KeyWord', description='Specifies the keyword for the template name. By default, a paging query is performed for all templates.', example='test', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  pageNo?: int32(name='PageNo', example='1', minimum=1, position='Query'),
-  pageSize?: int32(name='PageSize', example='20', minimum=1, maximum=50, position='Query'),
+  pageNo?: int32(name='PageNo', description='The current page number. Default value: 1.', example='1', minimum=1, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Default value: 20.', example='20', minimum=1, maximum=50, position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  status?: int32(name='Status', minimum=0, maximum=4, position='Query'),
+  status?: int32(name='Status', description='**[Deprecated]** This parameter is deprecated and retained only for backward compatibility.', example='Abandoned, historical reasons for compatibility', minimum=0, maximum=4, position='Query'),
 }
 
 model QueryTemplateByParamResponseBody = {
-  pageNumber?: int32(name='PageNumber', example='1'),
-  pageSize?: int32(name='PageSize', example='20'),
-  requestId?: string(name='RequestId', example='10Axxxxxxxxxxxx37'),
-  totalCount?: int32(name='TotalCount', example='21'),
+  pageNumber?: int32(name='PageNumber', description='The current page number.', example='1'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page.', example='20'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10Axxxxxxxxxxxx37'),
+  totalCount?: int32(name='TotalCount', description='The total number of entries.', example='21'),
   data?: {
     template?: [ 
     {
-      createTime?: string(name='CreateTime', example='2019-09-29T13:28Z'),
+      createTime?: string(name='CreateTime'),
       smsStatus?: int32(name='SmsStatus'),
       smsTemplateCode?: int32(name='SmsTemplateCode'),
       smsrejectinfo?: int32(name='Smsrejectinfo'),
       templateComment?: string(name='TemplateComment'),
-      templateId?: string(name='TemplateId', example='3xxxx8'),
-      templateName?: string(name='TemplateName', example='test'),
-      templateStatus?: string(name='TemplateStatus', example='2'),
+      templateId?: string(name='TemplateId'),
+      templateName?: string(name='TemplateName'),
+      templateStatus?: string(name='TemplateStatus'),
       templateType?: int32(name='TemplateType'),
-      utcCreatetime?: long(name='UtcCreatetime', example='1661830382'),
+      utcCreatetime?: long(name='UtcCreatetime'),
     }
   ](name='template')
   }(name='data'),
@@ -2527,6 +2672,7 @@ model QueryTemplateByParamResponse = {
 }
 
 /**
+  * @description Queries the template list information by using paging.
   * @param request  the request parameters of QueryTemplateByParam  QueryTemplateByParamRequest
   * @return QueryTemplateByParamResponse
  */
@@ -2539,11 +2685,15 @@ model RemoveUserSuppressionRequest {
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  suppressionIds?: string(name='SuppressionIds', example='59511', position='Query'),
+  suppressionIds?: string(name='SuppressionIds', description='The IDs of the invalid addresses.
+
+Separate multiple values with commas (,).
+
+You can call the ListUserSuppression operation to obtain the suppression ID.', example='59511', position='Query'),
 }
 
 model RemoveUserSuppressionResponseBody = {
-  requestId?: string(name='RequestId', example='1A846D66-5EC7-551B-9687-5BF1963DCFC1'),
+  requestId?: string(name='RequestId', description='The request ID.', example='1A846D66-5EC7-551B-9687-5BF1963DCFC1'),
 }
 
 model RemoveUserSuppressionResponse = {
@@ -2562,16 +2712,16 @@ async function removeUserSuppression(request: RemoveUserSuppressionRequest): Rem
 }
 
 model SaveReceiverDetailRequest {
-  customDetail?: string(name='CustomDetail', example='[     {         "Email": "example@alimail.com",         "CustomData": {"name":"Tom","age":"30"}"     } ]', position='Query'),
-  detail?: string(name='Detail', description='Content, supports uploading multiple recipients at once, with a limit of 500 records per upload. Each record is separated by {} and commas, example:
+  customDetail?: string(name='CustomDetail', description='The recipient email addresses and template parameters in array format.', example='[{ "Email": "example@alimail.com","CustomData": {"name":"Tom","age":"30"}}]', position='Query'),
+  detail?: string(name='Detail', description='The content. You can upload multiple recipients at a time. A maximum of 500 records can be uploaded each time. Each record is enclosed in braces {} and separated by commas. Example:
 
-[{ },{ },{ }...], the format within {} is as follows:
+[{ },{ },{ }...]. The format of the content in the braces is as follows:
 
-[{"b":"birthday","e":"xxx@example.net","g":"gender","m":"mobile","n":"nickname","u":"name"}], when passing values, pass it as a string, not a list.
+[{"b":"birthday","e":"xxx@example.net","g":"gender","m":"mobile","n":"nickname","u":"name"}]. Pass the value as a string, not a list.
 
-If a duplicate recipient address is inserted, it will return "ErrorCount": 1', example='[{"b":"birthday","e":"xxx@alibaba-inc.com","g":"gender","m":"mobile","n":"nickname","u":"name"}]', position='Query'),
+If a duplicate recipient address is inserted, "ErrorCount": 1 is returned.', example='[{"b":"birthday","e":"xxx@alibaba-inc.com","g":"gender","m":"mobile","n":"nickname","u":"name"}]', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
-  receiverId: string(name='ReceiverId', description='Recipient list ID
+  receiverId: string(name='ReceiverId', description='The ID of the recipient list.
 
 This parameter is required.', example='34642', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
@@ -2582,14 +2732,14 @@ model SaveReceiverDetailResponseBody = {
   data?: {
     detail?: [ 
     {
-      email?: string(name='Email', description='Recipient address.', example='test@example.com'),
+      email?: string(name='Email'),
       errMessage?: string(name='ErrMessage', example='XXX'),
     }
   ](name='Detail')
-  }(name='Data', description='List of recipient addresses that failed to upload.'),
-  errorCount?: int32(name='ErrorCount', description='Number of errors.', example='638'),
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  successCount?: int32(name='SuccessCount', description='Number of successes.', example='274'),
+  }(name='Data'),
+  errorCount?: int32(name='ErrorCount', description='The number of errors.', example='638'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  successCount?: int32(name='SuccessCount', description='The number of successful records.', example='274'),
 }
 
 model SaveReceiverDetailResponse = {
@@ -2608,28 +2758,28 @@ async function saveReceiverDetail(request: SaveReceiverDetailRequest): SaveRecei
 }
 
 model SendTestByTemplateRequest {
-  accountName: string(name='AccountName', description='Sender address, with a maximum length of 60 characters
+  accountName: string(name='AccountName', description='The sender address. Maximum length: 60 characters.
 
-This parameter is required.', example='test@example.com', position='Query'),
-  birthday?: string(name='Birthday', description='Birthday, with a maximum length of 30 characters', example='2000/01/01', position='Query'),
-  email: string(name='Email', description='Recipient address, with a maximum length of 60 characters
+This parameter is required.', example='Account+@+domain', position='Query'),
+  birthday?: string(name='Birthday', description='The birthday. Maximum length: 30 characters.', example='2000/01/01', position='Query'),
+  email: string(name='Email', description='The recipient email address. Maximum length: 60 characters.
 
-This parameter is required.', example='test1@example.com', position='Query'),
-  gender?: string(name='Gender', description='Gender, with a maximum length of 30 characters', example='doctor', position='Query'),
-  mobile?: string(name='Mobile', description='Mobile, with a maximum length of 30 characters', example='1380000****', position='Query'),
-  nickName?: string(name='NickName', description='NickName, with a maximum length of 30 characters', example='LC', position='Query'),
+This parameter is required.', example='Account+@+domain', position='Query'),
+  gender?: string(name='Gender', description='The gender. Maximum length: 30 characters.', example='Mr.', position='Query'),
+  mobile?: string(name='Mobile', description='The mobile number. Maximum length: 30 characters.', example='1380000****', position='Query'),
+  nickName?: string(name='NickName', description='The nickname. Maximum length: 30 characters.', example='Nickname', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  templateId: int32(name='TemplateId', description='Template ID
+  templateId: int32(name='TemplateId', description='The template ID.
 
 This parameter is required.', example='123', position='Query'),
-  templateParams?: string(name='TemplateParams', example='{"age":"20","nickName":"tom"}', position='Query'),
-  userName?: string(name='UserName', description='UserName, with a maximum length of 30 characters', example='Lucy', position='Query'),
+  templateParams?: string(name='TemplateParams', description='The custom parameters, formatted as a JSON string.', example='{"age":"20","nickName":"tom"}', position='Query'),
+  userName?: string(name='UserName', description='The user name. Maximum length: 30 characters.', example='John', position='Query'),
 }
 
 model SendTestByTemplateResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  requestId?: string(name='RequestId', description='The unique ID for the request.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model SendTestByTemplateResponse = {
@@ -2648,39 +2798,46 @@ async function sendTestByTemplate(request: SendTestByTemplateRequest): SendTestB
 }
 
 model SenderStatisticsByTagNameAndBatchIDRequest {
-  accountName?: string(name='AccountName', description='Sending address. If not filled, it represents all addresses.', example='xxx', position='Query'),
-  dedicatedIp?: string(name='DedicatedIp', position='Query'),
-  dedicatedIpPoolId?: string(name='DedicatedIpPoolId', position='Query'),
-  domain?: string(name='Domain', example='dmdomain.com', position='Query'),
-  endTime: string(name='EndTime', description='End time, which cannot exceed 7 days from the start time, in the format yyyy-MM-dd.
+  accountName?: string(name='AccountName', description='The sender address. If you do not specify this parameter, all addresses are included.', example='xxx', position='Query'),
+  dedicatedIp?: string(name='DedicatedIp', description='For users with dedicated IP addresses, the dedicated IP address for which you want to query data. If you do not specify this parameter, data for all dedicated IP addresses is queried.', example='xxx.xxx.xxx.xxx', position='Query'),
+  dedicatedIpPoolId?: string(name='DedicatedIpPoolId', description='For users with dedicated IP addresses, the ID of the dedicated IP pool for which you want to query data. If you do not specify this parameter, data for all dedicated IP pools is queried.', example='xxx', position='Query'),
+  domain?: string(name='Domain', description='The sender domain name.', example='dmdomain.com', position='Query'),
+  endTime: string(name='EndTime', description='The end time. The time span between the start time and the end time cannot exceed 31 days. Format: yyyy-MM-dd.
 
 This parameter is required.', example='2019-09-29', position='Query'),
-  esp?: string(name='Esp', position='Query'),
+  esp?: string(name='Esp', description='For users with dedicated IP addresses, the email service provider (ESP) for which you want to query data. Valid values:
+- gmail.com
+- yahoo.com
+- outlook.com
+- icloud.com
+- others: data for ESPs other than the preceding ones.
+
+If you do not specify this parameter, data for all ESPs is queried.', example='gmail.com', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  startTime: string(name='StartTime', description='Start time, in the format yyyy-MM-dd.
+  startTime: string(name='StartTime', description='The start time. The time cannot be more than 90 days in the past. Format: yyyy-MM-dd.
 
 This parameter is required.', example='2019-09-29', position='Query'),
-  tagName?: string(name='TagName', description='Email tag. If not filled, it represents all tags.', example='xxx', position='Query'),
+  tagName?: string(name='TagName', description='The email tag. If you do not specify this parameter, all tags are included.', example='xxx', position='Query'),
 }
 
 model SenderStatisticsByTagNameAndBatchIDResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
-  totalCount?: int32(name='TotalCount', description='Total count', example='1'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  totalCount?: int32(name='TotalCount', description='The total number of records.', example='1'),
   data?: {
     stat?: [ 
     {
-      createTime?: string(name='CreateTime', description='Creation time', example='2021-07-02'),
-      faildCount?: string(name='faildCount', description='Failure count', example='0'),
-      requestCount?: string(name='requestCount', description='Request count', example='4'),
-      succeededPercent?: string(name='succeededPercent', description='Success rate', example='100.00%'),
-      successCount?: string(name='successCount', description='Success count', example='4'),
-      unavailableCount?: string(name='unavailableCount', description='Invalid count', example='0'),
-      unavailablePercent?: string(name='unavailablePercent', description='Unavailability rate', example='0%'),
+      createTime?: string(name='CreateTime'),
+      faildCount?: string(name='faildCount'),
+      requestCount?: string(name='requestCount'),
+      succeededPercent?: string(name='succeededPercent'),
+      successCount?: string(name='successCount'),
+      unavailableCount?: string(name='unavailableCount'),
+      unavailablePercent?: string(name='unavailablePercent'),
     }
   ](name='stat')
-  }(name='data', description='Data records'),
+  }(name='data'),
 }
 
 model SenderStatisticsByTagNameAndBatchIDResponse = {
@@ -2699,50 +2856,50 @@ async function senderStatisticsByTagNameAndBatchID(request: SenderStatisticsByTa
 }
 
 model SenderStatisticsDetailByParamRequest {
-  accountName?: string(name='AccountName', description='Sending address. If not filled, it represents all addresses.
+  accountName?: string(name='AccountName', description='The sender address. If you do not specify this parameter, all sender addresses are queried.
 
-> **AccountName**, **TagName**, and **ToAddress** can all be left unfilled. If any are filled, only one of these parameters can be passed; you cannot pass a combination of two or more.', example='s***@example.net', position='Query'),
-  configSetId?: string(name='ConfigSetId', position='Query'),
-  endTime?: string(name='EndTime', description='End time. The span between start and end times cannot exceed 30 days, format: yyyy-MM-dd HH:mm.', example='2021-04-29 00:00', position='Query'),
-  ipPoolId?: string(name='IpPoolId', position='Query'),
-  length?: int32(name='Length', description='Specifies the number of results to return in this request. Range is 1~100.', example='5', minimum=1, maximum=100, position='Query'),
-  nextStart?: string(name='NextStart', description='Used for pagination. Specifies the offset for this request. If there are more results, set this returned value to the NextStart in the next request.', example='90f0243616#203#a***@example.net-1658817837#a***@example.net.247475288187', position='Query'),
+> You can leave **AccountName**, **TagName**, and **ToAddress** unspecified. If you specify any of these parameters, you can pass only one of them. You cannot pass a combination of two or more parameters.', example='s***@example.net', position='Query'),
+  configSetId?: string(name='ConfigSetId', description='The ID of the configuration set.', example='95437e39-5433-4c6c-8b66-0c4eac2f4d97', position='Query'),
+  endTime?: string(name='EndTime', description='The end time. The time span between the start time and the end time cannot exceed 30 days. Format: yyyy-MM-dd HH:mm.', example='2021-04-29 00:00', position='Query'),
+  ipPoolId?: string(name='IpPoolId', description='The ID of the dedicated IP address pool.', example='e42a4d8e-66e0-4ea3-88aa-74c66c661cef', position='Query'),
+  length?: int32(name='Length', description='Specifies the number of results to return for the current request. Valid values: 1 to 100.', example='5', minimum=1, maximum=100, position='Query'),
+  nextStart?: string(name='NextStart', description='The offset for pagination. If more results are available, set the return value to the NextStart parameter in the next request.', example='90f0243616#203#a***@example.net-1658817837#a***@example.net.247475288187', position='Query'),
   ownerId?: long(name='OwnerId', position='Query'),
   resourceOwnerAccount?: string(name='ResourceOwnerAccount', position='Query'),
   resourceOwnerId?: long(name='ResourceOwnerId', position='Query'),
-  startTime?: string(name='StartTime', description='Start time. The span between start and end times cannot exceed 30 days, format: yyyy-MM-dd HH:mm', example='2021-04-28 00:00', position='Query'),
-  status?: int32(name='Status', description='Delivery result. If not filled, it represents all statuses. Values:
+  startTime?: string(name='StartTime', description='The start time. The time span between the start time and the end time cannot exceed 30 days. Format: yyyy-MM-dd HH:mm.', example='2021-04-28 00:00', position='Query'),
+  status?: int32(name='Status', description='The delivery result. If you do not specify this parameter, all statuses are queried. Valid values:
 
-- 0: Success
-- 2: Invalid Address
-- 3: Spam
-- 4: Failure', example='0', minimum=0, maximum=4, position='Query'),
-  tagName?: string(name='TagName', description='Email tag. If not filled, it represents all tags.', example='EmailQuestionnaireHelioscam', position='Query'),
-  toAddress?: string(name='ToAddress', description='Recipient address. If not filled, it represents all recipient addresses.', example='b***@example.net', position='Query'),
+- 0: Success.
+- 2: Invalid address.
+- 3: Spam.
+- 4: Failure.', example='0', minimum=0, maximum=4, position='Query'),
+  tagName?: string(name='TagName', description='The email tag. If you do not specify this parameter, all tags are queried.
+When you send emails over SMTP, refer to the email tracking example to specify the TagName field and its corresponding value for the X-AliDM-Trace field.', example='EmailQuestionnaireHelioscam', position='Query'),
+  toAddress?: string(name='ToAddress', description='The recipient address. If you do not specify this parameter, all recipient addresses are queried.', example='b***@example.net', position='Query'),
 }
 
 model SenderStatisticsDetailByParamResponseBody = {
-  nextStart?: string(name='NextStart', description='Used for pagination. If there are more results, set this returned value to the NextStart in the next request.', example='90f0243616#203#a***@example.net-1658817689#a***@example.net.247141122178'),
-  requestId?: string(name='RequestId', description='Request ID', example='B5AB8EBB-EE64-4BB2-B085-B92CC5DEDC41'),
+  nextStart?: string(name='NextStart', description='The offset for pagination. If more results are available, set the return value to the NextStart parameter in the next request.', example='90f0243616#203#a***@example.net-1658817689#a***@example.net.247141122178'),
+  requestId?: string(name='RequestId', description='The ID of the request.', example='B5AB8EBB-EE64-4BB2-B085-B92CC5DEDC41'),
   data?: {
     mailDetail?: [ 
     {
-      accountName?: string(name='AccountName', description='Sending address', example='s***@example.net'),
+      accountName?: string(name='AccountName'),
       configSetId?: string(name='ConfigSetId'),
       configSetName?: string(name='ConfigSetName'),
-      errorClassification?: string(name='ErrorClassification', description='Detailed classification of error reasons: - SendOk - SmtpNxBox
-etc.', example='SendOk'),
+      errorClassification?: string(name='ErrorClassification'),
       ipPoolId?: string(name='IpPoolId'),
       ipPoolName?: string(name='IpPoolName'),
-      lastUpdateTime?: string(name='LastUpdateTime', description='Update time', example='2021-04-28T17:11Z'),
-      message?: string(name='Message', description='Delivery detail information', example='250 Send Mail OK'),
-      status?: int32(name='Status', description='Delivery status: 0 Success, 2 Invalid Address, 3 Spam, 4 Other Failures', example='0'),
-      subject?: string(name='Subject', description='Email subject', example='test subject'),
-      toAddress?: string(name='ToAddress', description='Recipient address', example='b***@example.net'),
-      utcLastUpdateTime?: string(name='UtcLastUpdateTime', description='UTC formatted update time', example='1619601108'),
+      lastUpdateTime?: string(name='LastUpdateTime'),
+      message?: string(name='Message'),
+      status?: int32(name='Status'),
+      subject?: string(name='Subject'),
+      toAddress?: string(name='ToAddress'),
+      utcLastUpdateTime?: string(name='UtcLastUpdateTime'),
     }
   ](name='mailDetail')
-  }(name='data', description='Detailed records'),
+  }(name='data'),
 }
 
 model SenderStatisticsDetailByParamResponse = {
@@ -2789,21 +2946,23 @@ async function setSuppressionListLevel(request: SetSuppressionListLevelRequest):
 
 model UnblockSendingRequest {
   regionId?: string(name='RegionId', position='Host'),
-  blockEmail: string(name='BlockEmail', description='Blacklisted recipient\\"s email address
+  blockEmail: string(name='BlockEmail', description='The blacklisted recipient address.
 
-This parameter is required.', example='recipient@example.com', position='Query'),
-  blockType: string(name='BlockType', description='Blacklist type
+This parameter is required.', example='recipient@yyy.com', position='Query'),
+  blockType: string(name='BlockType', description='The blacklist type.
+
 - UNSUB: Unsubscribe
-- REPORT: Report
+
+- REPORT: Complaint
 
 This parameter is required.', example='UNSUB', position='Query'),
-  senderEmail: string(name='SenderEmail', description='Sender\\"s email address
+  senderEmail: string(name='SenderEmail', description='The sender address.
 
-This parameter is required.', example='sender@example.com', position='Query'),
+This parameter is required.', example='sender@xxx.com', position='Query'),
 }
 
 model UnblockSendingResponseBody = {
-  requestId?: string(name='RequestId', description='Request ID', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
+  requestId?: string(name='RequestId', description='The request ID.', example='10A1AD70-E48E-476D-98D9-39BD92193837'),
 }
 
 model UnblockSendingResponse = {
@@ -2876,20 +3035,31 @@ async function updateUser(request: UpdateUserRequest): UpdateUserResponse {
 model ValidateEmailRequest {
   regionId?: string(name='RegionId', position='Host'),
   region?: string(name='Region', position='Host'),
-  checkGraylist?: boolean(name='CheckGraylist', position='Query'),
-  email: string(name='Email', description='This parameter is required.', example='xxx@yyy.com', position='Query'),
-  probeType?: string(name='ProbeType', position='Query'),
-  timeout?: long(name='Timeout', example='20', position='Query'),
+  asyncOnRateLimit?: boolean(name='AsyncOnRateLimit', example='false', position='Query'),
+  checkGraylist?: boolean(name='CheckGraylist', description='Specifies whether to check the graylist. Default value: false. The result is asynchronously notified through EventBridge.', example='true', position='Query'),
+  email: string(name='Email', description='The email address to be validated.
+
+This parameter is required.', example='xxx@yyy.com', position='Query'),
+  probeType?: string(name='ProbeType', description='The check type. Valid values:
+
+- FULL: enables all check capabilities, including SMTP probing. Because SMTP probing involves remote connections, the overall latency is high. This value is suitable for scenarios that are not sensitive to response time. A single check consumes one address validation quota. In this mode, the UNKNOWN status is not metered.
+- BASIC_ONLY: enables all check capabilities except SMTP probing, with low latency. This value is suitable for scenarios that are sensitive to response time, such as real-time validation of email addresses during registration to check whether the address is a disposable email or an abnormal address such as an MX forwarding address, to defend against batch registration by the cyber underground economy chain. A single check consumes one-third of an address validation quota. In this mode, the UNKNOWN status is metered.', example='FULL', position='Query'),
+  timeout?: long(name='Timeout', description='The timeout period for the check, in seconds. If this parameter is not specified or is set to 0, the default value is 20 seconds in FULL mode and 3 seconds in BASIC_ONLY mode. If a value from 1 to 20 is specified, the specified value is used. If a value greater than 20 is specified, 20 seconds is used. This value specifies the maximum wait time for the check. The check returns immediately if it completes early. Overhead such as quota checks is not included in the timeout period.', example='20', position='Query'),
 }
 
 model ValidateEmailResponseBody = {
-  domainPart?: string(name='DomainPart', example='yyy.com'),
-  isFreeMail?: boolean(name='IsFreeMail', example='true'),
-  localPart?: string(name='LocalPart', example='xxx'),
-  provider?: string(name='Provider', example='Gmail'),
-  requestId?: string(name='RequestId', example='xxxx-xxxx-xxxx-xxxx'),
-  status: string(name='Status', description='This parameter is required.', example='VALID'),
-  subStatus: string(name='SubStatus', description='This parameter is required.', example='UNSPECIFIED'),
+  domainPart?: string(name='DomainPart', description='The domain part of the email address parsed through syntax validation. The value is converted to lowercase.', example='yyy.com'),
+  isAsync?: boolean(name='IsAsync', example='false'),
+  isFreeMail?: boolean(name='IsFreeMail', description='Indicates whether the address is a free email address.', example='true'),
+  localPart?: string(name='LocalPart', description='The local part of the email address parsed through syntax validation. The value is converted to lowercase and the plus sign part is removed.', example='xxx'),
+  provider?: string(name='Provider', description='The email provider category of the address.', example='Gmail'),
+  requestId?: string(name='RequestId', description='The request ID.', example='xxxx-xxxx-xxxx-xxxx'),
+  status: string(name='Status', description='The status of the validated email address.
+
+This parameter is required.', example='VALID'),
+  subStatus: string(name='SubStatus', description='The substatus of the validated email address, which provides a detailed description of the status.
+
+This parameter is required.', example='UNSPECIFIED'),
 }
 
 model ValidateEmailResponse = {
