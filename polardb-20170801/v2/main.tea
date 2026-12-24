@@ -8999,7 +8999,11 @@ async function createKBSyncLink(request: CreateKBSyncLinkRequest): CreateKBSyncL
 }
 
 model CreateKnowledgeBaseRequest {
+  administrators?: string(name='Administrators', description='The JSON string array of the external_id of PAS administrator accounts. A public knowledge base supports up to 100 administrators, and a personal knowledge base supports up to 1 administrator who becomes the owner. This parameter is required when staging is enabled. Requires PolarRAG 1.0.15 or later.', example='["alice"]'),
   description?: string(name='Description', description='The description of the knowledge base.', example='testkbDesc'),
+  embeddingDimension?: int32(name='EmbeddingDimension', description='The vector dimensions of the dedicated knowledge base. The value must be a dimension supported by the selected embedding model.', example='1024'),
+  embeddingModel?: string(name='EmbeddingModel', description='The embedding model used by the dedicated knowledge base. If this parameter is omitted, the configuration of the knowledge space is inherited.', example='qwen3.7-text-embedding'),
+  indexMode?: string(name='IndexMode', description='The index mode. Valid values: shared and dedicated. The shared value indicates a shared index, and the dedicated value indicates a dedicated index. Default value: shared. A dedicated index requires PolarRAG 1.0.16 or later.', example='dedicated'),
   knowledgeBaseType?: string(name='KnowledgeBaseType', description='The type of the knowledge base. Valid values: PERSONAL and PUBLIC.', example='PUBLIC'),
   knowledgeSpaceId?: string(name='KnowledgeSpaceId', description='The unique identifier of the knowledge space.
 
@@ -9010,13 +9014,66 @@ This parameter is required.', example='testkb'),
   regionId?: string(name='RegionId', description='The region ID.
 
 This parameter is required.', example='cn-beijing'),
+  rerankModel?: string(name='RerankModel', description='The rerank model used by the dedicated knowledge base. If this parameter is omitted, the configuration of the knowledge space is used.', example='qwen3-vl-rerank'),
   searchMode?: string(name='SearchMode', description='The search mode. Valid values:
-- balanced: balanced mode (default)
-- precise: precise mode
-- semantic: semantic mode
-- knn: KNN mode
-- rrf: RRF fusion', example='balanced'),
-  sourceDeleteSyncEnabled?: boolean(name='SourceDeleteSyncEnabled', description='Specifies whether to synchronize deletions from the source.', example='false'),
+* balanced: Uses the balanced mode. This is the default value.
+* precise: Uses the precise mode.
+* semantic: Uses the semantic mode.
+* knn: Uses the KNN mode.
+* rrf: Uses the RRF fusion mode.', example='balanced'),
+  shardingStrategyConfig?: {
+    defaultStrategy?: {
+      parameters?: {
+        maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens in a single chunk. The value must be a positive integer.', example='512'),
+        mergePeers?: boolean(name='MergePeers', description='Specifies whether to merge adjacent small chunks under the same heading.', example='true'),
+      }(name='Parameters', description='The parameters of the default chunking strategy. MaxTokens and MergePeers can be specified only when Type is set to hybrid.'),
+      type?: string(name='Type', description='This parameter is required when DefaultStrategy is passed. Valid values: hybrid and hierarchical.', example='hybrid'),
+    }(name='DefaultStrategy', description='This parameter is required when ShardingStrategyConfig is passed. This strategy is used when no rules are hit.'),
+    rules?: [ 
+      {
+        match?: {
+          contentType?: string(name='ContentType', description='This parameter is required when Match is passed. Currently, only table is supported.', example='table'),
+        }(name='Match', description='This parameter is required when a rule is passed. Matches table content by content type equivalence.'),
+        strategy?: {
+          parameters?: {
+            markdownTables?: string(name='MarkdownTables', description='The Markdown table processing mode. Valid values: auto, on, and off.', example='auto'),
+            maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens in a single chunk of the matched content. The value must be a positive integer.', example='512'),
+          }(name='Parameters', description='The chunking strategy parameters of the override rule. MaxTokens can be specified only when Type is set to hybrid. MarkdownTables supports auto, on, or off.'),
+          type?: string(name='Type', description='This parameter is required when Strategy is passed. Valid values: hybrid and hierarchical.', example='hierarchical'),
+        }(name='Strategy', description='This parameter is required when a rule is passed. This strategy is used after a successful match.'),
+      }
+    ](name='Rules', description='The list of optional override rules. Currently, up to one rule is supported. Each rule must specify both Match and Strategy.'),
+  }(name='ShardingStrategyConfig', description='The default chunking strategy configuration of the knowledge base. If this parameter is omitted, the strategy of the knowledge space is inherited. Simple strategies and composite strategies matched by content type are supported. Requires PolarRAG 1.0.16 or later.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
+  sourceDeleteSyncEnabled?: boolean(name='SourceDeleteSyncEnabled', description='Specifies whether to enable source deletion synchronization.', example='false'),
+  stagingEnabled?: boolean(name='StagingEnabled', description='Specifies whether to enable staging review. After this feature is enabled, newly uploaded and synchronized documents can be retrieved only after they are reviewed and published. An administrator is required. Requires PolarRAG 1.0.15 or later.', example='false'),
+}
+
+model CreateKnowledgeBaseShrinkRequest {
+  administrators?: string(name='Administrators', description='The JSON string array of the external_id of PAS administrator accounts. A public knowledge base supports up to 100 administrators, and a personal knowledge base supports up to 1 administrator who becomes the owner. This parameter is required when staging is enabled. Requires PolarRAG 1.0.15 or later.', example='["alice"]'),
+  description?: string(name='Description', description='The description of the knowledge base.', example='testkbDesc'),
+  embeddingDimension?: int32(name='EmbeddingDimension', description='The vector dimensions of the dedicated knowledge base. The value must be a dimension supported by the selected embedding model.', example='1024'),
+  embeddingModel?: string(name='EmbeddingModel', description='The embedding model used by the dedicated knowledge base. If this parameter is omitted, the configuration of the knowledge space is inherited.', example='qwen3.7-text-embedding'),
+  indexMode?: string(name='IndexMode', description='The index mode. Valid values: shared and dedicated. The shared value indicates a shared index, and the dedicated value indicates a dedicated index. Default value: shared. A dedicated index requires PolarRAG 1.0.16 or later.', example='dedicated'),
+  knowledgeBaseType?: string(name='KnowledgeBaseType', description='The type of the knowledge base. Valid values: PERSONAL and PUBLIC.', example='PUBLIC'),
+  knowledgeSpaceId?: string(name='KnowledgeSpaceId', description='The unique identifier of the knowledge space.
+
+This parameter is required.', example='pks-xxxxxx'),
+  name?: string(name='Name', description='The name of the knowledge base.
+
+This parameter is required.', example='testkb'),
+  regionId?: string(name='RegionId', description='The region ID.
+
+This parameter is required.', example='cn-beijing'),
+  rerankModel?: string(name='RerankModel', description='The rerank model used by the dedicated knowledge base. If this parameter is omitted, the configuration of the knowledge space is used.', example='qwen3-vl-rerank'),
+  searchMode?: string(name='SearchMode', description='The search mode. Valid values:
+* balanced: Uses the balanced mode. This is the default value.
+* precise: Uses the precise mode.
+* semantic: Uses the semantic mode.
+* knn: Uses the KNN mode.
+* rrf: Uses the RRF fusion mode.', example='balanced'),
+  shardingStrategyConfigShrink?: string(name='ShardingStrategyConfig', description='The default chunking strategy configuration of the knowledge base. If this parameter is omitted, the strategy of the knowledge space is inherited. Simple strategies and composite strategies matched by content type are supported. Requires PolarRAG 1.0.16 or later.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
+  sourceDeleteSyncEnabled?: boolean(name='SourceDeleteSyncEnabled', description='Specifies whether to enable source deletion synchronization.', example='false'),
+  stagingEnabled?: boolean(name='StagingEnabled', description='Specifies whether to enable staging review. After this feature is enabled, newly uploaded and synchronized documents can be retrieved only after they are reviewed and published. An administrator is required. Requires PolarRAG 1.0.15 or later.', example='false'),
 }
 
 model CreateKnowledgeBaseResponseBody = {
@@ -9034,16 +9091,33 @@ model CreateKnowledgeBaseResponse = {
 /**
  * @summary Creates a knowledge base.
  *
- * @param request CreateKnowledgeBaseRequest
+ * @param tmpReq CreateKnowledgeBaseRequest
  * @param runtime runtime options for this request RuntimeOptions
  * @return CreateKnowledgeBaseResponse
  */
 @context("createKnowledgeBaseWithContext")
-async function createKnowledgeBaseWithOptions(request: CreateKnowledgeBaseRequest, runtime: $RuntimeOptions): CreateKnowledgeBaseResponse {
-  request.validate();
+async function createKnowledgeBaseWithOptions(tmpReq: CreateKnowledgeBaseRequest, runtime: $RuntimeOptions): CreateKnowledgeBaseResponse {
+  tmpReq.validate();
+  var request = new CreateKnowledgeBaseShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!$isNull(tmpReq.shardingStrategyConfig)) {
+    request.shardingStrategyConfigShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.shardingStrategyConfig, 'ShardingStrategyConfig', 'json');
+  }
   var query = {};
+  if (!$isNull(request.administrators)) {
+    query['Administrators'] = request.administrators;
+  }
   if (!$isNull(request.description)) {
     query['Description'] = request.description;
+  }
+  if (!$isNull(request.embeddingDimension)) {
+    query['EmbeddingDimension'] = request.embeddingDimension;
+  }
+  if (!$isNull(request.embeddingModel)) {
+    query['EmbeddingModel'] = request.embeddingModel;
+  }
+  if (!$isNull(request.indexMode)) {
+    query['IndexMode'] = request.indexMode;
   }
   if (!$isNull(request.knowledgeBaseType)) {
     query['KnowledgeBaseType'] = request.knowledgeBaseType;
@@ -9057,11 +9131,20 @@ async function createKnowledgeBaseWithOptions(request: CreateKnowledgeBaseReques
   if (!$isNull(request.regionId)) {
     query['RegionId'] = request.regionId;
   }
+  if (!$isNull(request.rerankModel)) {
+    query['RerankModel'] = request.rerankModel;
+  }
   if (!$isNull(request.searchMode)) {
     query['SearchMode'] = request.searchMode;
   }
+  if (!$isNull(request.shardingStrategyConfigShrink)) {
+    query['ShardingStrategyConfig'] = request.shardingStrategyConfigShrink;
+  }
   if (!$isNull(request.sourceDeleteSyncEnabled)) {
     query['SourceDeleteSyncEnabled'] = request.sourceDeleteSyncEnabled;
+  }
+  if (!$isNull(request.stagingEnabled)) {
+    query['StagingEnabled'] = request.stagingEnabled;
   }
   var req = new OpenApiUtil.OpenApiRequest{ 
     query = OpenApiUtil.query(query),
@@ -33958,14 +34041,20 @@ This parameter is required.', example='cn-beijing'),
 }
 
 model DescribeKnowledgeBaseAttributeResponseBody = {
+  administrators?: [ string ](name='Administrators', description='The list of administrator accounts.'),
   bindingAppCount?: int32(name='BindingAppCount', description='The number of associated AI applications.', example='2'),
   creationTime?: string(name='CreationTime', description='The creation time. The time is displayed in ISO 8601 format in UTC (YYYY-MM-DDTHH:mm:ssZ).', example='2020-08-14T05:58:42Z'),
   description?: string(name='Description', description='The description of the knowledge base.', example='testDesc'),
+  embeddingDimension?: int32(name='EmbeddingDimension', description='The vector dimensions.', example='1536'),
+  embeddingModel?: string(name='EmbeddingModel', description='The name of the embedding model.', example='text-embedding-v4'),
+  indexMode?: string(name='IndexMode', description='The index mode. Valid values: shared (shared index) and dedicated (dedicated index).', example='dedicated'),
+  inheritSpaceStrategy?: boolean(name='InheritSpaceStrategy', description='Indicates whether the space chunking strategy is inherited.'),
   knowledgeBaseId?: string(name='KnowledgeBaseId', description='The unique identifier of the knowledge base.', example='pkb-xxxxx'),
   knowledgeBaseType?: string(name='KnowledgeBaseType', description='The type of the knowledge base. Valid values: PUBLIC and PERSONAL.', example='PUBLIC'),
   knowledgeSpaceId?: string(name='KnowledgeSpaceId', description='The ID of the knowledge space.', example='pks-xxxxxx'),
   name?: string(name='Name', description='The name of the knowledge base.', example='testName'),
   requestId?: string(name='RequestId', description='Id of the request', example='E56531A4-E552-40BA-9C58-137B80******'),
+  rerankModel?: string(name='RerankModel', description='The name of the reranking model.', example='qwen3-vl-rerank'),
   searchMode?: string(name='SearchMode', description='The search mode. Valid values:
 * balanced (default)
 * precise
@@ -33973,7 +34062,31 @@ model DescribeKnowledgeBaseAttributeResponseBody = {
 * knn
 * rrf', example='balanced'),
   shardCount?: int32(name='ShardCount', description='The number of shards.', example='15'),
+  shardingStrategyConfig?: {
+    defaultStrategy?: {
+      parameters?: {
+        maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens in a single chunk.', example='512'),
+        mergePeers?: boolean(name='MergePeers', description='Indicates whether to merge adjacent small chunks under the same heading.', example='true'),
+      }(name='Parameters', description='The parameters of the default chunking strategy.'),
+      type?: string(name='Type', description='The type of the default chunking strategy. Valid values: hybrid and hierarchical.', example='hybrid'),
+    }(name='DefaultStrategy', description='The default chunking strategy. This strategy is used when no rules are matched.'),
+    rules?: [ 
+      {
+        match?: {
+          contentType?: string(name='ContentType', description='The content type. Currently, only table is supported.', example='table'),
+        }(name='Match', description='The match conditions for the override rule.'),
+        strategy?: {
+          parameters?: {
+            markdownTables?: string(name='MarkdownTables', description='The Markdown table processing mode. Valid values: auto, on, and off.', example='auto'),
+            maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens in a single chunk for the matched content.', example='512'),
+          }(name='Parameters', description='The chunking strategy parameters used for the override rule.'),
+          type?: string(name='Type', description='The type of the chunking strategy used after a rule is matched.', example='hierarchical'),
+        }(name='Strategy', description='The chunking strategy used when a match is successful.'),
+      }
+    ](name='Rules', description='The list of override rules matched in sequence.'),
+  }(name='ShardingStrategyConfig', description='The default chunking strategy for the knowledge base. This parameter is empty when the space configuration is inherited.'),
   sourceDeleteSyncEnabled?: boolean(name='SourceDeleteSyncEnabled', description='Specifies whether source deletion synchronization is enabled.', example='false'),
+  stagingEnabled?: boolean(name='StagingEnabled', description='Indicates whether staging audit is enabled.'),
   status?: string(name='Status', description='The status.', example='Activation'),
   totalDocs?: int32(name='TotalDocs', description='The total number of documents.', example='1'),
   totalSizeBytes?: long(name='TotalSizeBytes', description='The total size in bytes.', example='318881'),
@@ -60075,7 +60188,9 @@ async function updateKBSyncLink(request: UpdateKBSyncLinkRequest): UpdateKBSyncL
 }
 
 model UpdateKnowledgeBaseRequest {
+  administrators?: string(name='Administrators', description='The JSON string array of PAS administrator account external IDs. The entire list is replaced when this parameter is provided, and the original list is retained when this parameter is omitted. An empty array [] clears explicit administrators without changing the owner of the personal knowledge base. Requires PolarRAG 1.0.13 or later.', example='["alice"]'),
   description?: string(name='Description', description='The description of the knowledge base.', example='test desc'),
+  inheritSpaceStrategy?: boolean(name='InheritSpaceStrategy', description='Specifies whether to inherit the space chunking strategy. Set this parameter to true to resume inheriting the space chunking strategy. In this case, you cannot specify ShardingStrategyConfig at the same time. If you explicitly set this parameter to false, you must specify ShardingStrategyConfig at the same time. Requires PolarRAG 1.0.16 or later.', example='true'),
   knowledgeBaseId?: string(name='KnowledgeBaseId', description='The ID of the knowledge base to update. You can obtain the ID from the response of the CreateKnowledgeBase operation.
 
 This parameter is required.', example='pkb-xxxxx'),
@@ -60089,7 +60204,53 @@ This parameter is required.', example='cn-beijing'),
 * semantic: Semantic mode.
 * knn: KNN mode.
 * rrf: RRF fusion.', example='balanced'),
+  shardingStrategyConfig?: {
+    defaultStrategy?: {
+      parameters?: {
+        maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens per chunk. The value must be a positive integer.', example='512'),
+        mergePeers?: boolean(name='MergePeers', description='Specifies whether to merge adjacent small chunks under the same heading.', example='true'),
+      }(name='Parameters', description='The default chunking strategy parameters. You can specify MaxTokens and MergePeers only when Type is set to hybrid.'),
+      type?: string(name='Type', description='Required when DefaultStrategy is provided. Valid values: hybrid and hierarchical.', example='hybrid'),
+    }(name='DefaultStrategy', description='Required when ShardingStrategyConfig is provided. This strategy is used when no rules are matched.'),
+    rules?: [ 
+      {
+        match?: {
+          contentType?: string(name='ContentType', description='Required when Match is provided. Currently, only table is supported.', example='table'),
+        }(name='Match', description='Required when a rule is provided. Matches table content based on exact match of the content type.'),
+        strategy?: {
+          parameters?: {
+            markdownTables?: string(name='MarkdownTables', description='The Markdown table processing mode. Valid values: auto, on, and off.', example='auto'),
+            maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens per chunk for matched content. The value must be a positive integer.', example='512'),
+          }(name='Parameters', description='The chunking strategy parameters for the override rule. You can specify MaxTokens only when Type is set to hybrid. Valid values for MarkdownTables: auto, on, and off.'),
+          type?: string(name='Type', description='Required when Strategy is provided. Valid values: hybrid and hierarchical.', example='hierarchical'),
+        }(name='Strategy', description='Required when a rule is provided. This strategy is used after a successful match.'),
+      }
+    ](name='Rules', description='The optional list of override rules. Currently, a maximum of one rule is supported. Each rule must specify both Match and Strategy.'),
+  }(name='ShardingStrategyConfig', description='The default chunking strategy configuration for the knowledge base. If this parameter and InheritSpaceStrategy are omitted, the existing chunking strategy is retained. Simple strategies and composite strategies that match by content type are supported. Requires PolarRAG 1.0.16 or later.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
   sourceDeleteSyncEnabled?: boolean(name='SourceDeleteSyncEnabled', description='Specifies whether to enable source deletion synchronization.', example='false'),
+  stagingEnabled?: boolean(name='StagingEnabled', description='Specifies whether to enable staging review. After this feature is enabled, newly uploaded and synchronized documents can be retrieved only after they are reviewed and published. An administrator is required. Requires PolarRAG 1.0.15 or later.', example='false'),
+}
+
+model UpdateKnowledgeBaseShrinkRequest {
+  administrators?: string(name='Administrators', description='The JSON string array of PAS administrator account external IDs. The entire list is replaced when this parameter is provided, and the original list is retained when this parameter is omitted. An empty array [] clears explicit administrators without changing the owner of the personal knowledge base. Requires PolarRAG 1.0.13 or later.', example='["alice"]'),
+  description?: string(name='Description', description='The description of the knowledge base.', example='test desc'),
+  inheritSpaceStrategy?: boolean(name='InheritSpaceStrategy', description='Specifies whether to inherit the space chunking strategy. Set this parameter to true to resume inheriting the space chunking strategy. In this case, you cannot specify ShardingStrategyConfig at the same time. If you explicitly set this parameter to false, you must specify ShardingStrategyConfig at the same time. Requires PolarRAG 1.0.16 or later.', example='true'),
+  knowledgeBaseId?: string(name='KnowledgeBaseId', description='The ID of the knowledge base to update. You can obtain the ID from the response of the CreateKnowledgeBase operation.
+
+This parameter is required.', example='pkb-xxxxx'),
+  name?: string(name='Name', description='The name of the knowledge base.', example='testName'),
+  regionId?: string(name='RegionId', description='The region ID.
+
+This parameter is required.', example='cn-beijing'),
+  searchMode?: string(name='SearchMode', description='The search mode. Valid values:
+* balanced: Balanced mode. This is the default value.
+* precise: Precise mode.
+* semantic: Semantic mode.
+* knn: KNN mode.
+* rrf: RRF fusion.', example='balanced'),
+  shardingStrategyConfigShrink?: string(name='ShardingStrategyConfig', description='The default chunking strategy configuration for the knowledge base. If this parameter and InheritSpaceStrategy are omitted, the existing chunking strategy is retained. Simple strategies and composite strategies that match by content type are supported. Requires PolarRAG 1.0.16 or later.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
+  sourceDeleteSyncEnabled?: boolean(name='SourceDeleteSyncEnabled', description='Specifies whether to enable source deletion synchronization.', example='false'),
+  stagingEnabled?: boolean(name='StagingEnabled', description='Specifies whether to enable staging review. After this feature is enabled, newly uploaded and synchronized documents can be retrieved only after they are reviewed and published. An administrator is required. Requires PolarRAG 1.0.15 or later.', example='false'),
 }
 
 model UpdateKnowledgeBaseResponseBody = {
@@ -60107,16 +60268,27 @@ model UpdateKnowledgeBaseResponse = {
 /**
  * @summary Updates a knowledge base.
  *
- * @param request UpdateKnowledgeBaseRequest
+ * @param tmpReq UpdateKnowledgeBaseRequest
  * @param runtime runtime options for this request RuntimeOptions
  * @return UpdateKnowledgeBaseResponse
  */
 @context("updateKnowledgeBaseWithContext")
-async function updateKnowledgeBaseWithOptions(request: UpdateKnowledgeBaseRequest, runtime: $RuntimeOptions): UpdateKnowledgeBaseResponse {
-  request.validate();
+async function updateKnowledgeBaseWithOptions(tmpReq: UpdateKnowledgeBaseRequest, runtime: $RuntimeOptions): UpdateKnowledgeBaseResponse {
+  tmpReq.validate();
+  var request = new UpdateKnowledgeBaseShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!$isNull(tmpReq.shardingStrategyConfig)) {
+    request.shardingStrategyConfigShrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.shardingStrategyConfig, 'ShardingStrategyConfig', 'json');
+  }
   var query = {};
+  if (!$isNull(request.administrators)) {
+    query['Administrators'] = request.administrators;
+  }
   if (!$isNull(request.description)) {
     query['Description'] = request.description;
+  }
+  if (!$isNull(request.inheritSpaceStrategy)) {
+    query['InheritSpaceStrategy'] = request.inheritSpaceStrategy;
   }
   if (!$isNull(request.knowledgeBaseId)) {
     query['KnowledgeBaseId'] = request.knowledgeBaseId;
@@ -60130,8 +60302,14 @@ async function updateKnowledgeBaseWithOptions(request: UpdateKnowledgeBaseReques
   if (!$isNull(request.searchMode)) {
     query['SearchMode'] = request.searchMode;
   }
+  if (!$isNull(request.shardingStrategyConfigShrink)) {
+    query['ShardingStrategyConfig'] = request.shardingStrategyConfigShrink;
+  }
   if (!$isNull(request.sourceDeleteSyncEnabled)) {
     query['SourceDeleteSyncEnabled'] = request.sourceDeleteSyncEnabled;
+  }
+  if (!$isNull(request.stagingEnabled)) {
+    query['StagingEnabled'] = request.stagingEnabled;
   }
   var req = new OpenApiUtil.OpenApiRequest{ 
     query = OpenApiUtil.query(query),
@@ -60178,19 +60356,17 @@ This parameter is required.', example='cn-beijing'),
         maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens per chunk. The value must be a positive integer. This parameter takes effect only when Type is set to hybrid.', example='512'),
         mergePeers?: boolean(name='MergePeers', description='Specifies whether to merge adjacent small chunks under the same heading. This parameter takes effect only when Type is set to hybrid.', example='true'),
       }(name='Parameters', description='The parameters of the default chunking strategy. MaxTokens and MergePeers are supported only when Type is set to hybrid.'),
-      type?: string(name='Type', description='The type of the default chunking strategy. Valid values:
-- hybrid: Splits by document structure and limits the token count.
-- hierarchical: Splits only by document structure.
+      type?: string(name='Type', description='The default chunking strategy type. Valid values: hybrid (chunks by document structure and limits the number of tokens) or hierarchical (chunks only by document structure).
 
 This parameter is required.', example='hybrid'),
-    }(name='DefaultStrategy', description='The default chunking strategy. This strategy is used when no rule is matched.
+    }(name='DefaultStrategy', description='The default chunking strategy. This strategy is used when no rules are matched.
 
 This parameter is required.'),
     rules?: [ 
       {
         match?: {
-          contentType?: string(name='ContentType', description='The content type. Currently, only table is supported, which matches content that is parsed as tables.', example='table'),
-        }(name='Match', description='The rule match condition. Currently, only exact matching by content type for table content is supported.
+          contentType?: string(name='ContentType', description='The content type. Currently, only table is supported, which matches content parsed as tables.', example='table'),
+        }(name='Match', description='The rule matching condition. Currently, only exact match for table content by content type is supported.
 
 This parameter is required.'),
         strategy?: {
@@ -60200,18 +60376,16 @@ This parameter is required.'),
 - on: Forcefully enables Markdown table processing.
 - off: Disables Markdown table processing.', example='auto'),
             maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens per chunk for matched content. The value must be a positive integer. This parameter takes effect only when Type is set to hybrid.', example='512'),
-          }(name='Parameters', description='The chunking strategy parameters of the override rule. MaxTokens takes effect only when Type is set to hybrid. MarkdownTables supports auto, on, or off.'),
-          type?: string(name='Type', description='The chunking strategy type of the override rule. Valid values:
-- hybrid
-- hierarchical
+          }(name='Parameters', description='The chunking strategy parameters for the override rule. MaxTokens takes effect only when Type=hybrid. MarkdownTables supports auto, on, or off.'),
+          type?: string(name='Type', description='The chunking strategy type of the override rule. Valid values: hybrid or hierarchical.
 
 This parameter is required.', example='hierarchical'),
-        }(name='Strategy', description='The chunking strategy to use when the rule is matched.
+        }(name='Strategy', description='The chunking strategy used after a successful match.
 
 This parameter is required.'),
       }
-    ](name='Rules', description='The list of override rules that are matched in order. Currently, a maximum of one exact-match rule with ContentType set to table is supported.'),
-  }(name='ShardingStrategyConfig', description='The file-level chunking strategy configuration. This parameter is required when InheritSpaceStrategy is not set to true.'),
+    ](name='Rules', description='The list of override rules matched in sequence. Currently, up to one exact match rule for ContentType=table is supported.'),
+  }(name='ShardingStrategyConfig', description='The file-level chunking strategy configuration. This parameter is required when InheritSpaceStrategy is not set to true.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
 }
 
 model UpdateKnowledgeBaseFileShardingStrategyShrinkRequest {
@@ -60225,7 +60399,7 @@ This parameter is required.', example='pkb-2zesv6l6a63xsrym'),
   regionId?: string(name='RegionId', description='The ID of the region where the knowledge base resides.
 
 This parameter is required.', example='cn-beijing'),
-  shardingStrategyConfigShrink?: string(name='ShardingStrategyConfig', description='The file-level chunking strategy configuration. This parameter is required when InheritSpaceStrategy is not set to true.'),
+  shardingStrategyConfigShrink?: string(name='ShardingStrategyConfig', description='The file-level chunking strategy configuration. This parameter is required when InheritSpaceStrategy is not set to true.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
 }
 
 model UpdateKnowledgeBaseFileShardingStrategyResponseBody = {
@@ -60299,6 +60473,8 @@ async function updateKnowledgeBaseFileShardingStrategy(request: UpdateKnowledgeB
 
 model UpdateKnowledgeSpaceRequest {
   description?: string(name='Description', description='The description of the knowledge space. The description can be up to 512 characters in length.', example='testDesc'),
+  embeddingDimension?: int32(name='EmbeddingDimension', description='The new vector dimensions. If only the vector dimensions are modified, the current embedding model is retained.', example='1536'),
+  embeddingModel?: string(name='EmbeddingModel', description='The name of the new embedding model for the knowledge base. If omitted, the current model is retained. Changing this value triggers a rebuild of the affected vector indexes.', example='qwen3.7-text-embedding'),
   knowledgeSpaceId?: string(name='KnowledgeSpaceId', description='The unique identifier of the knowledge space.
 
 This parameter is required.', example='pks-xxxxxx'),
@@ -60313,28 +60489,30 @@ This parameter is required.', example='cn-beijing'),
       parameters?: {
         maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens per chunk. The value must be a positive integer.', example='512'),
         mergePeers?: boolean(name='MergePeers', description='Specifies whether to merge adjacent small chunks under the same heading.', example='true'),
-      }(name='Parameters', description='The parameters of the default chunking strategy. MaxTokens and MergePeers take effect only when Type is set to hybrid.'),
-      type?: string(name='Type', description='The type of the default chunking strategy. Valid values: hybrid and hierarchical.', example='hybrid'),
-    }(name='DefaultStrategy', description='The default chunking strategy. This strategy is used when no rules are matched.'),
+      }(name='Parameters', description='The parameters for the default chunking strategy. MaxTokens and MergePeers can be specified only when Type is set to hybrid.'),
+      type?: string(name='Type', description='The type of the default chunking strategy. Required when DefaultStrategy is specified. Valid values: hybrid or hierarchical.', example='hybrid'),
+    }(name='DefaultStrategy', description='The default chunking strategy. Required when ShardingStrategyConfig is specified. This strategy is used when no rules are matched.'),
     rules?: [ 
       {
         match?: {
-          contentType?: string(name='ContentType', description='The content type. Currently, only table is supported.', example='table'),
-        }(name='Match', description='The match conditions of the rule. Currently, only exact match for table content by content type is supported.'),
+          contentType?: string(name='ContentType', description='The content type. Required when Match is specified. Currently, only table is supported.', example='table'),
+        }(name='Match', description='The match condition for the rule. Required when a rule is specified. Matches table content by exact match on content type.'),
         strategy?: {
           parameters?: {
             markdownTables?: string(name='MarkdownTables', description='The processing mode for Markdown tables. Valid values: auto, on, and off.', example='auto'),
             maxTokens?: int32(name='MaxTokens', description='The maximum number of tokens per chunk for the matched content. The value must be a positive integer.', example='512'),
-          }(name='Parameters', description='The chunking strategy parameters for the override rule. MaxTokens takes effect only when Type is set to hybrid. MarkdownTables supports auto, on, or off.'),
-          type?: string(name='Type', description='The type of the chunking strategy used after a rule is matched. Valid values: hybrid and hierarchical.', example='hierarchical'),
-        }(name='Strategy', description='The chunking strategy used after a successful match.'),
+          }(name='Parameters', description='The chunking strategy parameters for the override rule. MaxTokens can be specified only when Type is set to hybrid. MarkdownTables supports auto, on, or off.'),
+          type?: string(name='Type', description='The type of the chunking strategy for the rule. Required when Strategy is specified. Valid values: hybrid or hierarchical.', example='hierarchical'),
+        }(name='Strategy', description='The chunking strategy for the rule. Required when a rule is specified. This strategy is used after a successful match.'),
       }
-    ](name='Rules', description='The list of override rules matched in sequence. Currently, a maximum of one exact match rule with ContentType set to table is supported.'),
-  }(name='ShardingStrategyConfig', description='The default chunking strategy configuration for the knowledge space. Simple strategies and composite strategies matched by content type are supported.'),
+    ](name='Rules', description='The list of optional override rules. Currently, a maximum of one rule is supported. Each rule must specify both Match and Strategy.'),
+  }(name='ShardingStrategyConfig', description='The default chunking strategy configuration for the knowledge base. If omitted, the existing chunking strategy is retained. Supports simple strategies and composite strategies matched by content type.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
 }
 
 model UpdateKnowledgeSpaceShrinkRequest {
   description?: string(name='Description', description='The description of the knowledge space. The description can be up to 512 characters in length.', example='testDesc'),
+  embeddingDimension?: int32(name='EmbeddingDimension', description='The new vector dimensions. If only the vector dimensions are modified, the current embedding model is retained.', example='1536'),
+  embeddingModel?: string(name='EmbeddingModel', description='The name of the new embedding model for the knowledge base. If omitted, the current model is retained. Changing this value triggers a rebuild of the affected vector indexes.', example='qwen3.7-text-embedding'),
   knowledgeSpaceId?: string(name='KnowledgeSpaceId', description='The unique identifier of the knowledge space.
 
 This parameter is required.', example='pks-xxxxxx'),
@@ -60344,7 +60522,7 @@ This parameter is required.', example='pks-xxxxxx'),
 
 This parameter is required.', example='cn-beijing'),
   rerankModel?: string(name='RerankModel', description='The name of the reranking model.', example='qwen3-rerank'),
-  shardingStrategyConfigShrink?: string(name='ShardingStrategyConfig', description='The default chunking strategy configuration for the knowledge space. Simple strategies and composite strategies matched by content type are supported.'),
+  shardingStrategyConfigShrink?: string(name='ShardingStrategyConfig', description='The default chunking strategy configuration for the knowledge base. If omitted, the existing chunking strategy is retained. Supports simple strategies and composite strategies matched by content type.', example='{"DefaultStrategy":{"Type":"hybrid"}}'),
 }
 
 model UpdateKnowledgeSpaceResponseBody = {
@@ -60377,6 +60555,12 @@ async function updateKnowledgeSpaceWithOptions(tmpReq: UpdateKnowledgeSpaceReque
   var query = {};
   if (!$isNull(request.description)) {
     query['Description'] = request.description;
+  }
+  if (!$isNull(request.embeddingDimension)) {
+    query['EmbeddingDimension'] = request.embeddingDimension;
+  }
+  if (!$isNull(request.embeddingModel)) {
+    query['EmbeddingModel'] = request.embeddingModel;
   }
   if (!$isNull(request.knowledgeSpaceId)) {
     query['KnowledgeSpaceId'] = request.knowledgeSpaceId;
