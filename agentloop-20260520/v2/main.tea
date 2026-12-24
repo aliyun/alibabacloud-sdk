@@ -139,24 +139,25 @@ model Evaluator {
 }
 
 model ExperimentConfig {
-  endpointConnectorId?: string(name='endpointConnectorId', description='The endpoint connector ID, which is required in user or agent mode.'),
-  label?: string(name='label', description='The experiment label (A, B, C, D, or E).', example='A'),
-  modelName?: string(name='modelName', description='The model name, which can be set to agent for agent scenarios.', example='qwen-max'),
+  endpointConnectorId?: string(name='endpointConnectorId', description='The ID of the endpoint connector. This parameter is required when the mode is set to user or agent.', example='otv-odezh-1x1h75w7330v19783f2n4ootvro96751'),
+  label?: string(name='label', description='The experiment label (A/B/C/D/E).', example='A'),
+  modelName?: string(name='modelName', description='The model name. Set this parameter to agent for agent scenarios.', example='qwen-max'),
   modelParameters?: ModelParameters(name='modelParameters', description='The model parameters.'),
   modelProvider?: string(name='modelProvider', description='The model provider. Valid values: dashscope (default), user, and agent.', example='dashscope'),
   name?: string(name='name', description='The experiment name.', example='baseline'),
   promptTemplate?: [
     PromptTemplateItem
-  ](name='promptTemplate', description='The prompt message template, which supports {{variable name}} placeholders.', example='[{"role":"user","content":"Please answer: {{question}}"}]'),
-  requestBodyTemplate?: string(name='requestBodyTemplate', description='The agent request body template, which is required in agent mode and supports {{variable name}} placeholders.', example='{"input":"{{question}}"}'),
-  requestHeaderTemplate?: string(name='requestHeaderTemplate', description='The agent request header template, which is optional in agent mode and supports {{variable name}} placeholders.', example='{"Content-Type: application/json" }'),
-  requestMethod?: string(name='requestMethod', description='The agent request method. Valid values: POST (default) and GET.', example='POST'),
+  ](name='promptTemplate', description='The prompt message template. This template supports the {{variable name}} placeholder.', example='[{"role":"user","content":"Please answer: {{question}}"}]'),
+  requestBodyTemplate?: string(name='requestBodyTemplate', description='The request body template for the agent. This parameter is required in agent mode and supports the {{variable name}} placeholder.', example='{"input":"{{question}}"}'),
+  requestHeaderTemplate?: string(name='requestHeaderTemplate', description='The request header template for the agent. This parameter is optional in agent mode and supports the {{variable name}} placeholder.', example='{"Content-Type: application/json" }'),
+  requestMethod?: string(name='requestMethod', description='The request method for the agent. Valid values: POST (default) and GET.', example='POST'),
 }
 
 model ExperimentPlanData {
   config?: map[string]any(name='config', description='The experiment-level common configuration. The experiment record returns the configuration snapshot captured when the execution was created.', example='{"evaluation":{"scoringCount":3}}'),
   createdAt?: long(name='createdAt', description='The creation time. The value is a millisecond timestamp.', example='1767225600000'),
   datasetId?: string(name='datasetId', description='The ID of the associated dataset.', example='dataset-123456'),
+  datasetVersion?: string(name='datasetVersion', description='The dataset historical version number.', example='v1'),
   description?: string(name='description', description='The description.', example='Customer service Q&A offline evaluation plan'),
   experimentCount?: int32(name='experimentCount', description='The number of experiment executions under the plan.', example='3'),
   experimentType?: string(name='experimentType', description='The experiment type. Valid values: offline (offline experiment) and online (online experiment).', example='offline'),
@@ -175,6 +176,7 @@ model ExperimentRecord {
   dataSourceType?: string(name='dataSourceType', description='The data source type. Valid values: simple, dataset-full, and dataset-partial.', example='dataset-full'),
   datasetId?: string(name='datasetId', description='The dataset ID.', example='dataset-123456'),
   datasetProject?: string(name='datasetProject', description='The Simple Log Service (SLS) project where the dataset is located.', example='agentspace-project'),
+  datasetVersion?: string(name='datasetVersion', description='The dataset historical version number.', example='v1'),
   errorMessage?: string(name='errorMessage', description='The error message.', example='Model invocation timeout'),
   evaluationTaskId?: string(name='evaluationTaskId', description='The ID of the associated evaluation task.', example='eval-task-6bec93bfa03740dd86ce2bf1496e65fb'),
   evaluators?: [
@@ -1627,6 +1629,7 @@ async function createEvaluatorSkill(name: string, request: CreateEvaluatorSkillR
 model CreateExperimentPlanRequest {
   config?: map[string]any(name='config', description='The experiment-level general configuration. The evaluation.scoringCount parameter specifies the number of evaluation times for each data entry. Valid values: 1, 3, and 5. Default value: 1. When you update the configuration, omit the config parameter to retain the original value, or pass an empty object to reset to the default settings.', example='{"evaluation":{"scoringCount":3}}'),
   datasetId?: string(name='datasetId', description='The ID of the associated dataset. If this parameter is not specified, the execution phase is processed in simple mode.', example='rca_benckmark_eval'),
+  datasetVersion?: string(name='datasetVersion', description='Optional. If missing or blank, the current real-time data is used.', example='v1'),
   description?: string(name='description', description='The description of the experiment plan.', example='rca_benchmark_eval_experiment offline experiment'),
   evaluators?: [
     Evaluator
@@ -1680,6 +1683,9 @@ async function createExperimentPlanWithOptions(agentSpace: string, request: Crea
   }
   if (!$isNull(request.datasetId)) {
     body['datasetId'] = request.datasetId;
+  }
+  if (!$isNull(request.datasetVersion)) {
+    body['datasetVersion'] = request.datasetVersion;
   }
   if (!$isNull(request.description)) {
     body['description'] = request.description;
@@ -4720,6 +4726,7 @@ model GetExperimentPlanResponseBody = {
   config?: map[string]any(name='config', description='The experiment-level common configuration. The evaluation.scoringCount field indicates the number of evaluations per data item.', example='{"evaluation":{"scoringCount":3}}'),
   createdAt?: long(name='createdAt', description='The creation time. The value is a UNIX timestamp in milliseconds.', example='1782816000000'),
   datasetId?: string(name='datasetId', description='The ID of the associated dataset.', example='arms_customer_agent_level1'),
+  datasetVersion?: string(name='datasetVersion', description='The historical version number of the dataset.', example='v1'),
   description?: string(name='description', description='The description.', example='Compare the checkout agent baseline with the optimized version'),
   evaluators?: [
     Evaluator
@@ -9792,6 +9799,7 @@ model UpdateExperimentPlanRequest {
   config?: map[string]any(name='config', description='The experiment-level common configuration. evaluation.scoringCount specifies the number of evaluations per data entry. Valid values: 1, 3, and 5. Default value: 1. If config is omitted during an update, the original value is retained. If an empty object is passed, the default settings are restored.', example='{"evaluation":{"scoringCount":3}}'),
   datasetId?: string(name='datasetId', description='The ID of the associated dataset.', example='rca_benckmark_eval'),
   datasetProject?: string(name='datasetProject', description='Optional.', example='agentspace-project'),
+  datasetVersion?: string(name='datasetVersion', description='Optional. If omitted, the original value is retained. If an empty string or an explicit null is specified, the system reverts to the current real-time data.', example='v1'),
   description?: string(name='description', description='The description.', example='rca_benchmark_eval_experiment offline experiment'),
   evaluators?: [
     Evaluator
@@ -9842,6 +9850,9 @@ async function updateExperimentPlanWithOptions(agentSpace: string, planId: strin
   }
   if (!$isNull(request.datasetProject)) {
     body['datasetProject'] = request.datasetProject;
+  }
+  if (!$isNull(request.datasetVersion)) {
+    body['datasetVersion'] = request.datasetVersion;
   }
   if (!$isNull(request.description)) {
     body['description'] = request.description;
