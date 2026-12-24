@@ -32,50 +32,50 @@ function getEndpoint(productId: string, regionId: string, endpointRule: string, 
 
 model MedicalAgentChatRequest {
   communication?: {
-    appId?: string(name='appId', description='Conditionally required. You can omit this parameter if the credential is bound to a fixed application. If you specify this parameter, the value must match the bound value. This parameter is required if the credential is not bound to an application. If the credential restricts available applications, specify an authorized application ID. Otherwise, you can customize the name. The value must be a non-empty string up to 256 UTF-16 code units in length. It cannot contain leading or trailing whitespace characters or control characters.', example='my-app'),
-    appScene?: string(name='appScene', description='Optional string. If omitted, no default value is added and the parameter is passed as is. It is not used for authentication.', example='medical-qa'),
-    historyOwner?: string(name='historyOwner', description='Required. GATEWAY indicates that the service manages the history. CLIENT indicates that you provide the history. Ensure session persistence by keeping the value consistent within the same session.
+    appId?: string(name='appId', description='The business application ID, such as my-app. This parameter is required for standard OpenAPI calls. You can omit it only when the service provider has configured a fixed application binding and allows omission. The value must comply with the binding and authorization. This value is not issued by the activation API.', example='my-app'),
+    appScene?: string(name='appScene', description='The optional business scenario tag.', example='medical-qa'),
+    historyOwner?: string(name='historyOwner', description='Required for each request. Valid values: CLIENT and GATEWAY. When using medical_report, we recommend using a new sessionId and specifying CLIENT to pass only the current question and PDF. For follow-up conversations in med_qa, the history owner must remain unchanged.
 
 This parameter is required.', example='GATEWAY'),
-    requestId?: string(name='requestId', description='Required. Use the same value as the X-Request-Id request header. The value must be 1 to 128 characters in length and can contain only letters, digits, periods, underscores, and hyphens. Colons are not allowed. The value cannot start with gw-ingress-.
+    requestId?: string(name='requestId', description='The business request ID for each request. The value must match the regular expression [A-Za-z0-9._-]{1,128} and cannot start with gw-ingress-. If X-Request-Id is also passed, it must be consistent with the body. For troubleshooting, refer to the x-acs-request-id response header.
 
 This parameter is required.', example='med-agent-text-001'),
-    sessionId?: string(name='sessionId', description='Required. Generate the value for the first call and reuse it for subsequent calls in the same session. The value must be 1 to 128 characters in length and can contain only letters, digits, periods, underscores, and hyphens. Colons are not allowed.
+    sessionId?: string(name='sessionId', description='The session ID. The value must match the regular expression [A-Za-z0-9._-]{1,128}. For follow-up conversations, keep the account, application, user ID (communication.userInfo.userId), and session ID consistent. For anonymous calls, assign different session IDs to different end users.
 
 This parameter is required.', example='med-agent-text-001-session'),
     userInfo?: {
-      deviceId?: string(name='deviceId', description='Optional string. The value can be up to 256 UTF-16 code units in length. For media requests, the value must be non-empty and cannot contain control characters.', example='device-001'),
-      userId?: string(name='userId', description='Optional. The value must be a non-empty string up to 256 UTF-16 code units in length. It cannot contain leading or trailing whitespace characters or control characters.', example='user-001'),
-      userIp?: string(name='userIp', description='Optional string. If omitted, no default value is added.', example='192.0.2.10'),
-      userName?: string(name='userName', description='Optional string. If omitted, no default value is added.', example='Sample user'),
-    }(name='userInfo', description='Optional object. If omitted, the user identity remains anonymous. If explicitly provided, it is validated against the credential rules.'),
-  }(name='communication', description='Required. Specify requestId, sessionId, and historyOwner. If the credential is not bound to a fixed application, you must also specify appId.
+      deviceId?: string(name='deviceId', description='The device ID on the customer side.', example='device-001'),
+      userId?: string(name='userId', description='The business user ID in the customer application.', example='user-001'),
+      userIp?: string(name='userIp', description='The user IP address declared by the customer.', example='192.0.2.10'),
+      userName?: string(name='userName', description='The username on the customer side.', example='Sample user'),
+    }(name='userInfo', description='The business user and device information provided by the customer.'),
+  }(name='communication', description='The correlation ID, session ID, and application identity information for the current request.
 
 This parameter is required.'),
   data?: {
     messages?: [ 
       {
-        content?: any(name='content', description='Required. For medical Q&A, you can specify a text or image-text content block. For report interpretation, use an array and provide both a non-empty text block and a file block with type set to file_url. Specify the PDF URL in fileUrl.url.
+        content?: any(name='content', description='The text or image-text content block. For medical Q&A, you can pass text or image-text content blocks. For report interpretation, you must pass an array of content blocks that includes both non-empty text and at least one file_url. Images are not supported.
 
 This parameter is required.', example='What does the hemoglobin item in the physical examination report mean?'),
-        role?: string(name='role', description='Required. Set to user for the current message. For historical messages, set to user or assistant in conversational order.
+        role?: string(name='role', description='The sender of the message.
 
 This parameter is required.', example='user'),
       }
-    ](name='messages', description='Required. Provide a non-empty array of messages in conversational order. Each item must include role and content. The last message must be the user message for the current turn.
+    ](name='messages', description='The list of messages arranged in conversation order.
 
 This parameter is required.'),
-  }(name='data', description='Required. Pass an object that contains messages.
+  }(name='data', description='The business data that carries the messages for the current request.
 
 This parameter is required.'),
   params?: {
-    deepthink?: string(name='deepthink', description='Optional. For medical Q&A that supports deep thinking, set to the string "true" to enable it or "false" to disable it.', example='false'),
-    directAgent?: string(name='directAgent', description='Required. Set to med_qa for medical Q&A. Set to medical_report for physical examination report interpretation. You must have activated this capability and submitted a text question and a PDF file in the current turn.
+    deepthink?: string(name='deepthink', description='The deep thinking switch. The value is a string.', example='false'),
+    directAgent?: string(name='directAgent', description='Required. The type of medical service. Set to med_qa for medical Q&A, and medical_report for single-turn PDF health report interpretation.
 
 This parameter is required.', example='med_qa'),
-    outputAudio?: boolean(name='outputAudio', description='Optional. After you activate voice output, set to true to read the response aloud. Set to false or omit this parameter to skip audio requests.'),
-    responseStreaming?: boolean(name='responseStreaming', description='Explicitly specify a JSON Boolean value. Set to false to return a complete JSON response or true to return an SSE stream. If omitted, the service returns an SSE stream if the received Accept header includes text/event-stream or X-DashScope-SSE is set to enable. Otherwise, it returns a complete JSON response.', example='false'),
-  }(name='params', description='Required. Specify directAgent. Explicitly specify the Boolean value for responseStreaming.
+    outputAudio?: boolean(name='outputAudio', description='The HTTP audio output switch.'),
+    responseStreaming?: boolean(name='responseStreaming', description='Specifies whether to return an SSE stream. A value of true selects SSE, and false selects complete JSON. Explicit values take precedence. If omitted, you can select SSE by using the Accept: text/event-stream header. We recommend that you explicitly specify this parameter.', example='false'),
+  }(name='params', description='The medical service parameters.
 
 This parameter is required.'),
 }
@@ -150,12 +150,108 @@ model MedicalAgentChatResponse = {
  * @summary Sends a query to the Qwen medical agent and retrieves the response.
  *
  * @description ## Request description
- * - This operation is designed for the Qwen health agent and supports medical and health Q&A and physical examination report interpretation. It uses Alibaba Cloud OpenAPI for authentication, and both requests and responses are in JSON format.
- * - Before calling this operation, activate the Qwen health service through `QwenB2BMed / OpenService`.
- * ## Key parameter guidelines
- * - **Direct access to the medical agent**: `params.directAgent` is required. Valid values: `med_qa` for medical Q&A, and `medical_report` for physical examination report interpretation (supports image and PDF input) for accounts with authorization.
- * - **Streaming and deep thinking**: Set `params.responseStreaming` to `true` to enable Server-Sent Events (SSE) streaming responses (which end with a `complete` or `error` event). Use `params.deepthink` to control deep thinking.
- * - **Session and identity**: Specify the business application ID in `communication.appId`. `communication.historyOwner` supports `CLIENT` or `GATEWAY`. The Qwen service stores historical session information only when it is set to `GATEWAY`. Ensure the `communication.requestId` is unique for each request to facilitate troubleshooting.
+ * - This operation is designed for the Qwen Health agent and uses Alibaba Cloud OpenAPI authentication. Before calling this operation, you must activate the Qwen Health service through QwenB2BMed/OpenService.
+ * - Non-streaming mode (responseStreaming: false) returns a complete JSON response, while streaming mode (responseStreaming: true) returns a Server-Sent Events (SSE) stream. Extended capabilities such as params.outputAudio are available only when activated for your account.
+ * ## Medical scenario selection (params.directAgent)
+ * - **med_qa (Medical Q&A)**: Supports plain text or image-text messages, multi-turn conversations, and the optional deepthink feature based on your authorization.
+ * - **medical_report (Single-turn PDF health report interpretation)**: **Supports only single-turn PDF interpretation**. Use a **new sessionId** and submit only one user message. The content array must contain both a non-empty text block and at least one file_url block. The fileUrl object must contain only the url field, which specifies a URL ending with .pdf that is accessible during service processing and can include signature parameters. **Images, historical messages, or requests with only files and no questions are not supported. The deepthink parameter is ignored.**
+ * ## Minimum request and independent response examples
+ * > Note: The automatic examples in the portal aggregate fields for various scenarios. Follow the examples below. When audio output is enabled, non-streaming responses may contain both audioFrames and a top-level error. For streaming responses, if an audio frame with type="error" is received, treat the audio stream as failed. The example links use fictitious data.
+ * Plain text request for medical Q&A (med_qa):
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-qa-001", "sessionId": "med-qa-session-001", "historyOwner": "GATEWAY" },
+ *   "data": { "messages": [{ "role": "user", "content": "What is the normal resting heart rate for adults?" }] },
+ *   "params": { "directAgent": "med_qa", "responseStreaming": false }
+ * }
+ * ```
+ * Single-turn PDF report interpretation request (medical_report. We recommend using a new sessionId with CLIENT and no history):
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-report-001", "sessionId": "med-report-session-001", "historyOwner": "CLIENT" },
+ *   "data": {
+ *     "messages": [{
+ *       "role": "user",
+ *       "content": [
+ *         { "type": "text", "text": "Please help me interpret the abnormal indicators in this health report." },
+ *         { "type": "file_url", "fileUrl": { "url": "https://example.com/medical-report.pdf" } }
+ *       ]
+ *     }]
+ *   },
+ *   "params": { "directAgent": "medical_report", "responseStreaming": false }
+ * }
+ * ```
+ * Successful non-streaming response (med_qa, HTTP 200):
+ * ```json
+ * {
+ *   "communication": { "requestId": "med-qa-001", "sessionId": "med-qa-session-001", "responseId": 0 },
+ *   "data": {
+ *     "messages": [
+ *       { "mimeType": "multi_load/iframe", "status": "complete", "content": "The normal resting heart rate for adults is typically 60 to 100 beats per minute.", "metaData": { "multiLoad": [] } }
+ *     ]
+ *   }
+ * }
+ * ```
+ * Successful message snippet for report interpretation (the final frame of data.messages[] for medical_report. The placeholder corresponds to the card sourceSeq. Use content.display_list[].cdn_url to open the HTML report and preview_image_url to display the preview image. The three inner keys retain underscores):
+ * ```json
+ * {
+ *   "mimeType": "multi_load/iframe",
+ *   "status": "complete",
+ *   "content": "The test report has been generated. [(claw_report_1)]",
+ *   "metaData": {
+ *     "multiLoad": [
+ *       {
+ *         "type": "claw_report",
+ *         "sourceSeq": "claw_report_1",
+ *         "content": {
+ *           "display_list": [
+ *             {
+ *               "cdn_url": "https://cdn.example.com/report.html",
+ *               "preview_image_url": "https://cdn.example.com/preview.png"
+ *             }
+ *           ]
+ *         }
+ *       }
+ *     ]
+ *   }
+ * }
+ * ```
+ * SSE streaming response (use only the new snapshot to overwrite the same body):
+ * ```text
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"The normal resting heart rate for adults"}]}}
+ * event: complete
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"complete","content":"The normal resting heart rate for adults is typically 60 to 100 beats per minute."}]}}
+ * ```
+ * Failed response (such as HTTP 400):
+ * ```json
+ * {
+ *   "error": { "code": "INVALID_REQUEST_ERROR", "message": "params.directAgent is required", "requestId": "med-qa-001" }
+ * }
+ * ```
+ * ## Conversation history, report cards, and content block rules
+ * - **Conversation history (applies only to med_qa. medical_report is a single-turn call)**:
+ *   - **CLIENT**: The client maintains the conversation context. Submit the most recent N complete user/assistant Q&A pairs in chronological order in data.messages, and append the current user message (which is not counted in the history turns. assistant messages contain only plain text). The upper limit is subject to the current application configuration. If the limit is exceeded, remove the earliest complete Q&A pair.
+ *   - **GATEWAY**: Submit only one user message for the current turn. The server manages and selects the most recent history based on the configuration. For follow-up conversations, keep historyOwner unchanged (switching it returns 409). Send requests serially for the same session.
+ * - **Report card output**: The placeholder in the medical_report body (such as [(claw_report_1)]) corresponds to the claw_report card with the same sourceSeq in the final frame metaData.multiLoad[]. Retain the final frame, and display the HTML report by using content.display_list[].cdn_url and the PNG preview by using preview_image_url.
+ * - **Streaming and audio**: The SSE body is typically a cumulative snapshot. Use only the new snapshot to overwrite the same body. Retain the displayed body when encountering progress, cards, audio, or empty completion events. Do not use messages[].status to determine completion. You must process the event: complete data before ending the stream. If event: error is received, treat it as a failure immediately.
+ * - **Content block fields**:
+ * | Field | Type | Applicable scenario | Description |
+ * | --- | --- | --- | --- |
+ * | content[].type | String | Required when content blocks are used | Set to text for text, image_url for images (only for med_qa), and file_url for PDFs (only for medical_report). |
+ * | content[].text | String | Required when type=text | The text question. For medical_report, both non-empty text and file_url must be included. |
+ * | content[].imageUrl | String / Object | Required when type=image_url | An HTTPS image URL or Base64 data URL accessible by the service. You can also pass {"url": "..."}. |
+ * | content[].fileUrl | Object | Required when type=file_url | Contains only the url field. Specify a .pdf link accessible during service processing. |
+ * ## Error code reference
+ * Determine business failures based on error.code instead of matching the text in error.message. For Alibaba Cloud POP faults, check Code, Message, and the x-acs-request-id response header.
+ * | HTTP status | Error code | Description and troubleshooting suggestions |
+ * | --- | --- | --- |
+ * | 400, 404, 413 | INVALID_REQUEST_ERROR | Check the field types, params.directAgent, request ID, and image/PDF formats and paths. If the body or media is too large, reduce the size before you commit. |
+ * | 401 | AUTHENTICATION_ERROR | Authentication failed. Check your Alibaba Cloud AccessKey ID/AccessKey secret or STS credentials, request signature, UNIX timestamp, and nonce. |
+ * | 403 | PERMISSION_ERROR | Check the service activation status, appId, med_qa/medical_report authorization, and session ownership. Make sure that the account is not disabled. |
+ * | 403 | INVALID_REQUEST_ERROR | Check for missing or out-of-bounds parameters and content security moderation results. Correct the issues before resending. |
+ * | 409 | INVALID_REQUEST_ERROR | Wait for the in-flight request of the same session to complete. Check historyOwner (which cannot be switched) and duplicate commit situations. |
+ * | 429 | QUOTA_EXCEED_ERROR | Throttling or quota limit is triggered. Reduce the rate or concurrent requests, or check your quota. |
+ * | 429, 500, 504 | SERVER_ERROR | The service is temporarily not active, processing failed, or a timeout occurred. Record communication.requestId and x-acs-request-id, confirm the status of the original request, rewind, and perform a backoff retry. If Retry-After is present, wait for the specified number of seconds. |
  *
  * @param request MedicalAgentChatRequest
  * @param headers map
@@ -210,12 +306,108 @@ async function medicalAgentChatWithSSE(request: MedicalAgentChatRequest, headers
  * @summary Sends a query to the Qwen medical agent and retrieves the response.
  *
  * @description ## Request description
- * - This operation is designed for the Qwen health agent and supports medical and health Q&A and physical examination report interpretation. It uses Alibaba Cloud OpenAPI for authentication, and both requests and responses are in JSON format.
- * - Before calling this operation, activate the Qwen health service through `QwenB2BMed / OpenService`.
- * ## Key parameter guidelines
- * - **Direct access to the medical agent**: `params.directAgent` is required. Valid values: `med_qa` for medical Q&A, and `medical_report` for physical examination report interpretation (supports image and PDF input) for accounts with authorization.
- * - **Streaming and deep thinking**: Set `params.responseStreaming` to `true` to enable Server-Sent Events (SSE) streaming responses (which end with a `complete` or `error` event). Use `params.deepthink` to control deep thinking.
- * - **Session and identity**: Specify the business application ID in `communication.appId`. `communication.historyOwner` supports `CLIENT` or `GATEWAY`. The Qwen service stores historical session information only when it is set to `GATEWAY`. Ensure the `communication.requestId` is unique for each request to facilitate troubleshooting.
+ * - This operation is designed for the Qwen Health agent and uses Alibaba Cloud OpenAPI authentication. Before calling this operation, you must activate the Qwen Health service through QwenB2BMed/OpenService.
+ * - Non-streaming mode (responseStreaming: false) returns a complete JSON response, while streaming mode (responseStreaming: true) returns a Server-Sent Events (SSE) stream. Extended capabilities such as params.outputAudio are available only when activated for your account.
+ * ## Medical scenario selection (params.directAgent)
+ * - **med_qa (Medical Q&A)**: Supports plain text or image-text messages, multi-turn conversations, and the optional deepthink feature based on your authorization.
+ * - **medical_report (Single-turn PDF health report interpretation)**: **Supports only single-turn PDF interpretation**. Use a **new sessionId** and submit only one user message. The content array must contain both a non-empty text block and at least one file_url block. The fileUrl object must contain only the url field, which specifies a URL ending with .pdf that is accessible during service processing and can include signature parameters. **Images, historical messages, or requests with only files and no questions are not supported. The deepthink parameter is ignored.**
+ * ## Minimum request and independent response examples
+ * > Note: The automatic examples in the portal aggregate fields for various scenarios. Follow the examples below. When audio output is enabled, non-streaming responses may contain both audioFrames and a top-level error. For streaming responses, if an audio frame with type="error" is received, treat the audio stream as failed. The example links use fictitious data.
+ * Plain text request for medical Q&A (med_qa):
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-qa-001", "sessionId": "med-qa-session-001", "historyOwner": "GATEWAY" },
+ *   "data": { "messages": [{ "role": "user", "content": "What is the normal resting heart rate for adults?" }] },
+ *   "params": { "directAgent": "med_qa", "responseStreaming": false }
+ * }
+ * ```
+ * Single-turn PDF report interpretation request (medical_report. We recommend using a new sessionId with CLIENT and no history):
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-report-001", "sessionId": "med-report-session-001", "historyOwner": "CLIENT" },
+ *   "data": {
+ *     "messages": [{
+ *       "role": "user",
+ *       "content": [
+ *         { "type": "text", "text": "Please help me interpret the abnormal indicators in this health report." },
+ *         { "type": "file_url", "fileUrl": { "url": "https://example.com/medical-report.pdf" } }
+ *       ]
+ *     }]
+ *   },
+ *   "params": { "directAgent": "medical_report", "responseStreaming": false }
+ * }
+ * ```
+ * Successful non-streaming response (med_qa, HTTP 200):
+ * ```json
+ * {
+ *   "communication": { "requestId": "med-qa-001", "sessionId": "med-qa-session-001", "responseId": 0 },
+ *   "data": {
+ *     "messages": [
+ *       { "mimeType": "multi_load/iframe", "status": "complete", "content": "The normal resting heart rate for adults is typically 60 to 100 beats per minute.", "metaData": { "multiLoad": [] } }
+ *     ]
+ *   }
+ * }
+ * ```
+ * Successful message snippet for report interpretation (the final frame of data.messages[] for medical_report. The placeholder corresponds to the card sourceSeq. Use content.display_list[].cdn_url to open the HTML report and preview_image_url to display the preview image. The three inner keys retain underscores):
+ * ```json
+ * {
+ *   "mimeType": "multi_load/iframe",
+ *   "status": "complete",
+ *   "content": "The test report has been generated. [(claw_report_1)]",
+ *   "metaData": {
+ *     "multiLoad": [
+ *       {
+ *         "type": "claw_report",
+ *         "sourceSeq": "claw_report_1",
+ *         "content": {
+ *           "display_list": [
+ *             {
+ *               "cdn_url": "https://cdn.example.com/report.html",
+ *               "preview_image_url": "https://cdn.example.com/preview.png"
+ *             }
+ *           ]
+ *         }
+ *       }
+ *     ]
+ *   }
+ * }
+ * ```
+ * SSE streaming response (use only the new snapshot to overwrite the same body):
+ * ```text
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"The normal resting heart rate for adults"}]}}
+ * event: complete
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"complete","content":"The normal resting heart rate for adults is typically 60 to 100 beats per minute."}]}}
+ * ```
+ * Failed response (such as HTTP 400):
+ * ```json
+ * {
+ *   "error": { "code": "INVALID_REQUEST_ERROR", "message": "params.directAgent is required", "requestId": "med-qa-001" }
+ * }
+ * ```
+ * ## Conversation history, report cards, and content block rules
+ * - **Conversation history (applies only to med_qa. medical_report is a single-turn call)**:
+ *   - **CLIENT**: The client maintains the conversation context. Submit the most recent N complete user/assistant Q&A pairs in chronological order in data.messages, and append the current user message (which is not counted in the history turns. assistant messages contain only plain text). The upper limit is subject to the current application configuration. If the limit is exceeded, remove the earliest complete Q&A pair.
+ *   - **GATEWAY**: Submit only one user message for the current turn. The server manages and selects the most recent history based on the configuration. For follow-up conversations, keep historyOwner unchanged (switching it returns 409). Send requests serially for the same session.
+ * - **Report card output**: The placeholder in the medical_report body (such as [(claw_report_1)]) corresponds to the claw_report card with the same sourceSeq in the final frame metaData.multiLoad[]. Retain the final frame, and display the HTML report by using content.display_list[].cdn_url and the PNG preview by using preview_image_url.
+ * - **Streaming and audio**: The SSE body is typically a cumulative snapshot. Use only the new snapshot to overwrite the same body. Retain the displayed body when encountering progress, cards, audio, or empty completion events. Do not use messages[].status to determine completion. You must process the event: complete data before ending the stream. If event: error is received, treat it as a failure immediately.
+ * - **Content block fields**:
+ * | Field | Type | Applicable scenario | Description |
+ * | --- | --- | --- | --- |
+ * | content[].type | String | Required when content blocks are used | Set to text for text, image_url for images (only for med_qa), and file_url for PDFs (only for medical_report). |
+ * | content[].text | String | Required when type=text | The text question. For medical_report, both non-empty text and file_url must be included. |
+ * | content[].imageUrl | String / Object | Required when type=image_url | An HTTPS image URL or Base64 data URL accessible by the service. You can also pass {"url": "..."}. |
+ * | content[].fileUrl | Object | Required when type=file_url | Contains only the url field. Specify a .pdf link accessible during service processing. |
+ * ## Error code reference
+ * Determine business failures based on error.code instead of matching the text in error.message. For Alibaba Cloud POP faults, check Code, Message, and the x-acs-request-id response header.
+ * | HTTP status | Error code | Description and troubleshooting suggestions |
+ * | --- | --- | --- |
+ * | 400, 404, 413 | INVALID_REQUEST_ERROR | Check the field types, params.directAgent, request ID, and image/PDF formats and paths. If the body or media is too large, reduce the size before you commit. |
+ * | 401 | AUTHENTICATION_ERROR | Authentication failed. Check your Alibaba Cloud AccessKey ID/AccessKey secret or STS credentials, request signature, UNIX timestamp, and nonce. |
+ * | 403 | PERMISSION_ERROR | Check the service activation status, appId, med_qa/medical_report authorization, and session ownership. Make sure that the account is not disabled. |
+ * | 403 | INVALID_REQUEST_ERROR | Check for missing or out-of-bounds parameters and content security moderation results. Correct the issues before resending. |
+ * | 409 | INVALID_REQUEST_ERROR | Wait for the in-flight request of the same session to complete. Check historyOwner (which cannot be switched) and duplicate commit situations. |
+ * | 429 | QUOTA_EXCEED_ERROR | Throttling or quota limit is triggered. Reduce the rate or concurrent requests, or check your quota. |
+ * | 429, 500, 504 | SERVER_ERROR | The service is temporarily not active, processing failed, or a timeout occurred. Record communication.requestId and x-acs-request-id, confirm the status of the original request, rewind, and perform a backoff retry. If Retry-After is present, wait for the specified number of seconds. |
  *
  * @param request MedicalAgentChatRequest
  * @param headers map
@@ -258,12 +450,108 @@ async function medicalAgentChatWithOptions(request: MedicalAgentChatRequest, hea
  * @summary Sends a query to the Qwen medical agent and retrieves the response.
  *
  * @description ## Request description
- * - This operation is designed for the Qwen health agent and supports medical and health Q&A and physical examination report interpretation. It uses Alibaba Cloud OpenAPI for authentication, and both requests and responses are in JSON format.
- * - Before calling this operation, activate the Qwen health service through `QwenB2BMed / OpenService`.
- * ## Key parameter guidelines
- * - **Direct access to the medical agent**: `params.directAgent` is required. Valid values: `med_qa` for medical Q&A, and `medical_report` for physical examination report interpretation (supports image and PDF input) for accounts with authorization.
- * - **Streaming and deep thinking**: Set `params.responseStreaming` to `true` to enable Server-Sent Events (SSE) streaming responses (which end with a `complete` or `error` event). Use `params.deepthink` to control deep thinking.
- * - **Session and identity**: Specify the business application ID in `communication.appId`. `communication.historyOwner` supports `CLIENT` or `GATEWAY`. The Qwen service stores historical session information only when it is set to `GATEWAY`. Ensure the `communication.requestId` is unique for each request to facilitate troubleshooting.
+ * - This operation is designed for the Qwen Health agent and uses Alibaba Cloud OpenAPI authentication. Before calling this operation, you must activate the Qwen Health service through QwenB2BMed/OpenService.
+ * - Non-streaming mode (responseStreaming: false) returns a complete JSON response, while streaming mode (responseStreaming: true) returns a Server-Sent Events (SSE) stream. Extended capabilities such as params.outputAudio are available only when activated for your account.
+ * ## Medical scenario selection (params.directAgent)
+ * - **med_qa (Medical Q&A)**: Supports plain text or image-text messages, multi-turn conversations, and the optional deepthink feature based on your authorization.
+ * - **medical_report (Single-turn PDF health report interpretation)**: **Supports only single-turn PDF interpretation**. Use a **new sessionId** and submit only one user message. The content array must contain both a non-empty text block and at least one file_url block. The fileUrl object must contain only the url field, which specifies a URL ending with .pdf that is accessible during service processing and can include signature parameters. **Images, historical messages, or requests with only files and no questions are not supported. The deepthink parameter is ignored.**
+ * ## Minimum request and independent response examples
+ * > Note: The automatic examples in the portal aggregate fields for various scenarios. Follow the examples below. When audio output is enabled, non-streaming responses may contain both audioFrames and a top-level error. For streaming responses, if an audio frame with type="error" is received, treat the audio stream as failed. The example links use fictitious data.
+ * Plain text request for medical Q&A (med_qa):
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-qa-001", "sessionId": "med-qa-session-001", "historyOwner": "GATEWAY" },
+ *   "data": { "messages": [{ "role": "user", "content": "What is the normal resting heart rate for adults?" }] },
+ *   "params": { "directAgent": "med_qa", "responseStreaming": false }
+ * }
+ * ```
+ * Single-turn PDF report interpretation request (medical_report. We recommend using a new sessionId with CLIENT and no history):
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-report-001", "sessionId": "med-report-session-001", "historyOwner": "CLIENT" },
+ *   "data": {
+ *     "messages": [{
+ *       "role": "user",
+ *       "content": [
+ *         { "type": "text", "text": "Please help me interpret the abnormal indicators in this health report." },
+ *         { "type": "file_url", "fileUrl": { "url": "https://example.com/medical-report.pdf" } }
+ *       ]
+ *     }]
+ *   },
+ *   "params": { "directAgent": "medical_report", "responseStreaming": false }
+ * }
+ * ```
+ * Successful non-streaming response (med_qa, HTTP 200):
+ * ```json
+ * {
+ *   "communication": { "requestId": "med-qa-001", "sessionId": "med-qa-session-001", "responseId": 0 },
+ *   "data": {
+ *     "messages": [
+ *       { "mimeType": "multi_load/iframe", "status": "complete", "content": "The normal resting heart rate for adults is typically 60 to 100 beats per minute.", "metaData": { "multiLoad": [] } }
+ *     ]
+ *   }
+ * }
+ * ```
+ * Successful message snippet for report interpretation (the final frame of data.messages[] for medical_report. The placeholder corresponds to the card sourceSeq. Use content.display_list[].cdn_url to open the HTML report and preview_image_url to display the preview image. The three inner keys retain underscores):
+ * ```json
+ * {
+ *   "mimeType": "multi_load/iframe",
+ *   "status": "complete",
+ *   "content": "The test report has been generated. [(claw_report_1)]",
+ *   "metaData": {
+ *     "multiLoad": [
+ *       {
+ *         "type": "claw_report",
+ *         "sourceSeq": "claw_report_1",
+ *         "content": {
+ *           "display_list": [
+ *             {
+ *               "cdn_url": "https://cdn.example.com/report.html",
+ *               "preview_image_url": "https://cdn.example.com/preview.png"
+ *             }
+ *           ]
+ *         }
+ *       }
+ *     ]
+ *   }
+ * }
+ * ```
+ * SSE streaming response (use only the new snapshot to overwrite the same body):
+ * ```text
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"The normal resting heart rate for adults"}]}}
+ * event: complete
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"complete","content":"The normal resting heart rate for adults is typically 60 to 100 beats per minute."}]}}
+ * ```
+ * Failed response (such as HTTP 400):
+ * ```json
+ * {
+ *   "error": { "code": "INVALID_REQUEST_ERROR", "message": "params.directAgent is required", "requestId": "med-qa-001" }
+ * }
+ * ```
+ * ## Conversation history, report cards, and content block rules
+ * - **Conversation history (applies only to med_qa. medical_report is a single-turn call)**:
+ *   - **CLIENT**: The client maintains the conversation context. Submit the most recent N complete user/assistant Q&A pairs in chronological order in data.messages, and append the current user message (which is not counted in the history turns. assistant messages contain only plain text). The upper limit is subject to the current application configuration. If the limit is exceeded, remove the earliest complete Q&A pair.
+ *   - **GATEWAY**: Submit only one user message for the current turn. The server manages and selects the most recent history based on the configuration. For follow-up conversations, keep historyOwner unchanged (switching it returns 409). Send requests serially for the same session.
+ * - **Report card output**: The placeholder in the medical_report body (such as [(claw_report_1)]) corresponds to the claw_report card with the same sourceSeq in the final frame metaData.multiLoad[]. Retain the final frame, and display the HTML report by using content.display_list[].cdn_url and the PNG preview by using preview_image_url.
+ * - **Streaming and audio**: The SSE body is typically a cumulative snapshot. Use only the new snapshot to overwrite the same body. Retain the displayed body when encountering progress, cards, audio, or empty completion events. Do not use messages[].status to determine completion. You must process the event: complete data before ending the stream. If event: error is received, treat it as a failure immediately.
+ * - **Content block fields**:
+ * | Field | Type | Applicable scenario | Description |
+ * | --- | --- | --- | --- |
+ * | content[].type | String | Required when content blocks are used | Set to text for text, image_url for images (only for med_qa), and file_url for PDFs (only for medical_report). |
+ * | content[].text | String | Required when type=text | The text question. For medical_report, both non-empty text and file_url must be included. |
+ * | content[].imageUrl | String / Object | Required when type=image_url | An HTTPS image URL or Base64 data URL accessible by the service. You can also pass {"url": "..."}. |
+ * | content[].fileUrl | Object | Required when type=file_url | Contains only the url field. Specify a .pdf link accessible during service processing. |
+ * ## Error code reference
+ * Determine business failures based on error.code instead of matching the text in error.message. For Alibaba Cloud POP faults, check Code, Message, and the x-acs-request-id response header.
+ * | HTTP status | Error code | Description and troubleshooting suggestions |
+ * | --- | --- | --- |
+ * | 400, 404, 413 | INVALID_REQUEST_ERROR | Check the field types, params.directAgent, request ID, and image/PDF formats and paths. If the body or media is too large, reduce the size before you commit. |
+ * | 401 | AUTHENTICATION_ERROR | Authentication failed. Check your Alibaba Cloud AccessKey ID/AccessKey secret or STS credentials, request signature, UNIX timestamp, and nonce. |
+ * | 403 | PERMISSION_ERROR | Check the service activation status, appId, med_qa/medical_report authorization, and session ownership. Make sure that the account is not disabled. |
+ * | 403 | INVALID_REQUEST_ERROR | Check for missing or out-of-bounds parameters and content security moderation results. Correct the issues before resending. |
+ * | 409 | INVALID_REQUEST_ERROR | Wait for the in-flight request of the same session to complete. Check historyOwner (which cannot be switched) and duplicate commit situations. |
+ * | 429 | QUOTA_EXCEED_ERROR | Throttling or quota limit is triggered. Reduce the rate or concurrent requests, or check your quota. |
+ * | 429, 500, 504 | SERVER_ERROR | The service is temporarily not active, processing failed, or a timeout occurred. Record communication.requestId and x-acs-request-id, confirm the status of the original request, rewind, and perform a backoff retry. If Retry-After is present, wait for the specified number of seconds. |
  *
  * @param request MedicalAgentChatRequest
  * @return MedicalAgentChatResponse
@@ -276,49 +564,54 @@ async function medicalAgentChat(request: MedicalAgentChatRequest): MedicalAgentC
 
 model MedicalModelInferenceRequest {
   communication?: {
-    appId?: string(name='appId', description='Conditionally required. If the credential is bound to a fixed application, you can omit this parameter. If you specify this parameter, the value must be the same as the bound value. This parameter is required if the credential is not bound to an application. If the credential restricts available applications, specify an authorized application ID. Otherwise, you can specify a custom name. The value must be a non-empty string up to 256 UTF-16 code units in length. It cannot contain leading or trailing whitespace characters or control characters.', example='my-app'),
-    appScene?: string(name='appScene', description='Optional string. If omitted, no default value is added and the parameter is passed as is. This parameter is not used for authentication.', example='medical-qa'),
-    historyOwner?: string(name='historyOwner', description='Required. GATEWAY indicates that the service manages the history. CLIENT indicates that you provide the history. To ensure session persistence, keep the value consistent within the same session.
+    appId?: string(name='appId', description='The business application ID, such as my-app, which is required for standard OpenAPI calls. You can omit this parameter only when the service provider has configured a fixed application binding and allows omission. The passed value must comply with the binding and authorization. This value is not issued by the activation API.', example='my-app'),
+    appScene?: string(name='appScene', description='The optional business scenario tag.', example='medical-qa'),
+    historyOwner?: string(name='historyOwner', description='The conversation history owner. It must remain unchanged when continuing a conversation; switching it returns 409. If set to GATEWAY, except for the optional system message, only the current user message is passed, and the server manages and selects the most recent history based on the configuration. If set to CLIENT, the client submits the most recent complete Q&A pairs up to the current application configuration limit.
 
 This parameter is required.', example='GATEWAY'),
-    requestId?: string(name='requestId', description='Required. Use the same value as the X-Request-Id request header. The value must be 1 to 128 characters in length and can contain only letters, digits, periods, underscores, and hyphens. Colons are not allowed. The value cannot start with gw-ingress-.
+    requestId?: string(name='requestId', description='The business request ID. Specify a new ID for each request. The value must match the regular expression [A-Za-z0-9._-]{1,128} and must not start with gw-ingress-. If the X-Request-Id header is also provided, it must match the value in the request body. For troubleshooting purposes, the x-acs-request-id response header is also returned.
 
 This parameter is required.', example='med-model-text-001'),
-    sessionId?: string(name='sessionId', description='Required. Generate the value for the first call and reuse it for subsequent calls in the same session. The value must be 1 to 128 characters in length and can contain only letters, digits, periods, underscores, and hyphens. Colons are not allowed.
+    sessionId?: string(name='sessionId', description='The session ID. It must match [A-Za-z0-9._-]{1,128}. To continue a conversation, keep the account, application, user ID (communication.userInfo.userId), and session ID consistent. For anonymous calls, assign different session IDs to different end users.
 
 This parameter is required.', example='med-model-text-001-session'),
     userInfo?: {
-      deviceId?: string(name='deviceId', description='Optional string. The value can be up to 256 UTF-16 code units in length. For media requests, the value must be non-empty and cannot contain control characters.', example='device-001'),
-      userId?: string(name='userId', description='Optional. The value must be a non-empty string up to 256 UTF-16 code units in length. It cannot contain leading or trailing whitespace characters or control characters.', example='user-001'),
-      userIp?: string(name='userIp', description='Optional string. If omitted, no default value is added.', example='192.0.2.10'),
-      userName?: string(name='userName', description='Optional string. If omitted, no default value is added.', example='SampleUser'),
-    }(name='userInfo', description='Optional object. If omitted, the user identity remains anonymous. If explicitly provided, the value is verified based on the credential rules.'),
-  }(name='communication', description='Required. Specify requestId, sessionId, and historyOwner. If the credential is not bound to a fixed application, you must also specify appId.
+      deviceId?: string(name='deviceId', description='The customer-side device ID.', example='device-001'),
+      userId?: string(name='userId', description='The business user ID in the customer application.', example='user-001'),
+      userIp?: string(name='userIp', description='The user IP address declared by the customer.', example='192.0.2.10'),
+      userName?: string(name='userName', description='The customer-side username.', example='Sample user'),
+    }(name='userInfo', description='The business user and device information provided by the customer.'),
+  }(name='communication', description='The correlation ID, session, and application identity information for this request.
 
 This parameter is required.'),
   data?: {
     messages?: [ 
       {
-        content?: any(name='content', description='Required. For initial debugging, you can pass non-empty text. Other content types must meet the authorization and format requirements of the selected service.
+        content?: any(name='content', description='The text or image-text content block.
 
 This parameter is required.', example='What does the hemoglobin item in the physical examination report mean?'),
-        role?: string(name='role', description='Required. Set this parameter to user for the current message. For historical messages, set this parameter to user or assistant in conversation order.
+        role?: string(name='role', description='The message sender. system indicates the system prompt, which is optional. You can pass at most one system message, which must be placed at the beginning and only supports non-empty plain text.
 
 This parameter is required.', example='user'),
       }
-    ](name='messages', description='Required. Provide a non-empty array of messages in conversation order. Each item must contain role and content. The last message must be the user message for the current turn.
+    ](name='messages', description='The list of messages arranged in conversation order.
 
 This parameter is required.'),
-  }(name='data', description='Required. Specify an object that contains messages.
+  }(name='data', description='The business data that carries the messages for this request.
 
 This parameter is required.'),
   params?: {
-    modelName?: string(name='modelName', description='Required. Set this parameter to med_qwen4-vl-125 for Plus or qwen3-vl-32-fec7xzpvec for Flash. Select one activated model for each request. The value is case-sensitive and cannot contain leading or trailing whitespace characters.
+    modelName?: string(name='modelName', description='Required. Select one activated model for each request. For Plus, specify `med_qwen4-vl-125`. For Flash, specify `qwen3-vl-32-fec7xzpvec`. The model name is case-sensitive and cannot contain leading or trailing whitespace. Do not specify `params.directAgent` at the same time.
 
 This parameter is required.', example='med_qwen4-vl-125'),
-    outputAudio?: boolean(name='outputAudio', description='Optional. After you enable voice output, set this parameter to the Boolean value true to read the response aloud. If you set this parameter to false or omit it, audio is not requested.'),
-    responseStreaming?: boolean(name='responseStreaming', description='We recommend that you explicitly specify a JSON Boolean value. A value of false returns a complete JSON object, and a value of true returns an SSE stream. If omitted, the service returns an SSE stream if the received Accept header contains text/event-stream or X-DashScope-SSE is set to enable. Otherwise, the service returns a complete JSON object.', example='false'),
-  }(name='params', description='Required. Specify modelName. We recommend that you explicitly specify the Boolean value for responseStreaming.
+    outputAudio?: boolean(name='outputAudio', description='Specifies whether to enable HTTP audio output.'),
+    presencePenalty?: double(name='presencePenalty', description='可选，仅对本轮请求生效。对已出现的词元施加固定分值调整，不随出现次数累加；正值鼓励新内容，负值鼓励复用，0 为中性。服务端有效范围为 [-2, 2]，推荐值 0.0，越界值将被服务端忽略。', example='0.0'),
+    reasoningEffort?: string(name='reasoningEffort', description='可选，仅对本轮请求生效。控制思考强度，可能影响耗时和生成长度；仅在 Flash 开启思考时生效，单独传入不会开启思考。有效值为 low、medium、xhigh，推荐值 medium；high 等无效值将被服务端忽略。', example='medium'),
+    repetitionPenalty?: double(name='repetitionPenalty', description='可选，仅对本轮请求生效。按比例调整已出现词元的分数，1 无惩罚，大于 1 抑制重复，过高可能影响医学术语的必要复用。服务端有效范围为 (0, 2]，推荐值 1.02，越界值将被服务端忽略。', example='1.02'),
+    responseStreaming?: boolean(name='responseStreaming', description='Specifies whether to return an SSE stream. A value of true selects SSE, and false selects a complete JSON object. Explicit values take precedence. If omitted, you can select SSE by using Accept: text/event-stream. We recommend that you explicitly specify this parameter.', example='false'),
+    temperature?: double(name='temperature', description='可选，仅对本轮请求生效。控制采样随机性，越低越偏向高概率候选，仍可能产生不同回答。服务端有效范围为有限数且 >= 0，推荐值 0.1，越界值将被服务端忽略。', example='0.1'),
+    topP?: double(name='topP', description='可选，仅对本轮请求生效。按概率从高到低保留累计概率达到阈值的候选词元，降低阈值会缩小候选范围。服务端有效范围为 (0, 1]，推荐值 0.9，越界值将被服务端忽略。', example='0.9'),
+  }(name='params', description='The model inference parameters. Optional generation parameters are at the same level as `modelName`, use lower camel case, and take effect only for the current request. Example: `{"modelName":"med_qwen4-vl-125","temperature":0.1,"topP":0.9}`.
 
 This parameter is required.'),
 }
@@ -328,30 +621,30 @@ model MedicalModelInferenceResponseBody = {
     {
       code?: string(name='code', description='The error code.', example='SERVER_ERROR'),
       data?: string(name='data', description='The encoded audio data.', example='AAEC'),
-      last?: boolean(name='last', description='Indicates whether it is the last audio frame.'),
+      last?: boolean(name='last', description='Indicates whether this is the last audio frame.'),
       message?: string(name='message', description='The error description.', example='Audio generation failed'),
       requestId?: string(name='requestId', description='The business request correlation ID.', example='med-model-text-001'),
-      type?: string(name='type', description='The audio or error frame type.', example='audio'),
+      type?: string(name='type', description='The type of the audio or error frame.', example='audio'),
     }
-  ](name='audioFrames', description='The optional list of audio frames in the response. It can be empty or omitted when no audio is present.'),
+  ](name='audioFrames', description='The optional list of audio frames in the response. This list can be empty or omitted when no audio is present.'),
   communication?: {
-    requestId?: string(name='requestId', description='The same as the business request ID when present.', example='med-model-text-001'),
-    responseId?: long(name='responseId', description='The business response frame identifier.', example='1'),
+    requestId?: string(name='requestId', description='The business request ID, which is the same as the original request ID when present.', example='med-model-text-001'),
+    responseId?: long(name='responseId', description='The business response frame ID.', example='1'),
     sessionId?: string(name='sessionId', description='The session ID.', example='med-model-text-001-session'),
-  }(name='communication', description='The information used to associate response frames with the original business request and session.'),
+  }(name='communication', description='The information used to associate the response frame with the original business request and session.'),
   data?: {
     debug?: any(name='debug', description='The optional business debug information.', example='null'),
     extraInfo?: {
       inputResources?: [ 
         {
-          contentIndex?: int32(name='contentIndex', description='The original content block index.', example='1'),
-          fileName?: string(name='fileName', description='The resource file name.', example='report.png'),
-          resourceId?: string(name='resourceId', description='The resource ID after transfer.', example='ws_123'),
+          contentIndex?: int32(name='contentIndex', description='The index of the original content block.', example='1'),
+          fileName?: string(name='fileName', description='The name of the resource file.', example='report.png'),
+          resourceId?: string(name='resourceId', description='The ID of the transferred resource.', example='ws_123'),
           type?: string(name='type', description='The input resource type.', example='image'),
-          url?: string(name='url', description='The resource URL after transfer.', example='https://example.com/report.png'),
+          url?: string(name='url', description='The URL of the transferred resource.', example='https://example.com/report.png'),
         }
-      ](name='inputResources', description='The transfer results of the input resources for the current round.'),
-    }(name='extraInfo', description='The business extension information, which may include inputResources.'),
+      ](name='inputResources', description='The transfer results of the input resources for this round.'),
+    }(name='extraInfo', description='The business extended information, which may include inputResources.'),
     messages?: [ 
       {
         content?: any(name='content', description='The text or content of the corresponding message type.', example='Hemoglobin is used to carry oxygen. Refer to the reference ranges on the report when interpreting the report'),
@@ -360,25 +653,25 @@ model MedicalModelInferenceResponseBody = {
           content?: any(name='content', description='The metadata content.', example='{"body":"Analyzing the user\\"s issue.","status":"processing"}'),
           multiLoad?: [ 
             {
-              content?: any(name='content', description='The optional additional item content.', example='{"list":[{"image_url":"https://example.com/image.jpg","image_width":"800","image_height":"600"}]}'),
-              sourceSeq?: string(name='sourceSeq', description='The optional additional item correlation identifier.', example='image_waterfall_1'),
-              type?: string(name='type', description='The optional additional item type.', example='image_waterfall'),
+              content?: any(name='content', description='The content of the optional additional item.', example='{"list":[{"image_url":"https://example.com/image.jpg","image_width":"800","image_height":"600"}]}'),
+              sourceSeq?: string(name='sourceSeq', description='The correlation ID of the optional additional item.', example='image_waterfall_1'),
+              type?: string(name='type', description='The type of the optional additional item.', example='image_waterfall'),
             }
-          ](name='multiLoad', description='The optional additional list in compatible responses.'),
-          sourceSeq?: string(name='sourceSeq', description='The optional message correlation identifier.', example='bar_thinking_1'),
+          ](name='multiLoad', description='The optional additional list in the compatibility response.'),
+          sourceSeq?: string(name='sourceSeq', description='The optional message correlation ID.', example='bar_thinking_1'),
           type?: string(name='type', description='The metadata type.', example='bar_thinking'),
-        }(name='metaData', description='The extension metadata associated with this message.'),
+        }(name='metaData', description='The extended metadata associated with this message.'),
         mimeType?: string(name='mimeType', description='The message type.', example='multi_load/iframe'),
         status?: string(name='status', description='The business message status.', example='complete'),
       }
     ](name='messages', description='The list of messages returned in this business response or the current streaming response frame.'),
-  }(name='data', description='The business data returned in this response, including messages and optional extension information.'),
+  }(name='data', description='The business data returned in this response, including messages and optional extended information.'),
   error?: {
-    code?: any(name='code', description='The business error code for the client to identify the failure type.', example='INVALID_REQUEST_ERROR'),
+    code?: any(name='code', description='The business error code used by the client to identify the failure type.', example='INVALID_REQUEST_ERROR'),
     message?: string(name='message', description='The descriptive text of the business error.', example='Invalid request parameters'),
-    requestId?: string(name='requestId', description='The business request correlation ID of the failed call, used for troubleshooting.', example='med-model-text-001'),
+    requestId?: string(name='requestId', description='The business request correlation ID of the failed call, used to troubleshoot the issue.', example='med-model-text-001'),
   }(name='error', description='The error details returned when a business call fails.'),
-  requestId?: string(name='requestId', description='The optional business request correlation ID. For the POP request ID, see x-acs-request-id.', example='med-model-text-001'),
+  requestId?: string(name='requestId', description='The optional business request correlation ID. For the POP request ID, refer to x-acs-request-id.', example='med-model-text-001'),
 }
 
 model MedicalModelInferenceResponse = {
@@ -390,15 +683,85 @@ model MedicalModelInferenceResponse = {
 }
 
 /**
- * @summary Performs inference by using a specified medical model.
+ * @summary Performs inference using a specified medical model.
  *
- * @description ## Request description
- * - This operation directly invokes the Qwen Health medical large language model for text or image-text inference. It uses Alibaba Cloud OpenAPI authentication. Both requests and responses use the JSON format.
- * - Before you call this operation, you must activate the Qwen Health service by using `QwenB2BMed / OpenService`.
- * ## Key parameter guidelines
- * - **Model selection**: `params.modelName` is required. Specify an authorized exact model name, such as `med_qwen4-vl-125` or `qwen3-vl-32-fec7xzpvec`. The field must strictly use lower camel case.
- * - **Streaming and multimodality**: Set `params.responseStreaming` to `true` to enable Server-Sent Events (SSE) streaming responses, which end with a `complete` or `error` event. `data.messages[].content` supports plain text or image-text content blocks, such as HTTPS URLs or Base64-encoded images.
- * - **Session and identity**: Specify the business application ID in `communication.appId`. `communication.historyOwner` supports `CLIENT` or `GATEWAY`. The Qwen service stores historical session information only when this parameter is set to `GATEWAY`. We recommend that you ensure the `communication.requestId` of each request is unique to facilitate troubleshooting.
+ * @description ## Request instructions
+ * - Directly invokes the Qwen healthcare large language model for text or image-text inference by using Alibaba Cloud OpenAPI authentication. Before you call this API, you must activate the Qwen healthcare service by using `QwenB2BMed / OpenService`.
+ * - In non-streaming mode (`responseStreaming: false`), a complete JSON object is returned. In streaming mode (`responseStreaming: true`), a Server-Sent Events (SSE) event stream is returned. For the types and usage of each field in `params`, see Appendix A.
+ * ## Model selection and parameter limits
+ * - **`params.modelName` is required**: Specify the full name of a model activated for your account. Do not include leading or trailing spaces. The list of available models depends on your activation status or service support. Example values are not guaranteed to be activated by default for all accounts. **Do not specify `params.directAgent` at the same time.**
+ * - **Model differences and parameter boundaries**: Capabilities vary across models. For example, `med_qwen4-vl-125` returns text responses and ignores the deep thinking switch. Do not directly apply the sampling, agent, or extension parameters of `Chat` to this API. Capabilities such as `outputAudio` depend on the services activated for your account.
+ * ## Minimum request and standalone response examples
+ * > Note: The automatic examples in the console summarize fields for various scenarios. Follow the examples below. When audio output is enabled, non-streaming responses may contain both `audioFrames` and a top-level `error`. For streaming responses, if an audio frame with `type="error"` is received, treat the audio stream as failed.
+ * Minimum plain text inference request:
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-model-001", "sessionId": "med-model-session-001", "historyOwner": "GATEWAY" },
+ *   "data": { "messages": [{ "role": "user", "content": "What are the common causes of low hemoglobin in a complete blood count?" }] },
+ *   "params": { "modelName": "med_qwen4-vl-125", "responseStreaming": false }
+ * }
+ * ```
+ * Successful non-streaming response (HTTP `200`. For standard inference, focus only on the `content` in the body):
+ * ```json
+ * {
+ *   "communication": { "requestId": "med-model-001", "sessionId": "med-model-session-001", "responseId": 0 },
+ *   "data": {
+ *     "messages": [
+ *       { "mimeType": "multi_load/iframe", "status": "complete", "content": "Low hemoglobin is commonly seen in iron deficiency anemia, blood loss, or abnormal hematopoietic function. It is recommended to consult a doctor with the complete test report." }
+ *     ]
+ *   }
+ * }
+ * ```
+ * SSE streaming response (only new snapshots are used to overwrite the same body text):
+ * ```text
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"Low hemoglobin is commonly seen in"}]}}
+ * event: complete
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"complete","content":"Low hemoglobin is commonly seen in conditions such as iron deficiency anemia."}]}}
+ * ```
+ * Failed response (such as HTTP `400`):
+ * ```json
+ * {
+ *   "error": { "code": "INVALID_REQUEST_ERROR", "message": "params.modelName is required", "requestId": "med-model-001" }
+ * }
+ * ```
+ * ## Conversation history, image-text content blocks, and streaming rules
+ * - **System prompt (optional)**: Customizes the response style. You can pass at most one `system` message per request. It must be placed at the beginning of `data.messages` and only supports non-empty plain text, such as `{"role":"system","content":"Please answer point by point in plain language."}`. This message is not counted in the history turns. To reuse it, pass it in every turn.
+ * - **Conversation history (`communication.historyOwner`)**: If set to `CLIENT`, the client submits the most recent N complete `user`/`assistant` Q&A pairs in chronological order in `data.messages`, and appends the current `user` message. The current `user` message is not counted in the history turns, and `assistant` messages must be plain text only. The upper limit depends on the current application configuration, and the earliest complete Q&A pair is removed if the limit is exceeded. If set to `GATEWAY`, except for the optional `system` message, only the current `user` message is passed. The server manages and selects the most recent history based on the configuration. To continue a conversation, keep `historyOwner` unchanged. Switching it returns `409`. Send requests for the same session serially.
+ * - **Streaming and audio**: The SSE body is usually a cumulative snapshot, and only new snapshots are used to overwrite the same body text. The displayed body text is retained when progress, card, audio, or empty end events are encountered. Do not use `messages[].status` to determine the end. You must process the `event: complete` data before ending. If `event: error` is received, treat it as a failure immediately.
+ * - **Image-text content blocks**: When image understanding is involved, you can change `data.messages[].content` to an array of content blocks. Images support HTTPS URLs accessible by the service or Base64 data URLs. `imageUrl` can be passed as a string or `{"url": "..."}`:
+ * ```json
+ * [
+ *   { "type": "text", "text": "Please provide a brief explanation based on the lab report values." },
+ *   { "type": "image_url", "imageUrl": { "url": "https://example.com/lab-result.png" } }
+ * ]
+ * ```
+ * ## Error code reference
+ * Determine business failures based on `error.code` instead of matching the text in `error.message`. For Alibaba Cloud POP faults, check `Code`, `Message`, and the `x-acs-request-id` response header.
+ * | HTTP status | Error code | Description and troubleshooting suggestions |
+ * | --- | --- | --- |
+ * | 400, 404, 413 | `INVALID_REQUEST_ERROR` | Check the field types, `params.modelName` (do not pass `directAgent`), request ID, image encoding, and path. If the body or media is too large, reduce the size before committing. |
+ * | 401 | `AUTHENTICATION_ERROR` | Authentication fault. Check your Alibaba Cloud AccessKey ID/AccessKey Secret or STS credentials, request signature, UNIX timestamp, and nonce. |
+ * | 403 | `PERMISSION_ERROR` | Check the service activation status, `appId`, model authorization, and session ownership. Ensure that the account is not disabled. |
+ * | 403 | `INVALID_REQUEST_ERROR` | Check for missing or out-of-bounds parameters and content moderation results. Correct the issues before resending. |
+ * | 409 | `INVALID_REQUEST_ERROR` | Wait for the in-flight request of the same session to finish. Check `historyOwner` (cannot be switched) and duplicate commits. |
+ * | 429 | `QUOTA_EXCEED_ERROR` | Throttling or quota limit triggered. Reduce the rate or concurrent requests, or check your quota. |
+ * | 429, 500, 504 | `SERVER_ERROR` | The service is temporarily not active, processing failed, or a timeout occurred. Record `communication.requestId` and `x-acs-request-id`, confirm the status of the original request, rewind, and perform a backoff retry (if `Retry-After` is present, wait for the specified seconds). |
+ * ## Appendix A: Model inference parameters (`params`)
+ * Only `modelName` is required. Specify other parameters directly in `params` at the same level as `modelName`.
+ * | Parameter | Type | Description |
+ * | :--- | :--- | :--- |
+ * | `modelName` | String | **Required**. Select one activated model for each request. For Plus, specify `med_qwen4-vl-125`. For Flash, specify `qwen3-vl-32-fec7xzpvec`. The model name is case-sensitive and cannot contain leading or trailing whitespace. Do not specify `params.directAgent`. |
+ * | `responseStreaming` | Boolean | The response mode. `true` returns an SSE event stream, and `false` returns a complete JSON object. Explicit values take precedence. If omitted, you can select SSE by using the `Accept: text/event-stream` request header. |
+ * | `outputAudio` | Boolean | Specifies whether to read the response aloud. Accounts with audio output activated can pass `true` to request audio. If `false` is passed or this parameter is omitted, no audio is returned. |
+ * ### Optional generation parameters
+ * The following parameters take effect only for the current request. Recommended values are provided for debugging reference. For the first four parameters, pass JSON numbers. The server ignores values with type errors or out-of-bounds values on an item-by-item basis. For `reasoningEffort`, pass a string.
+ * | Parameter | Server-side range | Recommended value | Meaning and tuning impact |
+ * | :--- | :--- | :--- | :--- |
+ * | `temperature` | Finite number, ≥ 0 | `0.1` | Controls the randomness of sampling. A lower value favors high-probability candidates, but different responses may still be generated. |
+ * | `topP` | (0, 1] | `0.9` | Retains candidate tokens whose cumulative probability reaches the threshold, sorted by probability in descending order. Lowering the threshold narrows the candidate range. |
+ * | `repetitionPenalty` | (0, 2] | `1.02` | Adjusts the scores of appeared tokens proportionally. 1 means no penalty, and a value greater than 1 suppresses repetition. An excessively high value may affect the necessary reuse of medical terms. |
+ * | `presencePenalty` | [-2, 2] | `0.0` | Applies a fixed score adjustment to appeared tokens, which does not accumulate with the number of occurrences. A positive value encourages new content, a negative value encourages reuse, and 0 is neutral. |
+ * | `reasoningEffort` | `low`, `medium`, `xhigh` | `medium` | Controls the thinking intensity, which may affect the time consumed and generation length. Takes effect only when thinking is enabled for Flash. Passing this parameter alone does not enable thinking. `high` is an invalid value and is ignored by the server. |
  *
  * @param request MedicalModelInferenceRequest
  * @param headers map
@@ -450,15 +813,85 @@ async function medicalModelInferenceWithSSE(request: MedicalModelInferenceReques
   }
 }
 /**
- * @summary Performs inference by using a specified medical model.
+ * @summary Performs inference using a specified medical model.
  *
- * @description ## Request description
- * - This operation directly invokes the Qwen Health medical large language model for text or image-text inference. It uses Alibaba Cloud OpenAPI authentication. Both requests and responses use the JSON format.
- * - Before you call this operation, you must activate the Qwen Health service by using `QwenB2BMed / OpenService`.
- * ## Key parameter guidelines
- * - **Model selection**: `params.modelName` is required. Specify an authorized exact model name, such as `med_qwen4-vl-125` or `qwen3-vl-32-fec7xzpvec`. The field must strictly use lower camel case.
- * - **Streaming and multimodality**: Set `params.responseStreaming` to `true` to enable Server-Sent Events (SSE) streaming responses, which end with a `complete` or `error` event. `data.messages[].content` supports plain text or image-text content blocks, such as HTTPS URLs or Base64-encoded images.
- * - **Session and identity**: Specify the business application ID in `communication.appId`. `communication.historyOwner` supports `CLIENT` or `GATEWAY`. The Qwen service stores historical session information only when this parameter is set to `GATEWAY`. We recommend that you ensure the `communication.requestId` of each request is unique to facilitate troubleshooting.
+ * @description ## Request instructions
+ * - Directly invokes the Qwen healthcare large language model for text or image-text inference by using Alibaba Cloud OpenAPI authentication. Before you call this API, you must activate the Qwen healthcare service by using `QwenB2BMed / OpenService`.
+ * - In non-streaming mode (`responseStreaming: false`), a complete JSON object is returned. In streaming mode (`responseStreaming: true`), a Server-Sent Events (SSE) event stream is returned. For the types and usage of each field in `params`, see Appendix A.
+ * ## Model selection and parameter limits
+ * - **`params.modelName` is required**: Specify the full name of a model activated for your account. Do not include leading or trailing spaces. The list of available models depends on your activation status or service support. Example values are not guaranteed to be activated by default for all accounts. **Do not specify `params.directAgent` at the same time.**
+ * - **Model differences and parameter boundaries**: Capabilities vary across models. For example, `med_qwen4-vl-125` returns text responses and ignores the deep thinking switch. Do not directly apply the sampling, agent, or extension parameters of `Chat` to this API. Capabilities such as `outputAudio` depend on the services activated for your account.
+ * ## Minimum request and standalone response examples
+ * > Note: The automatic examples in the console summarize fields for various scenarios. Follow the examples below. When audio output is enabled, non-streaming responses may contain both `audioFrames` and a top-level `error`. For streaming responses, if an audio frame with `type="error"` is received, treat the audio stream as failed.
+ * Minimum plain text inference request:
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-model-001", "sessionId": "med-model-session-001", "historyOwner": "GATEWAY" },
+ *   "data": { "messages": [{ "role": "user", "content": "What are the common causes of low hemoglobin in a complete blood count?" }] },
+ *   "params": { "modelName": "med_qwen4-vl-125", "responseStreaming": false }
+ * }
+ * ```
+ * Successful non-streaming response (HTTP `200`. For standard inference, focus only on the `content` in the body):
+ * ```json
+ * {
+ *   "communication": { "requestId": "med-model-001", "sessionId": "med-model-session-001", "responseId": 0 },
+ *   "data": {
+ *     "messages": [
+ *       { "mimeType": "multi_load/iframe", "status": "complete", "content": "Low hemoglobin is commonly seen in iron deficiency anemia, blood loss, or abnormal hematopoietic function. It is recommended to consult a doctor with the complete test report." }
+ *     ]
+ *   }
+ * }
+ * ```
+ * SSE streaming response (only new snapshots are used to overwrite the same body text):
+ * ```text
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"Low hemoglobin is commonly seen in"}]}}
+ * event: complete
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"complete","content":"Low hemoglobin is commonly seen in conditions such as iron deficiency anemia."}]}}
+ * ```
+ * Failed response (such as HTTP `400`):
+ * ```json
+ * {
+ *   "error": { "code": "INVALID_REQUEST_ERROR", "message": "params.modelName is required", "requestId": "med-model-001" }
+ * }
+ * ```
+ * ## Conversation history, image-text content blocks, and streaming rules
+ * - **System prompt (optional)**: Customizes the response style. You can pass at most one `system` message per request. It must be placed at the beginning of `data.messages` and only supports non-empty plain text, such as `{"role":"system","content":"Please answer point by point in plain language."}`. This message is not counted in the history turns. To reuse it, pass it in every turn.
+ * - **Conversation history (`communication.historyOwner`)**: If set to `CLIENT`, the client submits the most recent N complete `user`/`assistant` Q&A pairs in chronological order in `data.messages`, and appends the current `user` message. The current `user` message is not counted in the history turns, and `assistant` messages must be plain text only. The upper limit depends on the current application configuration, and the earliest complete Q&A pair is removed if the limit is exceeded. If set to `GATEWAY`, except for the optional `system` message, only the current `user` message is passed. The server manages and selects the most recent history based on the configuration. To continue a conversation, keep `historyOwner` unchanged. Switching it returns `409`. Send requests for the same session serially.
+ * - **Streaming and audio**: The SSE body is usually a cumulative snapshot, and only new snapshots are used to overwrite the same body text. The displayed body text is retained when progress, card, audio, or empty end events are encountered. Do not use `messages[].status` to determine the end. You must process the `event: complete` data before ending. If `event: error` is received, treat it as a failure immediately.
+ * - **Image-text content blocks**: When image understanding is involved, you can change `data.messages[].content` to an array of content blocks. Images support HTTPS URLs accessible by the service or Base64 data URLs. `imageUrl` can be passed as a string or `{"url": "..."}`:
+ * ```json
+ * [
+ *   { "type": "text", "text": "Please provide a brief explanation based on the lab report values." },
+ *   { "type": "image_url", "imageUrl": { "url": "https://example.com/lab-result.png" } }
+ * ]
+ * ```
+ * ## Error code reference
+ * Determine business failures based on `error.code` instead of matching the text in `error.message`. For Alibaba Cloud POP faults, check `Code`, `Message`, and the `x-acs-request-id` response header.
+ * | HTTP status | Error code | Description and troubleshooting suggestions |
+ * | --- | --- | --- |
+ * | 400, 404, 413 | `INVALID_REQUEST_ERROR` | Check the field types, `params.modelName` (do not pass `directAgent`), request ID, image encoding, and path. If the body or media is too large, reduce the size before committing. |
+ * | 401 | `AUTHENTICATION_ERROR` | Authentication fault. Check your Alibaba Cloud AccessKey ID/AccessKey Secret or STS credentials, request signature, UNIX timestamp, and nonce. |
+ * | 403 | `PERMISSION_ERROR` | Check the service activation status, `appId`, model authorization, and session ownership. Ensure that the account is not disabled. |
+ * | 403 | `INVALID_REQUEST_ERROR` | Check for missing or out-of-bounds parameters and content moderation results. Correct the issues before resending. |
+ * | 409 | `INVALID_REQUEST_ERROR` | Wait for the in-flight request of the same session to finish. Check `historyOwner` (cannot be switched) and duplicate commits. |
+ * | 429 | `QUOTA_EXCEED_ERROR` | Throttling or quota limit triggered. Reduce the rate or concurrent requests, or check your quota. |
+ * | 429, 500, 504 | `SERVER_ERROR` | The service is temporarily not active, processing failed, or a timeout occurred. Record `communication.requestId` and `x-acs-request-id`, confirm the status of the original request, rewind, and perform a backoff retry (if `Retry-After` is present, wait for the specified seconds). |
+ * ## Appendix A: Model inference parameters (`params`)
+ * Only `modelName` is required. Specify other parameters directly in `params` at the same level as `modelName`.
+ * | Parameter | Type | Description |
+ * | :--- | :--- | :--- |
+ * | `modelName` | String | **Required**. Select one activated model for each request. For Plus, specify `med_qwen4-vl-125`. For Flash, specify `qwen3-vl-32-fec7xzpvec`. The model name is case-sensitive and cannot contain leading or trailing whitespace. Do not specify `params.directAgent`. |
+ * | `responseStreaming` | Boolean | The response mode. `true` returns an SSE event stream, and `false` returns a complete JSON object. Explicit values take precedence. If omitted, you can select SSE by using the `Accept: text/event-stream` request header. |
+ * | `outputAudio` | Boolean | Specifies whether to read the response aloud. Accounts with audio output activated can pass `true` to request audio. If `false` is passed or this parameter is omitted, no audio is returned. |
+ * ### Optional generation parameters
+ * The following parameters take effect only for the current request. Recommended values are provided for debugging reference. For the first four parameters, pass JSON numbers. The server ignores values with type errors or out-of-bounds values on an item-by-item basis. For `reasoningEffort`, pass a string.
+ * | Parameter | Server-side range | Recommended value | Meaning and tuning impact |
+ * | :--- | :--- | :--- | :--- |
+ * | `temperature` | Finite number, ≥ 0 | `0.1` | Controls the randomness of sampling. A lower value favors high-probability candidates, but different responses may still be generated. |
+ * | `topP` | (0, 1] | `0.9` | Retains candidate tokens whose cumulative probability reaches the threshold, sorted by probability in descending order. Lowering the threshold narrows the candidate range. |
+ * | `repetitionPenalty` | (0, 2] | `1.02` | Adjusts the scores of appeared tokens proportionally. 1 means no penalty, and a value greater than 1 suppresses repetition. An excessively high value may affect the necessary reuse of medical terms. |
+ * | `presencePenalty` | [-2, 2] | `0.0` | Applies a fixed score adjustment to appeared tokens, which does not accumulate with the number of occurrences. A positive value encourages new content, a negative value encourages reuse, and 0 is neutral. |
+ * | `reasoningEffort` | `low`, `medium`, `xhigh` | `medium` | Controls the thinking intensity, which may affect the time consumed and generation length. Takes effect only when thinking is enabled for Flash. Passing this parameter alone does not enable thinking. `high` is an invalid value and is ignored by the server. |
  *
  * @param request MedicalModelInferenceRequest
  * @param headers map
@@ -498,15 +931,85 @@ async function medicalModelInferenceWithOptions(request: MedicalModelInferenceRe
 }
 
 /**
- * @summary Performs inference by using a specified medical model.
+ * @summary Performs inference using a specified medical model.
  *
- * @description ## Request description
- * - This operation directly invokes the Qwen Health medical large language model for text or image-text inference. It uses Alibaba Cloud OpenAPI authentication. Both requests and responses use the JSON format.
- * - Before you call this operation, you must activate the Qwen Health service by using `QwenB2BMed / OpenService`.
- * ## Key parameter guidelines
- * - **Model selection**: `params.modelName` is required. Specify an authorized exact model name, such as `med_qwen4-vl-125` or `qwen3-vl-32-fec7xzpvec`. The field must strictly use lower camel case.
- * - **Streaming and multimodality**: Set `params.responseStreaming` to `true` to enable Server-Sent Events (SSE) streaming responses, which end with a `complete` or `error` event. `data.messages[].content` supports plain text or image-text content blocks, such as HTTPS URLs or Base64-encoded images.
- * - **Session and identity**: Specify the business application ID in `communication.appId`. `communication.historyOwner` supports `CLIENT` or `GATEWAY`. The Qwen service stores historical session information only when this parameter is set to `GATEWAY`. We recommend that you ensure the `communication.requestId` of each request is unique to facilitate troubleshooting.
+ * @description ## Request instructions
+ * - Directly invokes the Qwen healthcare large language model for text or image-text inference by using Alibaba Cloud OpenAPI authentication. Before you call this API, you must activate the Qwen healthcare service by using `QwenB2BMed / OpenService`.
+ * - In non-streaming mode (`responseStreaming: false`), a complete JSON object is returned. In streaming mode (`responseStreaming: true`), a Server-Sent Events (SSE) event stream is returned. For the types and usage of each field in `params`, see Appendix A.
+ * ## Model selection and parameter limits
+ * - **`params.modelName` is required**: Specify the full name of a model activated for your account. Do not include leading or trailing spaces. The list of available models depends on your activation status or service support. Example values are not guaranteed to be activated by default for all accounts. **Do not specify `params.directAgent` at the same time.**
+ * - **Model differences and parameter boundaries**: Capabilities vary across models. For example, `med_qwen4-vl-125` returns text responses and ignores the deep thinking switch. Do not directly apply the sampling, agent, or extension parameters of `Chat` to this API. Capabilities such as `outputAudio` depend on the services activated for your account.
+ * ## Minimum request and standalone response examples
+ * > Note: The automatic examples in the console summarize fields for various scenarios. Follow the examples below. When audio output is enabled, non-streaming responses may contain both `audioFrames` and a top-level `error`. For streaming responses, if an audio frame with `type="error"` is received, treat the audio stream as failed.
+ * Minimum plain text inference request:
+ * ```json
+ * {
+ *   "communication": { "appId": "my-app", "requestId": "med-model-001", "sessionId": "med-model-session-001", "historyOwner": "GATEWAY" },
+ *   "data": { "messages": [{ "role": "user", "content": "What are the common causes of low hemoglobin in a complete blood count?" }] },
+ *   "params": { "modelName": "med_qwen4-vl-125", "responseStreaming": false }
+ * }
+ * ```
+ * Successful non-streaming response (HTTP `200`. For standard inference, focus only on the `content` in the body):
+ * ```json
+ * {
+ *   "communication": { "requestId": "med-model-001", "sessionId": "med-model-session-001", "responseId": 0 },
+ *   "data": {
+ *     "messages": [
+ *       { "mimeType": "multi_load/iframe", "status": "complete", "content": "Low hemoglobin is commonly seen in iron deficiency anemia, blood loss, or abnormal hematopoietic function. It is recommended to consult a doctor with the complete test report." }
+ *     ]
+ *   }
+ * }
+ * ```
+ * SSE streaming response (only new snapshots are used to overwrite the same body text):
+ * ```text
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"processing","content":"Low hemoglobin is commonly seen in"}]}}
+ * event: complete
+ * data: {"data":{"messages":[{"mimeType":"multi_load/iframe","status":"complete","content":"Low hemoglobin is commonly seen in conditions such as iron deficiency anemia."}]}}
+ * ```
+ * Failed response (such as HTTP `400`):
+ * ```json
+ * {
+ *   "error": { "code": "INVALID_REQUEST_ERROR", "message": "params.modelName is required", "requestId": "med-model-001" }
+ * }
+ * ```
+ * ## Conversation history, image-text content blocks, and streaming rules
+ * - **System prompt (optional)**: Customizes the response style. You can pass at most one `system` message per request. It must be placed at the beginning of `data.messages` and only supports non-empty plain text, such as `{"role":"system","content":"Please answer point by point in plain language."}`. This message is not counted in the history turns. To reuse it, pass it in every turn.
+ * - **Conversation history (`communication.historyOwner`)**: If set to `CLIENT`, the client submits the most recent N complete `user`/`assistant` Q&A pairs in chronological order in `data.messages`, and appends the current `user` message. The current `user` message is not counted in the history turns, and `assistant` messages must be plain text only. The upper limit depends on the current application configuration, and the earliest complete Q&A pair is removed if the limit is exceeded. If set to `GATEWAY`, except for the optional `system` message, only the current `user` message is passed. The server manages and selects the most recent history based on the configuration. To continue a conversation, keep `historyOwner` unchanged. Switching it returns `409`. Send requests for the same session serially.
+ * - **Streaming and audio**: The SSE body is usually a cumulative snapshot, and only new snapshots are used to overwrite the same body text. The displayed body text is retained when progress, card, audio, or empty end events are encountered. Do not use `messages[].status` to determine the end. You must process the `event: complete` data before ending. If `event: error` is received, treat it as a failure immediately.
+ * - **Image-text content blocks**: When image understanding is involved, you can change `data.messages[].content` to an array of content blocks. Images support HTTPS URLs accessible by the service or Base64 data URLs. `imageUrl` can be passed as a string or `{"url": "..."}`:
+ * ```json
+ * [
+ *   { "type": "text", "text": "Please provide a brief explanation based on the lab report values." },
+ *   { "type": "image_url", "imageUrl": { "url": "https://example.com/lab-result.png" } }
+ * ]
+ * ```
+ * ## Error code reference
+ * Determine business failures based on `error.code` instead of matching the text in `error.message`. For Alibaba Cloud POP faults, check `Code`, `Message`, and the `x-acs-request-id` response header.
+ * | HTTP status | Error code | Description and troubleshooting suggestions |
+ * | --- | --- | --- |
+ * | 400, 404, 413 | `INVALID_REQUEST_ERROR` | Check the field types, `params.modelName` (do not pass `directAgent`), request ID, image encoding, and path. If the body or media is too large, reduce the size before committing. |
+ * | 401 | `AUTHENTICATION_ERROR` | Authentication fault. Check your Alibaba Cloud AccessKey ID/AccessKey Secret or STS credentials, request signature, UNIX timestamp, and nonce. |
+ * | 403 | `PERMISSION_ERROR` | Check the service activation status, `appId`, model authorization, and session ownership. Ensure that the account is not disabled. |
+ * | 403 | `INVALID_REQUEST_ERROR` | Check for missing or out-of-bounds parameters and content moderation results. Correct the issues before resending. |
+ * | 409 | `INVALID_REQUEST_ERROR` | Wait for the in-flight request of the same session to finish. Check `historyOwner` (cannot be switched) and duplicate commits. |
+ * | 429 | `QUOTA_EXCEED_ERROR` | Throttling or quota limit triggered. Reduce the rate or concurrent requests, or check your quota. |
+ * | 429, 500, 504 | `SERVER_ERROR` | The service is temporarily not active, processing failed, or a timeout occurred. Record `communication.requestId` and `x-acs-request-id`, confirm the status of the original request, rewind, and perform a backoff retry (if `Retry-After` is present, wait for the specified seconds). |
+ * ## Appendix A: Model inference parameters (`params`)
+ * Only `modelName` is required. Specify other parameters directly in `params` at the same level as `modelName`.
+ * | Parameter | Type | Description |
+ * | :--- | :--- | :--- |
+ * | `modelName` | String | **Required**. Select one activated model for each request. For Plus, specify `med_qwen4-vl-125`. For Flash, specify `qwen3-vl-32-fec7xzpvec`. The model name is case-sensitive and cannot contain leading or trailing whitespace. Do not specify `params.directAgent`. |
+ * | `responseStreaming` | Boolean | The response mode. `true` returns an SSE event stream, and `false` returns a complete JSON object. Explicit values take precedence. If omitted, you can select SSE by using the `Accept: text/event-stream` request header. |
+ * | `outputAudio` | Boolean | Specifies whether to read the response aloud. Accounts with audio output activated can pass `true` to request audio. If `false` is passed or this parameter is omitted, no audio is returned. |
+ * ### Optional generation parameters
+ * The following parameters take effect only for the current request. Recommended values are provided for debugging reference. For the first four parameters, pass JSON numbers. The server ignores values with type errors or out-of-bounds values on an item-by-item basis. For `reasoningEffort`, pass a string.
+ * | Parameter | Server-side range | Recommended value | Meaning and tuning impact |
+ * | :--- | :--- | :--- | :--- |
+ * | `temperature` | Finite number, ≥ 0 | `0.1` | Controls the randomness of sampling. A lower value favors high-probability candidates, but different responses may still be generated. |
+ * | `topP` | (0, 1] | `0.9` | Retains candidate tokens whose cumulative probability reaches the threshold, sorted by probability in descending order. Lowering the threshold narrows the candidate range. |
+ * | `repetitionPenalty` | (0, 2] | `1.02` | Adjusts the scores of appeared tokens proportionally. 1 means no penalty, and a value greater than 1 suppresses repetition. An excessively high value may affect the necessary reuse of medical terms. |
+ * | `presencePenalty` | [-2, 2] | `0.0` | Applies a fixed score adjustment to appeared tokens, which does not accumulate with the number of occurrences. A positive value encourages new content, a negative value encourages reuse, and 0 is neutral. |
+ * | `reasoningEffort` | `low`, `medium`, `xhigh` | `medium` | Controls the thinking intensity, which may affect the time consumed and generation length. Takes effect only when thinking is enabled for Flash. Passing this parameter alone does not enable thinking. `high` is an invalid value and is ignored by the server. |
  *
  * @param request MedicalModelInferenceRequest
  * @return MedicalModelInferenceResponse
@@ -538,14 +1041,44 @@ model OpenServiceResponse = {
  * @summary Submits an activation request for the Qwen Health service for the current Alibaba Cloud account.
  *
  * @description ## Usage notes
- * - This operation submits an activation request for the Qwen Health service for the current Alibaba Cloud account.
- * - Only Alibaba Cloud OpenAPI authentication (`qwenb2bmed:OpenService`) is required. This operation can be called by an Alibaba Cloud account or a RAM user (**STS temporary roles are not supported**). No additional business credentials are required.
- * - Send an HTTPS POST request with an empty body (or only an empty JSON object `{}`). No business parameters are required. **Calling this operation submits the activation request**.
- * - A return value of `OPENING` indicates that the request is accepted. `ACTIVE` or `ALREADY_OPENED` indicates that the service is activated.
- * ## Common business errors
- * - `400 INVALID_REQUEST`: Keep the request body empty or set it to `{}`. Do not pass extra fields.
- * - `403 NANTIANMEN_ACCOUNT_UNVERIFIED`: Use an Alibaba Cloud account or an authorized RAM user. Do not use an STS temporary role.
- * - `409 NANTIANMEN_ACCOUNT_ALREADY_BOUND` / `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT`: An ownership conflict exists for the current account or order. Provide the request ID and contact support.
+ * - This API operation is used to apply for the activation of Qwen Health service for the current Alibaba Cloud account (**activated independently from the Internet-connected agent service**).
+ * - Only Alibaba Cloud OpenAPI authentication (`qwenb2bmed:OpenService`) is required. It supports calls from the Alibaba Cloud account or authorized RAM users (**STS temporary roles are not supported**). The current version does not return additional service keys.
+ * - The request body can be left empty or set to `{}` (when passing `{}`, include `Content-Type: application/json`). Do not include query parameters or extra fields. **Calling this API operation submits an activation application**.
+ * - After activation takes effect: Call `MedicalAgentChat` for medical Q&A or single-turn PDF health check report interpretation, and call `MedicalModelInference` to directly invoke authorized medical large language models.
+ * ## Response status, progress check, and independent response examples
+ * > Note: Handle responses according to the following scenario examples. `orderId` and `spInstanceId` may be omitted depending on the status (`OPENING` does not necessarily include `spInstanceId`, and `ALREADY_OPENED` may only return `status`).
+ * | Status value | Description and what to do next |
+ * | --- | --- |
+ * | `OPENING` | The activation application has been accepted and is being processed. The health product does not have an independent entitlement query API operation. After an acceptance record is generated, you can invoke this API operation again at intervals to check the progress (returns the original order if still processing, and returns `ALREADY_OPENED` after taking effect. Do not treat this as a side-effect-free query, and do not invoke the Internet-connected version `ManageAgentEntitlements`). |
+ * | `ACTIVE` | The service is activated and takes effect. |
+ * | `ALREADY_OPENED` | The current account has already completed the activation. No need to apply again. |
+ * | `ORDER_UNKNOWN` | The order status is temporarily unknown. Verify the order or contact service support. Do not commit repeatedly in succession. |
+ * | `REJECTED` | The activation application was not approved. Verify the account qualifications or contact service support. |
+ * Accepted response (HTTP `200`):
+ * ```json
+ * {"status":"OPENING","orderId":"2000000000000001"}
+ * ```
+ * Activated response (HTTP `200`):
+ * ```json
+ * {"status":"ALREADY_OPENED"}
+ * ```
+ * Failed response (such as HTTP `400`. The associate ID field in the fault body is `error.request_id`. Judge by `error.code`. `message` is for illustration only):
+ * ```json
+ * {"error":{"code":"INVALID_REQUEST","message":"service activation failed","request_id":"open-med-001"}}
+ * ```
+ * ## Error codes
+ * For business failures, read `error.code` and `error.message`. For troubleshooting, keep `error.request_id` and the response header `x-acs-request-id`.
+ * | HTTP status | Error code | Description and handling suggestions |
+ * | --- | --- | --- |
+ * | 400 | `INVALID_REQUEST` | Keep the request body empty or `{}`. Do not pass extra fields, query parameters, or invalid JSON. |
+ * | 403 | `NANTIANMEN_ACCOUNT_UNVERIFIED` | Account identity verification failed. Use the Alibaba Cloud account or an authorized RAM user (**STS temporary roles are not supported**), and ensure that you have the `qwenb2bmed:OpenService` permission. |
+ * | 409 | `NANTIANMEN_ACCOUNT_ALREADY_BOUND` | The current account already has an associated activation record. Contact service support for verification. |
+ * | 409 | `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT` | The order conflicts with the ownership of the current account. Provide the order ID and `x-acs-request-id` to contact service support. |
+ * | 409 | `NANTIANMEN_ORDER_MISMATCH` | The order information does not match. Keep the request ID and order ID to contact service support. |
+ * | 413 | `PAYLOAD_TOO_LARGE` | The request body exceeds the size limit. Send an empty body or `{}`. |
+ * | 415 | `UNSUPPORTED_MEDIA_TYPE` | `Content-Type` must be `application/json`. |
+ * | 503 | `NANTIANMEN_ORDER_UNAVAILABLE` | The order status cannot be confirmed temporarily. Check again later. Do not submit applications repeatedly in succession. |
+ * | 503 | `NANTIANMEN_OPEN_UNAVAILABLE` | The activation service is temporarily unavailable or busy with concurrent requests. Try again later. |
  *
  * @param request OpenServiceRequest
  * @param headers map
@@ -576,14 +1109,44 @@ async function openServiceWithOptions(request: OpenServiceRequest, headers: map[
  * @summary Submits an activation request for the Qwen Health service for the current Alibaba Cloud account.
  *
  * @description ## Usage notes
- * - This operation submits an activation request for the Qwen Health service for the current Alibaba Cloud account.
- * - Only Alibaba Cloud OpenAPI authentication (`qwenb2bmed:OpenService`) is required. This operation can be called by an Alibaba Cloud account or a RAM user (**STS temporary roles are not supported**). No additional business credentials are required.
- * - Send an HTTPS POST request with an empty body (or only an empty JSON object `{}`). No business parameters are required. **Calling this operation submits the activation request**.
- * - A return value of `OPENING` indicates that the request is accepted. `ACTIVE` or `ALREADY_OPENED` indicates that the service is activated.
- * ## Common business errors
- * - `400 INVALID_REQUEST`: Keep the request body empty or set it to `{}`. Do not pass extra fields.
- * - `403 NANTIANMEN_ACCOUNT_UNVERIFIED`: Use an Alibaba Cloud account or an authorized RAM user. Do not use an STS temporary role.
- * - `409 NANTIANMEN_ACCOUNT_ALREADY_BOUND` / `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT`: An ownership conflict exists for the current account or order. Provide the request ID and contact support.
+ * - This API operation is used to apply for the activation of Qwen Health service for the current Alibaba Cloud account (**activated independently from the Internet-connected agent service**).
+ * - Only Alibaba Cloud OpenAPI authentication (`qwenb2bmed:OpenService`) is required. It supports calls from the Alibaba Cloud account or authorized RAM users (**STS temporary roles are not supported**). The current version does not return additional service keys.
+ * - The request body can be left empty or set to `{}` (when passing `{}`, include `Content-Type: application/json`). Do not include query parameters or extra fields. **Calling this API operation submits an activation application**.
+ * - After activation takes effect: Call `MedicalAgentChat` for medical Q&A or single-turn PDF health check report interpretation, and call `MedicalModelInference` to directly invoke authorized medical large language models.
+ * ## Response status, progress check, and independent response examples
+ * > Note: Handle responses according to the following scenario examples. `orderId` and `spInstanceId` may be omitted depending on the status (`OPENING` does not necessarily include `spInstanceId`, and `ALREADY_OPENED` may only return `status`).
+ * | Status value | Description and what to do next |
+ * | --- | --- |
+ * | `OPENING` | The activation application has been accepted and is being processed. The health product does not have an independent entitlement query API operation. After an acceptance record is generated, you can invoke this API operation again at intervals to check the progress (returns the original order if still processing, and returns `ALREADY_OPENED` after taking effect. Do not treat this as a side-effect-free query, and do not invoke the Internet-connected version `ManageAgentEntitlements`). |
+ * | `ACTIVE` | The service is activated and takes effect. |
+ * | `ALREADY_OPENED` | The current account has already completed the activation. No need to apply again. |
+ * | `ORDER_UNKNOWN` | The order status is temporarily unknown. Verify the order or contact service support. Do not commit repeatedly in succession. |
+ * | `REJECTED` | The activation application was not approved. Verify the account qualifications or contact service support. |
+ * Accepted response (HTTP `200`):
+ * ```json
+ * {"status":"OPENING","orderId":"2000000000000001"}
+ * ```
+ * Activated response (HTTP `200`):
+ * ```json
+ * {"status":"ALREADY_OPENED"}
+ * ```
+ * Failed response (such as HTTP `400`. The associate ID field in the fault body is `error.request_id`. Judge by `error.code`. `message` is for illustration only):
+ * ```json
+ * {"error":{"code":"INVALID_REQUEST","message":"service activation failed","request_id":"open-med-001"}}
+ * ```
+ * ## Error codes
+ * For business failures, read `error.code` and `error.message`. For troubleshooting, keep `error.request_id` and the response header `x-acs-request-id`.
+ * | HTTP status | Error code | Description and handling suggestions |
+ * | --- | --- | --- |
+ * | 400 | `INVALID_REQUEST` | Keep the request body empty or `{}`. Do not pass extra fields, query parameters, or invalid JSON. |
+ * | 403 | `NANTIANMEN_ACCOUNT_UNVERIFIED` | Account identity verification failed. Use the Alibaba Cloud account or an authorized RAM user (**STS temporary roles are not supported**), and ensure that you have the `qwenb2bmed:OpenService` permission. |
+ * | 409 | `NANTIANMEN_ACCOUNT_ALREADY_BOUND` | The current account already has an associated activation record. Contact service support for verification. |
+ * | 409 | `NANTIANMEN_ORDER_OWNERSHIP_CONFLICT` | The order conflicts with the ownership of the current account. Provide the order ID and `x-acs-request-id` to contact service support. |
+ * | 409 | `NANTIANMEN_ORDER_MISMATCH` | The order information does not match. Keep the request ID and order ID to contact service support. |
+ * | 413 | `PAYLOAD_TOO_LARGE` | The request body exceeds the size limit. Send an empty body or `{}`. |
+ * | 415 | `UNSUPPORTED_MEDIA_TYPE` | `Content-Type` must be `application/json`. |
+ * | 503 | `NANTIANMEN_ORDER_UNAVAILABLE` | The order status cannot be confirmed temporarily. Check again later. Do not submit applications repeatedly in succession. |
+ * | 503 | `NANTIANMEN_OPEN_UNAVAILABLE` | The activation service is temporarily unavailable or busy with concurrent requests. Try again later. |
  *
  * @param request OpenServiceRequest
  * @return OpenServiceResponse
