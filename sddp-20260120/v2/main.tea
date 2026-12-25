@@ -794,6 +794,167 @@ async function deleteDataMaskingRule(request: DeleteDataMaskingRuleRequest): Del
   return deleteDataMaskingRuleWithOptions(request, runtime);
 }
 
+model DetectOssObjectRequest {
+  bucketName?: string(name='BucketName', description='The name of the OSS bucket where the target object is located. Specify only the bucket name. Keep it consistent with the value used during submission when querying.
+
+This parameter is required.', example='example-bucket'),
+  bucketRegionId?: string(name='BucketRegionId', description='The ID of the region where the bucket is located. It must be the same as the region where the API is called. Use the region used during task submission when querying.
+
+This parameter is required.', example='cn-zhangjiakou'),
+  lang?: string(name='Lang', description='The language of the request. Valid values: zh_cn for Simplified Chinese and en_us for American English.', example='zh_cn'),
+  objectKey?: string(name='ObjectKey', description='The full name of the object in the bucket, including the directory prefix. The name is case-sensitive. Do not add oss:// or the bucket name. Keep it consistent with the value used during submission when querying.
+
+This parameter is required.', example='examples/devices.csv'),
+  resultId?: string(name='ResultId', description='The ID of the detection result. Omit this parameter when submitting a new task. When querying, specify the ResultId returned by the first call. Do not specify RequestId.', example='832bce4f-2bb5-40cb-9777-b4502ac955af'),
+  templateId?: long(name='TemplateId', description='The ID of the detection template. This parameter is required during submission and must be a positive integer. You can call ListTemplates, select a template available to the current account from the returned Items, and specify its Id. You can omit this parameter when querying. If specified, it must be the same as the value used during submission.', example='10'),
+}
+
+model DetectOssObjectResponseBody = {
+  errorMessage?: string(name='ErrorMessage', description='The reason for the detection failure. This parameter is returned when State is FAILED.', example='The file scan timed out. Please submit a new scan.'),
+  requestId?: string(name='RequestId', description='The unique identifier of the API request, which is used to troubleshoot request issues. A new request ID is generated for each call.', example='8D293EB5-36A9-4C53-A71F-CC78D749E3AD'),
+  result?: {
+    bucketName?: string(name='BucketName', description='The name of the bucket where the detected object is located.', example='example-bucket'),
+    category?: long(name='Category', description='The ID of the file format determined by the detection engine.', example='800021'),
+    fileCategoryCode?: long(name='FileCategoryCode', description='The code of the category to which the file belongs.', example='2'),
+    fileMd5?: string(name='FileMd5', description='The MD5 digest of the file content.', example='b8910f32add4d36365979687032deaf2'),
+    isSensitive?: boolean(name='IsSensitive', description='Indicates whether the object contains sensitive data. A value of true indicates that sensitive data is detected. A value of false indicates that no sensitive data is detected.'),
+    mimeType?: string(name='MimeType', description='The MIME type of the file.', example='text/csv'),
+    objectKey?: string(name='ObjectKey', description='The full name of the detected object, including the directory prefix.', example='examples/devices.csv'),
+    riskLevelId?: long(name='RiskLevelId', description='The ID of the object risk level evaluated by the detection template.', example='3'),
+    ruleCount?: int32(name='RuleCount', description='The number of different detection rules matched by the object.', example='1'),
+    sensitiveCount?: int32(name='SensitiveCount', description='The total number of sensitive data samples returned by all rule hits. For the actual number of hits for each rule, see the corresponding Count.', example='10'),
+    sensitiveData?: [ 
+      {
+        category?: string(name='Category', description='The category of the data matched by the rule. If no category name is returned, this field is an empty string.', example='Device identifier'),
+        count?: long(name='Count', description='The number of times the rule is matched in the object, which may be greater than the number of samples in the Data array.', example='100'),
+        data?: [ string ](name='Data', description='The list of samples matched by the rule, which may contain the original sensitive text. Avoid recording samples directly in logs.'),
+        description?: string(name='Description', description='The name of the matched detection rule.', example='MAC address'),
+        id?: long(name='Id', description='The ID of the matched detection rule.', example='2675'),
+        sensitiveLevel?: long(name='SensitiveLevel', description='The sensitivity level of the data matched by the rule. For the overall risk level of the object, see RiskLevelId.', example='0'),
+      }
+    ](name='SensitiveData', description='The detection details of the rule hits, including the number of hits and samples.'),
+    size?: long(name='Size', description='The size of the object, in bytes.', example='5321'),
+    templateId?: long(name='TemplateId', description='The ID of the template actually used for this detection.', example='10'),
+  }(name='Result', description='The detection result of a single OSS object. This parameter is returned only when State is SUCCESS.'),
+  resultId?: string(name='ResultId', description='The ID of the detection result. Multiple queries for the same task share this ID. Pass it as ResultId in the next call.', example='832bce4f-2bb5-40cb-9777-b4502ac955af'),
+  state?: string(name='State', description='The status of the task. PROCESSING indicates that the task is being processed and you can continue to query. SUCCESS indicates that the detection is successful and you can read Result. FAILED indicates that the detection failed and you can view ErrorMessage.', example='SUCCESS'),
+}
+
+model DetectOssObjectResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DetectOssObjectResponseBody(name='body'),
+}
+
+/**
+ * @summary Asynchronously detects an OSS object by using a specified detection template, or queries the task status, rule hits, and sensitive data samples by using a result ID.
+ *
+ * @description ### Submit a detection task
+ * Call DetectOssObject in the region where the bucket is located. Pass BucketRegionId, BucketName, ObjectKey, and TemplateId, and omit ResultId. Save the returned ResultId for subsequent queries. Omitting ResultId each time submits a new task.
+ * The following example uses template 10 to detect a CSV file. Replace the template ID and object information in the example with actual values.
+ * ```text
+ * BucketRegionId=cn-zhangjiakou
+ * BucketName=example-bucket
+ * ObjectKey=examples/devices.csv
+ * TemplateId=10
+ * ```
+ * ### Query detection results
+ * Use the account that submitted the task to call DetectOssObject again in the same region. Keep BucketRegionId, BucketName, and ObjectKey unchanged, and pass the ResultId returned during submission. You can omit TemplateId at this time.
+ * The following is an example of query parameters. Replace ResultId with the value returned during submission.
+ * ```text
+ * BucketRegionId=cn-zhangjiakou
+ * BucketName=example-bucket
+ * ObjectKey=examples/devices.csv
+ * ResultId=832bce4f-2bb5-40cb-9777-b4502ac955af
+ * ```
+ * - PROCESSING indicates that detection is in progress. Use the same ResultId to query again later.
+ * - SUCCESS indicates that detection is complete. Read Result.IsSensitive to determine whether sensitive data is matched.
+ * - FAILED indicates that detection failed. Troubleshoot the issue based on ErrorMessage.
+ * The task status cache is retained for 24 hours. Query it promptly. If scan_not_found is returned, verify the account, region, bucket, object name, and ResultId. You must resubmit the task after the task record expires.
+ * ### Interpret matched results
+ * For example, if one rule in a file is matched 100 times and the API returns 10 samples, RuleCount is 1, Count for the rule is 100, and SensitiveCount is 10.
+ * Data in SensitiveData may contain the original sensitive text. Restrict access permissions and avoid writing samples directly to logs.
+ *
+ * @param request DetectOssObjectRequest
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return DetectOssObjectResponse
+ */
+@context("detectOssObjectWithContext")
+async function detectOssObjectWithOptions(request: DetectOssObjectRequest, runtime: $RuntimeOptions): DetectOssObjectResponse {
+  request.validate();
+  var query = {};
+  if (!$isNull(request.bucketName)) {
+    query['BucketName'] = request.bucketName;
+  }
+  if (!$isNull(request.bucketRegionId)) {
+    query['BucketRegionId'] = request.bucketRegionId;
+  }
+  if (!$isNull(request.lang)) {
+    query['Lang'] = request.lang;
+  }
+  if (!$isNull(request.objectKey)) {
+    query['ObjectKey'] = request.objectKey;
+  }
+  if (!$isNull(request.resultId)) {
+    query['ResultId'] = request.resultId;
+  }
+  if (!$isNull(request.templateId)) {
+    query['TemplateId'] = request.templateId;
+  }
+  var req = new OpenApiUtil.OpenApiRequest{ 
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApiUtil.Params{
+    action = 'DetectOssObject',
+    version = '2026-01-20',
+    protocol = 'HTTPS',
+    pathname = '/',
+    method = 'POST',
+    authType = 'AK',
+    style = 'RPC',
+    reqBodyType = 'formData',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary Asynchronously detects an OSS object by using a specified detection template, or queries the task status, rule hits, and sensitive data samples by using a result ID.
+ *
+ * @description ### Submit a detection task
+ * Call DetectOssObject in the region where the bucket is located. Pass BucketRegionId, BucketName, ObjectKey, and TemplateId, and omit ResultId. Save the returned ResultId for subsequent queries. Omitting ResultId each time submits a new task.
+ * The following example uses template 10 to detect a CSV file. Replace the template ID and object information in the example with actual values.
+ * ```text
+ * BucketRegionId=cn-zhangjiakou
+ * BucketName=example-bucket
+ * ObjectKey=examples/devices.csv
+ * TemplateId=10
+ * ```
+ * ### Query detection results
+ * Use the account that submitted the task to call DetectOssObject again in the same region. Keep BucketRegionId, BucketName, and ObjectKey unchanged, and pass the ResultId returned during submission. You can omit TemplateId at this time.
+ * The following is an example of query parameters. Replace ResultId with the value returned during submission.
+ * ```text
+ * BucketRegionId=cn-zhangjiakou
+ * BucketName=example-bucket
+ * ObjectKey=examples/devices.csv
+ * ResultId=832bce4f-2bb5-40cb-9777-b4502ac955af
+ * ```
+ * - PROCESSING indicates that detection is in progress. Use the same ResultId to query again later.
+ * - SUCCESS indicates that detection is complete. Read Result.IsSensitive to determine whether sensitive data is matched.
+ * - FAILED indicates that detection failed. Troubleshoot the issue based on ErrorMessage.
+ * The task status cache is retained for 24 hours. Query it promptly. If scan_not_found is returned, verify the account, region, bucket, object name, and ResultId. You must resubmit the task after the task record expires.
+ * ### Interpret matched results
+ * For example, if one rule in a file is matched 100 times and the API returns 10 samples, RuleCount is 1, Count for the rule is 100, and SensitiveCount is 10.
+ * Data in SensitiveData may contain the original sensitive text. Restrict access permissions and avoid writing samples directly to logs.
+ *
+ * @param request DetectOssObjectRequest
+ * @return DetectOssObjectResponse
+ */
+async function detectOssObject(request: DetectOssObjectRequest): DetectOssObjectResponse {
+  var runtime = new $RuntimeOptions{};
+  return detectOssObjectWithOptions(request, runtime);
+}
+
 model GetDataMaskingAccountCountRequest {
   lang?: string(name='Lang', description='The language of the response description. Valid values:
 - zh: Chinese.
