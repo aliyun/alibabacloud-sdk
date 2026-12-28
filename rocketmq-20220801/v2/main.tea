@@ -1655,19 +1655,19 @@ model ExecuteMigrationOperationRequest {
     paramData?: any(name='paramData', description='The parameter information. The parameter type is a JSON string. Refer to the examples.
 
 Valid values for the action field:
-- MIGRATE_FORWARD: Migrate forward.
-- MIGRATE_BACKWARD: Migrate backward.
+- MIGRATE_FORWARD: migrate forward
+- MIGRATE_BACKWARD: migrate backward
 
 Valid values for the targetStage field:
-  - MIGRATE_WAIT: Read and write the source cluster.
-  - DOUBLE_READ: Write to the source cluster with redundant reads.
-  - SWITCH_WRITE: Write to the destination cluster with redundant reads.
-  - MIGRATE_FINISH: Read and write the destination cluster.
+  - MIGRATE_WAIT: read and write the source cluster
+  - DOUBLE_READ: write to the source cluster with redundant reads
+  - SWITCH_WRITE: write to the destination cluster with redundant reads
+  - MIGRATE_FINISH: read and write the destination cluster
 
 
 > 
-> - For forward migration, you can only advance to the next stage sequentially.
-> - For rollback, you can roll back to any previous stage.', example='Migrate forward: {"action":"MIGRATE_FORWARD","targetStage":"MIGRATE_FINISH"}
+> - For migrating forward, you can only advance to the next stage sequentially.
+> - For rolling back, you can roll back to any previous stage.', example='Migrate forward: {"action":"MIGRATE_FORWARD","targetStage":"MIGRATE_FINISH"}
 
 Migrate backward: {"action":"MIGRATE_BACKWARD","targetStage":"MIGRATE_WAIT"}'),
   }(name='operationParam', description='The operation parameters.'),
@@ -1678,7 +1678,8 @@ model ExecuteMigrationOperationResponseBody = {
   code?: string(name='code', description='The error code.', example='Topic.NotFound'),
   data?: {
     businessStatus?: string(name='businessStatus', description='The business status of the operation.', example='MIGRATE_WAIT'),
-    createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+    createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+    createTimestamp?: long(name='createTimestamp', description='The creation time.', example='1794465899918'),
     migrationId?: long(name='migrationId', description='The migration ID.', example='6'),
     operationId?: long(name='operationId', description='The migration operation ID.', example='110'),
     operationKey?: string(name='operationKey', description='The primary key of the operation object.', example='normal-topic-1'),
@@ -1697,7 +1698,8 @@ model ExecuteMigrationOperationResponseBody = {
     operationStatus?: string(name='operationStatus', description='The operation status.', example='DOING'),
     operationType?: string(name='operationType', description='The operation type.', example='MIGRATE_MESSAGE'),
     stageType?: string(name='stageType', description='The migration stage type.', example='MIGRATE_MESSAGE'),
-    updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+    updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+    updateTimestamp?: long(name='updateTimestamp', description='The creation time.', example='1794465899918'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
@@ -1717,7 +1719,7 @@ model ExecuteMigrationOperationResponse = {
  * @summary Executes a specified operation on a specified migration task.
  *
  * @description Executes a specified migration operation on a specified migration task.
- * ## Preparations
+ * ## Before you begin
  * - The migration task corresponding to migrationId must exist, and its migrationStatus must be MIGRATING. If the task is completed, canceled, or in an invalid state, MigrationStatus.Error is returned.
  * - The current migration stage must not be completed (currentStage.stageStatus cannot be DONE). Otherwise, MigrationStage.Completed is returned.
  * - stageType must match the migration stage to which operationId belongs. Otherwise, MigrationStageType.Error is returned. You can call ListMigrations to view currentStage.stageType.
@@ -1766,7 +1768,7 @@ async function executeMigrationOperationWithOptions(migrationId: string, stageTy
  * @summary Executes a specified operation on a specified migration task.
  *
  * @description Executes a specified migration operation on a specified migration task.
- * ## Preparations
+ * ## Before you begin
  * - The migration task corresponding to migrationId must exist, and its migrationStatus must be MIGRATING. If the task is completed, canceled, or in an invalid state, MigrationStatus.Error is returned.
  * - The current migration stage must not be completed (currentStage.stageStatus cannot be DONE). Otherwise, MigrationStage.Completed is returned.
  * - stageType must match the migration stage to which operationId belongs. Otherwise, MigrationStageType.Error is returned. You can call ListMigrations to view currentStage.stageType.
@@ -1912,39 +1914,42 @@ async function getConsumeTimespan(instanceId: string, consumerGroupId: string, t
 }
 
 model GetConsumerGroupResponseBody = {
-  code?: string(name='code', description='The fault code.', example='InvalidConsumerGroupId'),
+  code?: string(name='code', description='The error code.', example='InvalidConsumerGroupId'),
   data?: {
     consumeRetryPolicy?: {
       deadLetterTargetTopic?: string(name='deadLetterTargetTopic', description='The dead-letter topic.
 
-If a consumer fails to consume a message due to an exception and the message still cannot be consumed after retries, the message is delivered to the dead-letter topic for subsequent business recovery or review. For more information, see [Consumption retry and dead-letter messages](https://help.aliyun.com/document_detail/440356.html).', example='DLQ_mqtest'),
-      fixedIntervalRetryTime?: int32(name='fixedIntervalRetryTime', description='The fixed retry interval. Unit: seconds.
- - Concurrently (concurrent delivery): 10-1800
- - Orderly (ordered delivery): 1-600', example='20'),
-      maxRetryTimes?: int32(name='maxRetryTimes', description='The maximum number of retry attempts.', example='16'),
-      retryPolicy?: string(name='retryPolicy', description='The retry policy type.', example='DefaultRetryPolicy'),
-    }(name='consumeRetryPolicy', description='The consumption retry policy of the consumer group. For more information, see [Consumption retry](https://help.aliyun.com/document_detail/440356.html).'),
+If a consumer fails to consume a message due to an exception and the message still fails after retries, the message is delivered to the dead-letter topic for subsequent business recovery or tracing. For more information, see [Consumption retries and dead-letter messages](https://help.aliyun.com/document_detail/440356.html).', example='DLQ_mqtest'),
+      fixedIntervalRetryTime?: int32(name='fixedIntervalRetryTime', description='The fixed retry interval. Unit: seconds. Valid values:
+ - Concurrently (concurrent delivery): 10 to 1800.
+ - Orderly (ordered delivery): 1 to 600.', example='20'),
+      maxRetryTimes?: int32(name='maxRetryTimes', description='The maximum number of retries.', example='16'),
+      retryPolicy?: string(name='retryPolicy', description='The type of the retry policy.', example='DefaultRetryPolicy'),
+    }(name='consumeRetryPolicy', description='The consumption retry policy of the consumer group. For more information, see
+[Consumption retries](https://help.aliyun.com/document_detail/440356.html).'),
     consumerGroupId?: string(name='consumerGroupId', description='The ID of the consumer group.', example='CID-TEST'),
-    createTime?: string(name='createTime', description='The time when the consumer group was created, in the format of YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
-    deliveryOrderType?: string(name='deliveryOrderType', description='The delivery order of the consumer group.', example='Concurrently'),
-    exclusive?: boolean(name='exclusive', description='Indicates whether exclusive consumption is enabled.', example='false'),
+    createTime?: string(name='createTime', description='The time when the consumer group was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+    createTimestamp?: long(name='createTimestamp', description='The creation time.', example='1794463760005'),
+    deliveryOrderType?: string(name='deliveryOrderType', description='The message delivery order of the consumer group.', example='Concurrently'),
+    exclusive?: boolean(name='exclusive', description='Specifies whether exclusive consumption is enabled.', example='false'),
     instanceId?: string(name='instanceId', description='The ID of the instance to which the consumer group belongs.', example='rmq-cn-7e22ody****'),
-    maxReceiveTps?: long(name='maxReceiveTps', description='The maximum TPS for consuming messages.', example='2000'),
-    messageModel?: string(name='messageModel', description='The consumption pattern. Valid values:
- - CLUSTERING: clustering consumption.
+    maxReceiveTps?: long(name='maxReceiveTps', description='The maximum transactions per second (TPS) for message consumption.', example='2000'),
+    messageModel?: string(name='messageModel', description='The consumption mode. Valid values:
+ - CLUSTERING: Clustering consumption. 
  - LITE_SELECTIVE: LITE_SELECTIVE.', example='LITE_SELECTIVE'),
-    regionId?: string(name='regionId', description='The region ID of the instance.', example='cn-hangzhou'),
-    remark?: string(name='remark', description='The remarks of the consumer group.', example='This is the remark for test.'),
+    regionId?: string(name='regionId', description='The ID of the region to which the instance belongs.', example='cn-hangzhou'),
+    remark?: string(name='remark', description='The remark of the consumer group.', example='This is the remark for test.'),
     status?: string(name='status', description='The status of the consumer group.', example='RUNNING'),
-    topicName?: string(name='topicName', description='The topic name for the lite type.', example='test1'),
-    updateTime?: string(name='updateTime', description='The time when the consumer group was last updated, in the format of YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
-  }(name='data', description='The returned result.'),
-  dynamicCode?: string(name='dynamicCode', description='The dynamic fault code.', example='ConsumerGroupId'),
-  dynamicMessage?: string(name='dynamicMessage', description='The dynamic fault message.', example='consumerGroupId'),
+    topicName?: string(name='topicName', description='The topic name of the LITE type.', example='test1'),
+    updateTime?: string(name='updateTime', description='The time when the consumer group was last updated. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+    updateTimestamp?: long(name='updateTimestamp', description='The update time.', example='1794463760005'),
+  }(name='data', description='The response data.'),
+  dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='ConsumerGroupId'),
+  dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='consumerGroupId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='400'),
-  message?: string(name='message', description='The fault message.', example='Parameter consumerGroupId is invalid.'),
-  requestId?: string(name='requestId', description='The request ID. Each request has a unique ID, which can be used to troubleshoot and locate faults.', example='C7F94090-3358-506A-97DC-34BC803C****'),
-  success?: boolean(name='success', description='Indicates whether the execute operation was successful.', example='true'),
+  message?: string(name='message', description='The error message.', example='Parameter consumerGroupId is invalid.'),
+  requestId?: string(name='requestId', description='The ID of the request. Each request ID is unique and can be used for troubleshooting.', example='C7F94090-3358-506A-97DC-34BC803C****'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model GetConsumerGroupResponse = {
@@ -1956,7 +1961,7 @@ model GetConsumerGroupResponse = {
 /**
  * @summary Retrieves the details of a specified consumer group.
  *
- * @description >Notice: The OpenAPI provided by Alibaba Cloud is a management and control API used to manage and query related resources of Alibaba Cloud services. It is recommended only for integration in management and control data links. Using OpenAPI in the core data link for message sending and receiving is strictly prohibited. Otherwise, risks may occur in the data link.
+ * @description >Notice: OpenAPI operations provided by Alibaba Cloud are management APIs used to manage and query resources of Alibaba Cloud services. Integrate these APIs only into management and control links. Do not use OpenAPI operations in the core data link for message sending and receiving, because this may introduce risks to the link.
  *
  * @param headers map
  * @param runtime runtime options for this request RuntimeOptions
@@ -1984,7 +1989,7 @@ async function getConsumerGroupWithOptions(instanceId: string, consumerGroupId: 
 /**
  * @summary Retrieves the details of a specified consumer group.
  *
- * @description >Notice: The OpenAPI provided by Alibaba Cloud is a management and control API used to manage and query related resources of Alibaba Cloud services. It is recommended only for integration in management and control data links. Using OpenAPI in the core data link for message sending and receiving is strictly prohibited. Otherwise, risks may occur in the data link.
+ * @description >Notice: OpenAPI operations provided by Alibaba Cloud are management APIs used to manage and query resources of Alibaba Cloud services. Integrate these APIs only into management and control links. Do not use OpenAPI operations in the core data link for message sending and receiving, because this may introduce risks to the link.
  *
  * @return GetConsumerGroupResponse
  */
@@ -2239,23 +2244,24 @@ async function getConsumerStack(instanceId: string, consumerGroupId: string, req
 }
 
 model GetDisasterRecoveryItemResponseBody = {
-  accessDeniedDetail?: string(name='accessDeniedDetail', description='The details of the access denial. This parameter is returned only when the user is denied access due to lack of RAM permissions.', example='{"AuthAction":"rocketmq:GetDisasterRecoveryItem","AuthPrincipalType":"SubUser","NoPermissionType":"ImplicitDeny","PolicyType":"AccountLevelIdentityBasedPolicy"}'),
+  accessDeniedDetail?: string(name='accessDeniedDetail', description='The details of the access denial. This parameter is returned only when user access is denied because the RAM user does not have the required permissions.', example='{"AuthAction":"rocketmq:GetDisasterRecoveryItem","AuthPrincipalType":"SubUser","NoPermissionType":"ImplicitDeny","PolicyType":"AccountLevelIdentityBasedPolicy"}'),
   code?: string(name='code', description='The error code.', example='200'),
   data?: {
-    createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2024-06-24 02:57:31'),
+    createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2024-06-24 02:57:31', deprecated=true),
+    createTimestamp?: long(name='createTimestamp', description='The creation time.', example='1794467698888'),
     extInfo?: map[string]string(name='extInfo', description='The extended information.'),
-    itemId?: long(name='itemId', description='The ID of the backup plan.', example='100070284'),
+    itemId?: long(name='itemId', description='The backup plan ID.', example='100070284'),
     itemStatus?: string(name='itemStatus', description='The backup mapping status. Valid values:
-- CREATING: The mapping is being created.
-- CHANGING: The mapping is being changed.
-- RUNNING: The mapping is running.
-- MANUAL_STOPPED: The mapping is manually stopped.
-- OVERDUE_STOPPED: The mapping is stopped due to an overdue payment.', example='RUNNING'),
+- CREATING: Creating.
+- CHANGING: Changing.
+- RUNNING: Running.
+- MANUAL_STOPPED: Manually stopped.
+- OVERDUE_STOPPED: Stopped due to overdue payment.', example='RUNNING'),
     planId?: long(name='planId', description='The mapping ID.', example='1300000016'),
     topics?: [ 
       {
         consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID.', example='xxx_reserve_group', deprecated=true),
-        deliveryOrderType?: string(name='deliveryOrderType', description='The order in which messages are delivered to the target instance. Valid values for this parameter:
+        deliveryOrderType?: string(name='deliveryOrderType', description='The order in which messages are delivered to the target instance. Valid values of the parameter:
 - Concurrently: Concurrent delivery.
 - Orderly: Ordered delivery.', example='Concurrently'),
         instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-wwo3xxx'),
@@ -2264,7 +2270,8 @@ model GetDisasterRecoveryItemResponseBody = {
         topicName?: string(name='topicName', description='The topic name.', example='order_push_xxx'),
       }
     ](name='topics', description='The topics included in the backup mapping.'),
-    updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2024-09-26 02:13:10'),
+    updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2024-09-26 02:13:10', deprecated=true),
+    updateTimestamp?: long(name='updateTimestamp', description='The creation time.', example='1794467698888'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
@@ -2323,8 +2330,9 @@ model GetDisasterRecoveryPlanResponseBody = {
   data?: {
     autoSyncCheckpoint?: boolean(name='autoSyncCheckpoint', description='Specifies whether automatic synchronization of consumer offsets is enabled.
 
-> This parameter takes effect only when consumer offset synchronization is enabled. That is, the `syncCheckpointEnabled` field is set to true.', example='true'),
-    createTime?: string(name='createTime', description='The creation time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+> This parameter takes effect only when consumer offset synchronization is enabled, which means the `syncCheckpointEnabled` field is set to true.', example='true'),
+    createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+    createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794467522889'),
     extInfo?: map[string]string(name='extInfo', description='The extended information.'),
     instances?: [ 
       {
@@ -2337,7 +2345,7 @@ model GetDisasterRecoveryPlanResponseBody = {
         messageProperty?: {
           propertyKey?: string(name='propertyKey', description='The property key.', example='aaa'),
           propertyValue?: string(name='propertyValue', description='The property value.', example='bbb'),
-        }(name='messageProperty', description='The message filtering property.'),
+        }(name='messageProperty', description='The message filtering properties.'),
         networkType?: string(name='networkType', description='The network type.', example='TCP_INTERNET'),
         password?: string(name='password', description='The password for authentication.', example='Demo@123456'),
         regionId?: string(name='regionId', description='The region where the instance is deployed.', example='cn-shanghai'),
@@ -2351,14 +2359,15 @@ model GetDisasterRecoveryPlanResponseBody = {
     planId?: long(name='planId', description='The ID of the plan.', example='1300000016'),
     planName?: string(name='planName', description='The name of the plan.', example='demo-plan'),
     planStatus?: string(name='planStatus', description='The status of the plan. Valid values:
-- CREATED: Created.
-- RUNNING: Running.
-- DELETED: Deleted.', example='RUNNING'),
+- CREATED: created.
+- RUNNING: running.
+- DELETED: deleted.', example='RUNNING'),
     planType?: string(name='planType', description='The type of the plan. Valid values:
-- ACTIVE_PASSIVE: One-way backup.
-- ACTIVE_ACTIVE: Two-way backup.', example='ACTIVE_PASSIVE'),
+- ACTIVE_PASSIVE: one-way backup.
+- ACTIVE_ACTIVE: two-way backup.', example='ACTIVE_PASSIVE'),
     syncCheckpointEnabled?: boolean(name='syncCheckpointEnabled', description='Specifies whether consumer offset synchronization is enabled.', example='true'),
-    updateTime?: string(name='updateTime', description='The update time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+    updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+    updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1794467522889'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
@@ -2377,7 +2386,7 @@ model GetDisasterRecoveryPlanResponse = {
 /**
  * @summary Queries the details of a backup plan.
  *
- * @description Before querying, ensure that a Global Replicator backup plan is created. Before using Global Replicator, your account must have the AliyunServiceRoleForRMQDisasterRecovery service-linked role. This role is used to authorize ApsaraMQ for RocketMQ to access EventBridge. The system typically creates this role automatically when you use the related feature for the first time. If automatic creation fails, create the role manually.
+ * @description Before querying, ensure that a Global Replicator backup plan is created. Before using Global Replicator, your account must be associated with the AliyunServiceRoleForRMQDisasterRecovery service-linked role. This role is used for the authorization of the ApsaraMQ for RocketMQ message queue (MSMQ) to access the EventBridge event bus. The system typically creates this role automatically when you use the related feature for the first time. If automatic creation has failed, create the role manually.
  *
  * @param headers map
  * @param runtime runtime options for this request RuntimeOptions
@@ -2405,7 +2414,7 @@ async function getDisasterRecoveryPlanWithOptions(planId: string, headers: map[s
 /**
  * @summary Queries the details of a backup plan.
  *
- * @description Before querying, ensure that a Global Replicator backup plan is created. Before using Global Replicator, your account must have the AliyunServiceRoleForRMQDisasterRecovery service-linked role. This role is used to authorize ApsaraMQ for RocketMQ to access EventBridge. The system typically creates this role automatically when you use the related feature for the first time. If automatic creation fails, create the role manually.
+ * @description Before querying, ensure that a Global Replicator backup plan is created. Before using Global Replicator, your account must be associated with the AliyunServiceRoleForRMQDisasterRecovery service-linked role. This role is used for the authorization of the ApsaraMQ for RocketMQ message queue (MSMQ) to access the EventBridge event bus. The system typically creates this role automatically when you use the related feature for the first time. If automatic creation has failed, create the role manually.
  *
  * @return GetDisasterRecoveryPlanResponse
  */
@@ -2419,49 +2428,53 @@ model GetInstanceResponseBody = {
   code?: string(name='code', description='The error code.', example='MissingInstanceId'),
   data?: {
     accountInfo?: {
-      username?: string(name='username', description='The username of the instance. When using public network access, you must configure the username and password of the instance in the SDK code to authenticate.', example='6W0xz2uPfiwp****'),
+      username?: string(name='username', description='The username of the instance. When you use public network access, you must configure the username and password of the instance in the SDK code to authenticate and perform identity verification.', example='6W0xz2uPfiwp****'),
     }(name='accountInfo', description='The account information.'),
     aclInfo?: {
-      aclType?: string(name='aclType', description='The authentication type of the instance. **[Deprecated]** We recommend that you use the aclTypes field.', example='default', deprecated=true),
+      aclType?: string(name='aclType', description='The authentication type of the instance. **[Deprecated]** Use the aclTypes field instead.', example='default', deprecated=true),
       aclTypes?: [ string ](name='aclTypes', description='The list of authentication types for the instance.'),
-      defaultVpcAuthFree?: boolean(name='defaultVpcAuthFree', description='Specifies whether authentication-free access over the internal network is enabled.', example='true'),
+      defaultVpcAuthFree?: boolean(name='defaultVpcAuthFree', description='Specifies whether authentication is exempted for access over the internal network.', example='true'),
     }(name='aclInfo', description='The access control information.'),
     autoRenew?: boolean(name='autoRenew', description='Specifies whether auto-renewal is enabled.', example='false'),
     autoRenewPeriod?: int32(name='autoRenewPeriod', description='Specifies whether auto-renewal is enabled.', example='1'),
-    bid?: string(name='bid', description='The business ID (BID) of the sales channel for the commodity.', example='26842'),
-    commodityCode?: string(name='commodityCode', description='The commodity code of the instance. For example, the commodity code of an MSMQ message queue for RocketMQ 5.x series instance is similar to ons_rmqsub_public_cn.', example='ons_rmqsub_public_cn'),
-    createTime?: string(name='createTime', description='The time when the instance was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00'),
-    expireTime?: string(name='expireTime', description='The expiration time of the instance. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-09-01 00:00:00'),
+    bid?: string(name='bid', description='The BID of the sales channel.', example='26842'),
+    commodityCode?: string(name='commodityCode', description='The commodity code of the MSMQ RocketMQ 5.x series instance, such as ons_rmqsub_public_cn.', example='ons_rmqsub_public_cn'),
+    createTime?: string(name='createTime', description='The time when the instance was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00', deprecated=true),
+    createTimestamp?: long(name='createTimestamp', description='The creation time.', example='1794462716968'),
+    expireTime?: string(name='expireTime', description='The expiration time of the instance. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-09-01 00:00:00', deprecated=true),
+    expireTimestamp?: long(name='expireTimestamp', description='The time when the instance expires.', example='1794462716968'),
     extConfig?: {
       aclType?: string(name='aclType', description='The authentication type of the instance.', example='default'),
-      autoScaling?: boolean(name='autoScaling', description='Specifies whether to enable the burstable elastic capability beyond the instance specifications.
+      autoScaling?: boolean(name='autoScaling', description='Specifies whether to enable the burstable elastic capability beyond the specifications.
 
 This parameter takes effect only when the supportAutoScaling parameter is set to enable, which indicates that the instance supports the elastic capability.', example='true'),
       flowOutBandwidth?: int32(name='flowOutBandwidth', description='The Internet bandwidth. Unit: Mbit/s.', example='10'),
       flowOutType?: string(name='flowOutType', description='The Internet billing method.', example='payByBandwidth'),
       internetSpec?: string(name='internetSpec', description='Specifies whether public network access is enabled.
 
-By default, the instance supports VPC access. If public network access is enabled, the message queue charges fees for public network downstream bandwidth. For billing information, see [Public network access fees](https://help.aliyun.com/document_detail/427240.html).', example='enable'),
+By default, the instance supports VPC access. If public network access is enabled, MSMQ queue RocketMQ Edition charges fees for public network downstream bandwidth. For more information about billing, see [Public network access fees](https://help.aliyun.com/document_detail/427240.html).', example='enable'),
       messageRetentionTime?: int32(name='messageRetentionTime', description='The message retention period. Unit: hours.
 
 For the valid values, see [Limits](https://help.aliyun.com/document_detail/440347.html) > Resource quotas > Message retention period.
 
-The log broker of the message queue is fully serverless and elastic. You are charged based on the actual storage space used. You can control the storage capacity by adjusting the message retention period. For more information, see [Storage fees](https://help.aliyun.com/document_detail/427238.html).', example='72'),
-      msgProcessSpec?: string(name='msgProcessSpec', description='The message processing specification. For the maximum TPS for sending and receiving messages, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='rmq.s2.2xlarge'),
+The MSMQ queue RocketMQ Edition log broker is fully serverless and elastic, and charges fees based on the actual storage space used. You can adjust the message retention period to control the storage capacity. For more information, see [Storage fees](https://help.aliyun.com/document_detail/427238.html).', example='72'),
+      msgProcessSpec?: string(name='msgProcessSpec', description='The message processing specification. For the upper limit of TPS for sending and receiving messages, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='rmq.s2.2xlarge'),
       sendReceiveRatio?: float(name='sendReceiveRatio', description='The ratio of sent messages to received messages.', example='0.5'),
-      supportAutoScaling?: boolean(name='supportAutoScaling', description='Indicates whether the instance is capable of enabling the burstable elastic capability beyond the base specifications.
+      supportAutoScaling?: boolean(name='supportAutoScaling', description='Specifies whether the instance supports the burstable elastic capability beyond the specifications.
 
-After you enable the burstable elastic capability, the message queue allows the instance to exceed the base TPS limit within a certain range. You are charged additional fees for the TPS that exceeds the base specifications. For billing information, see [Computing capability fees](https://help.aliyun.com/document_detail/427237.html).
+After the burstable elastic capability is enabled, MSMQ queue RocketMQ allows the instance to exceed the baseline TPS limit within a certain range. Additional fees are charged for the TPS that exceeds the baseline limit. For more information about billing, see [Computing power fees](https://help.aliyun.com/document_detail/427237.html).
 
 > Only instances of specific specifications support the burstable elastic capability. For more information about the supported instances, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='true'),
     }(name='extConfig', description='The extended configuration. This field is deprecated. Use fields such as productInfo, internetInfo, and aclInfo instead.', deprecated=true),
+    gmtEndTimestamp?: long(name='gmtEndTimestamp', description='The timestamp when the version ends.', example='1797411322000'),
+    gmtStartTimestamp?: long(name='gmtStartTimestamp', description='The timestamp when the version starts.', example='1797324922000'),
     groupCount?: long(name='groupCount', description='The number of consumer groups.', example='10'),
     instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
     instanceName?: string(name='instanceName', description='The instance name.', example='test instance'),
     instanceQuotas?: [ 
       {
         freeCount?: double(name='freeCount', description='The free quota.', example='20'),
-        quotaName?: string(name='quotaName', description='The name of the instance quota.', example='TOPIC_COUNT'),
+        quotaName?: string(name='quotaName', description='The quota name of the instance.', example='TOPIC_COUNT'),
         totalCount?: double(name='totalCount', description='The total quota.', example='100'),
         usedCount?: double(name='usedCount', description='The used amount.', example='10'),
       }
@@ -2469,13 +2482,13 @@ After you enable the burstable elastic capability, the message queue allows the 
     networkInfo?: {
       endpoints?: [ 
         {
-          endpointId?: string(name='endpointId', description='The associated PrivateLink endpoint instance.', example='ep-bpxxx'),
+          endpointId?: string(name='endpointId', description='The associated PrivateLink endpoint.', example='ep-bpxxx'),
           endpointType?: string(name='endpointType', description='The endpoint type of the instance.', example='TCP_INTERNET'),
           endpointUrl?: string(name='endpointUrl', description='The endpoint of the instance.', example='rmq-cn-c4d2tbk****-vpc.cn-hangzhou.rmq.aliyuncs.com:8080'),
           ipWhitelist?: [ string ](name='ipWhitelist', description='The IP address whitelist for public network access. Only Internet endpoints support IP address whitelists. VPC endpoints do not support this feature.
 
-- If you do not configure an IP address whitelist, all CIDR blocks are allowed to access the MSMQ message queue for RocketMQ server over the Internet by default.
-- If you configure an IP address whitelist, only the IP addresses in the whitelist are allowed to access the MSMQ message queue for RocketMQ server over the Internet.
+- If you do not configure an IP address whitelist, all CIDR blocks are allowed to access the MSMQ RocketMQ server over the Internet by default.
+- If you configure an IP address whitelist, only the IP addresses in the whitelist are allowed to access the MSMQ RocketMQ server over the Internet.
 
 This field is deprecated. Use the internetInfo.ipWhitelist field instead.'),
         }
@@ -2485,72 +2498,76 @@ This field is deprecated. Use the internetInfo.ipWhitelist field instead.'),
         flowOutType?: string(name='flowOutType', description='The Internet billing method.', example='payByBandwidth'),
         internetSpec?: string(name='internetSpec', description='Specifies whether public network access is enabled.
 
-By default, the instance supports VPC access. If public network access is enabled, the message queue charges fees for public network downstream bandwidth. For billing information, see [Public network access fees](https://help.aliyun.com/document_detail/427240.html).', example='enable'),
+By default, the instance supports VPC access. If public network access is enabled, MSMQ queue RocketMQ Edition charges fees for public network downstream bandwidth. For more information about billing, see [Public network access fees](https://help.aliyun.com/document_detail/427240.html).', example='enable'),
         ipWhitelist?: [ string ](name='ipWhitelist', description='The IP address whitelist for public network access.
 
-- If you do not configure an IP address whitelist, all CIDR blocks are allowed to access the message queue server over the public network by default.
-- If you configure an IP address whitelist, only the IP addresses in the whitelist are allowed to access the message queue server over the public network.'),
+- If you do not configure an IP address whitelist, all CIDR blocks are allowed to access the MSMQ queue RocketMQ Edition server over the public network by default.
+- If you configure an IP address whitelist, only the IP addresses in the whitelist are allowed to access the MSMQ queue RocketMQ Edition server over the public network.'),
       }(name='internetInfo', description='The public network information of the instance.'),
       vpcInfo?: {
         securityGroupIds?: string(name='securityGroupIds', description='The security group IDs.', example='sg-hp35r2hc3a3sv8q2sb16'),
         vSwitchId?: string(name='vSwitchId', description='The ID of the vSwitch with which the instance is associated.
 
-<notice>This field is deprecated. Use the vSwitches field instead. For compatibility purposes, this field currently returns only one vSwitch.</notice>', example='vsw-uf6gwtbn6etadpvz7****', deprecated=true),
+<notice>This field is deprecated. Use the vSwitches field instead. For compatibility, this field currently returns only one vSwitch.</notice>', example='vsw-uf6gwtbn6etadpvz7****', deprecated=true),
         vSwitches?: [ 
           {
             vSwitchId?: string(name='vSwitchId', description='The vSwitch ID.', example='vsw-uf6gwtbn6etadpvz7****'),
             zoneId?: string(name='zoneId', description='The zone ID.', example='cn-hangzhou'),
           }
-        ](name='vSwitches', description='The list of vSwitches.'),
+        ](name='vSwitches', description='The vSwitch list.'),
         vpcId?: string(name='vpcId', description='The ID of the VPC with which the instance is associated.', example='vpc-uf6of9452b2pba82c****'),
       }(name='vpcInfo', description='The VPC information.'),
     }(name='networkInfo', description='The network information.'),
     paymentType?: string(name='paymentType', description='The billing method of the instance.', example='Subscription'),
     productInfo?: {
       adaptiveElasticity?: boolean(name='adaptiveElasticity', description='The adaptive elasticity.', example='false'),
-      autoScaling?: boolean(name='autoScaling', description='Specifies whether to enable the lossless burstable elastic capability beyond the instance specifications.
+      autoScaling?: boolean(name='autoScaling', description='Specifies whether to enable the lossless burstable elastic capability beyond the specifications.
 
 This parameter takes effect only when the supportAutoScaling parameter is set to enable, which indicates that the instance supports the elastic capability.', example='true'),
       capacityType?: string(name='capacityType', description='The capacity mode.', example='provisioned'),
-      chipType?: string(name='chipType', description='The CPU architecture. This parameter is supported only by non-serverless instances, including subscription and pay-as-you-go instances. Among them, only Professional Edition and Platinum Edition instances support Hygon.', example='general'),
+      chipType?: string(name='chipType', description='The CPU architecture. This parameter is supported only by non-serverless instances, including subscription and pay-as-you-go instances. Among these instances, only Professional Edition and Platinum Edition instances support Hygon.', example='general'),
       drReplicationMode?: string(name='drReplicationMode', description='The cross-region replication mode.', example='async_cross_az'),
-      maxDelayTime?: int32(name='maxDelayTime', description='The maximum interval for scheduled messages. Unit: seconds.', example='3456000'),
+      maxDelayTime?: int32(name='maxDelayTime', description='The maximum interval for scheduled messages, in seconds.', example='3456000'),
       messageRetentionTime?: int32(name='messageRetentionTime', description='The message retention period. Unit: hours.
 
 For the valid values, see [Limits](https://help.aliyun.com/document_detail/440347.html) > Resource quotas > Message retention period.
 
-The log broker of the message queue is fully serverless and elastic. You are charged based on the actual storage space used. You can control the storage capacity by adjusting the message retention period. For more information, see [Storage fees](https://help.aliyun.com/document_detail/427238.html).', example='72'),
-      msgProcessSpec?: string(name='msgProcessSpec', description='The message processing specification. For the maximum TPS for sending and receiving messages, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='rmq.s2.2xlarge'),
+The MSMQ queue RocketMQ Edition log broker is fully serverless and elastic, and charges fees based on the actual storage space used. You can adjust the message retention period to control the storage capacity. For more information, see [Storage fees](https://help.aliyun.com/document_detail/427238.html).', example='72'),
+      msgProcessSpec?: string(name='msgProcessSpec', description='The message processing specification. For the upper limit of TPS for sending and receiving messages, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='rmq.s2.2xlarge'),
       provisionedCapacity?: long(name='provisionedCapacity', description='The provisioned capacity.', example='3000'),
       sendReceiveRatio?: float(name='sendReceiveRatio', description='The ratio of sent messages to received messages.', example='0.5'),
       storageEncryption?: boolean(name='storageEncryption', description='Specifies whether storage encryption is enabled.', example='false'),
       storageSecretKey?: string(name='storageSecretKey', description='The storage encryption key.', example='key-abcdefgh12345678ijkl'),
-      supportAutoScaling?: boolean(name='supportAutoScaling', description='Specifies whether burstable elasticity beyond the defined specifications is supported.
+      supportAutoScaling?: boolean(name='supportAutoScaling', description='Specifies whether burstable elastic scaling beyond the base specifications is supported.
 
-After you enable the burstable elasticity feature, Message Queue for Apache RocketMQ allows the instance to exceed the TPS limit of the basic specifications within a specific range. You are charged extra fees for the elastic specifications that exceed the basic specifications. For more information about billing, see [Computing power fees](https://help.aliyun.com/document_detail/427237.html).
 
-> Only instances of specific specifications support the burstable elastic specification feature. For more information about the supported instances, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='true'),
-      traceOn?: boolean(name='traceOn', description='Specifies whether the message trace feature is enabled. Valid values:
+After you enable the burstable elastic scaling feature, the MSMQ for RocketMQ queue allows the instance to exceed the TPS limit of the base specifications within a specific range. You are charged additional fees for the burstable capacity that exceeds the base specifications. For more information about billing, see [Computing power fees](https://help.aliyun.com/document_detail/427237.html).
+
+
+> Only instances of specific specifications support the burstable elastic scaling feature. For more information about the supported instances, see [Instance specifications](https://help.aliyun.com/document_detail/444715.html).', example='true'),
+      traceOn?: boolean(name='traceOn', description='Specifies whether the message trace feature is enabled.
 - true: The message trace feature is enabled.
 - false: The message trace feature is disabled.
 
 <props="intl">This parameter does not take effect. The instance supports the message trace feature by default regardless of whether this parameter is enabled.
-<props="china">This parameter takes effect only for serverless instances. If you enable the message trace feature, you are charged message trace fees. For more information about billing, see [Billing of serverless instances](https://help.aliyun.com/document_detail/2586280.html).
+<props="china">This parameter takes effect only for serverless instances. If you enable the message trace feature, you are charged for message traces. For more information about billing, see [Billing of serverless instances](https://help.aliyun.com/document_detail/2586280.html).
 
-<props="china">This parameter does not take effect for pay-as-you-go and subscription instances. The instances support the message trace feature by default regardless of whether this parameter is enabled.', example='true'),
+<props="china">This parameter does not take effect for pay-as-you-go and subscription instances. These instances support the message trace feature by default regardless of whether this parameter is enabled.', example='true'),
     }(name='productInfo', description='The extended configuration of the instance.'),
     regionId?: string(name='regionId', description='The ID of the region where the instance resides.', example='cn-hangzhou'),
-    releaseTime?: string(name='releaseTime', description='The release time of the instance. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-09-07 00:00:00'),
-    remark?: string(name='remark', description='The remarks of the instance.', example='This is remark for instance.'),
-    resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-acfm3tmjruyribi'),
+    releaseTime?: string(name='releaseTime', description='The release time of the instance. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-09-07 00:00:00', deprecated=true),
+    releaseTimestamp?: long(name='releaseTimestamp', description='The time when the instance was released.', example='1794462716968'),
+    remark?: string(name='remark', description='The remark of the instance.', example='This is remark for instance.'),
+    resourceGroupId?: string(name='resourceGroupId', description='The resource group ID.', example='rg-acfm3tmjruyribi'),
     seriesCode?: string(name='seriesCode', description='The primary series code of the instance. For more information about the differences between primary series, see [Select an edition](https://help.aliyun.com/document_detail/444722.html).', example='standard'),
-    serviceCode?: string(name='serviceCode', description='The service encoding of the instance. The service encoding of MSMQ message queue for RocketMQ is rmq.', example='rmq'),
+    serviceCode?: string(name='serviceCode', description='The service code of the instance. The service code for MSMQ RocketMQ is rmq.', example='rmq'),
     software?: {
-      maintainTime?: string(name='maintainTime', description='The upgrade time window. Format: HH:mm-HH:mm.', example='02:00-06:00', deprecated=true),
+      maintainTime?: string(name='maintainTime', description='The upgrade time window, in the HH:mm-HH:mm format.', example='02:00-06:00', deprecated=true),
       softwareVersion?: string(name='softwareVersion', description='The software version.', example='5.0-rmq-20230619-1'),
       upgradeMethod?: string(name='upgradeMethod', description='The upgrade method.', example='auto'),
     }(name='software', description='The instance software information.'),
-    startTime?: string(name='startTime', description='The start time of the instance. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00'),
+    startTime?: string(name='startTime', description='The start time of the instance. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00', deprecated=true),
+    startTimestamp?: long(name='startTimestamp', description='The time when the instance was started.', example='1794462716968'),
     status?: string(name='status', description='The instance status.', example='RUNNING'),
     subSeriesCode?: string(name='subSeriesCode', description='The sub-series code of the instance. For more information about the differences between sub-series, see [Select an edition](https://help.aliyun.com/document_detail/444722.html).', example='cluster_ha'),
     tags?: [ 
@@ -2560,15 +2577,16 @@ After you enable the burstable elasticity feature, Message Queue for Apache Rock
       }
     ](name='tags', description='The list of resource tags.'),
     topicCount?: long(name='topicCount', description='The number of topics.', example='10'),
-    updateTime?: string(name='updateTime', description='The time when the instance was last updated. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-02 00:00:00'),
-    userId?: string(name='userId', description='The ID of the user to whom the instance belongs.', example='111111111111111'),
-  }(name='data', description='The response data.'),
+    updateTime?: string(name='updateTime', description='The time when the instance was last updated. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-02 00:00:00', deprecated=true),
+    updateTimestamp?: long(name='updateTimestamp', description='The time when the instance was updated.', example='1794462716968'),
+    userId?: string(name='userId', description='The ID of the user to which the instance belongs.', example='111111111111111'),
+  }(name='data', description='The result.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='400'),
   message?: string(name='message', description='The error message.', example='Parameter instanceId is mandatory for this action .'),
   requestId?: string(name='requestId', description='The request ID. Each request has a unique ID that can be used for troubleshooting.', example='05AB7FBD-F1D3-5D87-BF78-BD782249****'),
-  success?: boolean(name='success', description='Indicates whether the execution is successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model GetInstanceResponse = {
@@ -2578,9 +2596,9 @@ model GetInstanceResponse = {
 }
 
 /**
- * @summary Retrieves the details of a specified instance.
+ * @summary Queries the details of a specified instance.
  *
- * @description >Notice: OpenAPIs provided by Alibaba Cloud are management APIs used to manage and query resources of Alibaba Cloud services. Integrate them only into management workflows. Do not rely on OpenAPIs in the core data link for message sending and receiving, because this may introduce risks to the link.
+ * @description >Notice: OpenAPIs provided by Alibaba Cloud are management and control APIs used to manage and query resources of Alibaba Cloud services. Integrate them only into management and control workflows. Do not rely on OpenAPIs in the core data link for message sending and receiving, because this may introduce risks to the link.
  *
  * @param headers map
  * @param runtime runtime options for this request RuntimeOptions
@@ -2606,9 +2624,9 @@ async function getInstanceWithOptions(instanceId: string, headers: map[string]st
 }
 
 /**
- * @summary Retrieves the details of a specified instance.
+ * @summary Queries the details of a specified instance.
  *
- * @description >Notice: OpenAPIs provided by Alibaba Cloud are management APIs used to manage and query resources of Alibaba Cloud services. Integrate them only into management workflows. Do not rely on OpenAPIs in the core data link for message sending and receiving, because this may introduce risks to the link.
+ * @description >Notice: OpenAPIs provided by Alibaba Cloud are management and control APIs used to manage and query resources of Alibaba Cloud services. Integrate them only into management and control workflows. Do not rely on OpenAPIs in the core data link for message sending and receiving, because this may introduce risks to the link.
  *
  * @return GetInstanceResponse
  */
@@ -2872,19 +2890,21 @@ model GetMessageDetailResponseBody = {
   data?: {
     body?: string(name='body', description='The message body.', example='{}'),
     bodySize?: int32(name='bodySize', description='The size of the message body.', example='123'),
-    bornHost?: string(name='bornHost', description='The host from which the message originated.', example='xxx.xx.xxx.xx'),
-    bornTime?: string(name='bornTime', description='The time when the message was generated, in YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+    bornHost?: string(name='bornHost', description='The host where the message was generated.', example='xxx.xx.xxx.xx'),
+    bornTime?: string(name='bornTime', description='The time when the message was generated, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08', deprecated=true),
+    bornTimestamp?: long(name='bornTimestamp', description='The timestamp when the message was generated.', example='1794461882000'),
     instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
     liteTopicName?: string(name='liteTopicName', description='The lite topic name.', example='abc'),
-    messageGroup?: string(name='messageGroup', description='The former sharding key. This field applies only to ordered messages.', example='xx'),
+    messageGroup?: string(name='messageGroup', description='The previous sharding key, which is unique to ordered messages.', example='demo-group'),
     messageId?: string(name='messageId', description='The message ID.', example='01BE87E485F0C7808C04543CAF00000001'),
-    messageKeys?: [ string ](name='messageKeys', description='The message key.'),
-    messageTag?: string(name='messageTag', description='The tag list.', example='xx'),
+    messageKeys?: [ string ](name='messageKeys', description='The message keys.'),
+    messageTag?: string(name='messageTag', description='The message tag.', example='demo-tag'),
     messageType?: string(name='messageType', description='The message type.', example='NORMAL'),
     priority?: int32(name='priority', description='The priority.', example='7'),
     regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
-    storeHost?: string(name='storeHost', description='The log broker host where the message is stored.', example='xxx.xx.xxx.xx'),
-    storeTime?: string(name='storeTime', description='The time when the message was stored in the log broker, in YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+    storeHost?: string(name='storeHost', description='The host of the log broker.', example='xxx.xx.xxx.xx'),
+    storeTime?: string(name='storeTime', description='The time when the message is stored in the log broker, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08', deprecated=true),
+    storeTimestamp?: long(name='storeTimestamp', description='The timestamp when the message is stored in the log broker.', example='1794461882000'),
     systemProperties?: map[string]string(name='systemProperties', description='The default system properties.'),
     topicName?: string(name='topicName', description='The topic name.', example='topic_test'),
     userProperties?: map[string]string(name='userProperties', description='The user properties.'),
@@ -2894,7 +2914,7 @@ model GetMessageDetailResponseBody = {
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
   message?: string(name='message', description='The error message.', example='Parameter instanceId is mandatory for this action .'),
   requestId?: string(name='requestId', description='The request ID.', example='FAEBD71F-E839-52F9-BD7B-8F1290525841'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model GetMessageDetailResponse = {
@@ -2943,31 +2963,28 @@ async function getMessageDetail(instanceId: string, topicName: string, messageId
 model GetTopicResponseBody = {
   code?: string(name='code', description='The error code.', example='Topic.NotFound'),
   data?: {
-    createTime?: string(name='createTime', description='The time when the topic was created, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+    createTime?: string(name='createTime', description='The time when the topic was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+    createTimestamp?: long(name='createTimestamp', description='The time when the topic was created.', example='1794464884946'),
     instanceId?: string(name='instanceId', description='The ID of the instance to which the topic belongs.', example='rmq-cn-7e22ody****'),
     liteTopicExpiration?: long(name='liteTopicExpiration', description='The expiration time of the lite topic, in minutes.', example='60'),
-    maxSendTps?: long(name='maxSendTps', description='The maximum TPS for sending messages.', example='1000'),
-    messageType?: string(name='messageType', description='The message type of the topic. Valid values:
-- TRANSACTION: transactional message
-- FIFO: ordered message
-- DELAY: scheduled message or delayed message
-- LITE: lightweight topic message
-- NORMAL: normal message', example='NORMAL'),
-    priority?: int32(name='priority', description='The maximum message priority allowed for the topic. Valid values: 0 to 9. A higher value indicates a higher priority.', example='9'),
+    maxSendTps?: long(name='maxSendTps', description='The maximum transactions per second (TPS) for sending messages.', example='1000'),
+    messageType?: string(name='messageType', description='The message type of the topic.', example='NORMAL'),
+    priority?: int32(name='priority', description='The maximum message priority allowed for the topic. Valid values: 0 to 9. A larger value indicates a higher priority.', example='9'),
     regionId?: string(name='regionId', description='The ID of the region to which the instance belongs.', example='cn-hangzhou'),
     remark?: string(name='remark', description='The remarks for the topic.', example='This is the remark for test.'),
     status?: string(name='status', description='The status of the topic. Valid values:
-- RUNNING: running
-- CREATING: creating', example='RUNNING'),
-    topicName?: string(name='topicName', description='The topic name.', example='topic_test'),
-    updateTime?: string(name='updateTime', description='The last time the topic was modified, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+- RUNNING: The topic is running.
+- CREATING: The topic is being created.', example='RUNNING'),
+    topicName?: string(name='topicName', description='The name of the topic.', example='topic_test'),
+    updateTime?: string(name='updateTime', description='The time when the topic was last updated. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+    updateTimestamp?: long(name='updateTimestamp', description='The time when the topic was last updated.', example='1794464884946'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='TopicName'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='topicName'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='400'),
   message?: string(name='message', description='The error message.', example='The topic cannot be found.'),
-  requestId?: string(name='requestId', description='The request ID. Each request has a unique ID that you can use to troubleshoot and locate issues.', example='AF9A8B10-C426-530F-A0DD-96320B39****'),
-  success?: boolean(name='success', description='Indicates whether the operation was successful.', example='true'),
+  requestId?: string(name='requestId', description='The request ID. Each request ID is unique and can be used for troubleshooting.', example='AF9A8B10-C426-530F-A0DD-96320B39****'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model GetTopicResponse = {
@@ -3014,22 +3031,24 @@ async function getTopic(instanceId: string, topicName: string): GetTopicResponse
 }
 
 model GetTraceRequest {
-  endTime?: string(name='endTime', description='The end time. Format: YYYY-MM-DD HH:mm:ss.', example='2024-09-09 09:00:00'),
-  startTime?: string(name='startTime', description='The start time. Format: YYYY-MM-DD HH:mm:ss.', example='2023-05-10 10:42:11'),
+  endTime?: string(name='endTime', description='The end time in the YYYY-MM-DD HH:mm:ss format.', example='2024-09-09 09:00:00'),
+  startTime?: string(name='startTime', description='The start time in the YYYY-MM-DD HH:mm:ss format.', example='2023-05-10 10:42:11'),
 }
 
 model GetTraceResponseBody = {
   code?: string(name='code', description='The error code.', example='InvalidConsumerGroupId'),
   data?: {
     brokerInfo?: {
-      delayStatus?: string(name='delayStatus', description='The scheduled status.', example='SUCCESS'),
+      delayStatus?: string(name='delayStatus', description='The scheduling status.', example='SUCCESS'),
       operations?: [ 
         {
-          operateTime?: string(name='operateTime', description='The operation time. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+          operateTime?: string(name='operateTime', description='The operation time, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+          operateTimestamp?: long(name='operateTimestamp', description='The operation timestamp.', example='1796634831279'),
           operateType?: string(name='operateType', description='The operation type.', example='ADD'),
         }
       ](name='operations', description='The list of operations.'),
-      presetDelayTime?: string(name='presetDelayTime', description='The preset delivery time. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+      presetDelayTime?: string(name='presetDelayTime', description='The preset delivery time, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+      presetDelayTimestamp?: long(name='presetDelayTimestamp', description='The preset delivery timestamp.', example='1796634770278'),
       recallResult?: string(name='recallResult', description='The recall result. This field is not empty when a recall record exists.', example='RECALL_OK | RECALL_FAIL'),
     }(name='brokerInfo', description='The broker trace information.'),
     consumerInfos?: [ 
@@ -3038,20 +3057,22 @@ model GetTraceResponseBody = {
         consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID.', example='GID_inspector_group'),
         deadLetterInfo?: {
           messageId?: string(name='messageId', description='The message ID.', example='7F000001001F7A4F0F29463F0376047D'),
-          toDlqTime?: string(name='toDlqTime', description='The time when the message was sent to the dead-letter queue. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+          toDlqTime?: string(name='toDlqTime', description='The time when the message was sent to the dead-letter queue, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+          toDlqTimestamp?: long(name='toDlqTimestamp', description='The timestamp when the message arrived at the dead-letter queue.', example='1796634949279'),
           topicName?: string(name='topicName', description='The topic name.', example='Register_Sync'),
         }(name='deadLetterInfo', description='The dead-letter information.'),
-        deadMessage?: boolean(name='deadMessage', description='Indicates whether the message is a dead-letter message.', example='true'),
+        deadMessage?: boolean(name='deadMessage', description='Specifies whether the message is a dead-letter message.', example='true'),
         records?: [ 
           {
             clientHost?: string(name='clientHost', description='The hostname.', example='xx.xx.xx.xx'),
             consumeStatus?: string(name='consumeStatus', description='The consumption status.', example='SUCCESS'),
-            fifoEnable?: boolean(name='fifoEnable', description='Indicates whether ordered consumption is enabled.', example='true'),
+            fifoEnable?: boolean(name='fifoEnable', description='Specifies whether ordered consumption is enabled.', example='true'),
             operations?: [ 
               {
-                deadMessage?: boolean(name='deadMessage', description='Indicates whether the message is a dead-letter message.', example='true'),
-                invisibleTime?: long(name='invisibleTime', description='The invisibility duration in milliseconds.', example='100'),
-                operateTime?: string(name='operateTime', description='The operation time. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+                deadMessage?: boolean(name='deadMessage', description='Specifies whether the message is a dead-letter message.', example='true'),
+                invisibleTime?: long(name='invisibleTime', description='The invisibility duration, in milliseconds.', example='100'),
+                operateTime?: string(name='operateTime', description='The operation time, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+                operateTimestamp?: long(name='operateTimestamp', description='The operation timestamp.', example='1796634892279'),
                 operateType?: string(name='operateType', description='The operation type.', example='ADD'),
               }
             ](name='operations', description='The list of operations.'),
@@ -3064,18 +3085,20 @@ model GetTraceResponseBody = {
     instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
     messageInfo?: {
       body?: string(name='body', description='The message body.', example='{}'),
-      bornHost?: string(name='bornHost', description='The host that generated the message.', example='x.x.x.x'),
-      bornTime?: string(name='bornTime', description='The time when the message was generated. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+      bornHost?: string(name='bornHost', description='The source host of the message.', example='x.x.x.x'),
+      bornTime?: string(name='bornTime', description='The time when the message was generated, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08', deprecated=true),
+      bornTimestamp?: long(name='bornTimestamp', description='The time when the message was generated.', example='1794462089974'),
       instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-u0t2ygjq505'),
       liteTopicName?: string(name='liteTopicName', description='The lite topic name.', example='abc'),
-      messageGroup?: string(name='messageGroup', description='The message group. This field was previously known as the sharding key and is specific to ordered messages.', example='demo-group'),
-      messageId?: string(name='messageId', description='The message ID.', example='0A79275A00207A4F0F2916C92F9A0B94'),
+      messageGroup?: string(name='messageGroup', description='The previous sharding key, which is exclusive to ordered messages.', example='demo-group'),
+      messageId?: string(name='messageId', description='The ID of the message.', example='0A79275A00207A4F0F2916C92F9A0B94'),
       messageKeys?: [ string ](name='messageKeys', description='The message key.'),
       messageTag?: string(name='messageTag', description='The list of tags.', example='demo-tag'),
       messageType?: string(name='messageType', description='The message type.', example='NORMAL'),
       regionId?: string(name='regionId', description='The region ID.', example='cn-beijing'),
-      storeHost?: string(name='storeHost', description='The log broker where the message is stored.', example='x.x.x.x'),
-      storeTime?: string(name='storeTime', description='The time when the message was stored in the log broker. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+      storeHost?: string(name='storeHost', description='The log broker host.', example='x.x.x.x'),
+      storeTime?: string(name='storeTime', description='The log broker storage time, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08', deprecated=true),
+      storeTimestamp?: long(name='storeTimestamp', description='The log broker storage time.', example='1794462089974'),
       topicName?: string(name='topicName', description='The topic name.', example='Topic_normal_inspector'),
       transactionId?: string(name='transactionId', description='The transaction ID.', example='c1a5b3n9i2o9a***'),
       userProperties?: map[string]string(name='userProperties', description='The user properties.'),
@@ -3083,28 +3106,31 @@ model GetTraceResponseBody = {
     producerInfo?: {
       records?: [ 
         {
-          arriveTime?: string(name='arriveTime', description='The arrival time. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+          arriveTime?: string(name='arriveTime', description='The arrival time, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+          arriveTimestamp?: long(name='arriveTimestamp', description='The timestamp when the message arrived.', example='1797324922971'),
           clientHost?: string(name='clientHost', description='The hostname.', example='xx.xx.xx.xx'),
-          dlqOriginMessageId?: string(name='dlqOriginMessageId', description='The message ID in the dead-letter queue.', example='0A79275A00207A4F0F2916C92F9A0B94'),
+          dlqOriginMessageId?: string(name='dlqOriginMessageId', description='The dead-letter queue message ID.', example='0A79275A00207A4F0F2916C92F9A0B94'),
           dlqOriginTopic?: string(name='dlqOriginTopic', description='The dead-letter queue topic.', example='test_topic'),
           messageSource?: string(name='messageSource', description='The message source.', example='CONSOLE'),
-          produceDuration?: long(name='produceDuration', description='The send duration.', example='100'),
-          produceStatus?: string(name='produceStatus', description='The send status.', example='SUCCESS'),
-          produceTime?: string(name='produceTime', description='The time when the message was sent. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
-          recallTime?: string(name='recallTime', description='The time when the recall request was initiated. This field is not empty when the messageSource is recall.', example='2023-03-22 12:17:08'),
+          produceDuration?: long(name='produceDuration', description='The duration taken to send the message.', example='100'),
+          produceStatus?: string(name='produceStatus', description='The sending status.', example='SUCCESS'),
+          produceTime?: string(name='produceTime', description='The time when the message was sent, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+          produceTimestamp?: long(name='produceTimestamp', description='The timestamp when the message was sent.', example='1796634686276'),
+          recallTime?: string(name='recallTime', description='The time when the recall request was initiated. This field is not empty when messageSource is set to recall.', example='2023-03-22 12:17:08'),
+          recallTimestamp?: long(name='recallTimestamp', description='The recall timestamp.', example='1797324955000'),
           userName?: string(name='userName', description='The producer name.', example='demo-producer'),
         }
       ](name='records', description='The list of production records.'),
     }(name='producerInfo', description='The producer trace information.'),
     regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
     topicName?: string(name='topicName', description='The topic name.', example='topic_test'),
-  }(name='data', description='The response data.'),
+  }(name='data', description='The returned result.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
   message?: string(name='message', description='The error message.', example='The instance cannot be found.'),
-  requestId?: string(name='requestId', description='The request ID. Each request ID is unique and can be used for troubleshooting.', example='7779A8FC-1BCD-5A1D-A603-C4A9BD8ADC49'),
-  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
+  requestId?: string(name='requestId', description='The request ID. Each request ID is unique and can be used for troubleshooting and issue resolution.', example='7779A8FC-1BCD-5A1D-A603-C4A9BD8ADC49'),
+  success?: boolean(name='success', description='Indicates whether the execution was successful.', example='true'),
 }
 
 model GetTraceResponse = {
@@ -3114,7 +3140,7 @@ model GetTraceResponse = {
 }
 
 /**
- * @summary Retrieves the message trace of a specified message in a specified topic.
+ * @summary Retrieves a specified message trace in a specified topic.
  *
  * @param request GetTraceRequest
  * @param headers map
@@ -3151,7 +3177,7 @@ async function getTraceWithOptions(instanceId: string, topicName: string, messag
 }
 
 /**
- * @summary Retrieves the message trace of a specified message in a specified topic.
+ * @summary Retrieves a specified message trace in a specified topic.
  *
  * @param request GetTraceRequest
  * @return GetTraceResponse
@@ -3166,18 +3192,20 @@ model ListAvailableZonesResponseBody = {
   code?: string(name='code', description='The error code.', example='Topic.NotFound'),
   data?: [ 
     {
-      createTime?: string(name='createTime', description='The creation time, in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
-      updateTime?: string(name='updateTime', description='The update time, in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+      createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+      createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794468483908'),
+      updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+      updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1794468483908'),
       zoneId?: string(name='zoneId', description='The zone ID.', example='cn-qingdao-b'),
       zoneName?: string(name='zoneName', description='The zone name.', example='ha-cn-t9b30w902vm_qrs'),
     }
-  ](name='data', description='The response data.'),
+  ](name='data', description='The returned results.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='InstanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
   message?: string(name='message', description='The error message.', example='Parameter instanceId is mandatory for this action .'),
   requestId?: string(name='requestId', description='The request ID.', example='AF9A8B10-C426-530F-A0DD-96320B39****'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model ListAvailableZonesResponse = {
@@ -3187,7 +3215,7 @@ model ListAvailableZonesResponse = {
 }
 
 /**
- * @summary Queries supported zones.
+ * @summary Queries the supported zones.
  *
  * @param headers map
  * @param runtime runtime options for this request RuntimeOptions
@@ -3213,7 +3241,7 @@ async function listAvailableZonesWithOptions(headers: map[string]string, runtime
 }
 
 /**
- * @summary Queries supported zones.
+ * @summary Queries the supported zones.
  *
  * @return ListAvailableZonesResponse
  */
@@ -3409,40 +3437,42 @@ async function listConsumerGroupSubscriptions(instanceId: string, consumerGroupI
 }
 
 model ListConsumerGroupsRequest {
-  filter?: string(name='filter', description='The filter condition for the query. If you do not specify this parameter, all consumer groups under the specified instance are queried.', example='CID-TEST'),
-  pageNumber?: int32(name='pageNumber', description='The paging page number. Specifies which page of results to return.', example='1'),
-  pageSize?: int32(name='pageSize', description='The paging size. The maximum number of results to return per page.
+  filter?: string(name='filter', description='The filter condition for the query. If this parameter is not specified, all consumer groups of the specified instance are queried.', example='CID-TEST'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries per page.
 
-Valid values: [10,100].', example='10'),
+Valid values: 10 to 100.', example='10'),
 }
 
 model ListConsumerGroupsResponseBody = {
-  code?: string(name='code', description='The fault code.', example='MissingInstanceId'),
+  code?: string(name='code', description='The error code.', example='MissingInstanceId'),
   data?: {
     list?: [ 
       {
-        consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID.', example='GID-TEST'),
-        createTime?: string(name='createTime', description='The creation time of the consumer group, in the format of YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+        consumerGroupId?: string(name='consumerGroupId', description='The ID of the consumer group.', example='GID-TEST'),
+        createTime?: string(name='createTime', description='The time when the consumer group was created. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794464141954'),
         instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
-        maxReceiveTps?: long(name='maxReceiveTps', description='The maximum TPS for consuming messages.', example='1000'),
-        messageModel?: string(name='messageModel', description='The consumption pattern.', example='LITE_SELECTIVE'),
+        maxReceiveTps?: long(name='maxReceiveTps', description='The maximum transactions per second (TPS) for message consumption.', example='1000'),
+        messageModel?: string(name='messageModel', description='The consumption mode.', example='LITE_SELECTIVE'),
         regionId?: string(name='regionId', description='The region ID of the instance.', example='cn-hangzhou'),
-        remark?: string(name='remark', description='The remarks of the consumer group.', example='This is the remark for test.'),
+        remark?: string(name='remark', description='The remarks for the consumer group.', example='This is the remark for test.'),
         status?: string(name='status', description='The status of the consumer group.', example='RUNNING'),
-        topicName?: string(name='topicName', description='The topic name for the lite type.', example='test1'),
-        updateTime?: string(name='updateTime', description='The last update time of the consumer group, in the format of YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+        topicName?: string(name='topicName', description='The topic name of the lite type.', example='test1'),
+        updateTime?: string(name='updateTime', description='The time when the consumer group was last updated. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1794464141954'),
       }
-    ](name='list', description='The paging data.'),
+    ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
-    pageSize?: long(name='pageSize', description='The paging size.', example='10'),
-    totalCount?: long(name='totalCount', description='The total number of returned results.', example='1'),
-  }(name='data', description='The returned data.'),
-  dynamicCode?: string(name='dynamicCode', description='The dynamic fault code.', example='InstanceId'),
-  dynamicMessage?: string(name='dynamicMessage', description='The dynamic fault message.', example='instanceId'),
+    pageSize?: long(name='pageSize', description='The number of entries per page.', example='10'),
+    totalCount?: long(name='totalCount', description='The total number of returned entries.', example='1'),
+  }(name='data', description='The response data.'),
+  dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
+  dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='400'),
-  message?: string(name='message', description='The fault message.', example='Parameter InstanceId is mandatory for this action .'),
-  requestId?: string(name='requestId', description='The request ID. Each request has a unique ID, which is active for troubleshooting and locating issues.', example='5503A460-98ED-5543-92CF-4853DE28****'),
-  success?: boolean(name='success', description='Indicates whether the operation is execute successfully.', example='true'),
+  message?: string(name='message', description='The error message.', example='Parameter InstanceId is mandatory for this action .'),
+  requestId?: string(name='requestId', description='The ID of the request. Each request ID is unique and can be used for troubleshooting.', example='5503A460-98ED-5543-92CF-4853DE28****'),
+  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
 }
 
 model ListConsumerGroupsResponse = {
@@ -3452,9 +3482,9 @@ model ListConsumerGroupsResponse = {
 }
 
 /**
- * @summary Queries the list of consumer groups under a specified instance.
+ * @summary Queries a list of consumer groups for a specified instance.
  *
- * @description >Notice: The OpenAPI provided by Alibaba Cloud is a management and control API used to manage and query related resources of Alibaba Cloud services. It is recommended only for integration in management and control links. Using OpenAPI in the core data link for message sending and receiving is strictly prohibited. Otherwise, risks may occur in the link.
+ * @description >Notice: OpenAPI operations provided by Alibaba Cloud are management APIs used to manage and query resources of Alibaba Cloud services. Integrate them only into the management link. Do not rely on OpenAPI operations in the core data link for message sending and receiving, because this may introduce risks to the link.</notice>
  *
  * @param request ListConsumerGroupsRequest
  * @param headers map
@@ -3494,9 +3524,9 @@ async function listConsumerGroupsWithOptions(instanceId: string, request: ListCo
 }
 
 /**
- * @summary Queries the list of consumer groups under a specified instance.
+ * @summary Queries a list of consumer groups for a specified instance.
  *
- * @description >Notice: The OpenAPI provided by Alibaba Cloud is a management and control API used to manage and query related resources of Alibaba Cloud services. It is recommended only for integration in management and control links. Using OpenAPI in the core data link for message sending and receiving is strictly prohibited. Otherwise, risks may occur in the link.
+ * @description >Notice: OpenAPI operations provided by Alibaba Cloud are management APIs used to manage and query resources of Alibaba Cloud services. Integrate them only into the management link. Do not rely on OpenAPI operations in the core data link for message sending and receiving, because this may introduce risks to the link.</notice>
  *
  * @param request ListConsumerGroupsRequest
  * @return ListConsumerGroupsResponse
@@ -3522,15 +3552,16 @@ model ListDisasterRecoveryCheckpointsResponseBody = {
     list?: [ 
       {
         checkpointId?: long(name='checkpointId', description='The ID of the consumer offset.', example='10000000xx'),
+        createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1797324922000'),
         itemId?: long(name='itemId', description='The ID of the backup mapping.', example='10000000xx'),
         lastSyncTime?: long(name='lastSyncTime', description='The last synchronization time. The value is a UNIX timestamp in milliseconds.', example='1740724080343'),
         planId?: long(name='planId', description='The ID of the backup plan.', example='13000000xx'),
         sourceProgress?: {
           consumerGroupId?: string(name='consumerGroupId', description='The ID of the consumer group.', example='GID_TEST'),
           instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-3mp3vblzxxx'),
-          instanceType?: string(name='instanceType', description='The instance type.
-  - ALIYUN_ROCKETMQ: Alibaba Cloud instance.
-  - EXTERNAL_ROCKETMQ: External instance, open-source instance, or open-source cluster.', example='ALIYUN_ROCKETMQ'),
+          instanceType?: string(name='instanceType', description='The instance type. Valid values:
+- ALIYUN_ROCKETMQ: Alibaba Cloud instance.
+- EXTERNAL_ROCKETMQ: External instance, open-source instance, or open-source cluster.', example='ALIYUN_ROCKETMQ'),
           lastFetchTime?: long(name='lastFetchTime', description='The last fetch time. The value is a UNIX timestamp in milliseconds.', example='1740724080343'),
           progressData?: {
             consumeTimestamp?: long(name='consumeTimestamp', description='The latest consumption time.', example='1740724080343'),
@@ -3541,9 +3572,9 @@ model ListDisasterRecoveryCheckpointsResponseBody = {
         targetProgress?: {
           consumerGroupId?: string(name='consumerGroupId', description='The ID of the consumer group.', example='GID_TEST'),
           instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-nwy3i065xxx'),
-          instanceType?: string(name='instanceType', description='The instance type.
-  - ALIYUN_ROCKETMQ: Alibaba Cloud instance.
-  - EXTERNAL_ROCKETMQ: External instance, open-source instance, or open-source cluster.', example='ALIYUN_ROCKETMQ'),
+          instanceType?: string(name='instanceType', description='The instance type. Valid values:
+- ALIYUN_ROCKETMQ: Alibaba Cloud instance.
+- EXTERNAL_ROCKETMQ: External instance, open-source instance, or open-source cluster.', example='ALIYUN_ROCKETMQ'),
           lastFetchTime?: long(name='lastFetchTime', description='The latest fetch time. The value is a UNIX timestamp in milliseconds.', example='1740724080343'),
           progressData?: {
             consumeTimestamp?: long(name='consumeTimestamp', description='The latest consumption time.', example='1740724080343'),
@@ -3551,6 +3582,7 @@ model ListDisasterRecoveryCheckpointsResponseBody = {
           regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
           topicName?: string(name='topicName', description='The name of the topic.', example='TOPIC_TEST'),
         }(name='targetProgress', description='The target consumer offset.'),
+        updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1797324955000'),
       }
     ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
@@ -3562,7 +3594,7 @@ model ListDisasterRecoveryCheckpointsResponseBody = {
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
   message?: string(name='message', description='The error message.', example='The instance cannot be found.'),
   requestId?: string(name='requestId', description='The ID of the request.', example='AF9A8B10-C426-530F-A0DD-96320B39****'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model ListDisasterRecoveryCheckpointsResponse = {
@@ -3574,7 +3606,7 @@ model ListDisasterRecoveryCheckpointsResponse = {
 /**
  * @summary Queries the consumer offset synchronization list.
  *
- * @description Before querying, create a global message backup plan and add a topic mapping item to the plan. Then, use the corresponding planId, itemId, and source instance ID to query the consumer offset synchronization checkpoints. To use Global Replicator, ensure that you associate the AliyunServiceRoleForRMQDisasterRecovery service-linked role with your account. The system usually performs automatic creation of this role when you use the related feature for the first time.
+ * @description Before querying, create a global message backup plan and add a topic mapping item to the plan. Then, use the corresponding planId, itemId, and source instance ID to query the consumer offset synchronization checkpoints. To use Global Replicator, ensure that your account is associated with the AliyunServiceRoleForRMQDisasterRecovery service-linked role. The system usually performs automatic creation of this role when you use the related feature for the first time.
  * The complete invoke chain is: Activate EventBridge → CreateDisasterRecoveryPlan (create a backup plan) → AddDisasterRecoveryItem (add a topic mapping item) → ListDisasterRecoveryCheckpoints (query consumer offset synchronization checkpoints). The planId and itemId are obtained from the responses of the first two steps.
  *
  * @param request ListDisasterRecoveryCheckpointsRequest
@@ -3620,7 +3652,7 @@ async function listDisasterRecoveryCheckpointsWithOptions(planId: string, itemId
 /**
  * @summary Queries the consumer offset synchronization list.
  *
- * @description Before querying, create a global message backup plan and add a topic mapping item to the plan. Then, use the corresponding planId, itemId, and source instance ID to query the consumer offset synchronization checkpoints. To use Global Replicator, ensure that you associate the AliyunServiceRoleForRMQDisasterRecovery service-linked role with your account. The system usually performs automatic creation of this role when you use the related feature for the first time.
+ * @description Before querying, create a global message backup plan and add a topic mapping item to the plan. Then, use the corresponding planId, itemId, and source instance ID to query the consumer offset synchronization checkpoints. To use Global Replicator, ensure that your account is associated with the AliyunServiceRoleForRMQDisasterRecovery service-linked role. The system usually performs automatic creation of this role when you use the related feature for the first time.
  * The complete invoke chain is: Activate EventBridge → CreateDisasterRecoveryPlan (create a backup plan) → AddDisasterRecoveryItem (add a topic mapping item) → ListDisasterRecoveryCheckpoints (query consumer offset synchronization checkpoints). The planId and itemId are obtained from the responses of the first two steps.
  *
  * @param request ListDisasterRecoveryCheckpointsRequest
@@ -3633,56 +3665,56 @@ async function listDisasterRecoveryCheckpoints(planId: string, itemId: string, r
 }
 
 model ListDisasterRecoveryItemsRequest {
-  filter?: string(name='filter', description='The filter condition. Filters by topicName.', example='topic_test'),
-  pageNumber?: int32(name='pageNumber', description='The page number of the results to return.', example='1'),
-  pageSize?: int32(name='pageSize', description='The maximum number of results to return per page.', example='10'),
-  topicName?: string(name='topicName', description='The topic name.', example='topic-test284'),
+  filter?: string(name='filter', description='The filter condition used to filter results by topic name.', example='topic_test'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries to return per page.', example='10'),
+  topicName?: string(name='topicName', description='The name of the topic.', example='topic-test284'),
 }
 
 model ListDisasterRecoveryItemsResponseBody = {
-  accessDeniedDetail?: string(name='accessDeniedDetail', description='The details of the access denial. This parameter is returned only when the request is denied because of insufficient RAM permissions.', example='xxx'),
+  accessDeniedDetail?: string(name='accessDeniedDetail', description='The details of the access denial. This field is returned only when user access is denied due to lack of RAM permissions.', example='{"AuthAction":"rocketmq:ListDisasterRecoveryItems","AuthPrincipalType":"SubUser","NoPermissionType":"ImplicitDeny","PolicyType":"AccountLevelIdentityBasedPolicy"}'),
   code?: string(name='code', description='The error code.', example='200'),
   data?: {
     list?: [ 
       {
-        createTime?: string(name='createTime', description='The creation time, in the format of YYYY-MM-DD HH:mm:ss.', example='2024-09-20 03:38:28'),
+        createTime?: string(name='createTime', description='The creation time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-09-20 03:38:28', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1798428574158'),
         extInfo?: map[string]string(name='extInfo', description='The extended information.'),
         itemId?: long(name='itemId', description='The ID of the backup plan.', example='100070284'),
-        itemStatus?: string(name='itemStatus', description='The backup mapping status. Valid values:
-- CREATING: Being created.
-- CHANGING: Being modified.
-- RUNNING: Running.
-- MANUAL_STOPPED: Manually stopped.
-- OVERDUE_STOPPED: Stopped due to overdue payment.', example='RUNNING'),
-        planId?: long(name='planId', description='The mapping ID.', example='1300000016'),
+        itemStatus?: string(name='itemStatus', description='The status of the backup mapping. Valid values:
+- CREATING: The mapping is being created.
+- CHANGING: The mapping is being changed.
+- RUNNING: The mapping is running.
+- MANUAL_STOPPED: The mapping is manually stopped.
+- OVERDUE_STOPPED: The mapping is stopped due to an overdue payment.', example='RUNNING'),
+        planId?: long(name='planId', description='The ID of the mapping.', example='1300000016'),
         topics?: [ 
           {
-            consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID.', example='group-test', deprecated=true),
-            deliveryOrderType?: string(name='deliveryOrderType', description='The ordering of messages delivered to the target instance.
-
-The parameter has the following valid values:
+            consumerGroupId?: string(name='consumerGroupId', description='The ID of the consumer group.', example='group-test', deprecated=true),
+            deliveryOrderType?: string(name='deliveryOrderType', description='The delivery order of messages to the target instance. Valid values of the parameter:
 - Concurrently: Concurrent delivery.
 - Orderly: Ordered delivery.', example='Concurrently'),
             instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-kh43w0olz0c'),
-            instanceType?: string(name='instanceType', description='The instance type.', example='ALIYUN_ROCKETMQ'),
+            instanceType?: string(name='instanceType', description='The type of the instance.', example='ALIYUN_ROCKETMQ'),
             regionId?: string(name='regionId', description='regionId', example='cn-hangzhou'),
-            topicName?: string(name='topicName', description='The topic name.', example='topic-test'),
+            topicName?: string(name='topicName', description='The name of the topic.', example='topic-test'),
           }
         ](name='topics', description='The topics included in the backup mapping.'),
-        updateTime?: string(name='updateTime', description='The update time, in the format of YYYY-MM-DD HH:mm:ss.', example='2024-10-04 02:19:44'),
+        updateTime?: string(name='updateTime', description='The update time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2024-10-04 02:19:44', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1798428574158'),
       }
-    ](name='list', description='The paged data.'),
+    ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
-    pageSize?: long(name='pageSize', description='The page size.', example='10'),
-    scrollId?: string(name='scrollId', description='The scroll ID of the request. This value is automatically generated by the system. Include this value in subsequent paged requests to continue pagination.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
-    totalCount?: long(name='totalCount', description='The total number of records.', example='49'),
+    pageSize?: long(name='pageSize', description='The number of entries per page.', example='10'),
+    scrollId?: string(name='scrollId', description='The scroll ID. This ID is automatically generated by the system. You must include this ID in subsequent pagination requests to continue pagination.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
+    totalCount?: long(name='totalCount', description='The total number of entries.', example='49'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
-  message?: string(name='message', description='The error message.', example='xxx'),
+  message?: string(name='message', description='The error message.', example='Sample error: Access denied'),
   requestId?: string(name='requestId', description='The request ID.', example='C115601B-8736-5BBF-AC99-7FEAE12xxxx'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model ListDisasterRecoveryItemsResponse = {
@@ -3747,67 +3779,69 @@ async function listDisasterRecoveryItems(planId: string, request: ListDisasterRe
 }
 
 model ListDisasterRecoveryPlansRequest {
-  filter?: string(name='filter', description='The filter condition. Filters backup plans by backup name or backup description.', example='xxx'),
+  filter?: string(name='filter', description='The filter conditions used to filter backup plans by backup name or backup description.', example='demo-plan'),
   instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-c97xxx'),
-  pageNumber?: int32(name='pageNumber', description='The page number of the page to return.', example='1'),
-  pageSize?: int32(name='pageSize', description='The maximum number of entries to return on each page.', example='10'),
+  pageNumber?: int32(name='pageNumber', description='The page number.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries to return on each page.', example='10'),
 }
 
 model ListDisasterRecoveryPlansResponseBody = {
-  accessDeniedDetail?: string(name='accessDeniedDetail', description='The access denied details. This field is returned only when access is denied due to insufficient RAM permissions.', example='xxx'),
+  accessDeniedDetail?: string(name='accessDeniedDetail', description='The access denial details, returned only when user access is denied due to insufficient RAM permissions.', example='{"AuthAction":"rocketmq:ListDisasterRecoveryPlans","AuthPrincipalType":"SubUser","NoPermissionType":"ImplicitDeny","PolicyType":"AccountLevelIdentityBasedPolicy"}'),
   code?: string(name='code', description='The error code.', example='200'),
   data?: {
     list?: [ 
       {
-        autoSyncCheckpoint?: boolean(name='autoSyncCheckpoint', description='Specifies whether automatic synchronization of the consumer offset is enabled.', example='true'),
-        createTime?: string(name='createTime', description='The creation time, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+        autoSyncCheckpoint?: boolean(name='autoSyncCheckpoint', description='Indicates whether automatic synchronization of consumer offsets is enabled.', example='true'),
+        createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794467620888'),
         extInfo?: map[string]string(name='extInfo', description='The extended information.'),
         instances?: [ 
           {
             authType?: string(name='authType', description='The authentication method.', example='NO_AUTH'),
-            consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID, used to pull messages from the source instance.', example='GID_xxx'),
-            endpointUrl?: string(name='endpointUrl', description='The endpoint address.', example='xxx'),
+            consumerGroupId?: string(name='consumerGroupId', description='The consumer group ID, which is used to pull messages from the source instance.', example='GID_xxx'),
+            endpointUrl?: string(name='endpointUrl', description='The endpoint URL.', example='rmq-cn-20p36ja4m0y-vpc.cn-hangzhou.rmq.aliyuncs.com:8080'),
             instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-ot93rbxxx'),
             instanceRole?: string(name='instanceRole', description='The instance role.', example='ACTIVE'),
             instanceType?: string(name='instanceType', description='The instance type.', example='ALIYUN_ROCKETMQ'),
             messageProperty?: {
               propertyKey?: string(name='propertyKey', description='The property key.', example='aaa'),
               propertyValue?: string(name='propertyValue', description='The property value.', example='bbb'),
-            }(name='messageProperty', description='The message properties.'),
+            }(name='messageProperty', description='The message property.'),
             networkType?: string(name='networkType', description='The network type.', example='TCP_INTERNET'),
-            password?: string(name='password', description='The authentication password.', example='xxx'),
-            regionId?: string(name='regionId', description='The region where the instance resides.', example='cn-hangzhou'),
+            password?: string(name='password', description='The password for authentication.', example='Demo@123456'),
+            regionId?: string(name='regionId', description='The region ID of the instance.', example='cn-hangzhou'),
             securityGroupId?: string(name='securityGroupId', description='The security group ID.', example='sg-bp17hpmgz9******'),
-            username?: string(name='username', description='The authentication username.', example='xxx'),
+            username?: string(name='username', description='The username for authentication.', example='demouser'),
             vSwitchId?: string(name='vSwitchId', description='The vSwitch ID.', example='vsw-uf6gwtbn6etadpv******'),
             vpcId?: string(name='vpcId', description='VPC ID', example='vpc-bp13docqysrgxtbxxxx'),
           }
-        ](name='instances', description='The instances participating in the backup plan.'),
-        planDesc?: string(name='planDesc', description='The plan description.', example='xxx'),
+        ](name='instances', description='The instances involved in the backup plan.'),
+        planDesc?: string(name='planDesc', description='The plan description.', example='This is a sample plan'),
         planId?: long(name='planId', description='The plan ID.', example='1300000016'),
-        planName?: string(name='planName', description='The plan name.', example='xxx'),
+        planName?: string(name='planName', description='The plan name.', example='demo-plan'),
         planStatus?: string(name='planStatus', description='The plan status. Valid values:
-  - CREATED: created.
-  - RUNNING: running.
-  - DELETED: deleted.', example='RUNNING'),
+  - CREATED: Created.
+  - RUNNING: Running.
+  - DELETED: Deleted.', example='RUNNING'),
         planType?: string(name='planType', description='The plan type. Valid values:
-  - ACTIVE_PASSIVE: one-way backup.
-  - ACTIVE_ACTIVE: two-way backup.', example='ACTIVE_PASSIVE'),
+  - ACTIVE_PASSIVE: One-way backup.
+  - ACTIVE_ACTIVE: Two-way backup.', example='ACTIVE_PASSIVE'),
         syncCheckpointEnabled?: boolean(name='syncCheckpointEnabled', description='Specifies whether consumer offset synchronization is enabled.', example='true'),
-        updateTime?: string(name='updateTime', description='The modification time, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+        updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1794467620888'),
       }
-    ](name='list', description='The paged data.'),
+    ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
     pageSize?: long(name='pageSize', description='The page size.', example='10'),
-    scrollId?: string(name='scrollId', description='The scroll ID for the request. The system generates this value automatically. You must include this value in subsequent paginated requests to continue pagination.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
-    totalCount?: long(name='totalCount', description='The total number of records.', example='28'),
+    scrollId?: string(name='scrollId', description='The scroll ID for the request. This ID is automatically generated by the system. You must include this ID in subsequent pagination requests to continue pagination.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
+    totalCount?: long(name='totalCount', description='The total number of entries.', example='28'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='InstanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
-  message?: string(name='message', description='The error message.', example='xxx'),
+  message?: string(name='message', description='The error message.', example='Sample error: Access denied'),
   requestId?: string(name='requestId', description='The request ID.', example='855EF8E6-9C1D-5DE2-9E84-924E13Exxxx'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='True'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='True'),
 }
 
 model ListDisasterRecoveryPlansResponse = {
@@ -4158,53 +4192,53 @@ async function listInstanceIpWhitelist(instanceId: string, request: ListInstance
 }
 
 model ListInstancesRequest {
-  filter?: string(name='filter', description='The filter condition for the query. If you do not specify this parameter, all instances are queried.', example='rmq-cn-7e22ody****'),
-  pageNumber?: int32(name='pageNumber', description='The paging number. Specifies the page of results to return.
+  filter?: string(name='filter', description='The filter condition for the query. If this parameter is not specified, all instances are queried.', example='rmq-cn-7e22ody****'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.
 
 Valid values: 1 to 100000000.
 
-If you set this parameter to a value less than 1, the system uses 1 as the default value. If you set this parameter to a value greater than 100000000, the system uses 100000000 as the default value.', example='1'),
-  pageSize?: int32(name='pageSize', description='The paging size. The maximum number of results to return on each page.
+If the specified value is less than 1, the system defaults to 1. If the specified value is greater than 100000000, the system defaults to 100000000.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries to return on each page.
 
 Valid values: 10 to 200.
 
-If you set this parameter to a value less than 10, the system uses 10 as the default value. If you set this parameter to a value greater than 200, the system uses 200 as the default value.', example='10'),
+If the specified value is less than 10, the system defaults to 10. If the specified value is greater than 200, the system defaults to 200.', example='10'),
   resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group to which the instance belongs.', example='rg-acfmx7caj******'),
-  seriesCodes?: [ string ](name='seriesCodes', description='The primary series encoding of the instance.
+  seriesCodes?: [ string ](name='seriesCodes', description='The primary series code of the instance.
 
 Valid values:
 - standard: Standard Edition.
 - ultimate: Platinum Edition.
 - professional: Professional Edition.
-- dedicated: Dedicated Edition.
+- dedicated: Exclusive Edition.
 - shared: Shared Edition.'),
-  storageSecretKey?: string(name='storageSecretKey', description='The storage encryption key.', example='xxxxx'),
-  tags?: string(name='tags', description='The list of resource labels that are used to filter instances.', example='[{"key": "rmq-test", "value": "test"}]'),
+  storageSecretKey?: string(name='storageSecretKey', description='The storage encryption key.', example='key-abcdefgh12345678ijkl'),
+  tags?: string(name='tags', description='The list of resource tags used to filter instances.', example='[{"key": "rmq-test", "value": "test"}]'),
 }
 
 model ListInstancesShrinkRequest {
-  filter?: string(name='filter', description='The filter condition for the query. If you do not specify this parameter, all instances are queried.', example='rmq-cn-7e22ody****'),
-  pageNumber?: int32(name='pageNumber', description='The paging number. Specifies the page of results to return.
+  filter?: string(name='filter', description='The filter condition for the query. If this parameter is not specified, all instances are queried.', example='rmq-cn-7e22ody****'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.
 
 Valid values: 1 to 100000000.
 
-If you set this parameter to a value less than 1, the system uses 1 as the default value. If you set this parameter to a value greater than 100000000, the system uses 100000000 as the default value.', example='1'),
-  pageSize?: int32(name='pageSize', description='The paging size. The maximum number of results to return on each page.
+If the specified value is less than 1, the system defaults to 1. If the specified value is greater than 100000000, the system defaults to 100000000.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries to return on each page.
 
 Valid values: 10 to 200.
 
-If you set this parameter to a value less than 10, the system uses 10 as the default value. If you set this parameter to a value greater than 200, the system uses 200 as the default value.', example='10'),
+If the specified value is less than 10, the system defaults to 10. If the specified value is greater than 200, the system defaults to 200.', example='10'),
   resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group to which the instance belongs.', example='rg-acfmx7caj******'),
-  seriesCodesShrink?: string(name='seriesCodes', description='The primary series encoding of the instance.
+  seriesCodesShrink?: string(name='seriesCodes', description='The primary series code of the instance.
 
 Valid values:
 - standard: Standard Edition.
 - ultimate: Platinum Edition.
 - professional: Professional Edition.
-- dedicated: Dedicated Edition.
+- dedicated: Exclusive Edition.
 - shared: Shared Edition.'),
-  storageSecretKey?: string(name='storageSecretKey', description='The storage encryption key.', example='xxxxx'),
-  tags?: string(name='tags', description='The list of resource labels that are used to filter instances.', example='[{"key": "rmq-test", "value": "test"}]'),
+  storageSecretKey?: string(name='storageSecretKey', description='The storage encryption key.', example='key-abcdefgh12345678ijkl'),
+  tags?: string(name='tags', description='The list of resource tags used to filter instances.', example='[{"key": "rmq-test", "value": "test"}]'),
 }
 
 model ListInstancesResponseBody = {
@@ -4212,40 +4246,46 @@ model ListInstancesResponseBody = {
   data?: {
     list?: [ 
       {
-        commodityCode?: string(name='commodityCode', description='The commodity code of the ApsaraMQ for RocketMQ 5.x series instance, such as ons_rmqsub_public_cn.', example='ons_rmqsub_public_cn'),
-        createTime?: string(name='createTime', description='The time when the instance version was last updated, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00'),
-        expireTime?: string(name='expireTime', description='The time when the instance expires, in YYYY-MM-DD HH:mm:ss format.', example='2022-09-01 00:00:00'),
+        commodityCode?: string(name='commodityCode', description='The commodity code of the MSMQ queue RocketMQ 5.x series instance, such as ons_rmqsub_public_cn.', example='ons_rmqsub_public_cn'),
+        createTime?: string(name='createTime', description='The time when the instance version was updated. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 00:00:00', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794463060974'),
+        expireTime?: string(name='expireTime', description='The time when the instance expires. The format is YYYY-MM-DD HH:mm:ss.', example='2022-09-01 00:00:00', deprecated=true),
+        expireTimestamp?: long(name='expireTimestamp', description='The time when the instance expires.', example='1794463060974'),
+        gmtEndTimestamp?: long(name='gmtEndTimestamp', description='The version end timestamp.', example='1797411322000'),
+        gmtStartTimestamp?: long(name='gmtStartTimestamp', description='The version start timestamp.', example='1797324922000'),
         groupCount?: long(name='groupCount', description='The number of consumer groups created in the instance.', example='10'),
         instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
         instanceName?: string(name='instanceName', description='The instance name.', example='test instance'),
         paymentType?: string(name='paymentType', description='The billing method of the instance. Valid values:
-- PayAsYouGo: pay-as-you-go (postpaid).
-- Subscription: subscription (prepaid).', example='Subscription'),
+- PayAsYouGo: Pay-as-you-go.
+- Subscription: Subscription.', example='Subscription'),
         productInfo?: {
-          capacityType?: string(name='capacityType', description='The capacity mode. Valid values:
-- provisioned: reserved capacity with elastic scaling.
-- ondemand: pay-as-you-go.', example='provisioned'),
-          traceOn?: boolean(name='traceOn', description='Specifies whether the message trace feature is enabled.
+          capacityType?: string(name='capacityType', description='The capacity pattern. Valid values:
+- provisioned: Provisioned and elastic.
+- ondemand: Pay-as-you-go.', example='provisioned'),
+          traceOn?: boolean(name='traceOn', description='Specifies whether the message trace feature is enabled. Valid values:
 - true: The message trace feature is enabled.
 - false: The message trace feature is disabled.
 
-<props="intl">This parameter does not take effect. Regardless of whether this parameter is enabled, the instance supports the message trace feature by default.
-<props="china">This parameter takes effect only for Serverless instances. If the message trace feature is enabled, message trace fees are incurred. For more information about billing, see [Serverless billing description](https://help.aliyun.com/document_detail/2586280.html).
+<props="intl">This parameter does not take effect. The instance supports the message trace feature by default regardless of the parameter value.
+<props="china">This parameter takes effect only for serverless instances. If the message trace feature is enabled, message trace fees are incurred. For more information about billing, see [Serverless billing](https://help.aliyun.com/document_detail/2586280.html).
 
-<props="china">For pay-as-you-go and subscription instances, this parameter does not take effect. Regardless of whether this parameter is enabled, the message trace feature is supported by default.', example='true'),
+<props="china">This parameter does not take effect for pay-as-you-go and subscription instances. These instances support the message trace feature by default regardless of the parameter value.', example='true'),
         }(name='productInfo', description='The product information.'),
         regionId?: string(name='regionId', description='The ID of the region to which the instance belongs.', example='cn-hangzhou'),
-        releaseTime?: string(name='releaseTime', description='The time when the instance was released, in YYYY-MM-DD HH:mm:ss format.', example='2022-09-07 00:00:00'),
-        remark?: string(name='remark', description='The remarks for the instance.', example='This is remark for instance.'),
+        releaseTime?: string(name='releaseTime', description='The time when the instance is released. The format is YYYY-MM-DD HH:mm:ss.', example='2022-09-07 00:00:00', deprecated=true),
+        releaseTimestamp?: long(name='releaseTimestamp', description='The instance release time.', example='1794463060974'),
+        remark?: string(name='remark', description='The remarks of the instance.', example='This is remark for instance.'),
         resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group to which the instance belongs.', example='rg-acfmx7caj******'),
         seriesCode?: string(name='seriesCode', description='The primary series code of the instance. Valid values:
 - standard: Standard Edition.
 - ultimate: Platinum Edition.
 - professional: Professional Edition.
 - shared: Shared Edition.
-- dedicated: Dedicated Edition.', example='standard'),
-        serviceCode?: string(name='serviceCode', description='The service code of the instance. The service code for ApsaraMQ for RocketMQ is rmq.', example='rmq'),
-        startTime?: string(name='startTime', description='The time when the instance was created, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00'),
+- dedicated: Exclusive Edition.', example='standard'),
+        serviceCode?: string(name='serviceCode', description='The service encoding of the instance. The service encoding for MSMQ queue RocketMQ is rmq.', example='rmq'),
+        startTime?: string(name='startTime', description='The time when the instance was created. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 00:00:00', deprecated=true),
+        startTimestamp?: long(name='startTimestamp', description='The instance start time.', example='1794463060974'),
         status?: string(name='status', description='The instance status. Valid values:
 - RELEASED: Released.
 - RUNNING: Running.
@@ -4253,30 +4293,31 @@ model ListInstancesResponseBody = {
 - CHANGING: Changing.
 - CREATING: Creating.', example='RUNNING'),
         subSeriesCode?: string(name='subSeriesCode', description='The sub-series code of the instance. Valid values:
-- cluster_ha: cluster high-availability edition.
-- single_node: single-node edition.
-- serverless: serverless edition.', example='cluster_ha'),
+- cluster_ha: Cluster High-availability Edition.
+- single_node: Single-node Edition.
+- serverless: Serverless Edition.', example='cluster_ha'),
         tags?: [ 
           {
             key?: string(name='key', description='The key of the resource tag.', example='key'),
             value?: string(name='value', description='The value of the resource tag.', example='value'),
           }
-        ](name='tags', description='The resource tag list.'),
+        ](name='tags', description='The list of resource tags.'),
         topicCount?: long(name='topicCount', description='The number of topics created in the instance.', example='20'),
-        updateTime?: string(name='updateTime', description='The time when the instance was last modified, in YYYY-MM-DD HH:mm:ss format.', example='2022-08-02 00:00:00'),
-        userId?: string(name='userId', description='The ID of the user to whom the instance belongs.', example='6W0xz2uPfiwp****'),
+        updateTime?: string(name='updateTime', description='The time when the instance was last modified. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-02 00:00:00', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The modification timestamp.', example='1794463060974'),
+        userId?: string(name='userId', description='The ID of the user who owns the instance.', example='6W0xz2uPfiwp****'),
       }
-    ](name='list', description='The paged data.'),
+    ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
     pageSize?: long(name='pageSize', description='The page size.', example='10'),
     totalCount?: long(name='totalCount', description='The total number of returned results.', example='100'),
-  }(name='data', description='The response result.'),
+  }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='PageNumber'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='pageNumber'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='400'),
   message?: string(name='message', description='The error message.', example='Parameter pageNumber is mandatory for this action .'),
-  requestId?: string(name='requestId', description='The request ID. Each request has a unique ID that you can use to troubleshoot and locate issues.', example='84445A20-2B50-5306-A3C0-AF99FC1833C6'),
-  success?: boolean(name='success', description='Indicates whether the operation was successful.', example='true'),
+  requestId?: string(name='requestId', description='The request ID. Each request ID is unique and can be used for troubleshooting and issue resolution.', example='84445A20-2B50-5306-A3C0-AF99FC1833C6'),
+  success?: boolean(name='success', description='Indicates whether the operation is successful.', example='true'),
 }
 
 model ListInstancesResponse = {
@@ -4286,9 +4327,9 @@ model ListInstancesResponse = {
 }
 
 /**
- * @summary Queries the list of all ApsaraMQ for RocketMQ instances in a specified region.
+ * @summary Queries the list of all ApsaraMQ for RocketMQ message queue (MSMQ) instances in a specified region.
  *
- * @description >Notice: The OpenAPI operations provided by Alibaba Cloud are management API operations that are used to manage and query resources of Alibaba Cloud services. Integrate OpenAPI operations only into the management data link. Do not use OpenAPI operations in the core data link for sending and receiving messages. Otherwise, risks may occur on the data link.
+ * @description >Notice: The OpenAPI operations provided by Alibaba Cloud are management API operations used to manage and query resources of Alibaba Cloud services. Integrate these operations only into management workflows. Do not rely on OpenAPI operations in the core data link for message sending and receiving. Otherwise, risks may occur in the data link.
  *
  * @param tmpReq ListInstancesRequest
  * @param headers map
@@ -4345,9 +4386,9 @@ async function listInstancesWithOptions(tmpReq: ListInstancesRequest, headers: m
 }
 
 /**
- * @summary Queries the list of all ApsaraMQ for RocketMQ instances in a specified region.
+ * @summary Queries the list of all ApsaraMQ for RocketMQ message queue (MSMQ) instances in a specified region.
  *
- * @description >Notice: The OpenAPI operations provided by Alibaba Cloud are management API operations that are used to manage and query resources of Alibaba Cloud services. Integrate OpenAPI operations only into the management data link. Do not use OpenAPI operations in the core data link for sending and receiving messages. Otherwise, risks may occur on the data link.
+ * @description >Notice: The OpenAPI operations provided by Alibaba Cloud are management API operations used to manage and query resources of Alibaba Cloud services. Integrate these operations only into management workflows. Do not rely on OpenAPI operations in the core data link for message sending and receiving. Otherwise, risks may occur in the data link.
  *
  * @param request ListInstancesRequest
  * @return ListInstancesResponse
@@ -4359,16 +4400,16 @@ async function listInstances(request: ListInstancesRequest): ListInstancesRespon
 }
 
 model ListMessagesRequest {
-  endTime?: string(name='endTime', description='The end time of the query time range. Format: YYYY-MM-DD HH:mm:ss.', example='2024-09-09 09:00:00'),
+  endTime?: string(name='endTime', description='The end time of the query time range, in the YYYY-MM-DD HH:mm:ss format.', example='2024-09-09 09:00:00'),
   liteTopicName?: string(name='liteTopicName', description='The lite topic name.', example='abc'),
   messageId?: string(name='messageId', description='The message ID.', example='7F00000100207A4F0F294A938F7807AE'),
   messageKey?: string(name='messageKey', description='The message key.', example='XSCBillResult'),
   pageNumber?: int32(name='pageNumber', description='The current page number, starting from 1.', example='1'),
-  pageSize?: int32(name='pageSize', description='The page size. The maximum number of results to return per page.', example='10'),
-  scrollId?: string(name='scrollId', description='The scroll ID for the request.
+  pageSize?: int32(name='pageSize', description='The page size, which specifies the maximum number of entries to return per page.', example='10'),
+  scrollId?: string(name='scrollId', description='The scroll ID of the request.
 
-You do not need to specify this parameter for the first page request. For subsequent page requests, specify this parameter based on the value returned from the first page.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
-  startTime?: string(name='startTime', description='The start time of the query time range. Format: YYYY-MM-DD HH:mm:ss.', example='2024-09-09 08:00:00'),
+This parameter is not required for the first page. For subsequent pagination requests, include this parameter obtained from the response of the first page.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
+  startTime?: string(name='startTime', description='The start time of the query time range, in the YYYY-MM-DD HH:mm:ss format.', example='2024-09-09 08:00:00'),
 }
 
 model ListMessagesResponseBody = {
@@ -4379,34 +4420,36 @@ model ListMessagesResponseBody = {
         body?: string(name='body', description='The message body.', example='{}'),
         bodySize?: int32(name='bodySize', description='The size of the message body.', example='100'),
         bornHost?: string(name='bornHost', description='The client that produced the message.', example='xx.xx.xx.xx'),
-        bornTime?: string(name='bornTime', description='The time when the message was generated. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+        bornTime?: string(name='bornTime', description='The time when the message was generated, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08', deprecated=true),
+        bornTimestamp?: long(name='bornTimestamp', description='The time when the message was generated.', example='1794461994976'),
         instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
         liteTopicName?: string(name='liteTopicName', description='The lite topic name.', example='abc'),
-        messageGroup?: string(name='messageGroup', description='The message group. This parameter is exclusive to ordered messages.', example='xx'),
+        messageGroup?: string(name='messageGroup', description='The message group. This parameter is unique to ordered messages.', example='demo-group'),
         messageId?: string(name='messageId', description='The message ID.', example='7F000001000114B4340C5ABF94500079'),
         messageKeys?: [ string ](name='messageKeys', description='The message key.'),
-        messageTag?: string(name='messageTag', description='The message tag.', example='xx'),
+        messageTag?: string(name='messageTag', description='The message tag.', example='demo-tag'),
         messageType?: string(name='messageType', description='The message type.', example='NORMAL'),
         regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
-        storeHost?: string(name='storeHost', description='The log broker server that stored the message.', example='xx.xx.xx.xx'),
-        storeTime?: string(name='storeTime', description='The time when the message was stored in the log broker. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08'),
+        storeHost?: string(name='storeHost', description='The log broker server.', example='xx.xx.xx.xx'),
+        storeTime?: string(name='storeTime', description='The time when the message was stored in the log broker, in the YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08', deprecated=true),
+        storeTimestamp?: long(name='storeTimestamp', description='The time when the message was stored in the log broker.', example='1794461994976'),
         topicName?: string(name='topicName', description='The topic name.', example='topic_test'),
         userProperties?: map[string]string(name='userProperties', description='The user properties.'),
       }
-    ](name='list', description='The paged data.'),
+    ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
     pageSize?: long(name='pageSize', description='The page size.', example='50'),
-    scrollId?: string(name='scrollId', description='The scroll ID for the request.
+    scrollId?: string(name='scrollId', description='The scroll ID of the request.
 
-This value is automatically generated by the system. You must include this value in subsequent page requests to continue pagination.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
+This ID is automatically generated by the system. You must include this ID in subsequent pagination requests to continue pagination.', example='B13D0B07-F24B-4790-88D8-D47A38063D00'),
     totalCount?: long(name='totalCount', description='The total number of records.', example='0'),
-  }(name='data', description='The returned result.'),
+  }(name='data', description='The returned data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
   message?: string(name='message', description='The error message.', example='Parameter instanceId is mandatory for this action .'),
   requestId?: string(name='requestId', description='The request ID.', example='A3531B6A-5A88-52BD-B3C4-A024C3D0AA2E'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model ListMessagesResponse = {
@@ -4569,39 +4612,39 @@ async function listMetricMeta(request: ListMetricMetaRequest): ListMetricMetaRes
 }
 
 model ListMigrationOperationsRequest {
-  businessStatus?: [ string ](name='businessStatus', description='The business status of the operation.'),
+  businessStatus?: [ string ](name='businessStatus', description='The operation business status.'),
   filter?: string(name='filter', description='The filter conditions for the query.
 
 >
-> - Supports filtering based on the operationKey, which is the topic name.', example='xx'),
+> - Supports filtering by operationKey, which is the topic name.', example='normal-topic-1'),
   instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-zxu37eiqq0x'),
   operationStatus?: [ string ](name='operationStatus', description='The operation status.'),
   operationType?: string(name='operationType', description='The operation type.
 
 This parameter is required.', example='MIGRATE_MESSAGE'),
-  pageNumber?: int32(name='pageNumber', description='The page number.
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.
 
 This parameter is required.', example='1'),
-  pageSize?: int32(name='pageSize', description='The number of entries per page.
+  pageSize?: int32(name='pageSize', description='The number of entries to return per page.
 
 This parameter is required.', example='10'),
 }
 
 model ListMigrationOperationsShrinkRequest {
-  businessStatusShrink?: string(name='businessStatus', description='The business status of the operation.'),
+  businessStatusShrink?: string(name='businessStatus', description='The operation business status.'),
   filter?: string(name='filter', description='The filter conditions for the query.
 
 >
-> - Supports filtering based on the operationKey, which is the topic name.', example='xx'),
+> - Supports filtering by operationKey, which is the topic name.', example='normal-topic-1'),
   instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-zxu37eiqq0x'),
   operationStatusShrink?: string(name='operationStatus', description='The operation status.'),
   operationType?: string(name='operationType', description='The operation type.
 
 This parameter is required.', example='MIGRATE_MESSAGE'),
-  pageNumber?: int32(name='pageNumber', description='The page number.
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.
 
 This parameter is required.', example='1'),
-  pageSize?: int32(name='pageSize', description='The number of entries per page.
+  pageSize?: int32(name='pageSize', description='The number of entries to return per page.
 
 This parameter is required.', example='10'),
 }
@@ -4612,9 +4655,10 @@ model ListMigrationOperationsResponseBody = {
     list?: [ 
       {
         businessStatus?: string(name='businessStatus', description='The business status of the operation.', example='DOUBLE_READ'),
-        createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 00:00:00'),
-        migrationId?: long(name='migrationId', description='The migration ID.', example='1'),
-        operationId?: long(name='operationId', description='The migration operation ID.', example='183'),
+        createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 00:00:00', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The creation time.', example='1794465989911'),
+        migrationId?: long(name='migrationId', description='The ID of the migration.', example='1'),
+        operationId?: long(name='operationId', description='The ID of the migration operation.', example='183'),
         operationKey?: string(name='operationKey', description='The primary key of the operation object.
 
 
@@ -4637,14 +4681,15 @@ model ListMigrationOperationsResponseBody = {
         }(name='operationResult', description='The operation result.'),
         operationStatus?: string(name='operationStatus', description='The operation status.', example='DOING'),
         operationType?: string(name='operationType', description='The operation type.', example='MIGRATE_MESSAGE'),
-        stageType?: string(name='stageType', description='The migration stage type.', example='MIGRATE_MESSAGE'),
-        updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+        stageType?: string(name='stageType', description='The type of the migration stage.', example='MIGRATE_MESSAGE'),
+        updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The creation time.', example='1794465989911'),
       }
     ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
-    pageSize?: long(name='pageSize', description='The page size.', example='10'),
+    pageSize?: long(name='pageSize', description='The number of entries per page.', example='10'),
     totalCount?: long(name='totalCount', description='The total number of records.', example='1'),
-  }(name='data', description='The returned data.'),
+  }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='consumerGroupId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
@@ -4732,7 +4777,7 @@ async function listMigrationOperations(migrationId: string, stageType: string, r
 }
 
 model ListMigrationsRequest {
-  filter?: string(name='filter', description='The filter conditions for the query.', example='xx'),
+  filter?: string(name='filter', description='The filter conditions for the query.', example='demo-migration'),
   migrationType?: string(name='migrationType', description='The migration type. Valid values:
 - INSTANCE_MIGRATION: instance migration
 
@@ -4751,56 +4796,58 @@ model ListMigrationsResponseBody = {
   data?: {
     list?: [ 
       {
-        createTime?: string(name='createTime', description='The creation time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00'),
+        createTime?: string(name='createTime', description='The creation time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 00:00:00', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The start time.', example='1794465702938'),
         currentStage?: {
           stageData?: any(name='stageData', description='The stage data.', example='[]'),
           stageStatus?: string(name='stageStatus', description='The stage status. Valid values:
- - INIT: not started
- - DOING: in progress
- - DONE: completed', example='DOING'),
+- INIT: Not started.
+- DOING: In progress.
+- DONE: Completed.', example='DOING'),
           stageType?: string(name='stageType', description='The stage type. Valid values:
- - CONNECT_NETWORK: network connection
- - MIGRATE_METADATA: metadata migration
- - REPLACE_ENDPOINT: endpoint replacement
- - MIGRATE_MESSAGE: message migration', example='MIGRATE_METADATA'),
+- CONNECT_NETWORK: Network connectivity is established.
+- MIGRATE_METADATA: Metadata is migrated.
+- REPLACE_ENDPOINT: The endpoint is replaced.
+- MIGRATE_MESSAGE: Messages are migrated.', example='MIGRATE_METADATA'),
         }(name='currentStage', description='The current migration stage.'),
         migrationId?: long(name='migrationId', description='The migration ID.', example='21'),
         migrationName?: string(name='migrationName', description='The migration name.', example='demo-migration'),
         migrationSource?: {
-          sourceData?: any(name='sourceData', description='The source data.', example='{
+          sourceData?: any(name='sourceData', description='The migration source data.', example='{
 "clusterType":"INTERNET_NETWORK",
 "aclType":"NONE",
 "clusterName":"test",
 "namesrvAddrList":"47.110.248.xxx:9876"],
 "brokerObtainMethod":"AUTO_OBTAIN"
 }'),
-          sourceType?: string(name='sourceType', description='The source type. Valid values:
- - EXTERNAL_INSTANCE: external instance
- - INTERNAL_INSTANCE: Alibaba Cloud 5.0 instance', example='EXTERNAL_INSTANCE'),
+          sourceType?: string(name='sourceType', description='The migration source type. Valid values:
+- EXTERNAL_INSTANCE: External instance.
+- INTERNAL_INSTANCE: Alibaba Cloud 5.0 instance.', example='EXTERNAL_INSTANCE'),
         }(name='migrationSource', description='The migration source.'),
         migrationStatus?: string(name='migrationStatus', description='The migration status. Valid values:
- - CREATED: created
- - MIGRATING: migrating
- - COMPLETED: completed
- - CANCELLED: canceled', example='MIGRATING'),
+- CREATED: The migration task is created.
+- MIGRATING: The migration task is in progress.
+- COMPLETED: The migration task is completed.
+- CANCELLED: The migration task is canceled.', example='MIGRATING'),
         migrationTarget?: {
-          targetData?: any(name='targetData', description='The target data.', example='{
+          targetData?: any(name='targetData', description='The migration target data.', example='{
 "clusterType":"ROCKETMQ_V5",
 "instanceId":"rmq-cn-778429mp301",
 "regionId":"cn-hangzhou"
 }'),
-          targetType?: string(name='targetType', description='The target type. Valid values:
- - INTERNAL_INSTANCE: Alibaba Cloud 5.0 instance', example='INTERNAL_INSTANCE'),
+          targetType?: string(name='targetType', description='The migration target type. Valid values:
+- INTERNAL_INSTANCE: Alibaba Cloud 5.0 instance.', example='INTERNAL_INSTANCE'),
         }(name='migrationTarget', description='The migration target.'),
         migrationType?: string(name='migrationType', description='The migration type. Valid values:
 - INSTANCE_MIGRATION: instance migration', example='INSTANCE_MIGRATION'),
-        updateTime?: string(name='updateTime', description='The update time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+        updateTime?: string(name='updateTime', description='The update time. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The update time.', example='1794465702938'),
         userId?: string(name='userId', description='The user ID.', example='111'),
       }
     ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
     pageSize?: long(name='pageSize', description='The page size.', example='3'),
-    totalCount?: long(name='totalCount', description='The total number of records.', example='1'),
+    totalCount?: long(name='totalCount', description='The total number of entries.', example='1'),
   }(name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
@@ -4878,20 +4925,22 @@ model ListRegionsResponseBody = {
   code?: string(name='code', description='The error code.', example='MissingPageNumber'),
   data?: [ 
     {
-      createTime?: string(name='createTime', description='The creation time, in the format of YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+      createTime?: string(name='createTime', description='The creation time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+      createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794468399909'),
       regionId?: string(name='regionId', description='The region ID, such as cn-hangzhou.', example='cn-hangzhou'),
-      regionName?: string(name='regionName', description='The Chinese name of the region, such as Hangzhou.', example='杭州'),
-      supportRocketmqV4?: boolean(name='supportRocketmqV4', description='Indicates whether RocketMQ V4 is activated.', example='true'),
-      supportRocketmqV5?: boolean(name='supportRocketmqV5', description='Indicates whether RocketMQ V5 is activated.', example='true'),
+      regionName?: string(name='regionName', description='The region name in Chinese, such as Hangzhou.', example='杭州'),
+      supportRocketmqV4?: boolean(name='supportRocketmqV4', description='Indicates whether Message Queue for Apache RocketMQ version 4.0 is supported.', example='true'),
+      supportRocketmqV5?: boolean(name='supportRocketmqV5', description='Indicates whether Message Queue for Apache RocketMQ version 5.0 is supported.', example='true'),
       tags?: [ 
         {
-          tagCode?: string(name='tagCode', description='The tag code.', example='xx'),
+          tagCode?: string(name='tagCode', description='The tag code.', example='SUPPORT_ROCKETMQ_V5'),
           tagValue?: any(name='tagValue', description='The tag value.', example='xx'),
         }
       ](name='tags', description='The region tags.'),
-      updateTime?: string(name='updateTime', description='The update time, in the format of YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50'),
+      updateTime?: string(name='updateTime', description='The update time. The format is YYYY-MM-DD HH:mm:ss.', example='2022-08-01 20:05:50', deprecated=true),
+      updateTimestamp?: long(name='updateTimestamp', description='The creation timestamp.', example='1794468399909'),
     }
-  ](name='data', description='The returned data.'),
+  ](name='data', description='The response data.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='ConsumerGroupId'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='instanceId'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
@@ -5116,17 +5165,17 @@ async function listTopicSubscriptions(instanceId: string, topicName: string): Li
 }
 
 model ListTopicsRequest {
-  filter?: string(name='filter', description='The filter condition for the query. If not specified, all topics in the instance are returned.', example='topic_test'),
-  messageTypes?: [ string ](name='messageTypes', description='The message type of the topic.'),
-  pageNumber?: int32(name='pageNumber', description='The page number of the results to return.', example='1'),
-  pageSize?: int32(name='pageSize', description='The maximum number of results to display per page.', example='3'),
+  filter?: string(name='filter', description='The filter condition for the query. If this parameter is not specified, all topics of the instance are queried.', example='topic_test'),
+  messageTypes?: [ string ](name='messageTypes', description='The message types of the topics.'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries to return on each page.', example='10'),
 }
 
 model ListTopicsShrinkRequest {
-  filter?: string(name='filter', description='The filter condition for the query. If not specified, all topics in the instance are returned.', example='topic_test'),
-  messageTypesShrink?: string(name='messageTypes', description='The message type of the topic.'),
-  pageNumber?: int32(name='pageNumber', description='The page number of the results to return.', example='1'),
-  pageSize?: int32(name='pageSize', description='The maximum number of results to display per page.', example='3'),
+  filter?: string(name='filter', description='The filter condition for the query. If this parameter is not specified, all topics of the instance are queried.', example='topic_test'),
+  messageTypesShrink?: string(name='messageTypes', description='The message types of the topics.'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the returned results.', example='1'),
+  pageSize?: int32(name='pageSize', description='The number of entries to return on each page.', example='10'),
 }
 
 model ListTopicsResponseBody = {
@@ -5134,28 +5183,30 @@ model ListTopicsResponseBody = {
   data?: {
     list?: [ 
       {
-        createTime?: string(name='createTime', description='The creation time in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+        createTime?: string(name='createTime', description='The creation time of the topic. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+        createTimestamp?: long(name='createTimestamp', description='The creation timestamp.', example='1794464955947'),
         instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
-        liteTopicExpiration?: long(name='liteTopicExpiration', description='The expiration time of a lite topic, in minutes.', example='20'),
-        maxSendTps?: long(name='maxSendTps', description='The maximum TPS for sending messages.', example='1000'),
-        messageType?: string(name='messageType', description='The message type of the topic.', example='NORMAL'),
-        regionId?: string(name='regionId', description='The ID of the region to which the instance belongs.', example='cn-hangzhou'),
-        remark?: string(name='remark', description='The remarks for the topic.', example='This is the remark for test.'),
+        liteTopicExpiration?: long(name='liteTopicExpiration', description='The expiration time of the lite topic. Unit: minutes.', example='20'),
+        maxSendTps?: long(name='maxSendTps', description='The maximum transactions per second (TPS) for sending messages.', example='1000'),
+        messageType?: string(name='messageType', description='The message types of the topics.', example='NORMAL'),
+        regionId?: string(name='regionId', description='The region ID of the instance.', example='cn-hangzhou'),
+        remark?: string(name='remark', description='The remark of the topic.', example='This is the remark for test.'),
         status?: string(name='status', description='The status of the topic.', example='RUNNING'),
-        topicName?: string(name='topicName', description='The topic name.', example='topic_test'),
-        updateTime?: string(name='updateTime', description='The last modification time of the topic in YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50'),
+        topicName?: string(name='topicName', description='The name of the topic.', example='topic_test'),
+        updateTime?: string(name='updateTime', description='The last update time of the topic. The time is in the YYYY-MM-DD HH:mm:ss format.', example='2022-08-01 20:05:50', deprecated=true),
+        updateTimestamp?: long(name='updateTimestamp', description='The update timestamp.', example='1794464955947'),
       }
     ](name='list', description='The paged data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
     pageSize?: long(name='pageSize', description='The page size.', example='3'),
     totalCount?: long(name='totalCount', description='The total number of returned results.', example='1'),
-  }(name='data', description='The return result.'),
+  }(name='data', description='The returned results.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='TopicName'),
   dynamicMessage?: string(name='dynamicMessage', description='The dynamic error message.', example='topicName'),
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='400'),
   message?: string(name='message', description='The error message.', example='The topic cannot be found.'),
-  requestId?: string(name='requestId', description='The request ID. Each request has a unique ID that can be used to troubleshoot and locate issues.', example='AF9A8B10-C426-530F-A0DD-96320B39****'),
-  success?: boolean(name='success', description='Indicates whether the operation was successful.', example='true'),
+  requestId?: string(name='requestId', description='The request ID. Each request has a unique ID, which can be used for troubleshooting.', example='AF9A8B10-C426-530F-A0DD-96320B39****'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model ListTopicsResponse = {
@@ -5165,7 +5216,7 @@ model ListTopicsResponse = {
 }
 
 /**
- * @summary Queries the list of topics in a specified instance.
+ * @summary Queries the topics of a specified instance.
  *
  * @param tmpReq ListTopicsRequest
  * @param headers map
@@ -5213,7 +5264,7 @@ async function listTopicsWithOptions(instanceId: string, tmpReq: ListTopicsReque
 }
 
 /**
- * @summary Queries the list of topics in a specified instance.
+ * @summary Queries the topics of a specified instance.
  *
  * @param request ListTopicsRequest
  * @return ListTopicsResponse
@@ -5225,26 +5276,26 @@ async function listTopics(instanceId: string, request: ListTopicsRequest): ListT
 }
 
 model ListTracesRequest {
-  endTime?: string(name='endTime', description='The end time in YYYY-MM-DD HH:mm:ss format.
+  endTime?: string(name='endTime', description='The end time. Format: YYYY-MM-DD HH:mm:ss.
 
 This parameter is required.', example='2023-05-19 10:10:09'),
-  liteTopicName?: string(name='liteTopicName', description='The lightweight topic name.', example='abc'),
+  liteTopicName?: string(name='liteTopicName', description='The lite topic name.', example='abc'),
   messageId?: string(name='messageId', description='The message ID.
 
-Required if queryType is set to MESSAGE_ID.', example='0100163E0EC1F1965C04C7906700000000'),
+This parameter is required when queryType is set to MESSAGE_ID.', example='0100163E0EC1F1965C04C7906700000000'),
   messageKey?: string(name='messageKey', description='The message key.
 
-Required if queryType is set to MESSAGE_KEY.', example='order_ceating'),
+This parameter is required when queryType is set to MESSAGE_KEY.', example='order_ceating'),
   pageNumber?: int32(name='pageNumber', description='The page number of the returned results.
 
 This parameter is required.', example='1'),
-  pageSize?: int32(name='pageSize', description='The number of results to display per page.
+  pageSize?: int32(name='pageSize', description='The number of entries to return on each page.
 
 This parameter is required.', example='10'),
   queryType?: string(name='queryType', description='The query type.
 
 This parameter is required.', example='MESSAGE_ID'),
-  startTime?: string(name='startTime', description='The start time in YYYY-MM-DD HH:mm:ss format.
+  startTime?: string(name='startTime', description='The start time. Format: YYYY-MM-DD HH:mm:ss.
 
 This parameter is required.', example='2023-05-10 10:42:11'),
 }
@@ -5254,17 +5305,18 @@ model ListTracesResponseBody = {
   data?: {
     list?: [ 
       {
-        bornTime?: string(name='bornTime', description='The time when the message was generated, in YYYY-MM-DD HH:mm:ss format.', example='2023-03-22 12:17:08'),
+        bornTime?: string(name='bornTime', description='The time when the message was generated. Format: YYYY-MM-DD HH:mm:ss.', example='2023-03-22 12:17:08', deprecated=true),
+        bornTimestamp?: long(name='bornTimestamp', description='The time when the message was generated.', example='1794462191973'),
         instanceId?: string(name='instanceId', description='The instance ID.', example='rmq-cn-7e22ody****'),
         messageId?: string(name='messageId', description='The message ID.', example='7F00000100207A4F0F294A938F7807AE'),
-        messageKeys?: [ string ](name='messageKeys', description='The message key.'),
-        messageTag?: string(name='messageTag', description='The list of tags.', example='xx'),
+        messageKeys?: [ string ](name='messageKeys', description='The message keys.'),
+        messageTag?: string(name='messageTag', description='The list of tags.', example='demo-tag'),
         regionId?: string(name='regionId', description='The region ID.', example='cn-hangzhou'),
         topicName?: string(name='topicName', description='The topic name.', example='topic_test'),
       }
     ](name='list', description='The paginated data.'),
     pageNumber?: long(name='pageNumber', description='The current page number.', example='1'),
-    pageSize?: long(name='pageSize', description='The page size.', example='10'),
+    pageSize?: long(name='pageSize', description='The number of entries per page.', example='10'),
     totalCount?: long(name='totalCount', description='The total number of returned results.', example='1'),
   }(name='data', description='The returned results.'),
   dynamicCode?: string(name='dynamicCode', description='The dynamic error code.', example='InstanceId'),
@@ -5272,7 +5324,7 @@ model ListTracesResponseBody = {
   httpStatusCode?: int32(name='httpStatusCode', description='The HTTP status code.', example='200'),
   message?: string(name='message', description='The error message.', example='Parameter instanceId is mandatory for this action .'),
   requestId?: string(name='requestId', description='Id of the request', example='EDFF77E1-1ED1-5389-B6A8-651D9433BBE5'),
-  success?: boolean(name='success', description='Indicates whether the request was successful.', example='true'),
+  success?: boolean(name='success', description='Indicates whether the request is successful.', example='true'),
 }
 
 model ListTracesResponse = {
@@ -5282,7 +5334,7 @@ model ListTracesResponse = {
 }
 
 /**
- * @summary Queries the list of message traces under a specified topic.
+ * @summary Queries a list of message traces for a specified topic.
  *
  * @param request ListTracesRequest
  * @param headers map
@@ -5337,7 +5389,7 @@ async function listTracesWithOptions(instanceId: string, topicName: string, requ
 }
 
 /**
- * @summary Queries the list of message traces under a specified topic.
+ * @summary Queries a list of message traces for a specified topic.
  *
  * @param request ListTracesRequest
  * @return ListTracesResponse
