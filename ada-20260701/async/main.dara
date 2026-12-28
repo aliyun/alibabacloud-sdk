@@ -30,6 +30,95 @@ function close(): void {
   @handler.close();
 }
 
+model BatchSaveDataPermissionCustomerIdentitiesRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  bindings: [ 
+    {
+      customerUserId?: string(name='CustomerUserId', description='The business system user ID. The user ID in the target business system. In MaxCompute or DLF scenarios, you can pass the execution RAM role name or ARN. If this parameter is omitted or an empty string is passed, the binding is cleared.', example='emp_001'),
+      email?: string(name='Email', description='The enterprise email address. Specify exactly one of this parameter, EmployeeId, or PrincipalId. Identifies the member by the unique enterprise email address associated within the tenant.', example='zhangsan@example.com'),
+      employeeId?: string(name='EmployeeId', description='The enterprise employee ID. Specify exactly one of this parameter, Email, or PrincipalId. Identifies the member by the unique enterprise employee ID associated within the tenant.', example='084102'),
+      principalId?: string(name='PrincipalId', description='The principal ID. Specify exactly one of this parameter, EmployeeId, or Email. This parameter serves as the ultimate fallback identifier. It represents the stable principal_id of the member in ADA or the Alibaba Cloud RAM principal ID.', example='ada-1000000000000001'),
+      principalType?: string(name='PrincipalType', description='The principal type. This parameter is optional. Default value: User. Valid values: User and RamRole. RamRole can only be used with PrincipalId.', example='User'),
+    }
+  ](name='Bindings', description='The identity mapping list. This parameter is required and must be a JSON array containing 1 to 500 items. Each item includes principal_type, principal_id, and customer_user_id. An empty string for customer_user_id indicates that the binding is cleared.
+
+This parameter is required.', example='[{"EmployeeId":"084102","CustomerUserId":"emp_001"},{"Email":"lisi@example.com","CustomerUserId":"emp_002"}]', shrink='json', position='Body'),
+  connectorId?: string(name='ConnectorId', description='The connector ID. Specify either this parameter or IntegrationId.', example='conn_01j8example001', position='Body'),
+  integrationId?: string(name='IntegrationId', description='The permission integration ID. Specify either this parameter or ConnectorId.', example='dpint_01j8example001', position='Body'),
+  userSourceId?: string(name='UserSourceId', description='The business identity system ID. This parameter is optional. If omitted, the default business identity system of the current database is used.', example='dpus_01j8example001', position='Body'),
+}
+
+model BatchSaveDataPermissionCustomerIdentitiesResponseBody = {
+  clearedCount?: int32(name='ClearedCount', description='The cleared count. The number of records for which the existing binding relationship was cleared in this request.', example='1'),
+  requestId?: string(name='RequestId', description='The request ID. The unique identifier of the request, used to correlate the request with server logs.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful.', example='true'),
+  syncResult?: {
+    engineUser?: string(name='EngineUser', description='The database execution account. The name of the database execution account involved in this synchronization. This can be an empty string during batch synchronization.', example='ada_u_01j8example001'),
+    error?: string(name='Error', description='The synchronization failure summary. The desensitized diagnostic summary when synchronization fails. This is an empty string when synchronization is successful.', example='connection timeout'),
+    synced?: boolean(name='Synced', description='Indicates whether the data was successfully synchronized to the managed identity mapping table of the current database.', example='true'),
+  }(name='SyncResult', description='The database synchronization result. The execution receipt for synchronizing the data to the managed identity mapping table of the current database after writing.', example='{"Synced":true,"EngineUser":"ada_u_01j8example001","Error":""}'),
+  unchangedCount?: int32(name='UnchangedCount', description='The unchanged count. The number of records that were skipped because the target value was the same as the original value in this request.', example='0'),
+  updatedCount?: int32(name='UpdatedCount', description='The updated count. The number of records for which the business system user ID was added or updated in this request.', example='2'),
+}
+
+model BatchSaveDataPermissionCustomerIdentitiesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: BatchSaveDataPermissionCustomerIdentitiesResponseBody(name='body'),
+}
+
+/**
+  * @description - Saves or clears the business system user ID mappings for members under a specified data source permission integration in batches (used to bind execution RAM roles in MaxCompute or DLF scenarios), and automatically synchronizes the mappings incrementally to the managed identity mapping table of the target database.
+  * - The request must provide either `IntegrationId` or `ConnectorId`. If `UserSourceId` is omitted, the mappings are written to the default business identity system of the current database by default.
+  * - `Bindings` supports 1 to 500 records per request. Each record must provide exactly one of `EmployeeId`, `Email`, or `PrincipalId` (none or multiple are not allowed). Different entries in the same batch can use different identification methods.
+  * - When using `EmployeeId` or `Email` for identification, `PrincipalType` can be omitted (defaults to `User`). When using `RamRole`, it can only be used with `PrincipalId` for identification.
+  * - The server performs identification and uniqueness checks on the entire batch of records before writing. If any entry fails identification or is ambiguous, the entire batch is rejected, and no partial writes occur.
+  * - Omitting `CustomerUserId` or passing an empty string for a record clears the binding relationship of the member in the target business identity system.
+  * ## Request example
+  * ```json
+  * {
+  *   "IntegrationId": "dpint_01j8example001",
+  *   "UserSourceId": "dpus_01j8example001",
+  *   "Bindings": [
+  *     {
+  *       "EmployeeId": "084102",
+  *       "CustomerUserId": "emp_001"
+  *     },
+  *     {
+  *       "Email": "lisi@example.com",
+  *       "CustomerUserId": "emp_002"
+  *     },
+  *     {
+  *       "PrincipalType": "User",
+  *       "PrincipalId": "ada-1000000000000003",
+  *       "CustomerUserId": ""
+  *     }
+  *   ]
+  * }
+  * ```
+  * ## Normal response example
+  * ```json
+  * {
+  *   "Success": true,
+  *   "UpdatedCount": 2,
+  *   "ClearedCount": 1,
+  *   "UnchangedCount": 0,
+  *   "SyncResult": {
+  *     "Synced": true,
+  *     "EngineUser": "",
+  *     "Error": ""
+  *   },
+  *   "RequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789"
+  * }
+  * ```
+  * @param request  the request parameters of BatchSaveDataPermissionCustomerIdentities  BatchSaveDataPermissionCustomerIdentitiesRequest
+  * @return BatchSaveDataPermissionCustomerIdentitiesResponse
+ */
+async function batchSaveDataPermissionCustomerIdentities(request: BatchSaveDataPermissionCustomerIdentitiesRequest): BatchSaveDataPermissionCustomerIdentitiesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'BatchSaveDataPermissionCustomerIdentities', 'POST', '/', 'json', true, 'form', request);
+}
+
 model CancelAgentSessionRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   id?: string(name='Id', description='The correlation identifier for this call, which is echoed in the response. This parameter does not provide idempotence guarantees.', example='request-001', position='Body'),
@@ -488,6 +577,86 @@ model DeleteDashboardResponse = {
 async function deleteDashboard(request: DeleteDashboardRequest): DeleteDashboardResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'DeleteDashboard', 'POST', '/', 'json', true, 'form', request);
+}
+
+model DeleteDataPermissionGranularityRowsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  customerUserIds?: [ string ](name='CustomerUserIds', description='Optional. A JSON string array. Clears all authorization data for the specified business system user IDs. You must provide at least one of this parameter and Rows.', example='["emp_001","emp_002"]', shrink='json', position='Body'),
+  granularityId: string(name='GranularityId', description='Required. The ID of the target permission granularity.
+
+This parameter is required.', example='dpgran_01j8example001', position='Body'),
+  integrationId?: string(name='IntegrationId', description='Optional. If provided, the server additionally verifies the ownership relationship between the permission granularity and the permission integration.', example='dpint_01j8example001', position='Body'),
+  rows?: [ 
+    {
+      customerUserId: string(name='CustomerUserId', description='Required. The ID of the business system user to whom the authorization record to be deleted belongs. The length is 1 to 256 characters.
+
+This parameter is required.', example='emp_001'),
+      dimensions: map[string]any(name='Dimensions', description='Required. The complete permission dimension key-value pairs corresponding to the authorization record to be deleted.
+
+This parameter is required.', example='{"region_code":"华东","brand_id":1001}'),
+    }
+  ](name='Rows', description='Optional. A JSON array where each item contains customer_user_id and dimensions. You must provide at least one of this parameter and CustomerUserIds.', example='[{"CustomerUserId":"emp_001","Dimensions":{"region_code":"华东","brand_id":1001}}]', shrink='json', position='Body'),
+}
+
+model DeleteDataPermissionGranularityRowsResponseBody = {
+  deletedCount?: int32(name='DeletedCount', description='The actual number of authorization rows deleted from the managed authorization table in this request.', example='2'),
+  granularityId?: string(name='GranularityId', description='The unique identifier of the permission granularity corresponding to this deletion.', example='dpgran_01j8example001'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which is used to associate the request with server logs.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful. A value of true indicates success. If the request fails, an error response is returned.', example='true'),
+  totalCount?: int32(name='TotalCount', description='The total number of remaining authorization rows in the managed authorization table after this deletion.', example='23'),
+}
+
+model DeleteDataPermissionGranularityRowsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: DeleteDataPermissionGranularityRowsResponseBody(name='body'),
+}
+
+/**
+  * @description - Deletes authorization data from the managed authorization table of a specified permission granularity. You can clear all authorization rows for specific users by specifying CustomerUserIds, or delete rows individually by specifying the exact composite key (CustomerUserId, Dimensions) in Rows.
+  * - You must provide at least one of CustomerUserIds and Rows, and you can provide both. A single request supports up to 1,000 user IDs and 1,000 exact deletion rows.
+  * - The delete operation is idempotent. If the records to be deleted do not exist, the operation returns a success response and the records are not counted in DeletedCount.
+  * - If the optional parameter IntegrationId is provided, the server additionally verifies the ownership relationship between GranularityId and the permission integration.
+  * ## Additional request parameter descriptions.
+  * ### Rows[].Dimensions
+  * | Name | Type | Description | Example |
+  * | --- | --- | --- | --- |
+  * | `<Dimension code>` | any | Required. The key must correspond one-to-one with Slots[].Key in the permission granularity definition, and the value must match the target authorization row. | `"East China"` |
+  * ## Sample request
+  * ```json
+  * {
+  *   "IntegrationId": "dpint_01j8example001",
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "CustomerUserIds": [
+  *     "emp_002"
+  *   ],
+  *   "Rows": [
+  *     {
+  *       "CustomerUserId": "emp_001",
+  *       "Dimensions": {
+  *         "region_code": "East China",
+  *         "brand_id": 1001
+  *       }
+  *     }
+  *   ]
+  * }
+  * ```
+  * ## Sample success response
+  * ```json
+  * {
+  *   "Success": true,
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "DeletedCount": 2,
+  *   "TotalCount": 23,
+  *   "RequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789"
+  * }
+  * ```
+  * @param request  the request parameters of DeleteDataPermissionGranularityRows  DeleteDataPermissionGranularityRowsRequest
+  * @return DeleteDataPermissionGranularityRowsResponse
+ */
+async function deleteDataPermissionGranularityRows(request: DeleteDataPermissionGranularityRowsRequest): DeleteDataPermissionGranularityRowsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'DeleteDataPermissionGranularityRows', 'POST', '/', 'json', true, 'form', request);
 }
 
 model DeleteSkillRequest {
@@ -1092,12 +1261,12 @@ async function getWorkflowGlobalEnv(request: GetWorkflowGlobalEnvRequest): GetWo
 
 model ListAgentSessionsRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
-  id?: string(name='Id', description='The correlation identifier for this call. This identifier is echoed in the response and does not provide idempotency guarantees.', example='request-001', position='Body'),
-  jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC protocol version. Set this parameter to 2.0.', example='2.0', position='Body'),
+  id?: string(name='Id', description='The correlation identifier for this call. It is echoed in the response and does not provide idempotency guarantees.', example='request-001', position='Body'),
+  jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC protocol version. Set the value to `2.0`.', example='2.0', position='Body'),
   params: {
-    agentName?: string(name='AgentName', description='Optional. Filters sessions by agent name. The maximum length is 64 characters.', example='review-agent-demo', maxLength=64),
+    agentName?: string(name='AgentName', description='Optional. Filters sessions by agent name. The maximum length is 64.', example='review-agent-demo', maxLength=64),
     maxResults?: int32(name='MaxResults', description='The maximum number of entries per page. Valid values: 1 to 100. Default value: 50. Keep the page size and filter conditions consistent for subsequent pages.', example='20', minimum=1, maximum=100),
-    nextToken?: string(name='NextToken', description='The NextToken returned from the previous page. Do not pass this parameter on the first page. In the first phase, the default uses a native opaque cursor. Keep the same filter conditions and pass the token back as is.', example='next-token-example', maxLength=1024),
+    nextToken?: string(name='NextToken', description='The NextToken returned in the previous response. Do not specify this parameter for the first page. In Phase 1, native opaque cursors are used by default. Keep the same filter conditions and pass the token back unchanged.', example='next-token-example', maxLength=1024),
   }(name='Params', description='The business parameter object. The public fields are only AgentName, MaxResults, and NextToken.
 
 This parameter is required.', example='{"AgentName":"review-agent-demo","MaxResults":20}', shrink='json', position='Body'),
@@ -1105,15 +1274,15 @@ This parameter is required.', example='{"AgentName":"review-agent-demo","MaxResu
 
 model ListAgentSessionsResponseBody = {
   jsonRpcResponse?: {
-    id?: string(name='Id', description='The Id from the request, echoed as is.', example='request-001'),
+    id?: string(name='Id', description='The Id in the request, echoed as is.', example='request-001'),
     jsonrpc?: string(name='Jsonrpc', description='The fixed value 2.0.', example='2.0'),
     result?: {
       maxResults?: int32(name='MaxResults', description='The effective page size for the current page.', example='20'),
-      nextToken?: string(name='NextToken', description='The credential for querying the next page. Pass this value as is to Params.NextToken. Pagination ends when this value is not returned or is empty.', example='next-token-example'),
+      nextToken?: string(name='NextToken', description='The token for querying the next page. Pass it as is to Params.NextToken. Pagination ends when it is not returned or is empty.', example='next-token-example'),
       sessionList?: any(name='SessionList', description='The array of session summaries for the current page. If no matching records are found, an empty array [] is returned. The type is any. The fields of array elements retain the original backend names. For the structure, see the supplementary description of response parameters.', example='[{"sessionId":"0123456789abcdef0123456789abcdef","title":"Code review","agentName":"review-agent-demo","createdAt":1793232000000,"updatedAt":1793232060000}]'),
-    }(name='Result', description='The paginated result.', example='{"MaxResults":20,"NextToken":"next-token-example","SessionList":[{"sessionId":"0123456789abcdef0123456789abcdef"}]}'),
+    }(name='Result', description='The paged result.', example='{"MaxResults":20,"NextToken":"next-token-example","SessionList":[{"sessionId":"0123456789abcdef0123456789abcdef"}]}'),
   }(name='JsonRpcResponse', description='The JSON-RPC response object. The business result is located in Result.', example='{"Jsonrpc":"2.0","Id":"request-001","Result":{"MaxResults":20,"NextToken":"next-token-example","SessionList":[{"sessionId":"0123456789abcdef0123456789abcdef","title":"Code review","agentName":"review-agent-demo","createdAt":1793232000000,"updatedAt":1793232060000}]}}'),
-  requestId?: string(name='RequestId', description='The server-side request ID used to troubleshoot this call.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  requestId?: string(name='RequestId', description='The server-side request ID. It is used to troubleshoot this call.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
 }
 
 model ListAgentSessionsResponse = {
@@ -1123,9 +1292,9 @@ model ListAgentSessionsResponse = {
 }
 
 /**
-  * @description You can filter sessions by agent name. Omit Params.NextToken on the first page. When querying subsequent pages, keep the filter conditions and page size unchanged, and pass the JsonRpcResponse.Result.NextToken returned from the previous page as is to Params.NextToken. Pagination ends when the token is not returned or is empty.
-  * The list returns session summaries such as session ID, title, and time, but does not provide the final state of turn execution. After selecting a session, you can use GetAgentSession to query details or LoadAgentSession to load history.
-  * Params in the request, and JsonRpcResponse and Result in the response are explicit objects. The pagination field MaxResults is of type integer<int32>, and NextToken is of type string. SessionList retains the any type. For session summary fields, see the supplementary description.
+  * @description You can filter sessions by agent name. Omit `Params.NextToken` for the first page. To continue querying, keep the filter conditions and page size unchanged, and pass the `JsonRpcResponse.Result.NextToken` returned from the previous page as is to `Params.NextToken`. Pagination ends when it is not returned or is empty.
+  * The list returns session summaries such as session ID, title, and time, but does not provide the final state of turn execution. After selecting a session, you can use `GetAgentSession` to query details or `LoadAgentSession` to load history.
+  * `Params` in the request, and `JsonRpcResponse` and `Result` in the response are explicit objects. The pagination field `MaxResults` is of the `integer<int32>` type, and `NextToken` is of the `string` type. `SessionList` retains the `any` type. For session summary fields, see the supplementary description.
   * @param request  the request parameters of ListAgentSessions  ListAgentSessionsRequest
   * @return ListAgentSessionsResponse
  */
@@ -1270,6 +1439,238 @@ model ListDashboardsResponse = {
 async function listDashboards(request: ListDashboardsRequest): ListDashboardsResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'ListDashboards', 'POST', '/', 'json', true, 'form', request);
+}
+
+model ListDataPermissionCustomerIdentitiesRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  connectorId?: string(name='ConnectorId', description='Specify either this parameter or IntegrationId.', example='conn_01j8example001', position='Query'),
+  groupId?: string(name='GroupId', description='Optional. Filters by department or custom group. A value of __ungrouped__ indicates ungrouped.', example='a1b2c3d4', position='Query'),
+  integrationId?: string(name='IntegrationId', description='Specify either this parameter or ConnectorId.', example='dpint_01j8example001', position='Query'),
+  keyword?: string(name='Keyword', description='Optional. Performs a full text search by ADA ID, member name, DPI engine account, or business system user ID.', example='084102', position='Query'),
+  mappingStatus?: string(name='MappingStatus', description='Optional. Valid values: all (all members), mapped (bound members), and unmapped (unbound members).', example='mapped', position='Query'),
+  maxResults?: int32(name='MaxResults', description='Minimum value: 1. Default value: 100. If the value exceeds 100, it is processed as 100. Explicitly passing 0 results in a parameter error.', example='20', minimum=1, position='Query'),
+  nextToken?: string(name='NextToken', description='Do not pass this parameter for the first request. For subsequent requests, pass the value returned from the previous page and keep the filter conditions consistent. An empty string indicates the last page.', example='eyJvZmZzZXQiOjIwfQ', position='Query'),
+  userSourceId?: string(name='UserSourceId', description='Optional. Specifies the business user table used to view the binding status.', example='dpus_01j8example001', position='Query'),
+}
+
+model ListDataPermissionCustomerIdentitiesResponseBody = {
+  items?: [ 
+    {
+      authorizedTableCount?: int32(name='AuthorizedTableCount', description='The number of controlled tables that the member has been authorized to access in the current database.', example='5'),
+      customerUserId?: string(name='CustomerUserId', description='The business system user ID bound to the member under the currently selected business identity system. An empty string is returned if it is not bound.', example='emp_001'),
+      departmentNames?: [ string ](name='DepartmentNames', description='The list of names of the departments to which the member belongs.', example='["华东销售部","零售运营组"]'),
+      displayName?: string(name='DisplayName', description='The display name of the member.', example='Zhang San'),
+      email?: string(name='Email', description='The corporate email associated with the member. An empty string is returned if it is not configured.', example='zhangsan@example.com'),
+      employeeId?: string(name='EmployeeId', description='The corporate employee ID associated with the member. An empty string is returned if it is not configured.', example='084102'),
+      engineUser?: string(name='EngineUser', description='The name of the execution account corresponding to the member in the current database. An empty string is returned if it is not configured.', example='ada_u_01j8example001'),
+      principalId?: string(name='PrincipalId', description='The stable principal_id of the member in ADA.', example='ada-1000000000000001'),
+      principalType?: string(name='PrincipalType', description='The principal type of the member. Valid values: User and RamRole.', example='User'),
+      revision?: long(name='Revision', description='The revision number of the mapping record of the member under the current business identity system. The value is 0 if it is not bound.', example='3'),
+      userSourceBindings?: [ 
+        {
+          customerUserId?: string(name='CustomerUserId', description='The business system user ID bound to the member under this business identity system.', example='emp_001'),
+          revision?: long(name='Revision', description='The incrementing revision number of this identity mapping record.', example='3'),
+          userSourceId?: string(name='UserSourceId', description='The unique identifier of the business identity system.', example='dpus_01j8example001'),
+          userSourceName?: string(name='UserSourceName', description='The display name of the business identity system.', example='Retail ERP Account System'),
+        }
+      ](name='UserSourceBindings', description='The list of binding details of the member under all business identity systems in the current database.', example='[{"UserSourceId":"dpus_01j8example001","UserSourceName":"零售 ERP 账号体系","CustomerUserId":"emp_001","Revision":3}]'),
+      userSourceId?: string(name='UserSourceId', description='The ID of the business identity system corresponding to the current query.', example='dpus_01j8example001'),
+    }
+  ](name='Items', description='The array of member identity mappings and the number of authorized tables.', example='[{"PrincipalType":"User","PrincipalId":"ada-1000000000000001","DisplayName":"张三","EmployeeId":"084102","Email":"zhangsan@example.com","DepartmentNames":["华东销售部"],"EngineUser":"ada_u_01j8example001","UserSourceId":"dpus_01j8example001","CustomerUserId":"emp_001","UserSourceBindings":[{"UserSourceId":"dpus_01j8example001","UserSourceName":"零售 ERP 账号体系","CustomerUserId":"emp_001","Revision":3}],"AuthorizedTableCount":5,"Revision":3}]'),
+  maxResults?: int32(name='MaxResults', description='The actual number of entries per paging used for this paged query.', example='20'),
+  nextToken?: string(name='NextToken', description='The opaque token used to query the next page. An empty string indicates the last page.', example='eyJvZmZzZXQiOjIwfQ'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, used to correlate client requests with server logs.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  summary?: {
+    mappedCount?: int32(name='MappedCount', description='The number of members bound to a business system user ID under the current filter scope.', example='98'),
+    totalCount?: int32(name='TotalCount', description='The total number of members under the current filter scope.', example='120'),
+    unmappedCount?: int32(name='UnmappedCount', description='The number of members not bound to a business system user ID under the current filter scope.', example='22'),
+  }(name='Summary', description='Includes TotalCount, MappedCount, and UnmappedCount.', example='{"TotalCount":120,"MappedCount":98,"UnmappedCount":22}'),
+}
+
+model ListDataPermissionCustomerIdentitiesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListDataPermissionCustomerIdentitiesResponseBody(name='body'),
+}
+
+/**
+  * @description - Performs a paged query to retrieve the mapping records and statistical summary of members (including platform users and RAM roles) and business system user IDs under a specified data source permission integration.
+  * - You must specify either IntegrationId or ConnectorId in the request. If UserSourceId is omitted, the default business identity system of the current database is queried.
+  * - Supports combined filtering by organization group (GroupId), attach status (MappingStatus), and keyword (Keyword). The results also expose the associated employee ID (EmployeeId) and corporate mailbox (Email) of the members through synchronization to facilitate automated reconciliation.
+  * - When paging, pass the NextToken returned from the previous page and keep the other filter conditions unchanged. An empty character string for the returned NextToken indicates the last page.
+  * ## Request example
+  * ```json
+  * {
+  *   "IntegrationId": "dpint_01j8example001",
+  *   "UserSourceId": "dpus_01j8example001",
+  *   "MappingStatus": "mapped",
+  *   "MaxResults": 20
+  * }
+  * ```
+  * ## Successful response example
+  * ```json
+  * {
+  *   "Items": [
+  *     {
+  *       "PrincipalType": "User",
+  *       "PrincipalId": "ada-1000000000000001",
+  *       "DisplayName": "Zhang San",
+  *       "EmployeeId": "084102",
+  *       "Email": "zhangsan@example.com",
+  *       "DepartmentNames": [
+  *         "East China Sales Department",
+  *         "Retail Operations Group"
+  *       ],
+  *       "EngineUser": "ada_u_01j8example001",
+  *       "UserSourceId": "dpus_01j8example001",
+  *       "CustomerUserId": "emp_001",
+  *       "UserSourceBindings": [
+  *         {
+  *           "UserSourceId": "dpus_01j8example001",
+  *           "UserSourceName": "Retail ERP Account System",
+  *           "CustomerUserId": "emp_001",
+  *           "Revision": 3
+  *         }
+  *       ],
+  *       "AuthorizedTableCount": 5,
+  *       "Revision": 3
+  *     }
+  *   ],
+  *   "Summary": {
+  *     "TotalCount": 120,
+  *     "MappedCount": 98,
+  *     "UnmappedCount": 22
+  *   },
+  *   "MaxResults": 20,
+  *   "NextToken": "",
+  *   "RequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789"
+  * }
+  * ```
+  * @param request  the request parameters of ListDataPermissionCustomerIdentities  ListDataPermissionCustomerIdentitiesRequest
+  * @return ListDataPermissionCustomerIdentitiesResponse
+ */
+async function listDataPermissionCustomerIdentities(request: ListDataPermissionCustomerIdentitiesRequest): ListDataPermissionCustomerIdentitiesResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListDataPermissionCustomerIdentities', 'POST', '/', 'json', false, 'json', request);
+}
+
+model ListDataPermissionGranularityRowsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  customerUserId?: string(name='CustomerUserId', description='Optional. The business system user ID used to exactly filter authorization data.', example='emp_001', position='Query'),
+  granularityId: string(name='GranularityId', description='Required. The ID of the destination permission granularity.
+
+This parameter is required.', example='dpgran_01j8example001', position='Query'),
+  keyword?: string(name='Keyword', description='Optional. The keyword used to perform a fuzzy search by business system user ID, permission dimension value, or remark.', example='East China', position='Query'),
+  maxResults?: int32(name='MaxResults', description='The minimum value is 1, and the default value is 100. If the value exceeds 100, it is processed as 100. Explicitly passing 0 returns a parameter error.', example='20', minimum=1, position='Query'),
+  nextToken?: string(name='NextToken', description='Do not pass this parameter for the first request. When paginating, pass the value returned from the previous page and keep the filter conditions consistent. An empty string indicates the last page.', example='eyJvZmZzZXQiOjIwfQ', position='Query'),
+}
+
+model ListDataPermissionGranularityRowsResponseBody = {
+  granularityId?: string(name='GranularityId', description='The unique identifier of the permission granularity corresponding to the current query.', example='dpgran_01j8example001'),
+  managedTableName?: string(name='ManagedTableName', description='The full name of the managed authorization table in the current database.', example='ada_security.perm_dpgran_01j8example001'),
+  maxResults?: int32(name='MaxResults', description='The actual number of entries per page used in the current paged query.', example='20'),
+  nextToken?: string(name='NextToken', description='The opaque token used to query the next page. An empty string indicates the last page.', example='eyJvZmZzZXQiOjIwfQ'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request, which is used to associate the request with server logs.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  rows?: [ 
+    {
+      customerUserId?: string(name='CustomerUserId', description='The identifier of the business system user to which the authorization row belongs.', example='emp_001'),
+      dimensions?: map[string]any(name='Dimensions', description='The dynamic key-value pairs with the dimension code as the key and the dimension authorization value (text or 64-bit integer) as the value.', example='{"region_code":"华东","brand_id":1001}'),
+      lastRequestId?: string(name='LastRequestId', description='The request ID when the authorization row was last written.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+      matchedPrincipals?: [ 
+        {
+          displayName?: string(name='DisplayName', description='The display name of the member.', example='Zhang San'),
+          principalId?: string(name='PrincipalId', description='The stable principal_id of the member in ADA.', example='ada-1000000000000001'),
+          principalType?: string(name='PrincipalType', description='The principal type of the member. Valid values: User, RamRole.', example='User'),
+        }
+      ](name='MatchedPrincipals', description='The list of summaries of ADA members that have established identity mappings with the business system user ID.', example='[{"PrincipalType":"User","PrincipalId":"ada-1000000000000001","DisplayName":"张三"}]'),
+      remark?: string(name='Remark', description='The descriptive text used for display and search positioning, which is not involved in row-level filtering of the data table.', example='Store authorization for the East China region'),
+      updatedAtMs?: long(name='UpdatedAtMs', description='The last update time of the authorization row, in the UNIX millisecond timestamp format.', example='1788332400000'),
+    }
+  ](name='Rows', description='Each item includes customer_user_id, matched_principals, dimensions, remark, last_request_id, and updated_at_ms.', example='[{"CustomerUserId":"emp_001","MatchedPrincipals":[{"PrincipalType":"User","PrincipalId":"ada-1000000000000001","DisplayName":"张三"}],"Dimensions":{"region_code":"华东","brand_id":1001},"Remark":"华东大区门店授权","LastRequestId":"0A1B2C3D-4E5F-6789-ABCD-EF0123456789","UpdatedAtMs":1788332400000}]'),
+  slots?: [ 
+    {
+      allowWildcard?: boolean(name='AllowWildcard', description='Specifies whether to allow the use of * to wildcard all values. This can be enabled only for dimensions of the text type.', example='true'),
+      dataType?: string(name='DataType', description='The data type of the dimension column. Valid values: text, bigint.', example='text'),
+      key?: string(name='Key', description='The name of the dimension column in the managed authorization table.', example='region_code'),
+      label?: string(name='Label', description='The Chinese name of the dimension for display purposes.', example='销售大区'),
+    }
+  ](name='Slots', description='The array of permission dimension definitions for the granularity, including key, label, data_type, and allow_wildcard.', example='[{"Key":"region_code","Label":"销售大区","DataType":"text","AllowWildcard":true},{"Key":"brand_id","Label":"品牌编号","DataType":"bigint","AllowWildcard":false}]'),
+  totalCount?: int32(name='TotalCount', description='The total number of authorization data entries that match the current filter conditions.', example='1'),
+}
+
+model ListDataPermissionGranularityRowsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListDataPermissionGranularityRowsResponseBody(name='body'),
+}
+
+/**
+  * @description - Performs a paged query to retrieve the authorization data details for a specified permission granularity in the managed authorization table of the destination database, and returns the permission dimension definitions (`Slots`), managed table name (`ManagedTableName`), and total row count (`TotalCount`) for the granularity.
+  * - Supports exact filtering by `CustomerUserId` or fuzzy search by `Keyword` across business system user IDs, dimension values, and remarks.
+  * - When paginating, pass the `NextToken` returned from the previous page and keep the filter conditions unchanged. An empty string for `NextToken` indicates that the last page is reached.
+  * ## Additional response parameter descriptions
+  * ### `Rows[].Dimensions`
+  * | Name | Type | Description | Example |
+  * | --- | --- | --- | --- |
+  * | `<Dimension code>` | any | The key corresponds one-to-one with `Slots[].Key` of the current granularity. The value is text (`DataType=text`, which can be `*` when `AllowWildcard=true` is enabled) or a 64-bit integer (`DataType=bigint`). | `"East China"` |
+  * ## Request example
+  * ```json
+  * {
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "CustomerUserId": "emp_001",
+  *   "MaxResults": 20
+  * }
+  * ```
+  * ## Sample success response
+  * ```json
+  * {
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "ManagedTableName": "ada_security.perm_dpgran_01j8example001",
+  *   "Slots": [
+  *     {
+  *       "Key": "region_code",
+  *       "Label": "Sales region",
+  *       "DataType": "text",
+  *       "AllowWildcard": true
+  *     },
+  *     {
+  *       "Key": "brand_id",
+  *       "Label": "Brand ID",
+  *       "DataType": "bigint",
+  *       "AllowWildcard": false
+  *     }
+  *   ],
+  *   "Rows": [
+  *     {
+  *       "CustomerUserId": "emp_001",
+  *       "MatchedPrincipals": [
+  *         {
+  *           "PrincipalType": "User",
+  *           "PrincipalId": "ada-1000000000000001",
+  *           "DisplayName": "Zhang San"
+  *         }
+  *       ],
+  *       "Dimensions": {
+  *         "region_code": "East China",
+  *         "brand_id": 1001
+  *       },
+  *       "Remark": "Store authorization for the East China region",
+  *       "LastRequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789",
+  *       "UpdatedAtMs": 1788332400000
+  *     }
+  *   ],
+  *   "TotalCount": 1,
+  *   "MaxResults": 20,
+  *   "NextToken": "",
+  *   "RequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789"
+  * }
+  * ```
+  * @param request  the request parameters of ListDataPermissionGranularityRows  ListDataPermissionGranularityRowsRequest
+  * @return ListDataPermissionGranularityRowsResponse
+ */
+async function listDataPermissionGranularityRows(request: ListDataPermissionGranularityRowsRequest): ListDataPermissionGranularityRowsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ListDataPermissionGranularityRows', 'POST', '/', 'json', false, 'json', request);
 }
 
 model ListEmbodiedOperatorTasksRequest {
@@ -1450,7 +1851,7 @@ async function listSkills(request: ListSkillsRequest): ListSkillsResponse {
 
 model LoadAgentSessionRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
-  id?: string(name='Id', description='The client call identifier used to associate the current response. It does not provide idempotency guarantees.', example='request-001', position='Body'),
+  id?: string(name='Id', description='The client call identifier used to associate the current response. It does not provide idempotence guarantees.', example='request-001', position='Body'),
   jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC version. Set this parameter to `2.0`.', example='2.0', position='Body'),
   params: any(name='Params', description='The business parameter structure. For core nested fields, see the supplementary description.
 
@@ -1475,7 +1876,7 @@ model LoadAgentSessionResponse = {
 
 /**
   * @description - A standard load requires only the session ID. It returns the configuration, history, and output to be continuously received. The response is SSE, not a standard JSON message list.
-  * - When resuming from a stream interruption, pass back the actually received cursor, event epoch, and turn ID. History and incremental data may be returned simultaneously. Existing pages should be rebuilt or deduplicated based on the confirmed cursor. Do not directly append all returned data.
+  * - When resuming from a disconnection, pass back the actually received cursor, event epoch, and turn ID. History and increments may be returned simultaneously. Existing pages should be rebuilt or deduplicated based on the confirmed cursor. Do not directly append all returned data.
   * - During the load process, you may receive pending approvals or questions again. Use the interaction notification that is still valid for this session to call ReplyAgentSession.
   * - For an idle session, `stopReason=end_turn` may only indicate the end of the current load. It cannot be used to determine the success of a previously interrupted turn. You must associate it with the actual desired state of the target turn. If it cannot be determined, keep the result for verification.
   * @param request  the request parameters of LoadAgentSession  LoadAgentSessionRequest
@@ -1495,7 +1896,7 @@ model PromptAgentSessionRequest {
   regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
   id?: string(name='Id', description='The client call identifier used to associate the current response. This parameter does not provide idempotency guarantees.', example='request-001', position='Body'),
   jsonrpc?: string(name='Jsonrpc', description='The JSON-RPC version. Set this parameter to 2.0.', example='2.0', position='Body'),
-  params: any(name='Params', description='The structure of the business parameters. For core nested fields, refer to the supplementary instructions.
+  params: any(name='Params', description='The business parameter structure. For core nested fields, see the supplementary description.
 
 This parameter is required.', example='{"sessionId":"0123456789abcdef0123456789abcdef","prompt":[{"type":"text","text":"Explain the issue of accessing the first item when a Python list is empty, and provide modification suggestions."}]}', shrink='json', position='Body'),
 }
@@ -1506,7 +1907,7 @@ model PromptAgentSessionResponseBody = {
   jsonrpc?: string(name='Jsonrpc', description='The Jsonrpc field in the frame. The value is 2.0.', example='2.0'),
   method?: string(name='Method', description='The Method field in the frame, used to distinguish notification categories.', example='session/update'),
   params?: any(name='Params', description='The Params field in the frame. This is the notification payload, which is an object.', example='{"sessionId":"0123456789abcdef0123456789abcdef","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"You should first check whether the list is empty."}},"_meta":{"offset":12,"eventEpoch":"epoch-example","promptId":"prompt-example"}}'),
-  requestId?: string(name='RequestId', description='The request diagnostic identifier. This identifier is not guaranteed to be included in every frame. You should also retain the diagnostic information in the response headers.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  requestId?: string(name='RequestId', description='The request diagnostic identifier. This field is not guaranteed to be included in every frame. You should also retain the diagnostic information in the response headers.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
   result?: any(name='Result', description='The Result field in the frame. This is the normal result, which is an object.', example='{"stopReason":"end_turn"}'),
 }
 
@@ -1518,8 +1919,8 @@ model PromptAgentSessionResponse = {
 
 /**
   * @description - Pass the session ID returned by CreateAgentSession to Params.sessionId and place the user text in Params.prompt.
-  * - When an execution or pending interaction is already in progress, the default call path rejects new prompts. After receiving an approval or Q&A notification, submit your choice or answer through ReplyAgentSession before continuing to read the original stream.
-  * - A connection interruption does not cancel the execution. If the result is unknown, call LoadAgentSession to resume reading. Submitting duplicate prompts may generate new messages, and duplicate Id values are not deduplicated.
+  * - If an execution or pending interaction is already in progress, the default call path rejects new prompts. After receiving an approval or Q&A notification, submit the selection or answer through ReplyAgentSession before you continue reading the original stream.
+  * - A connection interruption does not cancel the execution. If the result is unknown, call LoadAgentSession to resume reading. Submitting a prompt repeatedly may generate new messages. Duplicate Id values are not deduplicated.
   * @param request  the request parameters of PromptAgentSession  PromptAgentSessionRequest
   * @return PromptAgentSessionResponse
  */
@@ -1569,6 +1970,99 @@ model PublishDashboardVersionResponse = {
 async function publishDashboardVersion(request: PublishDashboardVersionRequest): PublishDashboardVersionResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'PublishDashboardVersion', 'POST', '/', 'json', true, 'form', request);
+}
+
+model ReplaceDataPermissionUserGranularityRowsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  customerUserId: string(name='CustomerUserId', description='Required. The ID of the business system user whose authorization data is to be overwritten.
+
+This parameter is required.', example='emp_001', position='Body'),
+  granularityId: string(name='GranularityId', description='Required. The ID of the target permission granularity.
+
+This parameter is required.', example='dpgran_01j8example001', position='Body'),
+  integrationId?: string(name='IntegrationId', description='Optional. If specified, additionally verifies the ownership relationship between the permission granularity and the permission integration.', example='dpint_01j8example001', position='Body'),
+  rows: [ 
+    {
+      dimensions: map[string]any(name='Dimensions', description='Required. Contains all permission dimension codes for the permission granularity and the corresponding authorization values. Text and 64-bit integers are supported.
+
+This parameter is required.', example='{"region_code":"华东","brand_id":1001}'),
+      remark?: string(name='Remark', description='Optional. Used for list display and search. It is not used for permission filtering. Maximum length: 256 characters.', example='All brands in East China region'),
+    }
+  ](name='Rows', description='Required. A JSON array that supports 0 to 2,000 rows per request. Each item contains dimensions (a key-value object for each permission dimension) and an optional remark. Passing an empty array clears all authorizations for the user at this granularity.
+
+This parameter is required.', example='[{"Dimensions":{"region_code":"华东","brand_id":1001},"Remark":"华东大区全品牌"}]', shrink='json', position='Body'),
+}
+
+model ReplaceDataPermissionUserGranularityRowsResponseBody = {
+  addedCount?: int32(name='AddedCount', description='The number of authorization rows added in this overwrite operation compared to the original set.', example='1'),
+  currentRowCount?: int32(name='CurrentRowCount', description='The number of authorization rows for the user at this granularity after the overwrite operation.', example='2'),
+  customerUserId?: string(name='CustomerUserId', description='The ID of the business system user corresponding to this overwrite operation.', example='emp_001'),
+  granularityId?: string(name='GranularityId', description='The unique identifier of the permission granularity corresponding to this overwrite operation.', example='dpgran_01j8example001'),
+  previousRowCount?: int32(name='PreviousRowCount', description='The number of authorization rows for the user at this granularity before the overwrite operation.', example='1'),
+  removedCount?: int32(name='RemovedCount', description='The number of authorization rows removed in this overwrite operation compared to the original set.', example='0'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. It is used to associate the request with server logs.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful. A value of true indicates success. If the request fails, an error response is returned.', example='true'),
+}
+
+model ReplaceDataPermissionUserGranularityRowsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ReplaceDataPermissionUserGranularityRowsResponseBody(name='body'),
+}
+
+/**
+  * @description - Overwrites all authorization data for a specified business system user ID (`CustomerUserId`) at the permission granularity with the target full set. This is applicable to scenarios such as employee transfers, permission changes, or permission revocation upon resignation.
+  * - `Rows` supports 0 to 2,000 rows per request. Passing an empty array `[]` clears all authorization data for the user at this permission granularity.
+  * - The `Dimensions` of each row must contain all dimension codes defined for the permission granularity, and the value types and wildcard configurations must meet the granularity definition. If any row fails validation, the entire overwrite operation is rejected, and the original authorization data remains unchanged.
+  * - If the optional parameter `IntegrationId` is provided, the server additionally verifies the ownership relationship between `GranularityId` and the permission integration.
+  * ## Additional request parameter descriptions.
+  * ### `Rows[].Dimensions`
+  * | Name | Type | Description | Example |
+  * | --- | --- | --- | --- |
+  * | `<Dimension code>` | any | Required. The key must correspond one-to-one with `Slots[].Key` in the permission granularity definition. For `text` dimensions, pass a non-empty string (pass `*` when wildcards are enabled). For `bigint` dimensions, pass a 64-bit integer. | `"East China"` |
+  * ## Sample request
+  * ```json
+  * {
+  *   "IntegrationId": "dpint_01j8example001",
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "CustomerUserId": "emp_001",
+  *   "Rows": [
+  *     {
+  *       "Dimensions": {
+  *         "region_code": "East China",
+  *         "brand_id": 1001
+  *       },
+  *       "Remark": "All brands in East China region"
+  *     },
+  *     {
+  *       "Dimensions": {
+  *         "region_code": "South China",
+  *         "brand_id": 1002
+  *       },
+  *       "Remark": "South China region collaboration"
+  *     }
+  *   ]
+  * }
+  * ```
+  * ## Sample success response
+  * ```json
+  * {
+  *   "Success": true,
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "CustomerUserId": "emp_001",
+  *   "PreviousRowCount": 1,
+  *   "CurrentRowCount": 2,
+  *   "AddedCount": 1,
+  *   "RemovedCount": 0,
+  *   "RequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789"
+  * }
+  * ```
+  * @param request  the request parameters of ReplaceDataPermissionUserGranularityRows  ReplaceDataPermissionUserGranularityRowsRequest
+  * @return ReplaceDataPermissionUserGranularityRowsResponse
+ */
+async function replaceDataPermissionUserGranularityRows(request: ReplaceDataPermissionUserGranularityRowsRequest): ReplaceDataPermissionUserGranularityRowsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'ReplaceDataPermissionUserGranularityRows', 'POST', '/', 'json', true, 'form', request);
 }
 
 model ReplyAgentSessionRequest {
@@ -1931,5 +2425,93 @@ model UpdateSkillResponse = {
 async function updateSkill(request: UpdateSkillRequest): UpdateSkillResponse {
   @handler.validateRequestModel(request);
   return @handler.do('RPC', 'UpdateSkill', 'POST', '/', 'json', true, 'form', request);
+}
+
+model UpsertDataPermissionGranularityRowsRequest {
+  regionId?: string(name='RegionId', description='This parameter is required.', position='Host'),
+  granularityId: string(name='GranularityId', description='The ID of the target permission granularity. This parameter is required.
+
+This parameter is required.', example='dpgran_01j8example001', position='Body'),
+  integrationId?: string(name='IntegrationId', description='The ID of the permission integration. This parameter is optional. If specified, the server additionally verifies the ownership relationship between the permission granularity and the permission integration.', example='dpint_01j8example001', position='Body'),
+  rows: [ 
+    {
+      customerUserId: string(name='CustomerUserId', description='The user identifier in the business system. This parameter is required. The value must be 1 to 256 characters in length.
+
+This parameter is required.', example='emp_001'),
+      dimensions: map[string]any(name='Dimensions', description='The key-value object for permission dimensions. This parameter is required. It contains all permission dimension codes for the permission granularity and the corresponding authorization values. Text and 64-bit integers are supported.
+
+This parameter is required.', example='{"region_code":"华东","brand_id":1001}'),
+      remark?: string(name='Remark', description='The remark. This parameter is optional. It is used for list display and search positioning, and does not participate in permission filtering. The value can be up to 256 characters in length.', example='Store authorization for the East China region'),
+    }
+  ](name='Rows', description='The JSON array of authorization data rows to be written. This parameter is required. A single request supports 1 to 1,000 rows. Each item includes the customer user ID, dimensions (the key-value object for permission dimensions), and an optional remark.
+
+This parameter is required.', example='[{"CustomerUserId":"emp_001","Dimensions":{"region_code":"华东","brand_id":1001},"Remark":"华东大区门店授权"}]', shrink='json', position='Body'),
+}
+
+model UpsertDataPermissionGranularityRowsResponseBody = {
+  granularityId?: string(name='GranularityId', description='The unique identifier of the permission granularity corresponding to this write operation.', example='dpgran_01j8example001'),
+  requestId?: string(name='RequestId', description='The unique identifier of the request. It is used to associate the request with server logs.', example='0A1B2C3D-4E5F-6789-ABCD-EF0123456789'),
+  success?: boolean(name='Success', description='Indicates whether the request is successful. A value of true indicates a successful response. If the request fails, an error response is returned.', example='true'),
+  totalCount?: int32(name='TotalCount', description='The total number of authorization data rows in the managed authorization table after this write operation is completed.', example='25'),
+  upsertedCount?: int32(name='UpsertedCount', description='The number of authorization data rows that are successfully inserted or updated in this request.', example='2'),
+}
+
+model UpsertDataPermissionGranularityRowsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: UpsertDataPermissionGranularityRowsResponseBody(name='body'),
+}
+
+/**
+  * @description - Incrementally inserts or updates authorization data rows in the managed authorization table for a specified permission granularity. The write operation is idempotent based on the composite key of `CustomerUserId` and all permission dimension values.
+  * - The `Rows` parameter supports 1 to 1,000 rows per request. The `Dimensions` field in each row must contain all dimension codes defined for the permission granularity, and the value types must match the dimension definitions. Pass a string for `text` dimensions and a 64-bit integer for `bigint` dimensions. You can pass `*` only for `text` dimensions where `AllowWildcard` is set to `true`.
+  * - If the optional `IntegrationId` parameter is provided, the server additionally verifies the ownership relationship between the `GranularityId` and the permission integration.
+  * - If any row has a missing dimension, a type mismatch, or a `*` value for a dimension where wildcards are not enabled, the entire batch request returns a parameter error and no data is written to the database.
+  * ## Additional request parameter descriptions.
+  * ### `Rows[].Dimensions`
+  * | Name | Type | Description | Example |
+  * | --- | --- | --- | --- |
+  * | `<Dimension code>` | any | Required. The key must correspond one-to-one with `Slots[].Key` in the permission granularity definition. Pass a non-empty string for `text` dimensions (you can pass `*` if wildcards are enabled) and a 64-bit integer for `bigint` dimensions. | `"East China"` |
+  * ## Request example
+  * ```json
+  * {
+  *   "IntegrationId": "dpint_01j8example001",
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "Rows": [
+  *     {
+  *       "CustomerUserId": "emp_001",
+  *       "Dimensions": {
+  *         "region_code": "East China",
+  *         "brand_id": 1001
+  *       },
+  *       "Remark": "Store authorization for the East China region"
+  *     },
+  *     {
+  *       "CustomerUserId": "emp_002",
+  *       "Dimensions": {
+  *         "region_code": "*",
+  *         "brand_id": 1002
+  *       },
+  *       "Remark": "Brand manager for all regions"
+  *     }
+  *   ]
+  * }
+  * ```
+  * ## Success response example
+  * ```json
+  * {
+  *   "Success": true,
+  *   "GranularityId": "dpgran_01j8example001",
+  *   "UpsertedCount": 2,
+  *   "TotalCount": 25,
+  *   "RequestId": "0A1B2C3D-4E5F-6789-ABCD-EF0123456789"
+  * }
+  * ```
+  * @param request  the request parameters of UpsertDataPermissionGranularityRows  UpsertDataPermissionGranularityRowsRequest
+  * @return UpsertDataPermissionGranularityRowsResponse
+ */
+async function upsertDataPermissionGranularityRows(request: UpsertDataPermissionGranularityRowsRequest): UpsertDataPermissionGranularityRowsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RPC', 'UpsertDataPermissionGranularityRows', 'POST', '/', 'json', true, 'form', request);
 }
 
