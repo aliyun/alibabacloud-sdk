@@ -1284,12 +1284,12 @@ model RLProgressTrainer {
 model RLSample {
   latestDetail?: string(name='LatestDetail', description='The detail of the latest event.', example='actor_parameters_updated'),
   latestStage?: string(name='LatestStage', description='The stage of the latest event.', example='TRAIN_UPDATE'),
-  latestStatus?: string(name='LatestStatus', description='The latest sample_status.', example='COMPLETE'),
-  latestTimestampMs?: long(name='LatestTimestampMs', description='The millisecond timestamp of the latest event.', example='1787293215480'),
+  latestStatus?: string(name='LatestStatus', description='The latest sample status.', example='COMPLETE'),
+  latestTimestampMs?: long(name='LatestTimestampMs', description='The timestamp of the latest event in milliseconds.', example='1787293215480'),
   promptUid?: string(name='PromptUid', description='The sample UID.', example='321fa56f-e1e5-4eb3-8047-db7a230c9a75'),
-  sampleIndex?: string(name='SampleIndex', description='The trajectory ordinal number (numeric string).', example='2'),
-  terminalState?: string(name='TerminalState', description='The desired state. Valid values: trained (training completed) and empty string (in progress). The current frame does not perform oversampling, so discarded and cancelled do not occur.', example='trained'),
-  traceCount?: long(name='TraceCount', description='The number of trace rows for the trajectory, including B/C type allocations.', example='10'),
+  sampleIndex?: string(name='SampleIndex', description='The trajectory index (numeric string).', example='2'),
+  terminalState?: string(name='TerminalState', description='A value of trained indicates that training is complete, eval indicates an evaluation trajectory, discarded indicates that the trajectory is discarded, and cancelled indicates that the trajectory is canceled. An empty string indicates that the terminal state has not been recorded.', example='trained'),
+  traceCount?: long(name='TraceCount', description='The number of event records associated with the trajectory.', example='10'),
 }
 
 model RLSampleEvent {
@@ -1302,14 +1302,10 @@ model RLSampleEvent {
 }
 
 model RLTrajectory {
-  latestTimestampMs?: long(name='LatestTimestampMs', description='The latest event millisecond UNIX timestamp.', example='1787293215480'),
-  sampleIndex?: string(name='SampleIndex', description='The trajectory ordinal number.', example='2'),
-  terminalState?: string(name='TerminalState', description='The desired state. Valid values:
-- trained: Training is complete.
-- Empty string: In progress.
-
-The current frame does not perform oversampling, so discarded and cancelled do not occur.', example='trained'),
-  traceCount?: long(name='TraceCount', description='The number of trace rows.', example='10'),
+  latestTimestampMs?: long(name='LatestTimestampMs', description='The timestamp of the latest event in milliseconds.', example='1787293215480'),
+  sampleIndex?: string(name='SampleIndex', description='The trajectory index.', example='2'),
+  terminalState?: string(name='TerminalState', description='A value of trained indicates that training is complete, eval indicates an evaluation trajectory, discarded indicates a discarded trajectory, and cancelled indicates a canceled trajectory. An empty string indicates that the terminal state is not yet recorded.', example='trained'),
+  traceCount?: long(name='TraceCount', description='The number of trace lines.', example='10'),
 }
 
 model RecipeEvalDetail {
@@ -1597,8 +1593,11 @@ model TensorboardSpec {
 }
 
 model TokenSettings {
-  enableCrossAccountAccess?: boolean(name='EnableCrossAccountAccess', description='Specifies whether cross-account access through sharing links is allowed.'),
-  enableLogDownloadJob?: boolean(name='EnableLogDownloadJob', description='Specifies whether task logs can be downloaded through sharing links.'),
+  enableCrossAccountAccess?: boolean(name='EnableCrossAccountAccess', description='Specifies whether to allow cross-account access by using a shared link.'),
+  enableLogDownloadJob?: boolean(name='EnableLogDownloadJob', description='Specifies whether to allow downloading task logs by using a shared link.'),
+  shareType?: string(name='ShareType', description='Specifies the purpose of the token. This parameter takes effect only when TargetType is set to tensorboard. Valid values:
+- Share: Used to share TensorBoard task information. It allows querying TensorBoard task details but does not allow access to the TensorBoard page. This is the default value.
+- Access: Used to log on to and access the TensorBoard page. The token can be used for logon within 15 minutes after it is issued, and the access validity period is 24 hours after issuance.', example='Access'),
 }
 
 model UpdateJobContext {
@@ -1922,7 +1921,7 @@ model CreateSignalResponse = {
 /**
   * @description ## Request description
   * - This API operation sends a specific signal to one or more pods of a specified job.
-  * - After the signal is sent, the API immediately returns a `SignalId`. The actual signal delivery is processed by a background worker.
+  * - After the signal is sent, the API operation immediately returns a `SignalId`. The actual signal delivery is processed by background workers.
   * - You can query the signal status by calling the `GetSignal` or `ListSignals` operation.
   * @param request  the request parameters of CreateSignal  CreateSignalRequest
   * @return CreateSignalResponse
@@ -2459,25 +2458,25 @@ async function getJobPagedEvents(request: GetJobPagedEventsRequest): GetJobPaged
 
 model GetJobPagedLogsRequest {
   jobId?: string(name='JobId', description='The job ID.', example='dlcxxxxxx', position='Path'),
-  containers?: string(name='Containers', description='The names of the containers whose logs you want to filter. Separate multiple container names with commas (,).', example='pytorch,aimaster-worker', position='Query'),
-  endTime?: string(name='EndTime', description='The end time of the time range for the query. Logs within the [StartTime, EndTime) range are queried. The time is in UTC. If the job is running, the default value is the current time. If the job has finished or stopped, the default value is the end time of the job.', example='2023-08-29T6:20:27Z', position='Query'),
-  ignoreTruncate?: boolean(name='IgnoreTruncate', description='Specifies whether to ignore log truncation. If this parameter is set to false, single log entries that exceed a specific length threshold are truncated. If this parameter is set to true, no logs are truncated, but the logs may be returned early.', example='true', position='Query'),
-  keyWords?: string(name='KeyWords', description='The search keyword. If this parameter is not empty, only logs that contain the keyword are returned. The default value is empty, and all logs are retrieved. For more information about search rules, see [View job logs](https://www.alibabacloud.com/help/en/pai/view-training-jobs#2d60e12b946si).', example='Error', position='Query'),
-  maxLines?: int32(name='MaxLines', description='The number of logs to return for paging in a paged query. Valid values: 0 to 500. Default value: 100. A larger value results in a longer response time. The recommended value is 100.', example='100', position='Query'),
-  offset?: int32(name='Offset', description='The bias value for paging in a paged query of logs. The starting value is 0. Default value: 0.', example='10', position='Query'),
-  pods?: string(name='Pods', description='The IDs of the pods to be aggregated. Separate multiple pod IDs with commas (,). If this parameter is left empty, the aggregated logs of all nodes are returned.', example='dlcxxxxxxx-master-0,dlcxxxxxxx-worker-0', position='Query'),
+  containers?: string(name='Containers', description='Filters logs by specified containers. Separate multiple container names with commas (,).', example='pytorch,aimaster-worker', position='Query'),
+  endTime?: string(name='EndTime', description='The end time of the query range. Logs within the [StartTime, EndTime) range are queried. Specify the time in UTC. If the job is running, the default value is the current time. If the job has finished or stopped, the default value is the end time of the job.', example='2023-08-29T6:20:27Z', position='Query'),
+  ignoreTruncate?: boolean(name='IgnoreTruncate', description='Specifies whether to ignore log truncation. If this parameter is set to false, single log entries that exceed a specific threshold are truncated. If this parameter is set to true, no logs are truncated, but the logs may be returned early.', example='true', position='Query'),
+  keyWords?: string(name='KeyWords', description='The keyword for search. If this parameter is not empty, only logs that contain the keyword are returned. Default value: empty. If this parameter is left empty, all logs are returned. For more information about search rules, see [View job logs](https://www.alibabacloud.com/help/en/pai/view-training-jobs#2d60e12b946si).', example='Error', position='Query'),
+  maxLines?: int32(name='MaxLines', description='The number of logs returned per page in a paged query. Valid values: 0 to 500. Default value: 100. A larger value results in a longer response time. Set this parameter to 100.', example='100', position='Query'),
+  offset?: int32(name='Offset', description='The offset for paging in a paged query of logs. The starting value is 0. Default value: 0.', example='10', position='Query'),
+  pods?: string(name='Pods', description='The IDs of the pods for which logs are aggregated. Separate multiple pod IDs with commas (,). If this parameter is left empty, the aggregated logs of all nodes are returned.', example='dlcxxxxxxx-master-0,dlcxxxxxxx-worker-0', position='Query'),
   reverse?: boolean(name='Reverse', description='Specifies whether to search logs in reverse order. If this parameter is set to true, logs with an offset less than the specified value are searched, and the returned logs are sorted in reverse chronological order. If this parameter is set to false, logs are returned in normal order.', example='true', position='Query'),
   source?: string(name='Source', description='The log source. Valid values:
-- stdout: Standard output. 
-- stderr: Standard error.
-- Empty: All logs.', example='stdout', position='Query'),
-  startTime?: string(name='StartTime', description='The start time of the time range for the query. Logs within the [StartTime, EndTime) range are queried. The time is in UTC. If this parameter is left empty, the default value is the start time of the job.', example='2023-08-29T4:20:27Z', position='Query'),
+- stdout: standard output. 
+- stderr: standard error.
+- Empty: all logs.', example='stdout', position='Query'),
+  startTime?: string(name='StartTime', description='The start time of the query range. Logs within the [StartTime, EndTime) range are queried. Specify the time in UTC. If this parameter is left empty, the start time of the job is used.', example='2023-08-29T4:20:27Z', position='Query'),
   token?: string(name='Token', description='The temporary token used for authentication.', example='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9*****', position='Query'),
 }
 
 model GetJobPagedLogsResponseBody = {
-  containerInfo?: ContainerInfo(name='ContainerInfo', description='The information about the containers that may be associated with the node.'),
-  containers?: string(name='Containers', description='The names of the containers whose logs are filtered. Separate multiple container names with commas (,).', example='pytorch,aimaster-worker'),
+  containerInfo?: ContainerInfo(name='ContainerInfo', description='The information about containers that may be associated with the node.'),
+  containers?: string(name='Containers', description='The names of the containers used to filter logs. Separate multiple container names with commas (,).', example='pytorch,aimaster-worker'),
   endTime?: string(name='EndTime', description='The end time of the log query. The time is in UTC.', example='2023-08-29T6:20:27Z'),
   jobId?: string(name='JobId', description='The job ID.', example='dlcxxxxxx'),
   latestLogOffset?: int32(name='LatestLogOffset', description='The offset of the last log entry in this query.', example='109'),
@@ -2486,10 +2485,11 @@ model GetJobPagedLogsResponseBody = {
   ](name='Logs', description='The list of DLC job logs returned in this query.'),
   maxLines?: int32(name='MaxLines', description='The number of logs returned in this query.', example='100'),
   pods?: [ string ](name='Pods', description='The list of requested pod IDs.'),
-  requestId?: string(name='RequestId', description='The ID of the request.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  reverse?: boolean(name='Reverse', description='Specifies whether the logs are sorted in descending order. Valid values:
-- **true**: The logs are sorted in descending order.
-- **false**: The logs are sorted in ascending order.', example='true'),
+  requestId?: string(name='RequestId', description='The ID of the request, which is used for diagnostics and troubleshooting.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  reverse?: boolean(name='Reverse', description='Indicates whether the logs are sorted in descending order. Valid values:
+
+  - **true**: The logs are sorted in descending order.
+  - **false**: The logs are sorted in ascending order.', example='true'),
   startTime?: string(name='StartTime', description='The start time of the aggregated logs. The time is in UTC.', example='2023-08-29T4:20:27Z'),
   totalLogsCount?: int32(name='TotalLogsCount', description='The total number of aggregated logs that match this query.', example='1000'),
 }
@@ -2501,8 +2501,8 @@ model GetJobPagedLogsResponse = {
 }
 
 /**
-  * @description Before you call this operation, make sure that you fully understand the billing methods and [pricing](https://help.aliyun.com/document_detail/171758.html) of PAI-DLC.
-  * >Notice: The total length of the CreateJob request parameters, including system-generated parameters, cannot exceed 65,536 bytes.
+  * @description Before calling this operation, make sure that you fully understand the billing methods and [pricing](https://help.aliyun.com/document_detail/171758.html) of PAI-DLC.
+  * >Notice: The total length of parameters in the CreateJob operation, including system-generated parameters, cannot exceed 65,536 bytes.
   * @param request  the request parameters of GetJobPagedLogs  GetJobPagedLogsRequest
   * @return GetJobPagedLogsResponse
  */
@@ -2685,22 +2685,22 @@ async function getPodContextEvents(request: GetPodContextEventsRequest): GetPodC
 }
 
 model GetPodContextLogsRequest {
-  jobId?: string(name='JobId', description='The ID of the job.', example='dlcxxxxxx', position='Path'),
-  podId?: string(name='PodId', description='The ID of the task node to which the log to be queried belongs.', example='dlcxxxxxx-master-0', position='Path'),
-  backLines?: int32(name='BackLines', description='The number of preceding log entries to retrieve. Default value: 25. The value must be in the range of [0, 100).', example='25', position='Query'),
-  forwardLines?: int32(name='ForwardLines', description='The number of subsequent log entries to retrieve. Default value: 100. The value must be in the range of [0, 100).', example='25', position='Query'),
+  jobId?: string(name='JobId', description='The job ID.', example='dlcxxxxxx', position='Path'),
+  podId?: string(name='PodId', description='The ID of the node to which the log entry to be queried belongs.', example='dlcxxxxxx-master-0', position='Path'),
+  backLines?: int32(name='BackLines', description='The number of log entries to retrieve before the specified log entry. Default value: 25. Valid values: [0, 100).', example='25', position='Query'),
+  forwardLines?: int32(name='ForwardLines', description='The number of log entries to retrieve after the specified log entry. Default value: 100. Valid values: [0, 100).', example='25', position='Query'),
   id?: string(name='Id', description='The ID of the log entry.', example='4|xxxxxx|x|x%xxxxxx-x', position='Query'),
-  ignoreTruncate?: boolean(name='IgnoreTruncate', description='The parameter used to determine whether to truncate logs. If IgnoreTruncate is set to false, single log entries longer than a certain threshold in the returned logs are truncated. If IgnoreTruncate is set to true, none of the returned logs are truncated, but the logs may be returned early.', position='Query'),
+  ignoreTruncate?: boolean(name='IgnoreTruncate', description='Specifies whether to truncate log entries. If IgnoreTruncate is set to false, single log entries longer than a specific threshold are truncated in the returned logs. If IgnoreTruncate is set to true, no log entries are truncated, but the logs may be returned early.', position='Query'),
   token?: string(name='Token', description='The temporary token used for authentication.', example='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9*****', position='Query'),
 }
 
 model GetPodContextLogsResponseBody = {
-  jobId?: string(name='JobId', description='The ID of the job.', example='dlcxxxxxx'),
+  jobId?: string(name='JobId', description='The job ID.', example='dlcxxxxxx'),
   logs?: [
     LogInfo
   ](name='Logs', description='The list of DLC job logs returned by this query.'),
-  podId?: string(name='PodId', description='The ID of the task node to which the log to be queried belongs.', example='dlcxxxxxx-master-0'),
-  requestId?: string(name='RequestId', description='The ID of the request, which is used for diagnostics and troubleshooting.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  podId?: string(name='PodId', description='The ID of the node to which the log entry to be queried belongs.', example='dlcxxxxxx-master-0'),
+  requestId?: string(name='RequestId', description='The request ID, which is used for diagnostics and troubleshooting.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
 model GetPodContextLogsResponse = {
@@ -2848,39 +2848,39 @@ async function getPodPagedEvents(request: GetPodPagedEventsRequest): GetPodPaged
 
 model GetPodPagedLogsRequest {
   jobId?: string(name='JobId', description='The job ID.', example='dlcxxxxxx', position='Path'),
-  podId?: string(name='PodId', description='The ID of the task node to which the queried logs belong.', example='dlcxxxxxx-master-0', position='Path'),
+  podId?: string(name='PodId', description='The ID of the task node to which the logs to be queried belong.', example='dlcxxxxxx-master-0', position='Path'),
   containers?: string(name='Containers', description='The names of the containers whose logs you want to filter. Separate multiple container names with commas (,).', example='pytorch,aimaster-worker', position='Query'),
-  endTime?: string(name='EndTime', description='The end time of the time range for the query. Logs within the [StartTime, EndTime) range are queried. The time is in UTC. If the task is running, the default value is the current time. If the task has finished or stopped, the default value is the end time of the task.', example='2026-11-09T16:00:00Z', position='Query'),
-  ignoreTruncate?: boolean(name='IgnoreTruncate', description='Specifies whether to ignore log truncation. If you set this parameter to false, single log entries that exceed a specific length threshold are truncated in the response. If you set this parameter to true, no log entries are truncated, but the logs may be returned in advance.', example='true', position='Query'),
-  keyWords?: string(name='KeyWords', description='The search keyword. If this parameter is specified, only logs that contain the keyword are returned. By default, this parameter is left empty and all logs are retrieved. For more information about search rules, see [View task logs](https://www.alibabacloud.com/help/en/pai/view-training-jobs#2d60e12b946si).', example='Error', position='Query'),
-  maxLines?: int32(name='MaxLines', description='The number of log lines to return for the paging query of logs. Valid values: 0 to 500. Default value: 100. A larger value results in a longer response time. Recommended value: 100.', example='100', position='Query'),
-  offset?: int32(name='Offset', description='The offset for the paging query of logs. The starting value is 0. Default value: 0.', example='10', position='Query'),
+  endTime?: string(name='EndTime', description='The end time of the time range for the query. Logs within the [StartTime, EndTime) range are queried. The time is in UTC. If the job is running, the default value is the current time. If the job has finished or stopped, the default value is the end time of the job.', example='2026-11-09T16:00:00Z', position='Query'),
+  ignoreTruncate?: boolean(name='IgnoreTruncate', description='Specifies whether to ignore log truncation. If this parameter is set to false, single log entries that exceed a specific length threshold are truncated in the response. If this parameter is set to true, no log entries are truncated, but the logs may be returned early.', example='true', position='Query'),
+  keyWords?: string(name='KeyWords', description='The keyword for search. If this parameter is not empty, only logs that contain the keyword are returned. By default, this parameter is empty, and all logs are returned. For more information about search rules, see [View job logs](https://www.alibabacloud.com/help/en/pai/view-training-jobs#2d60e12b946si).', example='Error', position='Query'),
+  maxLines?: int32(name='MaxLines', description='The number of log lines to return in a paginated log query. Valid values: 0 to 500. Default value: 100. A larger value results in a longer response time. The recommended value is 100.', example='100', position='Query'),
+  offset?: int32(name='Offset', description='The offset for paginated log queries. The starting value is 0. Default value: 0.', example='10', position='Query'),
   podUids?: string(name='PodUids', description='The list of UIDs of historical nodes to be aggregated. If this parameter is left empty, the aggregated logs of the current pod and historical pods are queried by default. Separate multiple UIDs with commas (,).', example='5e4afefa-cc1e-49cf-bc87-xxxx,3ba4f9de-c4a8-45d3-972a-75645bxxxx', position='Query'),
-  reverse?: boolean(name='Reverse', description='Specifies whether to search logs in reverse order. If you set this parameter to true, logs with an offset less than the specified value are searched, and the returned logs are sorted in reverse chronological order. If you set this parameter to false, logs are returned in normal chronological order.', example='false', position='Query'),
+  reverse?: boolean(name='Reverse', description='Specifies whether to search logs in reverse order. If this parameter is set to true, logs with an offset less than the specified value are searched, and the returned logs are sorted in reverse chronological order. If this parameter is set to false, logs are returned in normal order.', example='false', position='Query'),
   source?: string(name='Source', description='The log source. Valid values:
-- stdout: Standard output. 
-- stderr: Standard error.
-If this parameter is left empty, logs from all sources are queried.', example='stderr', position='Query'),
-  startTime?: string(name='StartTime', description='The start time of the time range for the query. Logs within the [StartTime, EndTime) range are queried. If this parameter is left empty, the start time of the task is used by default.', example='2026-11-08T16:00:00Z', position='Query'),
+     - stdout: standard output. 
+     - stderr: standard error.
+     If this parameter is left empty, logs from all sources are returned.', example='stderr', position='Query'),
+  startTime?: string(name='StartTime', description='The start time of the time range for the query. Logs within the [StartTime, EndTime) range are queried. If this parameter is left empty, the start time of the job is used by default.', example='2026-11-08T16:00:00Z', position='Query'),
   token?: string(name='Token', description='The temporary token used for authentication.', example='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9*****', position='Query'),
 }
 
 model GetPodPagedLogsResponseBody = {
   container?: string(name='Container', description='The name of the container used to filter logs.', example='pytorch'),
-  containerInfo?: ContainerInfo(name='ContainerInfo', description='The information about the containers that may be involved in the node.'),
+  containerInfo?: ContainerInfo(name='ContainerInfo', description='The container information associated with the node.'),
   endTime?: string(name='EndTime', description='The end time of the current log query. The time is in UTC.', example='2023-11-09T16:00:00Z'),
   jobId?: string(name='JobId', description='The job ID.', example='dlcxxxxxx'),
   latestLogOffset?: int32(name='LatestLogOffset', description='The offset of the last log entry in the current query.', example='109'),
   logs?: [
     LogInfo
-  ](name='Logs', description='The list of DLC job logs returned in the current query.'),
+  ](name='Logs', description='The list of DLC job logs returned in this query.'),
   maxLines?: int32(name='MaxLines', description='The number of log lines returned in the current query.', example='100'),
-  podId?: string(name='PodId', description='The ID of the task node to which the queried logs belong.', example='dlcxxxxxx-master-0'),
+  podId?: string(name='PodId', description='The ID of the task node to which the logs to be queried belong.', example='dlcxxxxxx-master-0'),
   podUids?: [ string ](name='PodUids', description='The list of requested pod UIDs.'),
-  requestId?: string(name='RequestId', description='The request ID used for troubleshooting and diagnostics.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  reverse?: boolean(name='Reverse', description='Specifies whether the logs are sorted in descending order. Valid values:
-- **true**: The logs are sorted in descending order.
-- **false**: The logs are sorted in ascending order.'),
+  requestId?: string(name='RequestId', description='The request ID, which is used for troubleshooting and diagnostics.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  reverse?: boolean(name='Reverse', description='Indicates whether the logs are sorted in descending order. Valid values:
+  - **true**: The logs are sorted in descending order.
+  - **false**: The logs are sorted in ascending order.'),
   startTime?: string(name='StartTime', description='The start time of the current log query. The time is in UTC.', example='2023-11-08T16:00:00Z'),
   totalLogsCount?: int32(name='TotalLogsCount', description='The total number of aggregated logs in the current query.', example='1000'),
 }
@@ -2904,35 +2904,37 @@ model GetRLFlowAnalysisRequest {
   jobId: string(name='JobId', description='The job ID.
 
 This parameter is required.', example='dlc5yfk7eyg95lac', position='Path'),
-  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC 3339 format. Default value: now.', example='2026-08-07T00:00:00Z', position='Query'),
-  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC 3339 format. Default value: EndTime-7d.', example='2026-08-04T00:00:00Z', position='Query'),
+  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC3339 format. Default value: the current time.', example='2026-08-07T00:00:00Z', position='Query'),
+  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC3339 format. Default value: EndTime minus 7 days.', example='2026-08-04T00:00:00Z', position='Query'),
+  trajectoryKind?: string(name='TrajectoryKind', description='The trajectory type. The value is case-sensitive. Set to train to select training sampling trajectories, or eval to select evaluation trajectories. If this parameter is omitted or left empty, the evaluation process is analyzed when only evaluation trajectories exist in the window. Otherwise, the training process is analyzed.', example='eval', position='Query'),
 }
 
 model GetRLFlowAnalysisResponseBody = {
-  found?: boolean(name='Found', description='Indicates whether trajectory data exists within the query window.', example='true'),
+  evalOnly?: boolean(name='EvalOnly', description='Indicates whether the result uses the evaluation process. If TrajectoryKind is set to eval, this parameter is true even if no matching trajectories are found. If TrajectoryKind is omitted or left empty, this parameter is true only when the query window contains only evaluation trajectories.', example='true'),
+  found?: boolean(name='Found', description='Indicates whether trajectory data exists within the window.', example='true'),
   funnel?: [
     RLFlowFunnelStage
-  ](name='Funnel', description='The 6-level funnel: traj → dispatch → run → push → selected → trained.'),
+  ](name='Funnel', description='The trajectory flow funnel with six levels: traj, dispatch, run, push, selected, and trained.'),
   inflightByMilestone?: [
     RLFlowMilestoneCount
   ](name='InflightByMilestone', description='The count of in-flight trajectories by milestone, sorted by Count in descending order.'),
   jobId?: string(name='JobId', description='The job ID.', example='dlc-20210126170216-xxxxxxx'),
-  megaStepOffset?: long(name='MegaStepOffset', description='The offset of the Megatron global_step relative to the FORM_BATCH batch_id. Valid values: 0 or 1.', example='0'),
+  megaStepOffset?: long(name='MegaStepOffset', description='The offset of the Megatron global_step relative to the FORM_BATCH batch_id. Valid values: 0 and 1.', example='0'),
   nowMs?: long(name='NowMs', description='The server observation time in milliseconds, calculated as min(EndTime, now). This is the baseline for calculating in-flight idle time.', example='1787475397000'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
   sankey?: RLFlowSankey(name='Sankey', description='The Sankey diagram.'),
-  stepSource?: string(name='StepSource', description='The time source of steps. A value of progress indicates that the time is extracted from the step markers in the task logs. A value of trace indicates that the time is grouped by global_step in the trace. An empty value indicates that no step data is available.', example='progress'),
+  stepSource?: string(name='StepSource', description='The time source for steps. A value of progress indicates that the time is obtained from the step markers in the node logs. A value of trace indicates that the time is aligned with the global_step in the trace. An empty value indicates that no step data is available.', example='progress'),
   steps?: [
     RLFlowStep
   ](name='Steps', description='The step production-consumption view.'),
   stuck?: [
     RLFlowStuckItem
-  ](name='Stuck', description='The top 100 in-flight stuck points, sorted by IdleSec in descending order.'),
+  ](name='Stuck', description='The top 100 in-flight bottlenecks sorted by IdleSec in descending order.'),
   totals?: RLFlowTotals(name='Totals', description='The total statistics.', example='{\\"Sampled\\": 0, \\"Uids\\": 0, \\"Inflight\\": 0, \\"Trained\\": 0, \\"Trajs\\": 0, \\"Rewarded\\": 0}'),
   transitions?: [
     RLFlowTransition
-  ](name='Transitions', description='The percentile statistics for the duration in seconds of 8 stages.'),
-  turns?: RLFlowTurns(name='Turns', description='The distribution of generation turns.', example='{\\"Count\\": 0, \\"Max\\": None, \\"Avg\\": None, \\"P50\\": None, \\"P90\\": None}'),
+  ](name='Transitions', description='The percentile statistics for the duration in seconds of eight stages.'),
+  turns?: RLFlowTurns(name='Turns', description='The generation turn distribution.', example='{\\"Count\\": 0, \\"Max\\": None, \\"Avg\\": None, \\"P50\\": None, \\"P90\\": None}'),
   waste?: RLFlowWaste(name='Waste', description='The oversampling waste.', example='{\\"UsefulSec\\": 0}'),
 }
 
@@ -2943,7 +2945,7 @@ model GetRLFlowAnalysisResponse = {
 }
 
 /**
-  * @description Retrieves the RL trajectory flow analysis of a DLC job.
+  * @description Retrieves the reinforcement learning (RL) trajectory flow analysis for a Deep Learning Containers (DLC) job.
   * @param request  the request parameters of GetRLFlowAnalysis  GetRLFlowAnalysisRequest
   * @return GetRLFlowAnalysisResponse
  */
@@ -2956,22 +2958,22 @@ model GetRLLogContextRequest {
   jobId: string(name='JobId', description='The job ID.
 
 This parameter is required.', example='dlc5yfk7eyg95lac', position='Path'),
-  anchorMessage?: string(name='AnchorMessage', description='The text of the anchor log. The fallback path locates the log by prefix matching. This value is from Fatal[].RawMessage.', example='[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB', position='Query'),
-  anchorTime: string(name='AnchorTime', description='The timestamp of the anchor log line in UTC RFC3339 format with second precision.
+  anchorMessage?: string(name='AnchorMessage', description='The text of the anchor log. The fallback path locates the log by prefix matching. This value is obtained from Fatal[].RawMessage.', example='[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB', position='Query'),
+  anchorTime: string(name='AnchorTime', description='The time of the anchor log line in UTC RFC 3339 format with second precision.
 
 This parameter is required.', example='2026-08-05T16:36:55Z', position='Query'),
-  collectTime?: string(name='CollectTime', description='The agent_collect_time of the anchor line as a nanosecond string. This value is from Fatal[].CollectNs. If this parameter is provided, the exact path is used.', example='1785947815190122847', position='Query'),
+  collectTime?: string(name='CollectTime', description='The agent_collect_time of the anchor line as a nanosecond string. This value is obtained from Fatal[].CollectNs. If provided, the exact path is used.', example='1785947815190122847', position='Query'),
 }
 
 model GetRLLogContextResponseBody = {
-  anchorIndex?: int32(name='AnchorIndex', description='The index of the anchor line in Lines. This value is empty if the fallback path does not match the anchor line, and Lines contains all lines in the window.', example='100'),
+  anchorIndex?: int32(name='AnchorIndex', description='The index of the anchor line in Lines. This value is empty if the fallback path does not match the anchor line, in which case Lines contains all lines in the window.', example='100'),
   jobId?: string(name='JobId', description='The job ID.', example='dlc-20210126170216-xxxxxxxx'),
   lines?: [
     RLLogContextLine
-  ](name='Lines', description='The context log lines in ascending order of time.'),
-  mode?: string(name='Mode', description='The log location mode, which can be agent_collect_time for the exact path or raw_time_cluster for the fallback path.', example='agent_collect_time'),
+  ](name='Lines', description='The context lines in ascending order of time.'),
+  mode?: string(name='Mode', description='The log location method, which can be agent_collect_time for the exact path or raw_time_cluster for the fallback path.', example='agent_collect_time'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  truncated?: boolean(name='Truncated', description='Indicates whether the number of raw lines in the fallback path reaches the upper limit of 5,000.', example='False'),
+  truncated?: boolean(name='Truncated', description='Specifies whether the number of original lines in the fallback path has reached the upper limit of 5,000.', example='False'),
 }
 
 model GetRLLogContextResponse = {
@@ -3012,7 +3014,7 @@ model GetRLSampleResponseBody = {
   promptUid?: string(name='PromptUid', description='The sample UID.', example='3afcfbdf-3956-4ab2-b9cb-f9c204b8fc9c'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
   sampleIndex?: string(name='SampleIndex', description='The trajectory index.', example='14'),
-  totalCount?: int32(name='TotalCount', description='The total number of returned events.', example='116'),
+  totalCount?: int32(name='TotalCount', description='The number of returned events.', example='116'),
 }
 
 model GetRLSampleResponse = {
@@ -3022,7 +3024,7 @@ model GetRLSampleResponse = {
 }
 
 /**
-  * @description Queries a single reinforcement learning (RL) trajectory and sample-level events for the same sample based on the job ID, prompt UID, and sample index, and returns an event stream sorted by event time and collection time.
+  * @description Queries a single RL trajectory and sample-level events of the same sample based on JobId, PromptUid, and SampleIndex, and returns an event stream sorted by event time and collection time.
   * @param request  the request parameters of GetRLSample  GetRLSampleRequest
   * @return GetRLSampleResponse
  */
@@ -3045,22 +3047,22 @@ model GetRLTrainingProgressResponseBody = {
   eval?: RLProgressEval(name='Eval', description='The readiness of the eval buffer (tag=-1).'),
   fatal?: [
     RLProgressFatal
-  ](name='Fatal', description='The fatal errors. Up to 5 errors are included, and sandbox business noise is excluded.'),
-  found?: boolean(name='Found', description='Indicates whether master-0 has logs within the window. If the value is false, other fields use default values.', example='true'),
-  healthOk?: boolean(name='HealthOk', description='Indicates whether no fatal errors are found. If Fatal is empty, the value is true.', example='true'),
+  ](name='Fatal', description='The fatal errors. A maximum of 5 errors are returned, and sandbox business noise is excluded.'),
+  found?: boolean(name='Found', description='Indicates whether master-0 has logs within the query window. If the value is false, other fields use default values.', example='true'),
+  healthOk?: boolean(name='HealthOk', description='Indicates whether no fatal errors are found. The value is true if the Fatal field is empty.', example='true'),
   jobId?: string(name='JobId', description='The job ID.', example='dlc-20210126170216-xxxxxxx'),
   lastLogTime?: long(name='LastLogTime', description='The time of the last log in UNIX seconds.', example='1787474487'),
   phase?: string(name='Phase', description='The original text of the latest trainer phase marker.', example='disagg: actor generate sequences'),
   phaseTime?: long(name='PhaseTime', description='The time of the phase marker in UNIX seconds, used by the frontend to calculate the dwell time.', example='1787474487'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
   rollout?: RLProgressRollout(name='Rollout', description='The rollout throughput.'),
-  serverNow?: long(name='ServerNow', description='The current server time in UNIX seconds, used by the frontend to calculate the time since the last log.', example='1787475398'),
-  slow?: RLProgressSlow(name='Slow', description='The soft alerts for slow inference. Up to 20 details are included.'),
+  serverNow?: long(name='ServerNow', description='The current server time in UNIX seconds, used by the frontend to calculate the time elapsed since the last log.', example='1787475398'),
+  slow?: RLProgressSlow(name='Slow', description='The soft alerts for slow inference. A maximum of 20 details are returned.'),
   stages?: RLProgressStages(name='Stages', description='The phase pipeline.', example='[{\\"Index\\": \\"Group0-Stage0\\", \\"StageInfo\\": {\\"Status\\": \\"FAIL\\", \\"EndTime\\": 0, \\"Jobs\\": [{\\"Id\\": 477917255}], \\"Name\\": u\\"\\u9636\\u6bb51\\", \\"StartTime\\": 1784858533000}, \\"Name\\": u\\"\\u9636\\u6bb51\\"}]'),
-  step?: RLProgressStep(name='Step', description='The step progress. Pace is calculated based on the difference between two adjacent step markers. ETA = (Total - Current) × Pace.', example='1'),
+  step?: RLProgressStep(name='Step', description='The step progress. Pace is calculated by the difference between two adjacent step markers. ETA = (Total - Current) × Pace.', example='1'),
   throughput?: double(name='Throughput', description='The latest generation throughput in tokens per second.', example='1200'),
   trainMode?: string(name='TrainMode', description='The training mode. Valid values: disagg (decoupled training and inference), colocate (co-located training and inference), or an empty string (unrecognized).', example='disagg'),
-  trainer?: RLProgressTrainer(name='Trainer', description='The internal status of the trainer, such as mini-batch, micro-batch, or parameter synchronization.'),
+  trainer?: RLProgressTrainer(name='Trainer', description='The internal status of the trainer, including mini-batch, micro-batch, and parameter synchronization.'),
 }
 
 model GetRLTrainingProgressResponse = {
@@ -3083,14 +3085,14 @@ model GetRLTrajectoryRequest {
   jobId: string(name='JobId', description='The job ID.
 
 This parameter is required.', example='dlc5yfk7eyg95lac', position='Path'),
-  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC 3339 format. Default value: now.', example='2026-08-07T00:00:00Z', position='Query'),
+  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC 3339 format. Default value: the current time.', example='2026-08-07T00:00:00Z', position='Query'),
   promptUid: string(name='PromptUid', description='The sample UID.
 
 This parameter is required.', example='3afcfbdf-3956-4ab2-b9cb-f9c204b8fc9c', position='Query'),
   sampleIndex: string(name='SampleIndex', description='The trajectory index.
 
 This parameter is required.', example='14', position='Query'),
-  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC 3339 format. Default value: EndTime-7d.', example='2026-08-04T00:00:00Z', position='Query'),
+  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC 3339 format. Default value: 7 days before the end time.', example='2026-08-04T00:00:00Z', position='Query'),
 }
 
 model GetRLTrajectoryResponseBody = {
@@ -3099,7 +3101,7 @@ model GetRLTrajectoryResponseBody = {
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
   sampleIndex?: string(name='SampleIndex', description='The trajectory index.', example='14'),
   totalCount?: int32(name='TotalCount', description='The number of turn rows. The maximum number of turns per trajectory is 100.', example='1'),
-  turns?: [  map[string]any ](name='Turns', description='The raw sgl-metric rows for each turn. The schema is dynamic and retains Logstore column names. JSON strings are parsed back into objects, and system fields with the __ prefix are excluded.'),
+  turns?: [  map[string]any ](name='Turns', description='The raw rows of sgl-metric for each turn. The schema is dynamic. Logstore column names are retained. JSON strings are parsed back into objects, and system fields with the __ prefix are removed.'),
 }
 
 model GetRLTrajectoryResponse = {
@@ -3197,11 +3199,11 @@ model GetSignalRequest {
 
 model GetSignalResponseBody = {
   gmtCreated?: string(name='GmtCreated', description='The creation time.', example='2026-03-18T10:02:04+08:00'),
-  gmtModified?: string(name='GmtModified', description='The update time.', example='2026-03-18T10:02:04+08:00'),
+  gmtModified?: string(name='GmtModified', description='The modification time.', example='2026-03-18T10:02:04+08:00'),
   jobId?: string(name='JobId', description='The job ID.', example='oper***********'),
-  message?: string(name='Message', description='The **status description**, which includes a summary for each pod, such as the number of successful deliveries and the names of failed or pending pods.', example='signal delivered to 1 pods'),
+  message?: string(name='Message', description='**Status description**, which includes a summary for each pod, such as the number of successful deliveries and the names of failed or pending pods.', example='signal delivered to 1 pods'),
   podNames?: [ string ](name='PodNames', description='The list of pod names.'),
-  reason?: string(name='Reason', description='The **status reason code**, such as `Completed`, `SignalFailed`, or `StoppedByJobEnded`.', example='Completed'),
+  reason?: string(name='Reason', description='**Status reason code**, such as `Completed`, `SignalFailed`, or `StoppedByJobEnded`.', example='Completed'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-xxxxxxx'),
   roles?: [ string ](name='Roles', description='The list of role objects.'),
   scope?: string(name='Scope', description='The delivery scope.', example='pods'),
@@ -3218,7 +3220,7 @@ model GetSignalResponse = {
 
 /**
   * @description ## Request description
-  * You can use this API to retrieve the details of a signal specified by JobId and SignalId, including the signal status and delivery scope. Note that the returned results no longer contain the raw result structure for each pod. Instead, the overall signal processing status is indicated by the Status, Reason, and Message fields.
+  * This API allows you to retrieve the details of a signal specified by `JobId` and `SignalId`, including the signal status and delivery scope. Note that the returned result no longer contains the raw result structure for each pod. Instead, it uses the `Status`, `Reason`, and `Message` fields to indicate the overall signal processing status.
   * @param request  the request parameters of GetSignal  GetSignalRequest
   * @return GetSignalResponse
  */
@@ -3516,43 +3518,43 @@ model ListJobsRequest {
 - PRIVATE: visible only to you and administrators in the workspace. This is the default value.', example='PRIVATE', position='Query'),
   businessUserId?: string(name='BusinessUserId', description='The ID of the user associated with the job.', example='16****', position='Query'),
   caller?: string(name='Caller', description='The caller.', example='local', position='Query'),
-  description?: string(name='Description', description='The keyword used for full text search in the node description.', example='This is a training job', position='Query'),
-  displayName?: string(name='DisplayName', description='The name of the job. Supports fuzzy match. The match is case-insensitive and does not support wildcards. For example, if you enter test, it matches test-job1, job-test, job-test2, or job-Test, but does not match job-t1. Default value: empty, which indicates any job name.', example='tf-mnist-test', maxLength=1024, position='Query'),
+  description?: string(name='Description', description='The keyword used for full-text search in the job description.', example='This is a training job', position='Query'),
+  displayName?: string(name='DisplayName', description='The job name. Supports fuzzy match. The match is case-insensitive and does not support wildcards. For example, if you enter test, it can match test-job1, job-test, job-test2, or job-Test, but cannot match job-t1. Default value: empty, which indicates any job name.', example='tf-mnist-test', maxLength=1024, position='Query'),
   displayNameSearchMode?: string(name='DisplayNameSearchMode', description='The search mode for DisplayName. Default value: wildcard match.', example='wildcard', position='Query'),
-  enableAssignNode?: string(name='EnableAssignNode', description='Specifies whether to filter jobs that run on specified nodes.', example='true', position='Query'),
+  enableAssignNode?: string(name='EnableAssignNode', description='Filters jobs based on whether they are configured to run on specified nodes.', example='true', position='Query'),
   endTime?: string(name='EndTime', description='The end time of the query interval. The creation time of the job is used for filtering. Default value: the current time.', example='2025-04-16T07:26:41Z', position='Query'),
   fromAllWorkspaces?: boolean(name='FromAllWorkspaces', description='Specifies whether to retrieve the job list across workspaces. This parameter must be used together with the `ShowOwn=true` parameter to query the jobs recently submitted by the current user.', example='false', position='Query'),
-  imageSearch?: string(name='ImageSearch', description='Retrieves by using a full-text index in the image (images) field. Supports Chinese and English tokenization.', example='pytorch', position='Query'),
+  imageSearch?: string(name='ImageSearch', description='Performs a full-text search in the image (images) field. Chinese and English tokenization is supported.', example='pytorch', position='Query'),
   jobId?: string(name='JobId', description='The job ID. Fuzzy match is not supported. The match is case-insensitive and does not support wildcards. Default value: empty, which indicates any job ID.', example='dlc********', position='Query'),
   jobIds?: string(name='JobIds', description='The list of job IDs. Separate multiple IDs with commas (,). If both JobIds and JobId are specified, JobId takes precedence.', example='dlc123abc', position='Query'),
-  jobType?: string(name='JobType', description='The type of the job. Default value: empty, which indicates all types. Valid values:
+  jobType?: string(name='JobType', description='The job type. Default value: empty, which indicates all types. Valid values:
 - TFJob
 - PyTorchJob
 - XGBoostJob
 - OneFlowJob
 - ElasticBatchJob', example='TFJob', maxLength=32, position='Query'),
-  numericRangeField?: string(name='NumericRangeField', description='The name of the field used for numeric range filtering. This parameter must be used together with NumericRangeMin and NumericRangeMax.', example='RequestGPU', position='Query'),
+  numericRangeField?: string(name='NumericRangeField', description='The field name for numeric range filtering. This parameter must be used together with NumericRangeMin and NumericRangeMax.', example='RequestGPU', position='Query'),
   numericRangeMax?: long(name='NumericRangeMax', description='The maximum value (inclusive) for numeric range filtering. This parameter must be used together with NumericRangeField.', example='8', position='Query'),
   numericRangeMin?: long(name='NumericRangeMin', description='The minimum value (inclusive) for numeric range filtering. This parameter must be used together with NumericRangeField.', example='4', position='Query'),
   order?: string(name='Order', description='The sort order. Valid values:
 - desc: descending order. This is the default value.
 - asc: ascending order.', example='desc', position='Query'),
-  oversoldInfo?: string(name='OversoldInfo', description='The information about off-peak resources. Valid values:
+  oversoldInfo?: string(name='OversoldInfo', description='The off-peak resource information. Valid values:
 - ForbiddenQuotaOverSold
 - ForceQuotaOverSold
-- AcceptQuotaOverSold-true: true indicates that the job actually used off-peak resources.
-- AcceptQuotaOverSold-false: false indicates that the job actually used guaranteed resources.', example='ForbiddenQuotaOverSold', position='Query'),
-  pageNumber?: int32(name='PageNumber', description='The page number to return in a paged query. Pages start from 1. Default value: 1.', example='1', minimum=1, maximum=1000, position='Query'),
-  pageSize?: int32(name='PageSize', description='The number of jobs to return on each page.', example='50', minimum=1, maximum=100, position='Query'),
+- AcceptQuotaOverSold-true (true indicates that the job actually used off-peak resources)
+- AcceptQuotaOverSold-false (false indicates that the job actually used guaranteed resources)', example='ForbiddenQuotaOverSold', position='Query'),
+  pageNumber?: int32(name='PageNumber', description='The page number for the paging query. The starting value is 1. Default value: 1.', example='1', minimum=1, maximum=1000, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of jobs to return per page.', example='50', minimum=1, maximum=100, position='Query'),
   paymentType?: string(name='PaymentType', description='The resource type. Valid values:
 - PrePaid: resource quota.
 - Spot: preemptible resources.
 - PostPaid: public resources.', example='PostPaid', position='Query'),
-  pipelineId?: string(name='PipelineId', description='The pipeline ID used to filter jobs.', example='flow-*******', position='Query'),
-  reasonSearch?: string(name='ReasonSearch', description='Retrieves by using a full-text index in the node failed reason (reason) field. Supports Chinese and English tokenization.', example='OOM', position='Query'),
+  pipelineId?: string(name='PipelineId', description='Filters jobs created by the specified pipeline ID.', example='flow-*******', position='Query'),
+  reasonSearch?: string(name='ReasonSearch', description='Performs a full-text search in the job failure reason (reason) field. Chinese and English tokenization is supported.', example='OOM', position='Query'),
   resourceId?: string(name='ResourceId', description='The resource group ID. For more information about how to query the ID of a dedicated resource group, see [Manage resource quotas](https://help.aliyun.com/document_detail/2651299.html).', example='r*****', position='Query'),
-  resourceIds?: string(name='ResourceIds', description='The list of resource IDs used to filter jobs.', example='r1,r2', position='Query'),
-  resourceQuotaName?: string(name='ResourceQuotaName', description='The name of the resource quota used to filter the job list. Supports fuzzy match. Wildcards are not supported. Default value: empty, which indicates that the resource quota is not filtered.', example='quota***', position='Query'),
+  resourceIds?: string(name='ResourceIds', description='Filters jobs by the list of resource IDs.', example='r1,r2', position='Query'),
+  resourceQuotaName?: string(name='ResourceQuotaName', description='Filters the job list by the resource quota name. Fuzzy match is supported, but wildcards are not supported. Default value: empty, which indicates that the resource quota is not filtered.', example='quota***', position='Query'),
   showOwn?: boolean(name='ShowOwn', description='Specifies whether to query only the jobs submitted by the current user.', example='true', position='Query'),
   sortBy?: string(name='SortBy', description='The field used for sorting. Valid values:
 - DisplayName
@@ -3564,7 +3566,7 @@ model ListJobsRequest {
   status?: string(name='Status', description='The running status of the job. Valid values:
 - Creating
 - Queuing
-- Bidding (currently only for Lingjun spot jobs)
+- Bidding (currently only applicable to Lingjun spot jobs)
 - EnvPreparing
 - SanityChecking
 - Running
@@ -3576,20 +3578,20 @@ model ListJobsRequest {
 - Failed
 - Stopped', example='Running', maxLength=200, position='Query'),
   tags?: map[string]string(name='Tags', description='The tags used for filtering.', example='{"app":"recommandation"}', shrink='json', position='Query'),
-  templateId?: string(name='TemplateId', description='The template ID used to filter jobs created by the specified template.', example='tmlabc123', position='Query'),
-  timeRangeField?: string(name='TimeRangeField', description='The time field used for StartTime and EndTime filtering. Default value: the creation time.', example='GmtFinishTime', position='Query'),
-  userCommandSearch?: string(name='UserCommandSearch', description='Retrieves by using a full-text index in the user command (user_command) field. Supports Chinese and English tokenization.', example='python train.py', position='Query'),
-  userIdForFilter?: string(name='UserIdForFilter', description='The user ID of the job submitter used to filter the job list.', example='20**************', position='Query'),
-  username?: string(name='Username', description='The username of the job submitter used to filter the job list. Supports fuzzy match. Wildcards are not supported. Default value: empty, which indicates that the username is not filtered.', example='test***', position='Query'),
+  templateId?: string(name='TemplateId', description='The template ID, used to filter jobs created by the specified template.', example='tmlabc123', position='Query'),
+  timeRangeField?: string(name='TimeRangeField', description='Specifies the time field used for StartTime and EndTime filtering. Default value: creation time.', example='GmtFinishTime', position='Query'),
+  userCommandSearch?: string(name='UserCommandSearch', description='Performs a full-text search in the user command (user_command) field. Chinese and English tokenization is supported.', example='python train.py', position='Query'),
+  userIdForFilter?: string(name='UserIdForFilter', description='Filters the job list by the user ID of the job submitter.', example='20**************', position='Query'),
+  username?: string(name='Username', description='Filters the job list by the username of the job submitter. Fuzzy match is supported, but wildcards are not supported. Default value: empty, which indicates that the username is not filtered.', example='test***', position='Query'),
   workspaceId?: string(name='WorkspaceId', description='The workspace ID. <props="china">For more information about how to obtain the workspace ID, see [ListWorkspaces](https://help.aliyun.com/document_detail/449124.html).', example='1****', position='Query'),
 }
 
 model ListJobsResponseBody = {
   jobs?: [
     JobItem
-  ](name='Jobs', description='The list of jobs.'),
-  requestId?: string(name='RequestId', description='The request ID used for troubleshooting and support.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  totalCount?: long(name='TotalCount', description='The total number of jobs that meet the filter conditions.', example='1'),
+  ](name='Jobs', description='The job list.'),
+  requestId?: string(name='RequestId', description='The request ID, used for diagnostics and troubleshooting.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  totalCount?: long(name='TotalCount', description='The total number of jobs that meet the filtering conditions.', example='1'),
 }
 
 model ListJobsResponse = {
@@ -3611,21 +3613,22 @@ model ListRLSamplesRequest {
   jobId: string(name='JobId', description='The job ID.
 
 This parameter is required.', example='dlc5yfk7eyg95lac', position='Path'),
-  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC 3339 format. Default value: the current time.', example='2026-08-07T00:00:00Z', position='Query'),
-  pageNumber?: int32(name='PageNumber', description='The page number, starting from 1. This parameter must be specified together with PageSize. If neither parameter is specified, the default values PageNumber=1 and PageSize=10 are used.', example='1', minimum=1, maximum=1000000, position='Query'),
-  pageSize?: int32(name='PageSize', description='The number of entries per page. Maximum value: 1000. This parameter must be specified together with PageNumber. If neither parameter is specified, the default value 10 is used.', example='50', minimum=1, maximum=1000, position='Query'),
-  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC 3339 format. Default value: 7 days before the end time.', example='2026-08-04T00:00:00Z', position='Query'),
+  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC 3339 format. Default value: now.', example='2026-08-07T00:00:00Z', position='Query'),
+  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. This parameter must be specified together with PageSize. If neither is specified, the default values PageNumber=1 and PageSize=10 are used.', example='1', minimum=1, maximum=1000000, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Maximum value: 1000. This parameter must be specified together with PageNumber. If neither is specified, the default value 10 is used.', example='50', minimum=1, maximum=1000, position='Query'),
+  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC 3339 format. Default value: EndTime-7d.', example='2026-08-04T00:00:00Z', position='Query'),
+  trajectoryKind?: string(name='TrajectoryKind', description='取值区分大小写。train 选择训练采样轨迹，eval 选择评估轨迹。省略或留空时返回两类轨迹。', example='train', position='Query'),
 }
 
 model ListRLSamplesResponseBody = {
   jobId?: string(name='JobId', description='The job ID.', example='dlc5yfk7eyg95lac'),
-  pageNumber?: int32(name='PageNumber', description='The effective page number. If pagination parameters are not specified, the default value 1 is used.', example='1'),
-  pageSize?: int32(name='PageSize', description='The effective number of entries per page. If pagination parameters are not specified, the default value 10 is used.', example='50'),
+  pageNumber?: int32(name='PageNumber', description='The actual page number returned. If pagination parameters are not specified, the default value 1 is used.', example='1'),
+  pageSize?: int32(name='PageSize', description='The actual number of entries per page returned. If pagination parameters are not specified, the default value 10 is used.', example='50'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
   samples?: [
     RLSample
   ](name='Samples', description='The list of trajectories on the current page.'),
-  totalCount?: int32(name='TotalCount', description='The total number of trajectories within the query window before pagination. If Truncated is true, this value is a lower bound rather than the exact total count.', example='21596'),
+  totalCount?: int32(name='TotalCount', description='The total number of trajectories within the query window before pagination. If Truncated is true, this value represents a lower bound rather than the exact total.', example='21596'),
 }
 
 model ListRLSamplesResponse = {
@@ -3648,22 +3651,22 @@ model ListRLTrajectoriesRequest {
   jobId: string(name='JobId', description='The job ID.
 
 This parameter is required.', example='dlc5yfk7eyg95lac', position='Path'),
-  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC3339 format. Default value: the current time.', example='2026-08-07T00:00:00Z', position='Query'),
-  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. This parameter must be specified together with PageSize. If neither is specified, the default values PageNumber=1 and PageSize=10 are used.', example='1', minimum=1, maximum=1000000, position='Query'),
-  pageSize?: int32(name='PageSize', description='The number of entries per page. Maximum value: 1000. This parameter must be specified together with PageNumber. If neither is specified, the default value 10 is used.', example='10', minimum=1, maximum=1000, position='Query'),
+  endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC3339 format. Default value: now.', example='2026-08-07T00:00:00Z', position='Query'),
+  pageNumber?: int32(name='PageNumber', description='The page number, starting from 1. This parameter must be provided together with PageSize. If neither is provided, the default pagination settings are used: PageNumber=1 and PageSize=10.', example='1', minimum=1, maximum=1000000, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Maximum value: 1000. This parameter must be provided together with PageNumber. If neither is provided, the default value is 10.', example='10', minimum=1, maximum=1000, position='Query'),
   promptUid: string(name='PromptUid', description='The sample UID.
 
 This parameter is required.', example='3afcfbdf-3956-4ab2-b9cb-f9c204b8fc9c', position='Query'),
-  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC3339 format. Default value: EndTime minus 7 days.', example='2026-08-04T00:00:00Z', position='Query'),
+  startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC3339 format. Default value: EndTime-7d.', example='2026-08-04T00:00:00Z', position='Query'),
 }
 
 model ListRLTrajectoriesResponseBody = {
   jobId?: string(name='JobId', description='The job ID.', example='dlc********'),
-  pageNumber?: int32(name='PageNumber', description='The effective page number. If pagination parameters are not specified, the default value 1 is used.', example='1'),
-  pageSize?: int32(name='PageSize', description='The effective number of entries per page. If pagination parameters are not specified, the default value 10 is used.', example='10'),
+  pageNumber?: int32(name='PageNumber', description='The effective page number. If pagination parameters are not provided, the default value 1 is used.', example='1'),
+  pageSize?: int32(name='PageSize', description='The effective number of entries per page. If pagination parameters are not provided, the default value 10 is used.', example='10'),
   promptUid?: string(name='PromptUid', description='The sample UID.', example='3afcfbdf-3956-4ab2-b9cb-f9c204b8fc9c'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  totalCount?: int32(name='TotalCount', description='The total number of trajectories under the UID before pagination. This is an exact value, unless Truncated is true, in which case it represents a lower bound.', example='16'),
+  totalCount?: int32(name='TotalCount', description='The total number of trajectories under the specified UID before pagination. This is an exact value and represents a lower bound only when Truncated is true.', example='16'),
   trajectories?: [
     RLTrajectory
   ](name='Trajectories', description='The list of trajectories on the current page, sorted in ascending order by SampleIndex.'),
@@ -3676,7 +3679,7 @@ model ListRLTrajectoriesResponse = {
 }
 
 /**
-  * @description Retrieves a paginated list of RL trajectories for a specific UID in a DLC job.
+  * @description Retrieves a paginated list of RL trajectories for a specified sample UID in a DLC job.
   * @param request  the request parameters of ListRLTrajectories  ListRLTrajectoriesRequest
   * @return ListRLTrajectoriesResponse
  */
@@ -3789,8 +3792,8 @@ model ListSignalsResponseBody = {
   signals?: [ 
     {
       gmtCreated?: string(name='GmtCreated', description='The creation time.', example='2025-12-30T14:07:38+08:00'),
-      gmtModified?: string(name='GmtModified', description='The modification time.', example='2025-12-30T14:07:38+08:00'),
-      message?: string(name='Message', description='The prompt message for the returned result.', example='signal delivered to 1 pods'),
+      gmtModified?: string(name='GmtModified', description='The update time.', example='2025-12-30T14:07:38+08:00'),
+      message?: string(name='Message', description='The message returned in the result.', example='signal delivered to 1 pods'),
       podNames?: [ string ](name='PodNames', description='The list of pod names.'),
       reason?: string(name='Reason', description='The reason.', example='Completed'),
       roles?: [ string ](name='Roles', description='The list of role types.'),
@@ -3799,7 +3802,7 @@ model ListSignalsResponseBody = {
       signalId?: string(name='SignalId', description='The signal ID.', example='oper*********'),
       status?: string(name='Status', description='The signal status.', example='Stopped'),
     }
-  ](name='Signals', description='The list of signal records for the job. The structure of each element is the same as that returned by GetSignal.'),
+  ](name='Signals', description='The list of signal records for the job. The structure of each element is the same as the response of GetSignal.'),
   totalCount?: long(name='TotalCount', description='The total number of records.', example='3'),
 }
 
@@ -3810,8 +3813,8 @@ model ListSignalsResponse = {
 }
 
 /**
-  * @description ## Request description
-  * You can use this API to retrieve the details of all signal records for a specific job, including the signal ID, status, and creation time. You can further filter or sort the results by using query parameters.
+  * @description ## Operation description
+  * You can use this API to retrieve the details of all signal records for a specific job, including the signal ID, status, and creation time. You can also use query parameters to further filter or sort the results.
   * @param request  the request parameters of ListSignals  ListSignalsRequest
   * @return ListSignalsResponse
  */
@@ -3883,6 +3886,33 @@ async function listTensorboards(request: ListTensorboardsRequest): ListTensorboa
   return @handler.do('RESTFUL', 'ListTensorboards', 'GET', '/api/v1/tensorboards', 'json', false, 'json', request);
 }
 
+model RestartJobRequest {
+  jobId: string(name='JobId', description='The job ID.
+
+This parameter is required.', example='dlc-20210126170216-mtl37ge7gkvdz', position='Body'),
+  reason?: string(name='Reason', description='The restart reason.', example='Suspected node failure, manual restart', position='Body'),
+}
+
+model RestartJobResponseBody = {
+  jobId?: string(name='JobId', description='The job ID.', example='dlc-20210126170216-mtl37ge7gkvdz'),
+  requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+}
+
+model RestartJobResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: RestartJobResponseBody(name='body'),
+}
+
+/**
+  * @param request  the request parameters of RestartJob  RestartJobRequest
+  * @return RestartJobResponse
+ */
+async function restartJob(request: RestartJobRequest): RestartJobResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'RestartJob', 'POST', '/api/v1/jobs/restart', 'json', false, 'json', request);
+}
+
 model SetJobTemplateDefaultVersionRequest {
   templateId: string(name='TemplateId', description='The template ID.
 
@@ -3941,15 +3971,15 @@ async function startRayHistoryServer(request: StartRayHistoryServerRequest): Sta
 }
 
 model StartTensorboardRequest {
-  tensorboardId: string(name='TensorboardId', description='The TensorBoard ID. For information about how to obtain the TensorBoard ID, see [ListTensorboards](https://help.aliyun.com/document_detail/459689.html).
+  tensorboardId: string(name='TensorboardId', description='The TensorBoard ID. For more information about how to obtain the TensorBoard ID, see [ListTensorboards](https://help.aliyun.com/document_detail/459689.html).
 
 This parameter is required.', example='tensorboard-20210114104214-vf9lowjt3pso', minLength=1, maxLength=256, position='Path'),
-  workspaceId?: string(name='WorkspaceId', description='The workspace ID. <props="china">For information about how to obtain the workspace ID, see [ListWorkspaces](https://help.aliyun.com/document_detail/449124.html).', example='380', position='Query'),
+  workspaceId?: string(name='WorkspaceId', description='The workspace ID. <props="china">For more information about how to obtain the workspace ID, see [ListWorkspaces](https://help.aliyun.com/document_detail/449124.html).', example='380', position='Query'),
 }
 
 model StartTensorboardResponseBody = {
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
-  tensorboardId?: string(name='TensorboardId', description='The TensorBoard ID.', example='tensorboard-20210114104214-vf9lowjt3pso'),
+  tensorboardId?: string(name='TensorboardId', description='The Tensorboard ID.', example='tensorboard-20210114104214-vf9lowjt3pso'),
 }
 
 model StartTensorboardResponse = {
@@ -4047,7 +4077,7 @@ model TagResourcesRequest {
   regionId: string(name='RegionId', description='The region ID.
 
 This parameter is required.', example='cn-hangzhou', position='Body'),
-  resourceId: [ string ](name='ResourceId', description='The resource IDs. You can specify up to 50 resource IDs.
+  resourceId: [ string ](name='ResourceId', description='The IDs of the resources. You can specify up to 50 resource IDs.
 
 This parameter is required.', position='Body'),
   resourceType: string(name='ResourceType', description='The resource type. Valid values:
@@ -4056,7 +4086,7 @@ This parameter is required.', position='Body'),
 This parameter is required.', example='Job', position='Body'),
   tag?: [ 
     {
-      key?: string(name='Key', description='The tag key of the resource. The key can be up to 128 characters in length, cannot start with aliyun or acs:, and cannot contain http:// or https://.', example='key'),
+      key?: string(name='Key', description='The tag key of the resource. The tag key can be up to 128 characters in length, and cannot start with aliyun or acs: or contain http:// or https://.', example='key'),
       value?: string(name='Value', description='The tag value.', example='value'),
     }
   ](name='Tag', description='The tags to be added. You can specify up to 20 tags.', position='Body'),
@@ -4073,7 +4103,7 @@ model TagResourcesResponse = {
 }
 
 /**
-  * @description Before attaching tags, Alibaba Cloud verifies the number of existing tags on the resources. If the limit is exceeded, an error message is returned.
+  * @description Before attaching tags, Alibaba Cloud checks the number of existing tags on the resources. If the limit is exceeded, an error message is returned.
   * @param request  the request parameters of TagResources  TagResourcesRequest
   * @return TagResourcesResponse
  */
@@ -4083,20 +4113,20 @@ async function tagResources(request: TagResourcesRequest): TagResourcesResponse 
 }
 
 model UntagResourcesRequest {
-  all?: string(name='All', description='Specifies whether to disassociate all tags from the instance. Valid values:
+  all?: string(name='All', description='Specifies whether to remove all tags from the instance. Valid values:
 
-- true: Disassociates all tags from the instance.
+- true: Removes all tags from the instance.
 
-- false: Does not disassociate all tags from the instance.
+- false: Does not remove all tags from the instance.
 
 Default value: false.', example='false', position='Query'),
-  resourceId: [ string ](name='ResourceId', description='The resource IDs. A maximum of 50 items are supported.
+  resourceId: [ string ](name='ResourceId', description='The IDs of the resources. A maximum of 50 sub-items are supported.
 
 This parameter is required.', shrink='json', position='Query'),
   resourceType: string(name='ResourceType', description='The resource type.
 
 This parameter is required.', example='Job', position='Query'),
-  tagKey?: [ string ](name='TagKey', description='The tag keys. A maximum of 20 items are supported.', shrink='json', position='Query'),
+  tagKey?: [ string ](name='TagKey', description='The tag keys. A maximum of 20 sub-items are supported.', shrink='json', position='Query'),
 }
 
 model UntagResourcesResponseBody = {
