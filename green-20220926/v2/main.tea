@@ -5009,25 +5009,28 @@ async function getKeywordImportResult(request: GetKeywordImportResultRequest): G
 model GetKeywordLibRequest {
   libId?: string(name='LibId', description='The ID of the keyword library.', example='customxx_xxx'),
   regionId?: string(name='RegionId', description='The region ID.', example='cn-shanghai'),
-  serviceCode?: string(name='ServiceCode', description='The service code. This parameter is required when you query the preprocessing configurations (PreprocessList) of the library.', example='ugc_moderation_byllm_pro'),
-  tenantCode?: string(name='TenantCode', description='The code of the keyword library.
+  serviceCode?: string(name='ServiceCode', description='The service code. This parameter is required when querying the preprocessing configurations (PreprocessList) of the library.', example='ugc_moderation_byllm_pro'),
+  tenantCode?: string(name='TenantCode', description='The library code.
 
-- desensitize: Desensitization keyword library.', example='desensitize'),
+- desensitize: desensitization library', example='desensitize'),
 }
 
 model GetKeywordLibResponseBody = {
   code?: int32(name='Code', description='The error code.', example='200'),
   data?: {
+    distanceEnabled?: boolean(name='DistanceEnabled', description='Indicates whether the word distance limit for combined words is enabled.'),
+    distanceValue?: int32(name='DistanceValue', description='The word distance for combined words, which is the maximum number of characters allowed between keywords in a combined word (&). Valid values: 1 to 20000. The default value is 20 when the word distance feature is enabled but not explicitly configured. The value is null when the feature is disabled.', example='20'),
     gmtModified?: string(name='GmtModified', description='The last modification time.', example='2024-01-29 10:26:00'),
     keywordCount?: string(name='KeywordCount', description='The number of keywords.', example='100'),
     libId?: string(name='LibId', description='The ID of the keyword library.', example='customxx_xxx'),
-    libName?: string(name='LibName', description='The name of the keyword library.', example='Test keyword library'),
-    preprocessList?: [ string ](name='PreprocessList', description='The preprocessing list of the keyword library. If ServiceCode is not specified or no preprocessing is configured, an empty array is returned.'),
-    uid?: string(name='Uid', description='The ID of the Alibaba Cloud account.', example='1825457112123838'),
+    libName?: string(name='LibName', description='The name of the library.', example='Test keyword library'),
+    matchMode?: string(name='MatchMode', description='The match mode. sentence indicates exact match, where a hit occurs when the text is exactly identical to the keyword. contain indicates partial match, where a hit occurs when the text contains the keyword. The default value is contain.', example='contain'),
+    preprocessList?: [ string ](name='PreprocessList', description='The preprocessing list of the library. An empty array is returned if ServiceCode is not provided or no preprocessing is configured.'),
+    uid?: string(name='Uid', description='The ID of the primary account.', example='1825457112123838'),
   }(name='Data', description='The returned data.'),
   msg?: string(name='Msg', description='The detailed description of the error code.', example='OK'),
   requestId?: string(name='RequestId', description='The ID assigned by the backend to uniquely identify the request. You can use this ID to troubleshoot issues.', example='AAAAAA-BBBB-CCCCC-DDDD-EEEEEEEE****'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful.', example='True'),
+  success?: boolean(name='Success', description='The success indicator.', example='True'),
 }
 
 model GetKeywordLibResponse = {
@@ -8071,20 +8074,24 @@ model ListKeywordLibsRequest {
   regionId?: string(name='RegionId', description='The region ID.', example='cn-shanghai'),
   serviceCode?: string(name='ServiceCode', description='The service code. If specified, the PreprocessList for each library under this service dimension is returned.', example='ugc_moderation_byllm_pro'),
   tenantCode?: string(name='TenantCode', description='The library code.
-- desensitize: Desensitization library', example='desensitize'),
+
+- desensitize: desensitization keyword library.', example='desensitize'),
 }
 
 model ListKeywordLibsResponseBody = {
   code?: int32(name='Code', description='The error code.', example='200'),
   data?: [ 
     {
-      gmtModified?: string(name='GmtModified', description='The modification time.', example='2022-11-30 16:30:29'),
+      distanceEnabled?: boolean(name='DistanceEnabled', description='Specifies whether to enable the distance limit for combined words.'),
+      distanceValue?: int32(name='DistanceValue', description='The distance between combined words, which is the maximum number of characters allowed between keywords in a combined word (&). Valid values: 1 to 20000. If the distance limit is enabled but not explicitly set, the default value is 20. If the distance limit is disabled, the value is null.', example='20'),
+      gmtModified?: string(name='GmtModified', description='The update time.', example='2022-11-30 16:30:29'),
       keywordCount?: string(name='KeywordCount', description='The number of keywords.', example='10'),
-      libId?: string(name='LibId', description='The ID of the library.', example='custom_xxxxx'),
-      libName?: string(name='LibName', description='The name of the library.', example='Test'),
-      preprocessList?: [ string ](name='PreprocessList', description='The preprocessing list of the library. If ServiceCode is not specified or not configured, an empty array is returned.'),
+      libId?: string(name='LibId', description='The library ID.', example='custom_xxxxx'),
+      libName?: string(name='LibName', description='The library name.', example='Test'),
+      matchMode?: string(name='MatchMode', description='The match mode. A value of sentence indicates an exact match, where a hit occurs only when the text exactly matches the keyword. A value of contain indicates a partial match, where a hit occurs when the text contains the keyword. Default value: contain.', example='contain'),
+      preprocessList?: [ string ](name='PreprocessList', description='The library preprocessing list. If ServiceCode is not specified or not configured, an empty array is returned.'),
       serviceCodes?: string(name='ServiceCodes', description='The associated services.', example='service1,service2'),
-      uid?: string(name='Uid', description='The UID.', example='19964*****086772'),
+      uid?: string(name='Uid', description='The Alibaba Cloud account UID.', example='19964*****086772'),
     }
   ](name='Data', description='The returned data.'),
   msg?: string(name='Msg', description='The detailed description of the error code.', example='OK'),
@@ -8099,7 +8106,7 @@ model ListKeywordLibsResponse = {
 }
 
 /**
- * @summary Queries a list of keyword libraries.
+ * @summary Lists keyword libraries.
  *
  * @param request ListKeywordLibsRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -8136,7 +8143,7 @@ async function listKeywordLibsWithOptions(request: ListKeywordLibsRequest, runti
 }
 
 /**
- * @summary Queries a list of keyword libraries.
+ * @summary Lists keyword libraries.
  *
  * @param request ListKeywordLibsRequest
  * @return ListKeywordLibsResponse
@@ -10328,20 +10335,23 @@ async function updateImageLibFreeInspection(request: UpdateImageLibFreeInspectio
 }
 
 model UpdateKeywordLibRequest {
-  libId?: string(name='LibId', description='The keyword library ID.', example='custom_6.2193748597'),
-  libName?: string(name='LibName', description='The keyword library name.', example='TestLibrary.'),
+  distanceEnabled?: boolean(name='DistanceEnabled', description='Specifies whether to enable the distance limit for combined words. If this parameter is not specified, the configuration is not modified.'),
+  distanceValue?: int32(name='DistanceValue', description='The distance between combined words, which is the maximum number of characters allowed between keywords in a combined word (&). Valid values: 1 to 20000. This parameter takes effect only when DistanceEnabled is set to true. If this parameter is not specified, the configuration is not modified.', example='20'),
+  libId?: string(name='LibId', description='The ID of the keyword library.', example='custom_6.2193748597'),
+  libName?: string(name='LibName', description='The name of the keyword library.', example='Test library'),
+  matchMode?: string(name='MatchMode', description='The matching mode of the keyword library. A value of sentence indicates exact match, where a hit occurs only when the text is exactly the same as the keyword. A value of contain indicates inclusion match, where a hit occurs when the text contains the keyword. If this parameter is not specified, the configuration is not modified. The default value is contain.', example='contain'),
   regionId?: string(name='RegionId', description='The region ID.', example='cn-shanghai'),
-  tenantCode?: string(name='TenantCode', description='The keyword library code.
+  tenantCode?: string(name='TenantCode', description='The tenant code.
 
-- desensitize: desensitization keyword library', example='desensitize'),
+- desensitize: desensitization library.', example='desensitize'),
 }
 
 model UpdateKeywordLibResponseBody = {
   code?: int32(name='Code', description='The error code.', example='200'),
   data?: boolean(name='Data', description='The returned data.', example='True'),
-  msg?: string(name='Msg', description='The description of the error code.', example='OK'),
-  requestId?: string(name='RequestId', description='The request ID assigned by the backend, which uniquely identifies the request. You can use this ID to troubleshoot issues.', example='AAAAAA-BBBB-CCCCC-DDDD-EEEEEEEE****'),
-  success?: boolean(name='Success', description='Indicates whether the request was successful.', example='True'),
+  msg?: string(name='Msg', description='The detailed description of the error code.', example='OK'),
+  requestId?: string(name='RequestId', description='The ID assigned by the backend to uniquely identify a request. You can use this ID to troubleshoot issues.', example='AAAAAA-BBBB-CCCCC-DDDD-EEEEEEEE****'),
+  success?: boolean(name='Success', description='The success flag.', example='True'),
 }
 
 model UpdateKeywordLibResponse = {
@@ -10351,7 +10361,7 @@ model UpdateKeywordLibResponse = {
 }
 
 /**
- * @summary Edits a keyword library.
+ * @summary Updates a keyword library.
  *
  * @param request UpdateKeywordLibRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -10361,6 +10371,15 @@ model UpdateKeywordLibResponse = {
 async function updateKeywordLibWithOptions(request: UpdateKeywordLibRequest, runtime: $RuntimeOptions): UpdateKeywordLibResponse {
   request.validate();
   var query = {};
+  if (!$isNull(request.distanceEnabled)) {
+    query['DistanceEnabled'] = request.distanceEnabled;
+  }
+  if (!$isNull(request.distanceValue)) {
+    query['DistanceValue'] = request.distanceValue;
+  }
+  if (!$isNull(request.matchMode)) {
+    query['MatchMode'] = request.matchMode;
+  }
   if (!$isNull(request.regionId)) {
     query['RegionId'] = request.regionId;
   }
@@ -10393,7 +10412,7 @@ async function updateKeywordLibWithOptions(request: UpdateKeywordLibRequest, run
 }
 
 /**
- * @summary Edits a keyword library.
+ * @summary Updates a keyword library.
  *
  * @param request UpdateKeywordLibRequest
  * @return UpdateKeywordLibResponse
