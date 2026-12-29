@@ -723,20 +723,21 @@ async function createStack(request: CreateStackRequest): CreateStackResponse {
 
 model CreateTaskRequest {
   autoApply?: boolean(name='autoApply', description='Specifies whether to automatically execute the task. Default value: false.
-- true: After the preview is complete (terraform plan), the execution (terraform apply) is automatically performed without manual confirmation.
-- false: After the preview is complete (terraform plan), manual confirmation is required before the execution (terraform apply) starts.', example='false', position='Body'),
-  autoDestroy?: boolean(name='autoDestroy', description='Specifies whether to automatically destroy resources after creation. Default value: false.
-- true: After the execution is complete (terraform apply), the destroy operation (terraform destroy) is automatically performed without manual confirmation.
-- false: After the execution is complete (terraform apply), no further action is taken.', example='true', position='Body'),
-  clientToken: string(name='clientToken', description='The idempotency token. Format: [0-9a-zA-Z-]{1,64}. We recommend that you use a UUID.
+- true: Automatically executes the task (terraform apply) after the preview (terraform plan) is completed, without requiring manual confirmation.
+- false: Requires manual confirmation to start the execution (terraform apply) after the preview (terraform plan) is completed.', example='false', position='Body'),
+  autoDestroy?: boolean(name='autoDestroy', description='Specifies whether to delete the resources after creation. Default value: false.
+- true: Automatically executes the destroy operation (terraform destroy) after the execution (terraform apply) is completed, without requiring manual confirmation.
+- false: Performs no operation after the execution (terraform apply) is completed.', example='true', position='Body'),
+  clientToken: string(name='clientToken', description='The idempotency token. Format: [0-9a-zA-Z-]{1,64}. Use a UUID.
 
 This parameter is required.', example='a65451293e64979ba7a4b573950217fe', position='Body'),
-  description?: string(name='description', description='The task description.', example='this is description', position='Body'),
+  description?: string(name='description', description='The description of the task.', example='this is description', position='Body'),
+  engineType?: string(name='engineType', description='The task execution engine. Valid values: Terraform and OpenTofu. Default value: Terraform.', example='Terraform', position='Body'),
   groupInfo?: {
     groupId?: string(name='groupId', description='The group ID.', example='g-5fd38c9b83a86432e2'),
     projectId?: string(name='projectId', description='The project ID.', example='p-433aeade5d9167608'),
   }(name='groupInfo', description='The project group information.', position='Body'),
-  initModuleState?: boolean(name='initModuleState', description='Specifies whether to use a state file. Default value: false. This parameter applies to templates that originate from resource export. Only one task can use this parameter at a time.', example='false', position='Body'),
+  initModuleState?: boolean(name='initModuleState', description='Specifies whether to use a state file. Default value: false. This parameter applies to templates sourced from resource exports. Only one task can use the state file.', example='false', position='Body'),
   moduleId: string(name='moduleId', description='The template ID.
 
 This parameter is required.', example='mod-144fff6b316f4eb737e', position='Body'),
@@ -746,15 +747,17 @@ This parameter is required.', example='v1', position='Body'),
   name: string(name='name', description='The task name. The name must meet the following requirements:
 
 - The name must be 2 to 128 characters in length.
-- The name can contain letters, digits, Chinese characters, hyphens (-), underscores (_), and periods (.). The name cannot start or end with a hyphen, underscore, or period.
-- The name must be unique among all tasks under the current account.
+- The name can contain letters, digits, Chinese characters, hyphens (-), underscores (_), and periods (.). It cannot start or end with a hyphen, underscore, or period.
+- The name must be unique among the task resources within the current account.
 
 This parameter is required.', example='TaskName', position='Body'),
-  parameterSetIds?: [ string ](name='parameterSetIds', description='The collection of associated parameter set IDs.', position='Body'),
-  protectionStrategy?: [ string ](name='protectionStrategy', description='The list of resource protection strategies.', position='Body'),
+  parameterSetIds?: [ string ](name='parameterSetIds', description='The associated parameter sets.', position='Body'),
+  protectionStrategy?: [ string ](name='protectionStrategy', description='The list of resource protection policies.', position='Body'),
   ramRole?: string(name='ramRole', description='The RAM role. The system assumes this role to execute the template when a new job is triggered. This parameter is required when the job trigger method is not manual.', example='RoleName', position='Body'),
-  skipPropertyValidation?: boolean(name='skipPropertyValidation', description='Specifies whether to skip enumeration value validation. Default value: false.', example='true', position='Body'),
-  skipRegionValidation?: boolean(name='skipRegionValidation', description='Specifies whether to skip region validation. Valid values: true (skip) and false (do not skip).', position='Body'),
+  skipPropertyValidation?: boolean(name='skipPropertyValidation', description='Specifies whether to skip enum value validation. Default value: false.', example='true', position='Body'),
+  skipRegionValidation?: boolean(name='skipRegionValidation', description='Specifies whether to skip region validation. Valid values:
+- true: Skips the validation.
+- false: Does not skip the validation.', position='Body'),
   tags?: [ 
     {
       tagKey?: string(name='tagKey', description='The tag key of the task.', example='TestKey'),
@@ -765,17 +768,16 @@ This parameter is required.', example='TaskName', position='Body'),
     bucketEndpoint?: string(name='bucketEndpoint', description='The endpoint information.', example='ss-cn-beijing.aliyuncs.com'),
     bucketName?: string(name='bucketName', description='The bucket name.', example='iac-runtime-test'),
     objectPath?: string(name='objectPath', description='The object path.', example='/log'),
-  }(name='taskBackend', description='The task configuration. After this parameter is configured, runtime log information is saved to the specified OSS bucket.', position='Body'),
-  terraformProviderVersion?: string(name='terraformProviderVersion', description='The Terraform Provider version. You can call the **ListTerraformProviderVersions** operation to obtain the list of supported versions.', example='1.248.0', position='Body'),
-  terraformVersion?: string(name='terraformVersion', description='The Terraform version. You can call the **ListAvailableTerraformVersions** operation to obtain the list of supported versions. Default value: 1.5.7.', example='1.5.7', position='Body'),
+  }(name='taskBackend', description='The task backend configuration. After this parameter is configured, the runtime log information is saved to the specified Object Storage Service (OSS) bucket.', position='Body'),
+  terraformProviderVersion?: string(name='terraformProviderVersion', description='The Terraform provider version. You can call the **ListTerraformProviderVersions** operation to query the supported versions.', example='1.248.0', position='Body'),
+  terraformVersion?: string(name='terraformVersion', description='The Terraform version. You can call the **ListAvailableTerraformVersions** operation to query the supported versions. Default value: 1.5.7.', example='1.5.7', position='Body'),
   triggerStrategy?: string(name='triggerStrategy', description='The job trigger method. Valid values:
+- Manual: Manual trigger. This is the default value.
+- NewVersion: Triggered when a new version of the template is published.
+- ParameterSetUpdated: Triggered when the parameter content of the parameter set or the association relationship of the parameter set changes.
+- Auto: Automatically triggered when a property of the task itself changes, such as task creation, execution version, or job trigger policy (when changed from other values to Auto).
 
-- Manual: Manual trigger (default).
-- NewVersion: Triggered when a new template version is published.
-- ParameterSetUpdated: Triggered when the parameter set content changes or the parameter set binding relationship changes.
-- Auto: Automatically triggered when the task\\"s own properties change, such as task creation, execution version change, or job trigger strategy change (when changed from another value to Auto).
-
-The **ramRole** parameter is required when the trigger method is not manual.', example='Manual', position='Body'),
+The **ramRole** parameter is required when the trigger method is not Manual.', example='Manual', position='Body'),
 }
 
 model CreateTaskResponseBody = {
@@ -790,7 +792,7 @@ model CreateTaskResponse = {
 }
 
 /**
-  * @description Single-user call frequency: 100 calls per second.
+  * @description The rate limit per user is 100 calls per second.
   * @param request  the request parameters of CreateTask  CreateTaskRequest
   * @return CreateTaskResponse
  */
@@ -2617,28 +2619,28 @@ async function getStackExecutionResult(request: GetStackExecutionResultRequest):
 
 model GetStackTriggerResultRequest {
   stackId?: string(name='stackId', description='The ID of the stack. You must use the stack ID specified during the trigger operation to query the results.', example='stack-as151av2iacootes2k0****', position='Path'),
-  triggerId?: string(name='triggerId', description='The ID of the trigger operation. It is used together with the stack ID to query the execution results of this operation.', example='event-as151av2iadc5f6c2k0****', position='Path'),
+  triggerId?: string(name='triggerId', description='The ID of the trigger operation. This ID is used together with the stack ID to query the execution results.', example='event-as151av2iadc5f6c2k0****', position='Path'),
 }
 
 model GetStackTriggerResultResponseBody = {
-  requestId?: string(name='requestId', description='The unique identifier of the request. It is used for troubleshooting.', example='B39B62C5-3A20-5AA3-8A1C-DBCFD50C9142'),
+  requestId?: string(name='requestId', description='The unique identifier of the request, which is used for troubleshooting.', example='B39B62C5-3A20-5AA3-8A1C-DBCFD50C9142'),
   stackResult?: {
     deployments?: [ 
       {
         deploymentName?: string(name='deploymentName', description='The name of the deployment.', example='production'),
         jobResult?: string(name='jobResult', description='The execution results or failure cause returned by the job.', example='Plan: 1 to add, 0 to change, 0 to destroy.'),
         status?: string(name='status', description='The job status corresponding to the deployment. For example, `Planning` indicates that a plan is being generated, `Planned` indicates that the plan has been generated, and `Applied` indicates that the changes have been applied.', example='Planned'),
-        url?: string(name='url', description='The URL to view the execution details of the deployment.'),
+        url?: string(name='url', description='The URL used to view the execution details of the deployment.'),
       }
-    ](name='deployments', description='The list of deployment details for the current stack. This list may be empty if deployment records have not been generated.'),
-    errorCode?: string(name='errorCode', description='The error code returned when the execution of the current stack fails. For example, `StackDeployment.NotFound` may be returned if no deployment record is found.', example='StackDeployment.NotFound'),
-    message?: string(name='message', description='The description of the execution result of the current stack. If the execution fails, you can troubleshoot the issue based on the error code and deployment details.', example='Stack execution failed'),
+    ](name='deployments', description='The list of deployment details for the current stack. This list may be empty if the deployment records have not been generated.'),
+    errorCode?: string(name='errorCode', description='The error code returned when the execution of the current stack fails. For example, `StackDeployment.NotFound` may be returned if no deployment records are found.', example='StackDeployment.NotFound'),
+    message?: string(name='message', description='The description of the execution results for the current stack. If the execution fails, you can troubleshoot the cause by checking the error code and deployment details.', example='Stack execution failed'),
     stackId?: string(name='stackId', description='The ID of the stack. You must use the stack ID specified during the trigger operation to query the results.', example='stack-as151av2iacootes2k0****'),
     stackName?: string(name='stackName', description='The name of the stack.', example='demo-stack'),
-    stackStatus?: string(name='stackStatus', description='The execution status of the current stack. For example, `Waiting` indicates that the execution is pending, `Deploying` indicates that the execution is in progress, `Deployed` indicates that the current operation is completed, and `Errored` indicates that the execution failed. `Deployed` may also be returned when a plan is completed. Refer to the deployment details to determine whether the resource changes have been applied.', example='Deployed'),
-    triggeredStatus?: string(name='triggeredStatus', description='The overall status of the trigger event. For example, `Running` indicates that the execution is in progress, `Success` indicates success, `Errored` indicates that the event failed, and `Canceled` indicates that the event is canceled. This field may not be returned in history records.', example='Success'),
-  }(name='stackResult', description='The execution results of the specified stack in this trigger operation.'),
-  triggerId?: string(name='triggerId', description='The ID of the trigger operation. It is used together with the stack ID to query the execution results of this operation.', example='event-as151av2iadc5f6c2k0****'),
+    stackStatus?: string(name='stackStatus', description='The execution status of the current stack. For example, `Waiting` indicates that the execution is pending, `Deploying` indicates that the execution is in progress, `Deployed` indicates that the current operation is complete, and `Errored` indicates that the execution failed. `Deployed` may also be returned when a plan is complete. Check the deployment details to determine whether the resource changes have been executed.', example='Deployed'),
+    triggeredStatus?: string(name='triggeredStatus', description='The overall status of the trigger event. For example, `Running` indicates that the event continues to execute, `Success` indicates success, `Errored` indicates that the event failed, and `Canceled` indicates that the event was canceled. This field may not be returned for a historical record.', example='Success'),
+  }(name='stackResult', description='The execution results of the specified stack in the current trigger operation.'),
+  triggerId?: string(name='triggerId', description='The ID of the trigger operation. This ID is used together with the stack ID to query the execution results.', example='event-as151av2iadc5f6c2k0****'),
 }
 
 model GetStackTriggerResultResponse = {
@@ -2649,7 +2651,7 @@ model GetStackTriggerResultResponse = {
 
 /**
   * @description Queries the execution results by using the stack ID and the trigger ID returned by TriggerStack. The caller must have the GetStackTriggerResult permission on the target stack.
-  * When polling, check stackResult.stackStatus first, and then check the status of each job in deployments. The overall status of a multi-stack event does not indicate the execution result of each individual stack.
+  * When polling, check stackResult.stackStatus first, and then check the status of each job in deployments. The overall status of a multi-stack event does not represent the execution result of each stack.
   * @param request  the request parameters of GetStackTriggerResult  GetStackTriggerResultRequest
   * @return GetStackTriggerResultResponse
  */
@@ -2667,33 +2669,36 @@ This parameter is required.', example='task-433aead7560571f8c2e176e7325', positi
 model GetTaskResponseBody = {
   requestId?: string(name='requestId', description='The request ID.', example='C24C498A-09CF-54D3-8972-8DC074CF8614'),
   task?: {
-    autoApply?: boolean(name='autoApply', description='Indicates whether the task is automatically executed.', example='true'),
-    autoDestroy?: boolean(name='autoDestroy', description='Indicates whether automatic deletion is enabled. When enabled, resources are automatically destroyed after the task is completed.', example='false'),
-    createTime?: string(name='createTime', description='The time when the task was created, in UTC in the ISO 8601 format of YYYY-MM-DDTHH:mm:ssZ.', example='2022-06-15T02:44:37Z'),
+    autoApply?: boolean(name='autoApply', description='Specifies whether the task is automatically executed.', example='true'),
+    autoDestroy?: boolean(name='autoDestroy', description='Specifies whether resources are automatically destroyed when the task execution is complete.', example='false'),
+    createTime?: string(name='createTime', description='The time when the task was created. The time is displayed in UTC and follows the ISO 8601 standard in the YYYY-MM-DDTHH:mm:ssZ format.', example='2022-06-15T02:44:37Z'),
     currentJobId?: string(name='currentJobId', description='The job ID of the current task.', example='job-absdf'),
     currentJobStatus?: string(name='currentJobStatus', description='The current job status.', example='Planned'),
-    deletionProtection?: boolean(name='deletionProtection', description='Indicates whether deletion protection is enabled.', example='true'),
+    deletionProtection?: boolean(name='deletionProtection', description='Specifies whether deletion protection is enabled.', example='true'),
     description?: string(name='description', description='The description.', example='this is description'),
+    engineType?: string(name='engineType', description='The execution engine used by the current task. Valid values: Terraform and OpenTofu.', example='OpenTofu'),
     groupInfo?: {
       groupId?: string(name='groupId', description='The group ID.', example='g-59d8d22e78792ffe3d3eb6154d727'),
       groupName?: string(name='groupName', description='The group name.', example='abc'),
       projectId?: string(name='projectId', description='The project ID.', example='p-433aead756057fff47ecbfd94d76'),
       projectName?: string(name='projectName', description='The project name.', example='abc'),
     }(name='groupInfo', description='The group information.'),
-    initModuleState?: boolean(name='initModuleState', description='Specifies whether to use a state file. Default value: false. This parameter applies to templates that originate from resource export. Only one task can use this parameter at a time.', example='false'),
+    initModuleState?: boolean(name='initModuleState', description='Specifies whether to use the state file. Default value: false. This parameter applies to templates that are sourced from resource exports. Only one task can use the state file.', example='false'),
     latestModuleVersion?: string(name='latestModuleVersion', description='The latest version number of the template.', example='v3'),
     moduleId?: string(name='moduleId', description='The template ID.', example='mod-4267dcfbf1b6d14625614ddbe15'),
     moduleName?: string(name='moduleName', description='The template name.', example='moduleName'),
     moduleVersion?: string(name='moduleVersion', description='The template version.', example='v2'),
     name?: string(name='name', description='The task name.', example='TaskName'),
-    protectionStrategy?: [ string ](name='protectionStrategy', description='The list of resource protection strategies.'),
+    protectionStrategy?: [ string ](name='protectionStrategy', description='The list of resource protection policies.'),
     ramRole?: string(name='ramRole', description='The RAM role.', example='role'),
-    skipPropertyValidation?: boolean(name='skipPropertyValidation', description='Specifies whether to skip enumeration value validation. Default value: false.', example='false'),
-    skipRegionValidation?: boolean(name='skipRegionValidation', description='Specifies whether to skip region validation. Valid values: true and false.'),
+    skipPropertyValidation?: boolean(name='skipPropertyValidation', description='Specifies whether to skip enum value validation. Default value: false.', example='false'),
+    skipRegionValidation?: boolean(name='skipRegionValidation', description='Specifies whether to skip region validation. Valid values:
+- true: Region validation is skipped.
+- false: Region validation is not skipped.'),
     status?: string(name='status', description='The task status. Valid values:
 
-- Available: the task is available and no job is running.
-- Running: the task is running and a job is in progress.', example='Running'),
+- Available: The task is available and no jobs are running.
+- Running: The task is running and a job is currently running.', example='Running'),
     tags?: [ 
       {
         tagKey?: string(name='tagKey', description='The tag key of the task.', example='TestKey'),
@@ -2701,19 +2706,19 @@ model GetTaskResponseBody = {
       }
     ](name='tags', description='The list of task tags.'),
     taskBackend?: {
-      bucketEndpoint?: string(name='bucketEndpoint', description='The endpoint information.', example='ss-cn-beijing.aliyuncs.com'),
+      bucketEndpoint?: string(name='bucketEndpoint', description='The endpoint.', example='ss-cn-beijing.aliyuncs.com'),
       bucketName?: string(name='bucketName', description='The bucket name.', example='iac-runtime-test'),
       objectPath?: string(name='objectPath', description='The object path.', example='/log'),
-    }(name='taskBackend', description='The task backend configuration. After this parameter is configured, runtime log information is saved to the specified OSS bucket.'),
+    }(name='taskBackend', description='The task backend configuration. After this parameter is configured, runtime logs are saved to the specified OSS bucket.'),
     taskId?: string(name='taskId', description='The task ID.', example='task-433aead756057154bda7f1c2e98'),
     taskOutputPath?: string(name='taskOutputPath', description='The task output path.', example='/'),
     terraformVersion?: string(name='terraformVersion', description='The Terraform version.', example='1.5.7'),
     triggerStrategy?: string(name='triggerStrategy', description='The job trigger method. Valid values:
 
-- Manual: manually triggered (default).
-- NewVersion: triggered when a new template version is published.
-- ParameterSetUpdated: triggered when the parameter set content changes or the parameter set attach relationship changes.
-- Auto: automatically triggered when the task properties change, such as task creation, execution version change, or job trigger policy change (when changed from another value to Auto).', example='Manual'),
+- Manual: The job is manually triggered. This is the default value.
+- NewVersion: The job is triggered when a new version of the template is published.
+- ParameterSetUpdated: The job is triggered when the parameter content of the parameter set or the association of the parameter set changes.
+- Auto: The job is automatically triggered when a property of the task itself changes, such as task creation, version execution, or the job trigger policy (when changed to Auto from another value).', example='Manual'),
   }(name='task', description='The task information.'),
 }
 
@@ -2724,7 +2729,7 @@ model GetTaskResponse = {
 }
 
 /**
-  * @description Per-user call frequency: 100 calls per second.
+  * @description Rate limit per user: 100 calls per second.
   * @param request  the request parameters of GetTask  GetTaskRequest
   * @return GetTaskResponse
  */
@@ -4220,19 +4225,18 @@ async function listStacks(request: ListStacksRequest): ListStacksResponse {
 model ListTasksRequest {
   groupId?: string(name='groupId', description='The group ID.', example='g-59d8d22e78792ffe3d3eb6154d727', position='Query'),
   keyword?: string(name='keyword', description='The keyword used to perform a fuzzy search by task ID or task name.', example='key', position='Query'),
-  kmsKeyId?: string(name='kmsKeyId', description='The key ID.', example='21a90f5d-a469-4ac4-a8ea-f6e1e7470e6f', position='Query'),
-  moduleId?: string(name='moduleId', description='The template ID.', example='mod-1525e992f1b62139d1c437d64ae', position='Query'),
+  kmsKeyId?: string(name='kmsKeyId', description='The KMS key ID.', example='21a90f5d-a469-4ac4-a8ea-f6e1e7470e6f', position='Query'),
+  moduleId?: string(name='moduleId', description='The module ID.', example='mod-1525e992f1b62139d1c437d64ae', position='Query'),
   pageNumber?: int32(name='pageNumber', description='The page number. Default value: 1.', example='1', minimum=1, position='Query'),
-  pageSize?: int32(name='pageSize', description='The number of results returned per page. Default value: 20. Minimum value: 1. Maximum value: 100.', example='20', minimum=1, maximum=100, position='Query'),
+  pageSize?: int32(name='pageSize', description='The number of results to return per page. Default value: 20. Minimum value: 1. Maximum value: 100.', example='20', minimum=1, maximum=100, position='Query'),
   projectId?: string(name='projectId', description='The project ID.', example='p-433aead7560572f8d95b25775c', position='Query'),
   status?: string(name='status', description='The job status. Valid values:
-
-- Planning: The job is in the Plan execution phase.
-- Planned: The job has completed the Plan execution.
-- PlannedAndFinished: After the Plan execution is complete, no diff is found. The job is in a final state.
-- Applying: The job is in the Apply execution phase.
-- Applied: The job has completed the Apply execution.
-- Errored: The job execution encountered an error and entered a final state.', example='Errored', position='Query'),
+- Planning: The job is in the plan execution phase.
+- Planned: The job has completed the plan execution.
+- PlannedAndFinished: The job is in the final state because no differences are found after the plan execution.
+- Applying: The job is in the apply execution phase.
+- Applied: The job has completed the apply execution.
+- Errored: The job has encountered an error during execution and entered the final state.', example='Errored', position='Query'),
   tag?: [ 
     {
       tagKey?: string(name='tagKey', description='The tag key of the task.', example='TestKey'),
@@ -4244,39 +4248,40 @@ model ListTasksRequest {
 
 model ListTasksResponseBody = {
   pageNumber?: int32(name='pageNumber', description='The page number. Default value: 1.', example='1'),
-  pageSize?: int32(name='pageSize', description='The number of results returned per page. Default value: 20. Minimum value: 1. Maximum value: 100.', example='20'),
+  pageSize?: int32(name='pageSize', description='The number of results to return per page. Default value: 20. Minimum value: 1. Maximum value: 100.', example='20'),
   requestId?: string(name='requestId', description='The request ID.', example='98610149-488B-5E48-B981-8D4CE1AF77CD'),
   tasks?: [ 
     {
-      autoApply?: boolean(name='autoApply', description='Indicates whether the task is automatically executed.', example='false'),
-      createTime?: string(name='createTime', description='The time when the task was created, in UTC in the ISO 8601 format of YYYY-MM-DDTHH:mm:ssZ.', example='2022-07-11T15:09:53Z'),
+      autoApply?: boolean(name='autoApply', description='Specifies whether to automatically execute the task.', example='false'),
+      createTime?: string(name='createTime', description='The time when the task was created. The time is displayed in UTC and follows the ISO 8601 standard in the YYYY-MM-DDTHH:mm:ssZ format.', example='2022-07-11T15:09:53Z'),
       currentJobId?: string(name='currentJobId', description='The job ID of the current task.', example='job-123asd'),
-      currentJobStatus?: string(name='currentJobStatus', description='The status of the current job.', example='Pending'),
-      deletionProtection?: boolean(name='deletionProtection', description='Indicates whether deletion protection is enabled. Deletion protection is automatically enabled when managed resources exist.', example='false'),
+      currentJobStatus?: string(name='currentJobStatus', description='The current job status.', example='Pending'),
+      deletionProtection?: boolean(name='deletionProtection', description='Specifies whether deletion protection is enabled. Deletion protection is automatically enabled when managed resources are involved.', example='false'),
+      engineType?: string(name='engineType', description='The execution engine used by the task. Valid values: Terraform and OpenTofu.', example='Terraform'),
       groupInfo?: {
         groupId?: string(name='groupId', description='The group ID.', example='g-4267dcfbf1b6d1e0652bfbbe995'),
         groupName?: string(name='groupName', description='The group name.', example='abc'),
         projectId?: string(name='projectId', description='The project ID.', example='p-433aead7560571cf1b2bfbbe92b'),
         projectName?: string(name='projectName', description='The project name.', example='abc'),
-      }(name='groupInfo', description='The task group information.'),
-      latestModuleVersion?: string(name='latestModuleVersion', description='The latest version number of the template.', example='v3'),
-      moduleId?: string(name='moduleId', description='The template ID.', example='mod-518855d9a058c331e9c60bc0ce'),
-      moduleName?: string(name='moduleName', description='The template name.', example='mod-name'),
-      moduleVersion?: string(name='moduleVersion', description='The template version.', example='v1'),
+      }(name='groupInfo', description='The group information of the task.'),
+      latestModuleVersion?: string(name='latestModuleVersion', description='The latest version number of the module.', example='v3'),
+      moduleId?: string(name='moduleId', description='The module ID.', example='mod-518855d9a058c331e9c60bc0ce'),
+      moduleName?: string(name='moduleName', description='The module name.', example='mod-name'),
+      moduleVersion?: string(name='moduleVersion', description='The module version.', example='v1'),
       name?: string(name='name', description='The task name.', example='TaskName'),
       status?: string(name='status', description='The task status. Valid values:
-
-- Available: The task is in an available state with no job running.
-- Running: The task is in a running state with a current job in progress.', example='Running'),
+- Available: The task is available and no jobs are running.
+- Running: The task is running and a job is currently running.', example='Running'),
       tags?: [ 
         {
-          key?: string(name='key', description='The task tag key.', example='name'),
-          tagKey?: string(name='tagKey', description='The tag key of the template.', example='name'),
+          key?: string(name='key', description='The tag key of the task.', example='name'),
+          tagKey?: string(name='tagKey', description='The tag key of the module.', example='name'),
           tagValue?: string(name='tagValue', description='The tag value of the task.', example='iac-demo'),
-          value?: string(name='value', description='The task tag value.', example='iac-demo'),
+          value?: string(name='value', description='The tag value of the task.', example='iac-demo'),
         }
       ](name='tags', description='The list of task tags.'),
       taskId?: string(name='taskId', description='The task ID.', example='task-1525e992f1b621b0ca51647876e'),
+      terraformVersion?: string(name='terraformVersion', description='The execution engine version used by the task. You can use this parameter in combination with engineType to determine whether the version belongs to Terraform or OpenTofu.', example='1.5.7'),
     }
   ](name='tasks', description='The list of tasks.'),
   totalCount?: int32(name='totalCount', description='The total number of records.', example='55'),
@@ -4289,7 +4294,7 @@ model ListTasksResponse = {
 }
 
 /**
-  * @description Per-user call frequency: 100 calls per second.
+  * @description Rate limit per user: 100 calls per second.
   * @param request  the request parameters of ListTasks  ListTasksRequest
   * @return ListTasksResponse
  */
@@ -4521,19 +4526,19 @@ async function setEncryptionConfig(request: SetEncryptionConfigRequest): SetEncr
 
 model TriggerStackRequest {
   stackId?: string(name='stackId', description='The ID of the stack on which to perform operations. Use the ID returned when the stack was created.', example='stack-as151av2iacootes2k0****', position='Path'),
-  clientToken?: string(name='clientToken', description='The idempotency token. This parameter is required. Use a UUID. If a request times out or a response is lost, retry the request with the same token. The success or failure results of calls to this operation from the same account are cached for 7 days. You must use different tokens for different stacks, different operations, and re-initiated requests.', example='a65451293e64979ba7a4b573950217fe', position='Body'),
-  codeVersionId?: string(name='codeVersionId', description='The code version identifier. When you use the IaCService module to generate a plan, specify a published module version. If omitted, the latest version is used. When you confirm a specified plan, the specified version must match the version of the source plan.', example='v1', position='Body'),
+  clientToken?: string(name='clientToken', description='The idempotency token. This parameter is required. Use a UUID. If a request times out or a response is lost, retry the request with the same token. When the same account calls this operation, successful or failed results are cached for 7 days. Different stacks, different operations, and re-initiated requests must use different tokens.', example='a65451293e64979ba7a4b573950217fe', position='Body'),
+  codeVersionId?: string(name='codeVersionId', description='The code version identifier. When using the IaCService module to generate a plan, specify a published module version. If omitted, the latest version is used. When confirming a specified plan, if a version is passed, it must match the version of the source plan.', example='v1', position='Body'),
   command?: string(name='command', description='The operation to perform. If omitted, the stack is refreshed.
 
 - `plan`: Generates a change plan.
-- `apply`: Executes the changes. To confirm a specified plan, also pass `sourceTriggerId`. If this parameter is omitted, the existing refresh process is used.
-- `detect`: Detects the resource status.
-- `destroy`: Only generates a destruction plan. To confirm the destruction, call this operation again with `apply` and pass the trigger ID of the destruction plan to `sourceTriggerId`.', example='plan', position='Body'),
-  sourceTriggerId?: string(name='sourceTriggerId', description='The trigger ID of the source plan. This parameter is used only when `command` is set to `apply`. The source plan must be successfully generated by the same account and associated only with the current stack. This parameter is required when you confirm a destruction plan. Use the `triggerId` returned for the source plan. Do not pass an empty string.', example='event-as151av2iadc5f6c2k0****', position='Body'),
+- `apply`: Executes changes. To confirm a specified plan, also pass `sourceTriggerId`. If this parameter is omitted, the original refresh process is used.
+- `detect`: Detects resource status.
+- `destroy`: Generates a destruction plan only. To confirm destruction, call this operation again with `apply` and pass the trigger ID of the destruction plan to `sourceTriggerId`.', example='plan', position='Body'),
+  sourceTriggerId?: string(name='sourceTriggerId', description='The trigger ID of the source plan. This parameter is used only when `command` is set to `apply`. The source plan must be successfully generated by the same account and associated only with the current stack. This parameter is required when confirming a destruction plan. Use the `triggerId` returned by the source plan. Do not pass an empty string.', example='event-as151av2iadc5f6c2k0****', position='Body'),
 }
 
 model TriggerStackResponseBody = {
-  requestId?: string(name='requestId', description='The unique identifier of the request. You can use this ID to troubleshoot issues.', example='5FE84246-BB17-54BF-9F7A-F496270AC6DA'),
+  requestId?: string(name='requestId', description='The unique identifier of the request. This parameter is used for troubleshooting.', example='5FE84246-BB17-54BF-9F7A-F496270AC6DA'),
   triggerId?: string(name='triggerId', description='The trigger ID of the operation. Save this ID to query the execution result or confirm the corresponding plan.', example='event-as151av2iadc5f6c2k0****'),
 }
 
@@ -4544,8 +4549,8 @@ model TriggerStackResponse = {
 }
 
 /**
-  * @description Performs operations on a specified stack. Before you begin, grant the caller the TriggerStack permission for the stack. After you obtain the trigger ID, call GetStackTriggerResult to query the execution result.
-  * OSS and IaCService module code sources support the generation of single-stack plans for confirmation. Other code sources use the existing refresh process when executing the plan command. Before confirming a plan, verify the stack and deployment details, and use a new idempotency token.
+  * @description Executes operations on a specified stack. Grant the caller the TriggerStack permission for the stack first. After you obtain the trigger ID, call GetStackTriggerResult to query the execution result.
+  * Code sources for OSS and IaCService modules support generating single-stack plans that can be confirmed. Other code sources follow the original refresh process when executing a plan. Before confirming a plan, verify the stack and deployment details, and use a new idempotency token.
   * @param request  the request parameters of TriggerStack  TriggerStackRequest
   * @return TriggerStackResponse
  */
@@ -5043,50 +5048,51 @@ async function updateStack(request: UpdateStackRequest): UpdateStackResponse {
 }
 
 model UpdateTaskAttributeRequest {
-  taskId: string(name='taskId', description='The node ID.
+  taskId: string(name='taskId', description='The task ID.
 
 This parameter is required.', example='task-4267dcfbf1b6dfff67fea425525e2', position='Path'),
-  autoApply?: boolean(name='autoApply', description='Specifies whether to automatically execute the node. Default value: false.
-- true: After the preview is complete (terraform plan), the execution (terraform apply) is automatically performed without manual confirmation.
-- false: After the preview is complete (terraform plan), manual confirmation is required before the execution (terraform apply) starts.', example='true', position='Body'),
+  autoApply?: boolean(name='autoApply', description='Specifies whether to automatically execute the task. Default value: false.
+- true: Automatically executes the task (terraform apply) after the preview (terraform plan) is completed, without requiring manual confirmation.
+- false: Requires manual confirmation to start the execution (terraform apply) after the preview (terraform plan) is completed.', example='true', position='Body'),
   autoDestroy?: boolean(name='autoDestroy', description='Specifies whether to automatically destroy resources after creation. Default value: false.
-- true: After the execution is complete (terraform apply), the destroy operation (terraform destroy) is automatically performed without manual confirmation.
-- false: After the execution is complete (terraform apply), no further action is taken.', example='true', position='Body'),
-  clientToken: string(name='clientToken', description='The idempotency token. Format: [0-9a-zA-Z-]{1,64}. Use a UUID.
+- true: Automatically executes the destroy operation (terraform destroy) after the execution (terraform apply) is completed, without requiring manual confirmation.
+- false: Performs no operation after the execution (terraform apply) is completed.', example='true', position='Body'),
+  clientToken: string(name='clientToken', description='The idempotency token. Format: [0-9a-zA-Z-]{1,64}. A UUID is recommended.
 
 This parameter is required.', example='a65451293e64979ba7a4b573950217fe', position='Body'),
   description?: string(name='description', description='The description.', example='this is description', position='Body'),
+  engineType?: string(name='engineType', description='The task execution engine. If this parameter is omitted, the original value is retained. The engine cannot be switched after the task is created.', example='Terraform', position='Body'),
   groupInfo?: {
     groupId?: string(name='groupId', description='The group ID.', example='g-433aead7560571e66e31274ffd3'),
     projectId?: string(name='projectId', description='The project ID.', example='p-433aead75605713865c386cb9d'),
   }(name='groupInfo', description='The project group information.', position='Body'),
-  initModuleState?: boolean(name='initModuleState', description='Specifies whether to use a state file. Default value: false. This parameter applies to templates that originate from resource export. Only one node can use this parameter.', example='false', position='Body'),
+  initModuleState?: boolean(name='initModuleState', description='Specifies whether to use a state file. Default value: false. This parameter applies when the template is sourced from resource export. Only one task can use the state file.', example='false', position='Body'),
   moduleVersion?: string(name='moduleVersion', description='The template version.', example='v1', position='Body'),
-  name?: string(name='name', description='The node name. The name must meet the following requirements:
+  name?: string(name='name', description='The task name. The name must meet the following requirements:
 
 - The name must be 2 to 128 characters in length.
-- The name can contain letters, digits, Chinese characters, hyphens (-), underscores (_), and periods (.). The name cannot start or end with a hyphen, underscore, or period.
-- The name must be unique among all node resources within the current account.', example='TaskName', position='Body'),
-  protectionStrategy?: [ string ](name='protectionStrategy', description='The list of resource protection strategies.', position='Body'),
-  ramRole?: string(name='ramRole', description='The RAM role. The system assumes this role to execute the template when a new job is triggered. This parameter is required when the job trigger method is not manual.', example='role', position='Body'),
+- The name can contain uppercase and lowercase letters, digits, Chinese characters, hyphens (-), underscores (_), and periods (.). It cannot start or end with a hyphen, underscore, or period.
+- The name must be unique among the tasks within the current account.', example='TaskName', position='Body'),
+  protectionStrategy?: [ string ](name='protectionStrategy', description='The list of resource protection policies.', position='Body'),
+  ramRole?: string(name='ramRole', description='The Resource Access Management (RAM) role. The system assumes this role to execute the template when a new job is triggered. This parameter is required when the job trigger method is not manual.', example='role', position='Body'),
   skipPropertyValidation?: boolean(name='skipPropertyValidation', description='Specifies whether to skip enumeration value validation. Default value: false.', example='false', position='Body'),
-  skipRegionValidation?: boolean(name='skipRegionValidation', description='Specifies whether to skip region validation. Valid values: true indicates skipping, false indicates not skipping.', position='Body'),
+  skipRegionValidation?: boolean(name='skipRegionValidation', description='Specifies whether to skip region validation. A value of true indicates that region validation is skipped. A value of false indicates that region validation is not skipped.', position='Body'),
   tags?: [ 
     {
-      tagKey?: string(name='tagKey', description='The tag key of the node.', example='TestKey'),
-      tagValue?: string(name='tagValue', description='The tag value of the node.', example='TestValue'),
+      tagKey?: string(name='tagKey', description='The tag key of the task.', example='TestKey'),
+      tagValue?: string(name='tagValue', description='The tag value of the task.', example='TestValue'),
     }
-  ](name='tags', description='The list of tags for the node.', position='Body'),
-  terraformProviderVersion?: string(name='terraformProviderVersion', description='The Terraform Provider version. Use the **ListTerraformProviderVersions** API to query the list of supported versions.', example='1.248.0', position='Body'),
-  terraformVersion?: string(name='terraformVersion', description='The Terraform version. Use the **ListAvailableTerraformVersions** API to obtain the list of supported versions. Default value: 1.5.7.', example='1.5.7', position='Body'),
-  triggerStrategy?: string(name='triggerStrategy', description='The job trigger method.
+  ](name='tags', description='The list of tags for the task.', position='Body'),
+  terraformProviderVersion?: string(name='terraformProviderVersion', description='The Terraform provider version. You can call the **ListTerraformProviderVersions** operation to query the list of supported versions.', example='1.248.0', position='Body'),
+  terraformVersion?: string(name='terraformVersion', description='The Terraform version. You can call the **ListAvailableTerraformVersions** operation to query the list of supported versions. Default value: 1.5.7.', example='1.5.7', position='Body'),
+  triggerStrategy?: string(name='triggerStrategy', description='The job trigger method. Valid values:
 
-- Manual: manual trigger (default).
-- NewVersion: triggered when a new template version is published.
-- ParameterSetUpdated: triggered when the parameter set content changes or the parameter set attach relationship changes.
-- Auto: automatically triggered when the node properties change, such as creating a node, changing the execution version, or changing the job trigger policy (when changed from another method to Auto).
+- Manual: Manual trigger. This is the default value.
+- NewVersion: Triggered when a new version of the template is published.
+- ParameterSetUpdated: Triggered when the parameter content of the parameter set or the association of the parameter set changes.
+- Auto: Automatically triggered when a property of the node itself changes, such as creating a node, executing a version, or changing the job trigger policy to Auto.
 
-The **ramRole** parameter is required for non-manual triggers.', example='Manual', position='Body'),
+The **ramRole** parameter is required when the trigger method is not manual.', example='Manual', position='Body'),
 }
 
 model UpdateTaskAttributeResponseBody = {
@@ -5100,7 +5106,7 @@ model UpdateTaskAttributeResponse = {
 }
 
 /**
-  * @description Single-user call frequency: 100 calls per second.
+  * @description The rate limit per user is 100 calls per second.
   * @param request  the request parameters of UpdateTaskAttribute  UpdateTaskAttributeRequest
   * @return UpdateTaskAttributeResponse
  */
