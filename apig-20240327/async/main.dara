@@ -971,7 +971,7 @@ model HttpApiBackendMatchConditions {
 
 model HttpApiDeployConfig {
   aiAutoRouterSubtype?: string(name='aiAutoRouterSubtype', description='The intelligent routing subtype. TaskDifficulty routes by task difficulty, and TaskScenario routes by task scenario. If this field is omitted during creation, task difficulty is used. If omitted during an update to an existing API, the saved value is retained.', example='TaskScenario'),
-  autoDeploy?: boolean(name='autoDeploy', description='Specifies whether to automatically deploy.', example='true'),
+  autoDeploy?: boolean(name='autoDeploy', description='Specifies whether to deploy automatically.', example='true'),
   backendScene?: string(name='backendScene', description='The publish scenario.', example='SingleService'),
   builtinRouteNames?: [ string ](name='builtinRouteNames', description='The list of built-in route names.'),
   customDomainIds?: [ string ](name='customDomainIds', description='The list of custom domain IDs.'),
@@ -981,10 +981,10 @@ model HttpApiDeployConfig {
       name?: string(name='name', description='The domain name.', example='hello-server.com'),
       protocol?: string(name='protocol', description='The protocol.', example='HTTP'),
     }
-  ](name='customDomainInfos', description='The list of custom domain information.'),
+  ](name='customDomainInfos', description='The list of custom domain content.'),
   dfpConfig?: {
-    serviceId?: string(name='serviceId', description='The imported ExtProc gRPC service ID. Required when creating a REST operation or ModelAPI. Must match the service currently bound to the resource during updates.', example='svc-cr8k0udlhtgt80sh7png'),
-  }(name='dfpConfig', description='The fixed dynamic forwarding and ExtProc combination. For REST APIs, submit in the deployConfigs of the operation. For ModelAPIs, submit in the deployConfigs of the API. When creating either, you must submit both gatewayId and dfpConfig.serviceId in the same configuration item. The server verifies that the gateway and service belong to the same entity and determines the default environment and backend. GetHttpApiOperation, ListHttpApiOperations, GetHttpApi, and ListHttpApis return the entire object only when the corresponding resource is precisely mounted with the current gateway-bound plugin. This field is not supported for API-level configurations of standard HTTP APIs.'),
+    serviceId?: string(name='serviceId', description='The imported ExtProc gRPC service ID. This is required when creating a REST operation or ModelAPI. During an update, it must match the service currently bound to the resource.', example='svc-cr8k0udlhtgt80sh7png'),
+  }(name='dfpConfig', description='The combination of fixed dynamic forwarding and ExtProc. For REST APIs, this is submitted in the deployConfigs of the operation. For ModelAPIs, this is submitted in the deployConfigs of the API. When creating either, both gatewayId and dfpConfig.serviceId must be submitted in the same configuration item. The server verifies that the gateway and service belong to the same entity and determines the default environment and backend. GetHttpApiOperation, ListHttpApiOperations, GetHttpApi, and ListHttpApis return the entire object only when the corresponding resource is precisely mounted with the plugin bound to the current gateway. API-level configurations for standard HTTP APIs do not support this field.'),
   enableSystemModels?: boolean(name='enableSystemModels', description='Specifies whether to enable gateway system models. This takes effect only when the publish scenario is AiAutoRouter. Default value: false. This field is used for backward compatibility with older clients. If systemModelTiers is not submitted, true indicates that all three tiers of system models are enabled, and false indicates that none are enabled.', example='true'),
   envDomainIds?: [ string ](name='envDomainIds', description='The list of environment domain IDs. If not provided, all environment domains are bound. An empty array indicates that no environment domains are bound.'),
   envDomainInfos?: [ 
@@ -1002,11 +1002,11 @@ model HttpApiDeployConfig {
   policyConfigs?: [
     HttpApiPolicyConfigs
   ](name='policyConfigs', description='The list of policy configurations.'),
-  restApiRouteMode?: string(name='restApiRouteMode', description='The current online routing mode for REST APIs. ordinary indicates operation-by-operation routing, and compressed indicates a single prefix route for the API. This field is not returned for non-REST APIs.', example='ordinary'),
+  restApiRouteMode?: string(name='restApiRouteMode', description='The current online routing mode for REST APIs. ordinary indicates operation-by-operation routing, and compressed indicates single-prefix routing for the API. This field is not returned for non-REST APIs.', example='ordinary'),
   routeBackend?: Backend(name='routeBackend', description='The backend service information.'),
   serviceConfigs?: [ 
     {
-      capabilityTier?: string(name='capabilityTier', description='The capability tier for intelligent routing candidates. Specify only when the publish scenario is AiAutoRouter. Valid values: economy, standard, and premium.', example='standard'),
+      capabilityTier?: string(name='capabilityTier', description='The capability tier for intelligent routing candidates. Specify this only when the publish scenario is AiAutoRouter. Valid values: economy, standard, and premium.', example='standard'),
       gatewayServiceId?: string(name='gatewayServiceId', description='The gateway service ID.', example='gw-svc-abc123'),
       intentCode?: string(name='intentCode', description='The intent code.', example='INQUIRY'),
       match?: HttpApiBackendMatchConditions(name='match', description='The matching conditions.'),
@@ -1034,8 +1034,9 @@ model HttpApiDeployConfig {
       protocol?: string(name='protocol', description='The protocol.', example='HTTP'),
     }
   ](name='subDomains', description='The list of subdomains.'),
-  systemModelTiers?: [ string ](name='systemModelTiers', description='The explicitly enabled gateway system model capability tiers. This takes effect only when the publish scenario is AiAutoRouter. Valid values: economy, standard, and premium. An explicitly empty array indicates that no system models are enabled.', example='["economy","standard","premium"]'),
-  taskScenarioRouting?: TaskScenarioRouting(name='taskScenarioRouting', description='The task scenario routing configuration. Includes up to 10 customer categories and one required fallback model.'),
+  systemModelTiers?: [ string ](name='systemModelTiers', description='The collection of explicitly enabled gateway system model capability tiers. This takes effect only when the publish scenario is AiAutoRouter. Valid values: economy, standard, and premium. An explicitly empty array indicates that no system models are enabled.', example='["economy","standard","premium"]'),
+  taskDifficultyRouting?: TaskDifficultyRouting(name='taskDifficultyRouting', description='The three-tier target configuration by task difficulty. This applies only to dedicated instances that support this capability and have only Chat enabled. If the entire item is omitted during an update, the original configuration is retained.'),
+  taskScenarioRouting?: TaskScenarioRouting(name='taskScenarioRouting', description='The routing configuration by task scenario. This includes up to 10 customer categories and one required fallback model.'),
 }
 
 model HttpApiDomainInfo {
@@ -1998,6 +1999,14 @@ model SubDomainInfo {
   protocol?: string(name='protocol', description='The protocol type supported by the subdomain. Valid values: HTTP and HTTPS.', example='HTTP'),
 }
 
+model TaskDifficultyRouting {
+  tierShares?: {
+    economy?: int32(name='economy', description='The target percentage for the economy tier. Valid values: integers from 0 to 100.', example='30'),
+    premium?: int32(name='premium', description='The target percentage for the premium tier. Valid values: integers from 0 to 100.', example='50'),
+    standard?: int32(name='standard', description='The target percentage for the standard tier. Valid values: integers from 0 to 100.', example='20'),
+  }(name='tierShares', description='The target percentages for the economy, standard, and premium tiers. When specified, all three values must be provided and sum to 100. If omitted, the percentage is equally distributed among the three tiers.'),
+}
+
 model TaskScenarioRouting {
   fallbackModel?: {
     modelName?: string(name='modelName', description='The model name. This field is required when a target is specified. For Bring Your Own Key (BYOK), enter the model name in the service. For system targets, enter the systemModelName from the catalog.', example='system/qwen-economy'),
@@ -2518,18 +2527,18 @@ async function batchUpdateHttpApiOperation(request: BatchUpdateHttpApiOperationR
 }
 
 model ChangeGatewayChargeTypeRequest {
-  gatewayId: string(name='gatewayId', description='The ID of the gateway.
+  gatewayId: string(name='gatewayId', description='The ID of the gateway whose billing method you want to convert.
 
 This parameter is required.', example='gw-xxx', position='Path'),
-  chargeType: string(name='chargeType', description='The target billing method. Only PREPAY is supported. The subscription period is fixed at one month and auto-renewal is disabled.
+  chargeType: string(name='chargeType', description='The target billing method. Only PREPAY is supported. The subscription is fixed for one month and auto-renewal is disabled.
 
 This parameter is required.', example='PREPAY', position='Body'),
 }
 
 model ChangeGatewayChargeTypeResponseBody = {
-  code?: string(name='code', description='The response code.', example='Ok'),
-  message?: string(name='message', description='The response message.', example='success'),
-  requestId?: string(name='requestId', description='Id of the request', example='DC7A7D5B-13A7-5D71-95B5-75C2F8C4B5E5'),
+  code?: string(name='code', description='The response code. Ok is returned if the request is successful.', example='Ok'),
+  message?: string(name='message', description='The response message, which describes the request processing result.', example='success'),
+  requestId?: string(name='requestId', description='The request ID.', example='DC7A7D5B-13A7-5D71-95B5-75C2F8C4B5E5'),
 }
 
 model ChangeGatewayChargeTypeResponse = {
@@ -2539,6 +2548,7 @@ model ChangeGatewayChargeTypeResponse = {
 }
 
 /**
+  * @description Converts a specified pay-as-you-go gateway to a subscription gateway in place. The conversion is fixed for one month and auto-renewal is disabled. A successful response only indicates that the order has been accepted. Payment and fulfillment are completed asynchronously.
   * @param request  the request parameters of ChangeGatewayChargeType  ChangeGatewayChargeTypeRequest
   * @return ChangeGatewayChargeTypeResponse
  */
@@ -7201,53 +7211,81 @@ async function getGatewayQuotaRule(request: GetGatewayQuotaRuleRequest): GetGate
 }
 
 model GetGatewayQuotaRuleSubjectUsageRequest {
-  gatewayId?: string(name='gatewayId', description='The ID of the gateway.', example='gw-123456', position='Path'),
-  ruleId?: string(name='ruleId', description='The ID of the rule.', example='qr-d8j7fpmm1hks65kxxxxx', position='Path'),
-  subjectId?: string(name='subjectId', description='The ID of the subject, which can be a consumer or a consumer group.', example='cs-d8kkaium1xxxxxxxxxxx', position='Path'),
-  endTime?: long(name='endTime', description='The end time for querying detailed consumption records. The value is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the start time based on the rule period.', example='1788425220', position='Query'),
+  gatewayId?: string(name='gatewayId', description='The gateway ID.', example='gw-123456', position='Path'),
+  ruleId?: string(name='ruleId', description='The rule ID.', example='qr-d8j7fpmm1hks65kxxxxx', position='Path'),
+  subjectId?: string(name='subjectId', description='The ID of the subject, which is a consumer or a consumer group.', example='cs-d8kkaium1xxxxxxxxxxx', position='Path'),
+  endTime?: long(name='endTime', description='The end time for querying detailed consumption records. The value is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the start time based on the rule cycle.', example='1788425220', position='Query'),
   filterFailedRequests?: boolean(name='filterFailedRequests', description='Specifies whether to filter out zero values.', example='true', position='Query'),
-  pageNumber?: int32(name='pageNumber', description='The page number of the detailed consumption (request) records for the consumption subject within the period.', example='1', position='Query'),
-  pageSize?: int32(name='pageSize', description='The number of entries per page for the detailed consumption (request) records of the consumption subject within the period. Maximum value: 10.', example='10', position='Query'),
-  startTime?: long(name='startTime', description='The start time for querying detailed consumption records. The value is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the end time based on the rule period.', example='1788338820', position='Query'),
+  pageNumber?: int32(name='pageNumber', description='The page number of the detailed consumption (request) records for the corresponding consumption subject within the cycle.', example='1', position='Query'),
+  pageSize?: int32(name='pageSize', description='The number of entries per page for the detailed consumption (request) records of the corresponding consumption subject within the cycle. Maximum value: 10.', example='10', position='Query'),
+  startTime?: long(name='startTime', description='The start time for querying detailed consumption records. The value is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the end time based on the rule cycle.', example='1788338820', position='Query'),
 }
 
 model GetGatewayQuotaRuleSubjectUsageResponseBody = {
   code?: string(name='code', description='The status code.', example='200'),
   data?: {
-    cachedAmount?: long(name='cachedAmount', description='The total number of cached tokens consumed.', example='20'),
+    cachedAmount?: long(name='cachedAmount', description='The total cached token consumption.', example='20'),
     cachedAmountDecimal?: double(name='cachedAmountDecimal', description='The exact total cached consumption. Decimals are supported in credit scenarios.', example='20.5'),
     details?: {
       items?: [ 
         {
-          cachedAmount?: long(name='cachedAmount', description='The number of cached tokens consumed.', example='10'),
+          cachedAmount?: long(name='cachedAmount', description='The cached token consumption.', example='10'),
           cachedAmountDecimal?: double(name='cachedAmountDecimal', description='The exact cached consumption. Decimals are supported in credit scenarios.', example='10.5'),
           consumer?: string(name='consumer', description='The name of the consumer.', example='consumer-a'),
-          inputAmount?: long(name='inputAmount', description='The number of input tokens consumed.', example='120'),
+          inputAmount?: long(name='inputAmount', description='The input token consumption.', example='120'),
           inputAmountDecimal?: double(name='inputAmountDecimal', description='The exact input consumption. Decimals are supported in credit scenarios.', example='120.5'),
           model?: string(name='model', description='The name of the model.', example='qwen-plus'),
-          modelCardId?: string(name='modelCardId', description='The ID of the executed model card.', example='msc-d00000000000000000000'),
-          modelSourceId?: string(name='modelSourceId', description='The ID of the model source at execution. This field is empty for legacy records.', example='ms-d00000000000000000000'),
-          modelSourceName?: string(name='modelSourceName', description='The snapshot of the model source name at execution.', example='Model Studio model source'),
-          outputAmount?: long(name='outputAmount', description='The number of output tokens consumed.', example='80'),
+          modelCardId?: string(name='modelCardId', description='The ID of the model card that is actually executed.', example='msc-d00000000000000000000'),
+          modelSourceId?: string(name='modelSourceId', description='The ID of the model source during execution. This field is empty for legacy records.', example='ms-d00000000000000000000'),
+          modelSourceName?: string(name='modelSourceName', description='The snapshot of the model source name during execution.', example='Model Studio model source'),
+          outputAmount?: long(name='outputAmount', description='The output token consumption.', example='80'),
           outputAmountDecimal?: double(name='outputAmountDecimal', description='The exact output consumption. Decimals are supported in credit scenarios.', example='80.5'),
           requestId?: string(name='requestId', description='The request ID.', example='req-123456'),
-          serviceId?: string(name='serviceId', description='The ID of the executed service.', example='svc-d00000000000000000000'),
+          serviceId?: string(name='serviceId', description='The ID of the service that is actually executed.', example='svc-d00000000000000000000'),
           startTime?: string(name='startTime', description='The consumption or request time in the YYYY-MM-DD format.', example='2026-06-05'),
           usedAmount?: long(name='usedAmount', description='The total consumption.', example='210'),
           usedAmountDecimal?: double(name='usedAmountDecimal', description='The exact total consumption. Decimals are supported in credit scenarios.', example='210.5'),
         }
-      ](name='items', description='The list of usage details.', example='[{"model":"qwen-plus",\\"usedAmount\\":210}]'),
+      ](name='items', description='The list of usage details.', example='[{"model":"qwen-plus","usedAmount":210}]'),
       pageNumber?: int32(name='pageNumber', description='The current page number.', example='1'),
-      pageSize?: int32(name='pageSize', description='The current page size.', example='10'),
+      pageSize?: int32(name='pageSize', description='The number of entries per page.', example='10'),
       totalSize?: int32(name='totalSize', description='The total number of entries.', example='100'),
-    }(name='details', description='The paginated consumption details.', example='{"totalSize":100}'),
-    inputAmount?: long(name='inputAmount', description='The total number of input tokens consumed.', example='300'),
+    }(name='details', description='The pagination of consumption details.', example='{"totalSize":100}'),
+    inputAmount?: long(name='inputAmount', description='The total input token consumption.', example='300'),
     inputAmountDecimal?: double(name='inputAmountDecimal', description='The exact total input consumption. Decimals are supported in credit scenarios.', example='300.5'),
-    outputAmount?: long(name='outputAmount', description='The total number of output tokens consumed.', example='180'),
+    outputAmount?: long(name='outputAmount', description='The total output token consumption.', example='180'),
     outputAmountDecimal?: double(name='outputAmountDecimal', description='The exact total output consumption. Decimals are supported in credit scenarios.', example='180.5'),
-    overLimit?: boolean(name='overLimit', description='Indicates whether the quota is exceeded.', example='false'),
-    quotaDimension?: string(name='quotaDimension', description='The quota dimension. Valid values: token or credit.', example='token'),
-    subjectType?: string(name='subjectType', description='The subject type. Valid values: consumer or consumer_group.', example='consumer_group'),
+    overLimit?: boolean(name='overLimit', description='Specifies whether the limit is exceeded.', example='false'),
+    periodCredit?: {
+      available?: string(name='available', description='The sum of the remaining base quota and the remaining top-up package quota for this rule, in credits. This field is not returned when the value cannot be confirmed. A missing field does not indicate 0.', example='11.6'),
+      base?: {
+        overage?: string(name='overage', description='The amount by which the base usage exceeds the base quota, in credits. The value is 0 if there is no overage.', example='0'),
+        quota?: string(name='quota', description='The base quota configured for the period rule, in credits, excluding the top-up package quota.', example='50'),
+        remaining?: string(name='remaining', description='The remaining amount of the base quota, in credits. The value is 0 if the quota is exhausted or exceeded.', example='0'),
+        used?: string(name='used', description='The actual credit usage covered by the base quota in the current period, including the overage of the base quota.', example='50'),
+      }(name='base', description='The base quota and its usage for the current period, excluding the usage covered by the top-up package.'),
+      canRecharge?: boolean(name='canRecharge', description='Indicates whether the current gateway and binding are eligible for a top-up.', example='true'),
+      package?: {
+        configuredQuota?: string(name='configuredQuota', description='The cumulative configured quota accepted for the top-up package, which may include top-ups that are not yet confirmed and delivered.', example='70'),
+        overage?: string(name='overage', description='The amount by which the top-up package usage exceeds the confirmed quota, in credits. The value is 0 if there is no overage.', example='0'),
+        quota?: string(name='quota', description='The confirmed and delivered quota of the top-up package, in credits. If a subsequent top-up is pending confirmation, the previously confirmed quota is displayed. This field may not be returned if the initial top-up or reset is not yet confirmed.', example='50'),
+        remaining?: string(name='remaining', description='The remaining quota of the top-up package, in credits. The value is 0 if the quota is exhausted or exceeded.', example='11.6'),
+        startTime?: long(name='startTime', description='The start time of the top-up package. The value is a UNIX timestamp in seconds. It is recorded during the initial top-up, remains unchanged for subsequent top-ups, and is updated to the reset time when a reset and period switch occur.', example='1797314400'),
+        status?: string(name='status', description='The delivery status of the top-up package configuration. Valid values: Pending (to be delivered), Unknown (result to be verified), and Effective (confirmed and delivered).', example='Pending'),
+        used?: string(name='used', description='The actual credit usage covered by the top-up package in the current period, including the amount that exceeds the top-up package quota.', example='38.4'),
+      }(name='package', description='The configuration and usage of the top-up package for the current period. This field is not returned if there is no active package.'),
+      pendingRecharge?: boolean(name='pendingRecharge', description='Indicates whether the current top-up package has an accepted top-up operation that is not yet confirmed and delivered.', example='false'),
+      periodType?: string(name='periodType', description='The period type. Valid values: day, week, and month.', example='day'),
+      rechargeContext?: string(name='rechargeContext', description='The validation value that identifies the current binding and metering period. Pass this value as-is in the top-up request to lock the top-up target.', example='opaque-window-context'),
+      timezone?: string(name='timezone', description='The time zone used by the rule.', example='UTC+8'),
+      totalUsed?: string(name='totalUsed', description='The total amount of credits actually consumed in the current period, including the usage and overage covered by the base quota and the top-up package.', example='88.4'),
+      usageStatus?: string(name='usageStatus', description='The usage status. If the usage data is abnormal, such as a format error, Invalid is returned. In this case, available is not returned, and canRecharge is false. This field is not returned when the usage is normal.', example='Invalid'),
+      windowAlignment?: string(name='windowAlignment', description='The period alignment method. Valid values: calendar for natural periods and epoch for custom periods.', example='calendar'),
+      windowEnd?: long(name='windowEnd', description='The end time of the metering period. The value is a UNIX timestamp in seconds. The top-up package expires at this time.', example='1797350400'),
+      windowStart?: long(name='windowStart', description='The start time of the metering period. The value is a UNIX timestamp in seconds.', example='1797264000'),
+    }(name='periodCredit', description='The current bound period credit usage and one-time top-up conditions. This field is not returned for token rules.'),
+    quotaDimension?: string(name='quotaDimension', description='The quota dimension. Valid values: token and credit.', example='token'),
+    subjectType?: string(name='subjectType', description='The subject type. Valid values: consumer and consumer_group.', example='consumer_group'),
     totalQuota?: long(name='totalQuota', description='The total quota of the subject.', example='1000'),
     usedAmount?: long(name='usedAmount', description='The total used quota of the subject.', example='500'),
     usedAmountDecimal?: double(name='usedAmountDecimal', description='The exact total used quota of the subject. Decimals are supported in credit scenarios.', example='500.5'),
@@ -7263,8 +7301,7 @@ model GetGatewayQuotaRuleSubjectUsageResponse = {
 }
 
 /**
-  * @description This operation retrieves the usage details of a specific consumption subject under a quota rule. Note that this operation takes effect only for AI gateways of a version later than 2.1.19.
-  * Before you begin: Make sure that the target gateway has enabled the Simple Log Service (SLS) log delivery feature by calling UpdateGatewayFeature(name=log-config, value={"enable":true}). Otherwise, the CloudProductInactive.LogDeliveryNotEnabled error is returned.
+  * @description This operation retrieves the usage details of a specific consumption subject under a quota rule. Note that this operation takes effect only for AI gateways of a version later than 2.1.19. Prerequisites: Before calling this operation, make sure that Simple Log Service (SLS) log delivery is enabled for the target gateway by calling UpdateGatewayFeature(name=log-config, value={"enable":true}). Otherwise, the CloudProductInactive.LogDeliveryNotEnabled error is returned.
   * @param request  the request parameters of GetGatewayQuotaRuleSubjectUsage  GetGatewayQuotaRuleSubjectUsageRequest
   * @return GetGatewayQuotaRuleSubjectUsageResponse
  */
@@ -7484,14 +7521,14 @@ model GetHttpApiRequest {
   httpApiId: string(name='httpApiId', description='The ID of the target HTTP API.
 
 This parameter is required.', example='api-xxx', position='Path'),
-  expandPolicyConfigs?: boolean(name='expandPolicyConfigs', description='Specifies whether to expand independent policy configurations. If this parameter is omitted or set to true, a fully compatible view is returned. If this parameter is set to false, the policy-managed Model API token throttling returns policy references and optional read-only plug-in status. The rule body can be retrieved by calling GetPolicy.', position='Query'),
+  expandPolicyConfigs?: boolean(name='expandPolicyConfigs', description='Specifies whether to expand independent policy configurations. If this parameter is omitted or set to true, a full compatibility view is returned. If this parameter is set to false, policy-managed Model API token throttling returns policy references and optional read-only plug-in statuses, and the rule body can be retrieved by calling GetPolicy.', position='Query'),
 }
 
 model GetHttpApiResponseBody = {
-  code?: string(name='code', description='The response status code. Ok is returned if the request succeeds.', example='Ok'),
+  code?: string(name='code', description='The response status code. Ok is returned if the request is successful.', example='Ok'),
   data?: HttpApiApiInfo(name='data', description='The details of the HTTP API.'),
   message?: string(name='message', description='The response message that indicates the request processing result.', example='success'),
-  requestId?: string(name='requestId', description='The request ID used to track the call.', example='8FA9BB94-915B-5299-A694-49FCC7F5DD00'),
+  requestId?: string(name='requestId', description='The request ID used to track this call.', example='8FA9BB94-915B-5299-A694-49FCC7F5DD00'),
 }
 
 model GetHttpApiResponse = {
@@ -10309,6 +10346,67 @@ async function listGatewayLoadBalancers(request: ListGatewayLoadBalancersRequest
   return @handler.do('RESTFUL', 'ListGatewayLoadBalancers', 'GET', '/v1/gateways/{gatewayId}/list-load-balancers', 'json', false, 'json', request);
 }
 
+model ListGatewayQuotaRuleSubjectPackageOperationsRequest {
+  gatewayId: string(name='gatewayId', description='The AI gateway ID.
+
+This parameter is required.', example='gw-123456', position='Path'),
+  ruleId: string(name='ruleId', description='The periodic quota rule ID.
+
+This parameter is required.', example='qr-001', position='Path'),
+  subjectId: string(name='subjectId', description='The ID of the consumer or consumer group bound to the rule.
+
+This parameter is required.', example='consumer-001', position='Path'),
+  pageNumber?: int32(name='pageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1', position='Query'),
+  pageSize?: int32(name='pageSize', description='The number of entries per page. Valid values: 1 to 500. Default value: 10.', example='10', position='Query'),
+}
+
+model ListGatewayQuotaRuleSubjectPackageOperationsResponseBody = {
+  code?: string(name='code', description='The status code.', example='200'),
+  data?: {
+    items?: [ 
+      {
+        afterQuota?: string(name='afterQuota', description='The configured quota of the add-on package after the operation, in credits. This value includes the used quota.', example='50'),
+        beforeQuota?: string(name='beforeQuota', description='The configured quota of the add-on package before the operation, in credits.', example='30'),
+        delta?: string(name='delta', description='The number of credits added in this operation. The value is 0 for a reset.', example='20'),
+        operationId?: string(name='operationId', description='The operation record ID. Idempotent retries return the same ID.', example='123456'),
+        operationTime?: long(name='operationTime', description='The time when the operation was accepted. The value is a UNIX timestamp in seconds.', example='1797314400'),
+        operationType?: string(name='operationType', description='The operation type. RECHARGE indicates a top-up. RESET indicates a reset.', example='RECHARGE'),
+        operator?: string(name='operator', description='The ID of the operator. The caller UID is returned for Alibaba Cloud accounts and RAM users. The role ID is returned for STS calls.', example='1000000000000000'),
+        periodType?: string(name='periodType', description='The cycle type to which the operation belongs.', example='day'),
+        previousPeriodType?: string(name='previousPeriodType', description='The cycle type before the reset. This parameter is returned only when the operation type is RESET.', example='day'),
+        previousWindowEnd?: long(name='previousWindowEnd', description='The end time of the cycle before the reset. The value is a UNIX timestamp in seconds. This parameter is returned only when the operation type is RESET.', example='1797350400'),
+        previousWindowStart?: long(name='previousWindowStart', description='The start time of the cycle before the reset. The value is a UNIX timestamp in seconds. This parameter is returned only when the operation type is RESET.', example='1797264000'),
+        remark?: string(name='remark', description='The top-up remark.', example='Temporary test quota increase'),
+        resetReason?: string(name='resetReason', description='The reset source. MANUAL_RESET indicates a manual reset. ENABLE_CLEAR_HISTORY indicates that historical usage is cleared upon enabling. This parameter is returned only when the operation type is RESET.', example='MANUAL_RESET'),
+        status?: string(name='status', description='The delivery status. Pending indicates that the operation is to be delivered. Unknown indicates that the result is to be verified. Effective indicates that the operation is delivered and confirmed. ExpiredBeforeApply indicates that the operation expired before taking effect.', example='Effective'),
+        windowEnd?: long(name='windowEnd', description='The end time of the cycle to which the operation belongs. The value is a UNIX timestamp in seconds. After the cycle is reset, the original record still returns the original cycle.', example='1797350400'),
+        windowStart?: long(name='windowStart', description='The start time of the cycle to which the operation belongs. The value is a UNIX timestamp in seconds.', example='1797264000'),
+      }
+    ](name='items', description='The operation records on the current page.'),
+    pageNumber?: int32(name='pageNumber', description='The current page number.', example='1'),
+    pageSize?: int32(name='pageSize', description='The number of entries per page.', example='10'),
+    totalSize?: long(name='totalSize', description='The total number of operation records for the current package.', example='2'),
+  }(name='data', description='The paginated results of add-on package operation records.'),
+  message?: string(name='message', description='The response message.', example='success'),
+  requestId?: string(name='requestId', description='The request ID.', example='B1E6DA5D-B4CC-57B2-A4D5-8E0900000000'),
+}
+
+model ListGatewayQuotaRuleSubjectPackageOperationsResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListGatewayQuotaRuleSubjectPackageOperationsResponseBody(name='body'),
+}
+
+/**
+  * @description Paginates results in descending order of operation time and record ID. The current add-on package retains all original operations when the cycle is reset. Original package records are not returned after a natural cycle transition or rebinding. An empty page is returned if no package currently exists.
+  * @param request  the request parameters of ListGatewayQuotaRuleSubjectPackageOperations  ListGatewayQuotaRuleSubjectPackageOperationsRequest
+  * @return ListGatewayQuotaRuleSubjectPackageOperationsResponse
+ */
+async function listGatewayQuotaRuleSubjectPackageOperations(request: ListGatewayQuotaRuleSubjectPackageOperationsRequest): ListGatewayQuotaRuleSubjectPackageOperationsResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'ListGatewayQuotaRuleSubjectPackageOperations', 'GET', '/v1/gateways/{gatewayId}/quota-rules/{ruleId}/subjects/{subjectId}/package-operations', 'json', false, 'json', request);
+}
+
 model ListGatewayQuotaRulesRequest {
   gatewayId?: string(name='gatewayId', description='The gateway ID.', example='gw-123456', position='Path'),
   keyword?: string(name='keyword', description='The keyword in the rule name used for fuzzy matching.', example='daily', position='Query'),
@@ -10719,33 +10817,33 @@ model ListHttpApiOperationsRequest {
   httpApiId: string(name='httpApiId', description='The ID of the target HTTP API.
 
 This parameter is required.', example='api-xxx', position='Path'),
-  consumerAuthorizationRuleId?: string(name='consumerAuthorizationRuleId', description='Filters the API operations by a specific consumer authorization rule ID. The API operations in the response include only authorized API operations.', example='cas-xxx', position='Query'),
+  consumerAuthorizationRuleId?: string(name='consumerAuthorizationRuleId', description='The ID of the consumer authorization rule used to filter API operations. The response only includes authorized API operations.', example='cas-xxx', position='Query'),
   enableAuth?: boolean(name='enableAuth', description='Specifies whether to enable the authentication filter.', example='true', position='Query'),
   forDeploy?: boolean(name='forDeploy', description='Specifies whether the request is for a deployment scenario.', example='true', position='Query'),
-  gatewayId?: string(name='gatewayId', description='The gateway ID used for filtering.', example='gw-001', position='Query'),
-  method?: string(name='method', description='The request method used to filter API operations.', example='GET', position='Query'),
+  gatewayId?: string(name='gatewayId', description='The ID of the gateway used to filter API operations.', example='gw-001', position='Query'),
+  method?: string(name='method', description='The HTTP method used to filter API operations.', example='GET', position='Query'),
   name?: string(name='name', description='The exact name of the API operation.', example='getUserInfo', position='Query'),
-  nameLike?: string(name='nameLike', description='The name prefix used to search for API operations.', example='GetUser', position='Query'),
+  nameLike?: string(name='nameLike', description='The name prefix used to filter API operations.', example='GetUser', position='Query'),
   pageNumber?: int32(name='pageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1', position='Query'),
   pageSize?: int32(name='pageSize', description='The number of entries per page. Valid values: 1 to 100. Default value: 10.', example='10', position='Query'),
-  pathLike?: string(name='pathLike', description='The path prefix used to search for API operations.', example='/v1', position='Query'),
-  withConsumerInEnvironmentId?: string(name='withConsumerInEnvironmentId', description='Includes the authorization rules of a specified consumer in a specified environment in the response for each API operation. You must also specify the withConsumerInfoById field.', example='env-xxx', deprecated='true', position='Query'),
-  withConsumerInfoById?: string(name='withConsumerInfoById', description='Includes the authorization rules of a specified consumer in a specified environment in the response for each API operation. You must also specify the withConsumerInEnvironmentId field.', example='cs-xxx', position='Query'),
-  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The plug-in ID used to retrieve the plug-in release information.', example='pl-xxx', position='Query'),
+  pathLike?: string(name='pathLike', description='The path prefix used to filter API operations.', example='/v1', position='Query'),
+  withConsumerInEnvironmentId?: string(name='withConsumerInEnvironmentId', description='The environment ID. The response includes the authorization rules of the specified consumer in this environment for each API operation. You must also specify the withConsumerInfoById parameter.', example='env-xxx', deprecated='true', position='Query'),
+  withConsumerInfoById?: string(name='withConsumerInfoById', description='The consumer ID. The response includes the authorization rules of this consumer in the specified environment for each API operation. You must also specify the withConsumerInEnvironmentId parameter.', example='cs-xxx', position='Query'),
+  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The ID of the plugin used to retrieve plugin publication information.', example='pl-xxx', position='Query'),
 }
 
 model ListHttpApiOperationsResponseBody = {
-  code?: string(name='code', description='The response status code. Ok indicates a successful request.', example='Ok'),
+  code?: string(name='code', description='The response status code. A value of Ok indicates that the request is successful.', example='Ok'),
   data?: {
     items?: [
       HttpApiOperationInfo
     ](name='items', description='The list of API operations on the current page.'),
     pageNumber?: int32(name='pageNumber', description='The current page number. Pages start from 1.', example='1'),
     pageSize?: int32(name='pageSize', description='The number of API operations returned per page.', example='10'),
-    totalSize?: int32(name='totalSize', description='The total number of API operations that meet the conditions.', example='10'),
-  }(name='data', description='The API operation list data, including pagination information and API operation entries.'),
-  message?: string(name='message', description='The response message that describes the request processing result.', example='success'),
-  requestId?: string(name='requestId', description='The request ID used to track the call.', example='585657D2-1C20-5B8A-AF17-D727C6490BE4'),
+    totalSize?: int32(name='totalSize', description='The total number of API operations that meet the filter conditions.', example='10'),
+  }(name='data', description='The list of API operations, including pagination information and API operation entries.'),
+  message?: string(name='message', description='The response message that describes the result of the request.', example='success'),
+  requestId?: string(name='requestId', description='The request ID used to track the API call.', example='585657D2-1C20-5B8A-AF17-D727C6490BE4'),
 }
 
 model ListHttpApiOperationsResponse = {
@@ -10755,7 +10853,7 @@ model ListHttpApiOperationsResponse = {
 }
 
 /**
-  * @description Queries the list of API operations for a specified HTTP API. Supports filtering by request method, path prefix, and API operation name, and returns pagination information.
+  * @description Queries the API operations of a specified HTTP API. Supports filtering by request method, path prefix, and API operation name, and returns pagination information.
   * @param request  the request parameters of ListHttpApiOperations  ListHttpApiOperationsRequest
   * @return ListHttpApiOperationsResponse
  */
@@ -10815,24 +10913,24 @@ async function listHttpApiRoutes(request: ListHttpApiRoutesRequest): ListHttpApi
 model ListHttpApisRequest {
   gatewayId?: string(name='gatewayId', description='The ID of the cloud-native API gateway.', example='gw-cq2avtllh****', position='Query'),
   gatewayType?: string(name='gatewayType', description='The type of the gateway associated with the HTTP API. Valid values: API (cloud-native API gateway) and AI (AI gateway).', example='API', position='Query'),
-  keyword?: string(name='keyword', description='The search keyword. Supports fuzzy match by API name or exact match by API ID.', example='test-', position='Query'),
-  name?: string(name='name', description='The name used for exact match.', example='login', position='Query'),
+  keyword?: string(name='keyword', description='The search keyword. Fuzzy search by API name and exact search by API ID are supported.', example='test-', position='Query'),
+  name?: string(name='name', description='The API name for exact search.', example='login', position='Query'),
   pageNumber?: int32(name='pageNumber', description='The page number. Pages start from 1. Default value: 1.', example='1', position='Query'),
   pageSize?: int32(name='pageSize', description='The number of entries per page. Valid values: 1 to 500. Default value: 10.', example='10', position='Query'),
   resourceGroupId?: string(name='resourceGroupId', description='The ID of the resource group.', example='rg-ahr5uil8raz0rq3b', position='Query'),
-  types?: string(name='types', description='The types of the HTTP APIs. You can specify multiple types separated by commas (,). Valid values:
+  types?: string(name='types', description='The type of the HTTP API. You can specify multiple types separated by commas (,). Valid values:
 - Http
 - Rest
 - Websocket
 - HttpIngress', example='Http,Rest', position='Query'),
-  withAPIsPublishedToEnvironment?: boolean(name='withAPIsPublishedToEnvironment', description='Specifies whether to return the API information published to the specified environment.', example='true', position='Query'),
-  withAuthPolicyInEnvironmentId?: string(name='withAuthPolicyInEnvironmentId', description='Specifies whether to include consumer authentication policy information in the specified environment ID for each API in the response.', example='env-xxx', deprecated='true', position='Query'),
+  withAPIsPublishedToEnvironment?: boolean(name='withAPIsPublishedToEnvironment', description='Specifies whether to return the information of APIs published to the specified environment.', example='true', position='Query'),
+  withAuthPolicyInEnvironmentId?: string(name='withAuthPolicyInEnvironmentId', description='The consumer authentication policy information under the specified environment ID is included in the information of each API in the response.', example='env-xxx', deprecated='true', position='Query'),
   withAuthPolicyList?: boolean(name='withAuthPolicyList', description='Specifies whether the permission authentication policy is enabled.', example='true', position='Query'),
-  withConsumerInfoById?: string(name='withConsumerInfoById', description='Specifies whether to include the list of authorization rules for the specified consumer ID for each API in the response.', example='cs-xxx', position='Query'),
-  withEnvironmentInfo?: boolean(name='withEnvironmentInfo', description='Specifies whether to include the environment context.', example='true', position='Query'),
+  withConsumerInfoById?: string(name='withConsumerInfoById', description='The list of authorization rules for the specified consumer ID is included in the information of each API in the response.', example='cs-xxx', position='Query'),
+  withEnvironmentInfo?: boolean(name='withEnvironmentInfo', description='The environment context.', example='true', position='Query'),
   withEnvironmentInfoById?: string(name='withEnvironmentInfoById', description='The environment ID.', example='env-ctovu5mm1hksb4q8ln40', deprecated='true', position='Query'),
-  withIngressInfo?: boolean(name='withIngressInfo', description='Specifies whether to include Ingress information.', example='false', position='Query'),
-  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The ID of the plug-in used to retrieve the plug-in publication information.', example='pl-ct9qn3um1hktue8dqol0', position='Query'),
+  withIngressInfo?: boolean(name='withIngressInfo', description='Specifies whether to include ingress information.', example='false', position='Query'),
+  withPluginAttachmentByPluginId?: string(name='withPluginAttachmentByPluginId', description='The plugin ID. The plugin release information is retrieved based on this plugin ID.', example='pl-ct9qn3um1hktue8dqol0', position='Query'),
   withPolicyConfigs?: boolean(name='withPolicyConfigs', description='Specifies whether to include policy information.', example='false', position='Query'),
 }
 
@@ -11300,36 +11398,36 @@ async function listModelApis(request: ListModelApisRequest): ListModelApisRespon
 }
 
 model ListModelCardsRequest {
-  gatewayId?: string(name='gatewayId', description='The target gateway ID.', example='gw-example01', position='Query'),
-  provider?: string(name='provider', description='The model provider identifier, used to filter model cards by model provider.', example='provider-xxxxxxxx', position='Query'),
+  gatewayId?: string(name='gatewayId', description='The ID of the target gateway. Specifies the gateway for which to query model cards.', example='gw-example01', position='Query'),
+  provider?: string(name='provider', description='The model provider identifier used to filter model cards by provider.', example='qwen', position='Query'),
 }
 
 model ListModelCardsResponseBody = {
-  code?: string(name='code', description='The response status code.', example='Ok'),
+  code?: string(name='code', description='The response status code. Returns OK when the request is successful.', example='Ok'),
   data?: [ 
     {
       availablePaths?: [ 
         {
-          convertTo?: string(name='convertTo', description='Specifies /v1/chat/completions only when converting new Messages.', example='/v1/chat/completions'),
+          convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
           path?: string(name='path', description='The request path of the API.', example='/v1/chat/completions'),
-          type?: string(name='type', description='The type identifier of the available paths record. The set of valid values is not declared in the API definition.', example='type-xxxxxxxx'),
+          type?: string(name='type', description='The type identifier of the available path record. The set of valid values is not declared in the API definition.', example='OpenAICompatible'),
         }
-      ](name='availablePaths', description='The list of available paths for the model card. Each element consists of the path and type members. The API definition does not specify the criteria for availability.'),
-      endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. The default value or 1 follows the original rules, and 2 uses the confirmed invocation method.', example='2'),
+      ](name='availablePaths', description='The list of available paths for the model card. Each element consists of the path and type members. The API definition does not specify the criteria for determining availability.'),
+      endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A default value or 1 follows the original rules, and 2 uses the confirmed invocation method.', example='2'),
       features?: map[string]any(name='features', description='The feature configuration of the model card. This is a key-value pair mapping structure. The set of keys is not declared in the API definition.', example='{"functionCall":true}'),
       meta?: {
-        description?: string(name='description', description='The description text of the model card.', example='The sample description text of the model card'),
+        description?: string(name='description', description='The description text of the model card.', example='Sample description text for the model card'),
       }(name='meta', description='The metadata container of the model card. The API definition in this document declares only the description member.'),
-      modelName?: string(name='modelName', description='The model name.', example='qwen-plus'),
+      modelName?: string(name='modelName', description='The model name, such as qwen-plus.', example='qwen-plus'),
       pricing?: map[string]any(name='pricing', description='The pricing information of the model card. This is a key-value pair mapping structure. The set of keys and the billing criteria are not declared in the API definition.', example='{"input":0.004,"output":0.012}', deprecated='true'),
       pricingPerMillionTokens?: map[string]DataPricingPerMillionTokensValue(name='pricingPerMillionTokens', description='The default credits unit price per million tokens, grouped by CNY and USD. The unit price for a new model card is previewed in this currency only when modelCardDualCurrencyPricingEnabled returned by GetGateway is true and modelCardDefaultCurrency is present. Unquoted items are omitted, and 0 indicates free of charge.'),
-      provider?: string(name='provider', description='The model provider identifier corresponding to the model card.', example='provider-xxxxxxxx'),
-      snapshots?: [  map[string]any ](name='snapshots', description='The list of snapshots for the model card. The array items are mapping structures with undeclared members. The API definition does not specify the snapshot content and generation rules.'),
-      source?: string(name='source', description='The source identifier of the model card. The set of valid values is not declared in the API definition.', example='source-xxxxxxxx'),
+      provider?: string(name='provider', description='The model provider identifier corresponding to the model card.', example='qwen'),
+      snapshots?: [  map[string]any ](name='snapshots', description='The list of snapshots for the model card. Array items are mapping structures with undeclared members. The API definition does not specify the snapshot content and generation rules.'),
+      source?: string(name='source', description='The source identifier of the model card. The set of valid values is not declared in the API definition.', example='user'),
     }
-  ](name='data', description='The response data.'),
-  message?: string(name='message', description='The response message.', example='success'),
-  requestId?: string(name='requestId', description='The request ID.', example='393E2630-DBE7-5221-AB35-9E740675491A'),
+  ](name='data', description='The response data, which contains the list of model cards.'),
+  message?: string(name='message', description='The response message that describes the request processing result.', example='success'),
+  requestId?: string(name='requestId', description='The request ID used to track the call.', example='393E2630-DBE7-5221-AB35-9E740675491A'),
 }
 
 model ListModelCardsResponse = {
@@ -11339,6 +11437,7 @@ model ListModelCardsResponse = {
 }
 
 /**
+  * @description Queries a list of model cards and returns the model name, provider identifier, source identifier, feature configuration, pricing information, available paths, and snapshots for each model card. Supports filtering by model provider and gateway.
   * @param request  the request parameters of ListModelCards  ListModelCardsRequest
   * @return ListModelCardsResponse
  */
@@ -12872,6 +12971,66 @@ async function queryConsumerAuthorizationRules(request: QueryConsumerAuthorizati
   return @handler.do('RESTFUL', 'QueryConsumerAuthorizationRules', 'GET', '/v1/authorization-rules', 'json', false, 'json', request);
 }
 
+model RechargeGatewayQuotaRuleSubjectPackageRequest {
+  gatewayId: string(name='gatewayId', description='The AI gateway ID.
+
+This parameter is required.', example='gw-123456', position='Path'),
+  ruleId: string(name='ruleId', description='The periodic quota rule ID.
+
+This parameter is required.', example='qr-001', position='Path'),
+  subjectId: string(name='subjectId', description='The ID of the consumer or consumer group bound to this rule.
+
+This parameter is required.', example='consumer-001', position='Path'),
+  amount: string(name='amount', description='The number of credits added to the supplemental package. Use a string representing a positive decimal integer.
+
+This parameter is required.', example='20', position='Body'),
+  clientToken: string(name='clientToken', description='The idempotency token that is unique within the tenant. The token is case-sensitive, cannot be empty or contain only whitespace, and can be up to 128 UTF-8 bytes in length. Use a new token for different recharges. Retain the original token and parameters for timeout retries.
+
+This parameter is required.', example='recharge-uuid-001', position='Body'),
+  rechargeContext?: string(name='rechargeContext', description='The optional validation value for the recharge target. You can obtain this value by querying the usage details under the quota rule. If this value is provided, the system verifies whether the binding relationship and the associated quota period have changed. If they have changed, the recharge is rejected. If this value is not provided, the system performs the recharge based on the valid binding relationship and the current quota period at the time the request is first accepted. This parameter does not support empty strings or null values.', example='opaque-window-context', position='Body'),
+  remark?: string(name='remark', description='The remark for this recharge. The remark can be up to 100 characters in length.', example='Temporarily increase test quota', position='Body'),
+}
+
+model RechargeGatewayQuotaRuleSubjectPackageResponseBody = {
+  code?: string(name='code', description='The status code.', example='200'),
+  data?: {
+    afterQuota?: string(name='afterQuota', description='The configured quota of the supplemental package after the operation, in credits. This value includes the used quota.', example='50'),
+    beforeQuota?: string(name='beforeQuota', description='The configured quota of the supplemental package before the operation, in credits.', example='30'),
+    delta?: string(name='delta', description='The number of credits added in this operation. The value is 0 for a reset.', example='20'),
+    operationId?: string(name='operationId', description='The ID of the operation record. Idempotent retries return the same ID.', example='123456'),
+    operationTime?: long(name='operationTime', description='The time when the operation was accepted. The value is a UNIX timestamp in seconds.', example='1797314400'),
+    operationType?: string(name='operationType', description='The operation type. RECHARGE indicates a recharge. RESET indicates a reset.', example='RECHARGE'),
+    operator?: string(name='operator', description='The ID of the operator. For Alibaba Cloud accounts and RAM users, the caller UID is returned. For STS calls, the role ID is returned.', example='1000000000000000'),
+    periodType?: string(name='periodType', description='The period type to which this operation belongs.', example='day'),
+    previousPeriodType?: string(name='previousPeriodType', description='The period type before the reset. This field is related to resets and is not returned for normal recharges.', example='day'),
+    previousWindowEnd?: long(name='previousWindowEnd', description='The end time of the period before the reset. The value is a UNIX timestamp in seconds. This field is related to resets and is not returned for normal recharges.', example='1797350400'),
+    previousWindowStart?: long(name='previousWindowStart', description='The start time of the period before the reset. The value is a UNIX timestamp in seconds. This field is related to resets and is not returned for normal recharges.', example='1797264000'),
+    remark?: string(name='remark', description='The remark for this recharge. The remark can be up to 100 characters in length.', example='Temporarily increase test quota'),
+    resetReason?: string(name='resetReason', description='The source of the reset. MANUAL_RESET indicates a manual reset. ENABLE_CLEAR_HISTORY indicates that historical usage is cleared upon enabling. This field is related to resets and is not returned for normal recharges.', example='MANUAL_RESET'),
+    status?: string(name='status', description='The delivery status. Pending indicates pending delivery. Unknown indicates that the result is pending verification. Effective indicates that the delivery is confirmed. ExpiredBeforeApply indicates that the operation expired before taking effect.', example='Effective'),
+    windowEnd?: long(name='windowEnd', description='The end time of the period to which the operation belongs. The value is a UNIX timestamp in seconds. After a reset changes the period, the original record still returns the original period.', example='1797350400'),
+    windowStart?: long(name='windowStart', description='The start time of the period to which the operation belongs. The value is a UNIX timestamp in seconds.', example='1797264000'),
+  }(name='data', description='The recharge operation record.'),
+  message?: string(name='message', description='The response message.', example='success'),
+  requestId?: string(name='requestId', description='The request ID.', example='B1E6DA5D-B4CC-57B2-A4D5-8E0900000000'),
+}
+
+model RechargeGatewayQuotaRuleSubjectPackageResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: RechargeGatewayQuotaRuleSubjectPackageResponseBody(name='body'),
+}
+
+/**
+  * @description Adds quota only to the currently valid credit binding. Direct recharge example: {"amount":"20","clientToken":"recharge-uuid-001"}. Example for binding and period restriction during query: {"amount":"20","clientToken":"recharge-uuid-002","rechargeContext":"opaque-window-context"}. Replace the example validation values with actual query values. If no validation value is provided and the period has expired or the binding has changed upon initial acceptance, the quota is added to the valid target at the time of acceptance. If a timeout occurs, retry with the original parameters and the original clientToken. A single accepted recharge increases the quota only once.
+  * @param request  the request parameters of RechargeGatewayQuotaRuleSubjectPackage  RechargeGatewayQuotaRuleSubjectPackageRequest
+  * @return RechargeGatewayQuotaRuleSubjectPackageResponse
+ */
+async function rechargeGatewayQuotaRuleSubjectPackage(request: RechargeGatewayQuotaRuleSubjectPackageRequest): RechargeGatewayQuotaRuleSubjectPackageResponse {
+  @handler.validateRequestModel(request);
+  return @handler.do('RESTFUL', 'RechargeGatewayQuotaRuleSubjectPackage', 'POST', '/v1/gateways/{gatewayId}/quota-rules/{ruleId}/subjects/{subjectId}/package-recharges', 'json', false, 'json', request);
+}
+
 model RefreshPluginOAuthCodeRequest {
   code?: string(name='code', description='The authorization code returned by the Codeup OAuth authorization callback (the code parameter carried in the callback after authorization at https://codeup.aliyun.com/oauth/authorize?app_id=xxx&state=apigw). If this parameter is empty, the ErrInvalidParameterWithEmpty("oauth code") error is returned.', example='4/0AX4xxxx', position='Body'),
 }
@@ -14075,15 +14234,15 @@ async function updateGatewayElasticPolicy(request: UpdateGatewayElasticPolicyReq
 }
 
 model UpdateGatewayFeatureRequest {
-  gatewayId?: string(name='gatewayId', description='The gateway ID.', example='gw-cq2avtllh****', position='Path'),
-  name?: string(name='name', description='The name of the feature parameter.', example='enable-gzip', position='Path'),
-  value?: string(name='value', description='The parameter value.', example='"true"', position='Body'),
+  gatewayId?: string(name='gatewayId', description='The ID of the gateway to update.', example='gw-cq2avtllh****', position='Path'),
+  name?: string(name='name', description='The feature name. You can use model-card-default-currency to set the default reference currency for newly created model cards only when the GetGateway operation for the AI gateway returns true for modelCardDualCurrencyPricingEnabled.', example='enable-gzip', position='Path'),
+  value?: string(name='value', description='The configuration value. The model-card-default-currency parameter supports CNY or USD. After it is set, it only affects subsequently created model cards.', example='"true"', position='Body'),
 }
 
 model UpdateGatewayFeatureResponseBody = {
-  code?: string(name='code', description='The response status code.', example='Ok'),
-  message?: string(name='message', description='The response message.', example='success'),
-  requestId?: string(name='requestId', description='The request ID.', example='043360DA-ED3B-5386-9B7A-D94DECF99A30'),
+  code?: string(name='code', description='The response status code. Ok is returned if the request succeeds.', example='Ok'),
+  message?: string(name='message', description='The response message that indicates the request processing result.', example='success'),
+  requestId?: string(name='requestId', description='The request ID used to track the call.', example='043360DA-ED3B-5386-9B7A-D94DECF99A30'),
 }
 
 model UpdateGatewayFeatureResponse = {
@@ -14093,6 +14252,7 @@ model UpdateGatewayFeatureResponse = {
 }
 
 /**
+  * @description Updates the feature parameters of a specified gateway. You can specify the feature parameter to modify by its name and set its value.
   * @param request  the request parameters of UpdateGatewayFeature  UpdateGatewayFeatureRequest
   * @return UpdateGatewayFeatureResponse
  */
@@ -15572,8 +15732,8 @@ model DataFieldPathsValue = {
 }
 
 model DataPricingPerMillionTokensValue = {
-  input?: double(name='input', description='The input (cache miss).', example='10'),
-  output?: double(name='output', description='The output.', example='30'),
-  cachedInput?: double(name='cachedInput', description='The input (cache hit).', example='0.5'),
+  input?: double(name='input', description='The input tokens with a cache miss.', example='10'),
+  output?: double(name='output', description='The credits unit price per million output tokens.', example='30'),
+  cachedInput?: double(name='cachedInput', description='The input tokens with a cache hit.', example='0.5'),
 }
 
