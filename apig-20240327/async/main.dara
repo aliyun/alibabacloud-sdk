@@ -2649,17 +2649,17 @@ async function checkCommodityStatus(request: CheckCommodityStatusRequest): Check
 model CreateAiModelCardRequest {
   availablePaths?: [ 
     {
-      path?: string(name='path', description='The path. The model call path, which is up to 2,048 characters in length.', example='/v1/chat/completions'),
+      path?: string(name='path', description='The path. The model invocation path, which is up to 2,048 characters in length.', example='/v1/chat/completions'),
       type?: string(name='type', description='The protocol type corresponding to the path, which is up to 64 characters in length.', example='OpenAICompatible'),
     }
-  ](name='availablePaths', description='The list of API call paths supported by the model. Each item must include both path and type.', example='[{"path":"/v1/chat/completions","type":"OpenAICompatible"}]', position='Body'),
+  ](name='availablePaths', description='The list of API paths supported by the model. Each item must include both path and type.', example='[{"path":"/v1/chat/completions","type":"OpenAICompatible"}]', position='Body'),
   credit?: {
     cacheCost?: float(name='cacheCost', description='The cost of cache hit tokens, in Credits per million tokens. The value must be greater than or equal to 0. If this parameter is not specified, the default value is 0.', example='0.5'),
     inputCost?: float(name='inputCost', description='The cost of input tokens, in Credits per million tokens. The value must be greater than or equal to 0. If this parameter is not specified, the default value is 0.', example='1.5'),
     outputCost?: float(name='outputCost', description='The cost of output tokens, in Credits per million tokens. The value must be greater than or equal to 0. If this parameter is not specified, the default value is 0.', example='3'),
     type?: string(name='type', description='The billing type. Currently, only fixed is supported. If this parameter is not specified, the default value is fixed.', example='fixed'),
   }(name='credit', description='The credit billing information of the model. Currently, only the fixed type is supported, and the billing unit is Credits per million tokens. If this parameter is not specified, all costs default to 0.', example='{"type":"fixed","inputCost":1.5,"outputCost":3,"cacheCost":0.5}', position='Body'),
-  features?: map[string]any(name='features', description='The model capability switches. The key must be the name of a model capability supported by API Gateway, and the value must be a Boolean value.', example='{"functionCalling":true,"toolChoice":true,"promptCaching":false}', position='Body'),
+  features?: map[string]any(name='features', description='The model capability switches. The key must be the name of a model capability supported by API Gateway, and the value is a Boolean value.', example='{"functionCalling":true,"toolChoice":true,"promptCaching":false}', position='Body'),
   gatewayId: string(name='gatewayId', description='The AI gateway instance ID. The target instance must exist, belong to the current account, and be of the AI gateway type.
 
 This parameter is required.', example='gw-8c13d2b4f8a1', position='Body'),
@@ -2667,10 +2667,18 @@ This parameter is required.', example='gw-8c13d2b4f8a1', position='Body'),
     maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
     maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model. The value must be greater than or equal to 0.', example='8192'),
     maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
+    mediaMetering?: {
+      labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页数"}'),
+      program?: map[string]any(name='program', description='The custom usage extraction rules. Submit a JSON object and retain the original field names and nested structure of the rules. The strategy field specifies the reservation method. The dimensions field defines the actual usage as actual and the on-demand estimated usage as estimate based on metrics. For fixed reservation, use fixed_micros, in millionths of a Credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+      tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this parameter if no tiers are defined.'),
+      units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页"}'),
+    }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+    mediaTemplate?: string(name='mediaTemplate', description='The standard model name of the same provider reused for out-of-catalog models. Use this parameter together with usageWeights. Omit this parameter for standard models.', example='wan2.7-image-pro'),
     supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. The list can contain up to 16 items, and each item cannot be empty.', example='["text","image"]'),
     supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. The list can contain up to 16 items, and each item cannot be empty.', example='["text"]'),
+    usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or "metric name:tier", and the value is an integer from 0 to 1,000,000,000,000, in millionths of a Credit.', example='{"output_images":500000}'),
   }(name='meta', description='The token limits and input and output modality information of the model.', example='{"maxInputTokens":131072,"maxOutputTokens":8192,"maxTokens":131072,"supportedInputModalities":["text","image"],"supportedOutputModalities":["text"]}', position='Body'),
-  modelName: string(name='modelName', description='The name of the model. The model name must be unique within the same AI gateway instance and the same model provider, and be up to 256 characters in length.
+  modelName: string(name='modelName', description='The model name. The model name must be unique within the same AI gateway instance and model provider, and be up to 256 characters in length.
 
 This parameter is required.', example='qwen-plus', position='Body'),
   modelProvider: string(name='modelProvider', description='The identifier of the model provider. It must reference an existing model provider in the target AI gateway instance and be up to 128 characters in length.
@@ -2683,31 +2691,39 @@ model CreateAiModelCardResponseBody = {
   data?: {
     availablePaths?: [ 
       {
-        path?: string(name='path', description='The model call path.', example='/v1/chat/completions'),
+        path?: string(name='path', description='The model invocation path.', example='/v1/chat/completions'),
         type?: string(name='type', description='The protocol type corresponding to the path.', example='OpenAICompatible'),
       }
-    ](name='availablePaths', description='The list of call paths supported by the model.', example='[{"path":"/v1/chat/completions","type":"OpenAICompatible"}]'),
+    ](name='availablePaths', description='The list of invocation paths supported by the model.', example='[{"path":"/v1/chat/completions","type":"OpenAICompatible"}]'),
     credit?: {
-      cacheCost?: float(name='cacheCost', description='The cost of cache hit tokens, in Credits per million tokens.', example='0.5'),
-      inputCost?: float(name='inputCost', description='The cost of input tokens, in Credits per million tokens.', example='1.5'),
-      outputCost?: float(name='outputCost', description='The cost of output tokens, in Credits per million tokens.', example='3'),
-      type?: string(name='type', description='The billing type. Currently, fixed is returned.', example='fixed'),
+      cacheCost?: float(name='cacheCost', description='The cache hit token cost, in Credits per million tokens.', example='0.5'),
+      inputCost?: float(name='inputCost', description='The input token cost, in Credits per million tokens.', example='1.5'),
+      outputCost?: float(name='outputCost', description='The output token cost, in Credits per million tokens.', example='3'),
+      type?: string(name='type', description='The billing type. The current value is fixed.', example='fixed'),
     }(name='credit', description='The credit billing information of the model.', example='{"type":"fixed","inputCost":1.5,"outputCost":3,"cacheCost":0.5}'),
-    features?: map[string]any(name='features', description='The model capability switches.', example='{"functionCalling":true,"toolChoice":true}'),
-    gatewayId?: string(name='gatewayId', description='The AI gateway instance ID to which the model card belongs.', example='gw-8c13d2b4f8a1'),
+    features?: map[string]any(name='features', description='The model feature switches.', example='{"functionCalling":true,"toolChoice":true}'),
+    gatewayId?: string(name='gatewayId', description='The instance ID of the AI gateway to which the model card belongs.', example='gw-8c13d2b4f8a1'),
     meta?: {
       maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='131072'),
       maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
       maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model.', example='131072'),
+      mediaMetering?: {
+        labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页数"}'),
+        program?: map[string]any(name='program', description='The custom usage extraction rules. Submit a JSON object and retain the original field names and nested structure of the rules. The strategy field specifies the reservation method. The dimensions field defines the actual usage as actual and the on-demand estimated usage as estimate based on metrics. For fixed reservation, use fixed_micros, in millionths of a Credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+        tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this parameter if no tiers are defined.'),
+        units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页"}'),
+      }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+      mediaTemplate?: string(name='mediaTemplate', description='The standard model name of the same provider reused for out-of-catalog models. Use this parameter together with usageWeights. Omit this parameter for standard models.', example='wan2.7-image-pro'),
       supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model.', example='["text","image"]'),
       supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model.', example='["text"]'),
+      usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or "metric name:tier", and the value is an integer from 0 to 1,000,000,000,000, in millionths of a Credit.', example='{"output_images":500000}'),
     }(name='meta', description='The token limits and input and output modality information of the model.', example='{"maxInputTokens":131072,"maxOutputTokens":8192,"maxTokens":131072,"supportedInputModalities":["text","image"],"supportedOutputModalities":["text"]}'),
-    modelCardId?: string(name='modelCardId', description='The ID of the model card.', example='mc-8c13d2b4f8a1'),
-    modelName?: string(name='modelName', description='The name of the model.', example='qwen-plus'),
+    modelCardId?: string(name='modelCardId', description='The model card ID.', example='mc-8c13d2b4f8a1'),
+    modelName?: string(name='modelName', description='The model name.', example='qwen-plus'),
     modelProvider?: string(name='modelProvider', description='The identifier of the model provider.', example='qwen'),
-    source?: string(name='source', description='The source of the model card. Currently, user is returned.', example='user'),
+    source?: string(name='source', description='The source of the model card. The current value is user.', example='user'),
     updateTime?: string(name='updateTime', description='The last update time of the model card, in the yyyy-MM-dd HH:mm:ss format.', example='2026-07-14 18:30:00'),
-  }(name='data', description='The model card information returned after the model card is created.', example='{"modelCardId":"mc-8c13d2b4f8a1","gatewayId":"gw-8c13d2b4f8a1","modelProvider":"qwen","modelName":"qwen-plus","source":"user","credit":{"type":"fixed","inputCost":1.5,"outputCost":3,"cacheCost":0.5},"features":{"functionCalling":true,"toolChoice":true},"meta":{"maxInputTokens":131072,"maxOutputTokens":8192,"maxTokens":131072,"supportedInputModalities":["text","image"],"supportedOutputModalities":["text"]},"availablePaths":[{"path":"/v1/chat/completions","type":"OpenAICompatible"}],"updateTime":"2026-07-14 18:30:00"}'),
+  }(name='data', description='The model card information returned upon successful creation.', example='{"modelCardId":"mc-8c13d2b4f8a1","gatewayId":"gw-8c13d2b4f8a1","modelProvider":"qwen","modelName":"qwen-plus","source":"user","credit":{"type":"fixed","inputCost":1.5,"outputCost":3,"cacheCost":0.5},"features":{"functionCalling":true,"toolChoice":true},"meta":{"maxInputTokens":131072,"maxOutputTokens":8192,"maxTokens":131072,"supportedInputModalities":["text","image"],"supportedOutputModalities":["text"]},"availablePaths":[{"path":"/v1/chat/completions","type":"OpenAICompatible"}],"updateTime":"2026-07-14 18:30:00"}'),
   message?: string(name='message', description='The response message.', example='success'),
   requestId?: string(name='requestId', description='The ID of the request.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
@@ -2719,7 +2735,8 @@ model CreateAiModelCardResponse = {
 }
 
 /**
-  * @description Performs model creation for a model card under an existing model provider of a specified AI gateway instance. The target gateway must exist, belong to the current account, and be of the AI gateway type. The modelProvider parameter must reference an existing model provider in the gateway. The modelName must be unique within the same AI gateway instance and the same model provider. You can create up to 1,000 model cards for a single gateway instance. The credit parameter currently supports only the fixed type, and the billing unit is Credits per million tokens. If this parameter is not specified, the type defaults to fixed and all costs default to 0. Each item in availablePaths must include both path and type.
+  * @description Creates a model card for model creation under an existing model provider of a specified AI gateway instance. The target gateway must exist, belong to the current account, and be of the AI gateway type. The modelProvider parameter must reference an existing model provider in the gateway.
+  * The modelName must be unique within the same AI gateway instance and model provider. A single gateway instance supports up to 1,000 model cards. The credit parameter currently supports only the fixed type, and the billing unit is Credits per million tokens. If this parameter is not specified, the type defaults to fixed and all costs default to 0. Each item in availablePaths must include both path and type.
   * @param request  the request parameters of CreateAiModelCard  CreateAiModelCardRequest
   * @return CreateAiModelCardResponse
  */
@@ -2860,77 +2877,93 @@ async function createAiModelSource(request: CreateAiModelSourceRequest): CreateA
 model CreateAiModelSourceModelRequest {
   availablePaths?: [ 
     {
-      convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when you convert messages in the new version.', example='/v1/chat/completions'),
+      convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
       path?: string(name='path', description='The invocation path of the model.', example='/v1/chat/completions'),
-      type?: string(name='type', description='The protocol type used for the invocation path.', example='OpenAI/v1'),
+      type?: string(name='type', description='The protocol type used by the invocation path.', example='OpenAI/v1'),
     }
   ](name='availablePaths', description='The protocols and invocation paths supported by the model.', position='Body'),
   credit?: {
-    cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. Must be a non-negative number. A value of 0 indicates that cached input is free of charge.', example='0.1'),
-    inputCost?: float(name='inputCost', description='The number of credits per million input tokens. Must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
-    outputCost?: float(name='outputCost', description='The number of credits per million output tokens. Must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
-    type?: string(name='type', description='The pricing method. Valid value: fixed (fixed credit pricing).', example='fixed'),
+    cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. The value must be a non-negative number. A value of 0 indicates that cached input is free of charge.', example='0.1'),
+    inputCost?: float(name='inputCost', description='The number of credits per million input tokens. The value must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
+    outputCost?: float(name='outputCost', description='The number of credits per million output tokens. The value must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
+    type?: string(name='type', description='The pricing method. Valid values: fixed (fixed credit pricing).', example='fixed'),
   }(name='credit', description='The credit pricing configuration for the model.', position='Body'),
-  endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A value of 1 or the default value follows the legacy rules. A value of 2 uses the confirmed invocation method.', example='2', position='Body'),
-  expectedEndpointBasis?: string(name='expectedEndpointBasis', description='The confirmation basis returned in the preview after you bind the model source. Submit this value along with the complete endpoint list when you use the new declaration version.', example='c3a9ef417bd28e6081f502db7a3649eaf2b804cd93a16f7e48d5b03cb7926ef1', position='Body'),
+  endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint schema version. If this parameter is left empty or set to 1, the original rules are used. If this parameter is set to 2, the confirmed invocation method is used.', example='2', position='Body'),
+  expectedEndpointBasis?: string(name='expectedEndpointBasis', description='The confirmation basis returned in the preview after binding the model source. Submit this parameter together with the complete endpoint list when using the new schema.', example='c3a9ef417bd28e6081f502db7a3649eaf2b804cd93a16f7e48d5b03cb7926ef1', position='Body'),
   features?: map[string]any(name='features', description='The set of capabilities declared for the model. The key is the capability name, and the value indicates whether the capability is supported.', example='{"nativeStreaming":true}', position='Body'),
   meta?: {
     maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='32768'),
     maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
     maxTokens?: long(name='maxTokens', description='The maximum number of context tokens supported by the model.', example='40960'),
+    mediaMetering?: {
+      labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页数"}'),
+      program?: map[string]any(name='program', description='Submit a JSON object and retain the original field names and nested structure of the rules. strategy specifies the pre-authorization method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed pre-authorization, use fixed_micros, in microcredits.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+      tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this parameter if no tiers are defined.'),
+      units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页"}'),
+    }(name='mediaMetering', description='The custom metering rules for non-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+    mediaTemplate?: string(name='mediaTemplate', description='The standard model name from the same provider reused for non-catalog models. Use this parameter together with usageWeights. Omit this parameter for standard models.', example='wan2.7-image-pro'),
     supportedInputModalities?: [ string ](name='supportedInputModalities', description='The input modalities supported by the model.'),
     supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The output modalities supported by the model.'),
-  }(name='meta', description='The token limits and input and output modality information for the model.', position='Body'),
+    usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or "metric name:tier", and the value is an integer from 0 to 1000000000000, in microcredits.', example='{"output_images":500000}'),
+  }(name='meta', description='The token limits and input and output modality information of the model.', position='Body'),
   modelName: string(name='modelName', description='The actual model name used by the upstream service.
 
 This parameter is required.', example='qwen-plus', position='Body'),
-  modelSourceId: string(name='modelSourceId', description='The ID of the model source. Use the modelSourceId returned by the CreateAiModelSource operation.
+  modelSourceId: string(name='modelSourceId', description='The model source ID. Use the modelSourceId returned by CreateAiModelSource.
 
 This parameter is required.', example='ms-d00000000000000000000', position='Body'),
   clientToken?: string(name='clientToken', description='The idempotency token generated by the caller to identify the same creation or retry operation.', example='b1907ca4-952c-4c5f-8d1f-0aa6ae339c96', position='Query'),
 }
 
 model CreateAiModelSourceModelResponseBody = {
-  code?: string(name='code', description='The response status code. A value of Ok indicates success. A specific business error code indicates failure.', example='Ok'),
+  code?: string(name='code', description='The response status code. Returns Ok upon success or a specific business error code upon failure.', example='Ok'),
   data?: {
     availablePaths?: [ 
       {
-        convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when you convert messages in the new version.', example='/v1/chat/completions'),
+        convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
         path?: string(name='path', description='The invocation path of the model.', example='/v1/chat/completions'),
-        type?: string(name='type', description='The protocol type used for the invocation path.', example='OpenAI/v1'),
+        type?: string(name='type', description='The protocol type used by the invocation path.', example='OpenAI/v1'),
       }
     ](name='availablePaths', description='The protocols and invocation paths supported by the model.'),
-    callName?: string(name='callName', description='The full name used to call the model. The format is valid call name prefix of the model source/model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
+    callName?: string(name='callName', description='The full name used to call this model, in the format of valid call name prefix of the model source/model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
     credit?: {
-      cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. Must be a non-negative number. A value of 0 indicates that cached input is free of charge.', example='0.1'),
-      inputCost?: float(name='inputCost', description='The number of credits per million input tokens. Must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
-      outputCost?: float(name='outputCost', description='The number of credits per million output tokens. Must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
-      type?: string(name='type', description='The pricing method. Valid value: fixed (fixed credit pricing).', example='fixed'),
+      cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. The value must be a non-negative number. A value of 0 indicates that cached input is free of charge.', example='0.1'),
+      inputCost?: float(name='inputCost', description='The number of credits per million input tokens. The value must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
+      outputCost?: float(name='outputCost', description='The number of credits per million output tokens. The value must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
+      type?: string(name='type', description='The pricing method. Valid values: fixed (fixed credit pricing).', example='fixed'),
     }(name='credit', description='The credit pricing configuration for the model.'),
-    endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A value of 1 or the default value follows the legacy rules. A value of 2 uses the confirmed invocation method.', example='2'),
+    endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint schema version. If this parameter is left empty or set to 1, the original rules are used. If this parameter is set to 2, the confirmed invocation method is used.', example='2'),
     features?: map[string]any(name='features', description='The set of capabilities declared for the model. The key is the capability name, and the value indicates whether the capability is supported.', example='{"nativeStreaming":true}'),
     gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the resource belongs.', example='gw-d00000000000000000000'),
     meta?: {
       maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='32768'),
       maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
       maxTokens?: long(name='maxTokens', description='The maximum number of context tokens supported by the model.', example='40960'),
+      mediaMetering?: {
+        labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页数"}'),
+        program?: map[string]any(name='program', description='Submit a JSON object and retain the original field names and nested structure of the rules. strategy specifies the pre-authorization method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed pre-authorization, use fixed_micros, in microcredits.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+        tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this parameter if no tiers are defined.'),
+        units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页"}'),
+      }(name='mediaMetering', description='The custom metering rules for non-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+      mediaTemplate?: string(name='mediaTemplate', description='The standard model name from the same provider reused for non-catalog models. Use this parameter together with usageWeights. Omit this parameter for standard models.', example='wan2.7-image-pro'),
       supportedInputModalities?: [ string ](name='supportedInputModalities', description='The input modalities supported by the model.'),
       supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The output modalities supported by the model.'),
-    }(name='meta', description='The token limits and input and output modality information for the model.'),
-    modelCardId?: string(name='modelCardId', description='The model identifier. Regular models use the source model card ID. Logical model entries use the vm- prefix.', example='msc-d00000000000000000000'),
+      usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or "metric name:tier", and the value is an integer from 0 to 1000000000000, in microcredits.', example='{"output_images":500000}'),
+    }(name='meta', description='The token limits and input and output modality information of the model.'),
+    modelCardId?: string(name='modelCardId', description='The model identifier. Regular models use the source model card ID, and logical model entries use the vm- identifier.', example='msc-d00000000000000000000'),
     modelName?: string(name='modelName', description='The actual model name used by the upstream service.', example='qwen-plus'),
-    modelProvider?: string(name='modelProvider', description='The stable identifier of the provider to which the model belongs.', example='qwen'),
-    modelSourceId?: string(name='modelSourceId', description='The ID of the model source. Use the modelSourceId returned by the CreateAiModelSource operation.', example='ms-d00000000000000000000'),
+    modelProvider?: string(name='modelProvider', description='The stable identifier of the model provider.', example='qwen'),
+    modelSourceId?: string(name='modelSourceId', description='The model source ID. Use the modelSourceId returned by CreateAiModelSource.', example='ms-d00000000000000000000'),
     modelSourceName?: string(name='modelSourceName', description='The display name of the model source.', example='Model Studio model source'),
     modelSourceVersion?: long(name='modelSourceVersion', description='The current version of the associated model source.', example='1'),
-    pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. A value of Pending indicates that the current version is not synchronized. A value of Ready indicates that the current version is synchronized.', example='Ready'),
+    pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. A value of Pending indicates that the current version is not synchronized, and a value of Ready indicates that it is synchronized.', example='Ready'),
     serviceId?: string(name='serviceId', description='The ID of the actual AI service bound to the model source.', example='svc-d00000000000000000000'),
-    source?: string(name='source', description='The source of the model asset. A value of user indicates a user model. A value of builtin indicates a system built-in model.', example='user'),
-    updateTime?: string(name='updateTime', description='The time of the last business update. The time is in RFC 3339 format and the UTC time zone.', example='2026-11-12T00:00:00Z'),
-    version?: long(name='version', description='The current version of the object. It is used for conditional checks during updates or deletions.', example='1'),
-  }(name='data', description='The business result returned by the in-source model operation.'),
-  message?: string(name='message', description='The response message. It describes the result of the request.', example='success'),
-  requestId?: string(name='requestId', description='The request ID. It is generated by the system and used to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+    source?: string(name='source', description='The source of the model asset. A value of user indicates a user model, and a value of builtin indicates a system built-in model.', example='user'),
+    updateTime?: string(name='updateTime', description='The time of the last business update, in RFC 3339 format and the UTC time zone.', example='2026-11-12T00:00:00Z'),
+    version?: long(name='version', description='The current version of the object. It is used for conditional validation during updates or deletions.', example='1'),
+  }(name='data', description='The business result returned by the model operation in the source.'),
+  message?: string(name='message', description='The response message that describes the request processing result.', example='success'),
+  requestId?: string(name='requestId', description='The request ID generated by the system to locate the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
 model CreateAiModelSourceModelResponse = {
@@ -2940,6 +2973,7 @@ model CreateAiModelSourceModelResponse = {
 }
 
 /**
+  * @description Confirm the pricing template from ListModelCards by using the provider and model name of the model source. When configuring multimodal unit prices for a dedicated Professional AI gateway, commit itemized unit prices in meta.usageWeights and explicitly set the three token unit prices for credit to 0 to avoid using the default catalog prices. The current DPI engine version must be 2.1.30 or later.
   * @param request  the request parameters of CreateAiModelSourceModel  CreateAiModelSourceModelRequest
   * @return CreateAiModelSourceModelResponse
  */
@@ -5766,7 +5800,7 @@ async function forceDeleteSource(request: ForceDeleteSourceRequest): ForceDelete
 }
 
 model GetAiModelCardRequest {
-  modelCardId: string(name='modelCardId', description='The ID of the model card to query. This ID is returned by the model creation API. The format starts with mc-.
+  modelCardId: string(name='modelCardId', description='The ID of the model card to query. This ID is returned by the model creation API operation, and the format starts with mc-.
 
 This parameter is required.', example='mc-8c13d2b4f8a1', position='Path'),
 }
@@ -5776,33 +5810,52 @@ model GetAiModelCardResponseBody = {
   data?: {
     availablePaths?: [ 
       {
-        path?: string(name='path', description='The model invocation path. The length does not exceed 2,048 characters.', example='/v1/chat/completions'),
-        type?: string(name='type', description='The protocol type corresponding to the path. The length does not exceed 64 characters.', example='OpenAICompatible'),
+        path?: string(name='path', description='The model invocation path. The maximum length is 2,048 characters.', example='/v1/chat/completions'),
+        type?: string(name='type', description='The protocol type corresponding to the path. The maximum length is 64 characters.', example='OpenAICompatible'),
       }
-    ](name='availablePaths', description='The list of invocation paths supported by the model. Each item contains both path and type.'),
+    ](name='availablePaths', description='The list of invocation paths supported by the model. Each item includes both path and type.'),
     credit?: {
-      cacheCost?: float(name='cacheCost', description='The cost of cache hit tokens. The unit is Credits per million tokens.', example='0.5'),
-      inputCost?: float(name='inputCost', description='The cost of input tokens. The unit is Credits per million tokens.', example='1.5'),
-      outputCost?: float(name='outputCost', description='The cost of output tokens. The unit is Credits per million tokens.', example='3'),
-      type?: string(name='type', description='The billing type. Currently, only fixed is supported.', example='fixed'),
-    }(name='credit', description='The credit billing information of the model. The billing unit is Credits per million tokens.'),
-    features?: map[string]any(name='features', description='The model capability toggles. The key is the name of a model capability supported by the API gateway, and the value is a Boolean.', example='{"functionCalling":true,"toolChoice":true}'),
+      cacheCost?: float(name='cacheCost', description='The cache hit token cost in credits per million tokens.', example='0.5'),
+      inputCost?: float(name='inputCost', description='The input token cost in credits per million tokens.', example='1.5'),
+      outputCost?: float(name='outputCost', description='The output token cost in credits per million tokens.', example='3'),
+      type?: string(name='type', description='The billing type. Only fixed is supported.', example='fixed'),
+    }(name='credit', description='The credit billing information of the model. The unit is credits per million tokens.'),
+    features?: map[string]any(name='features', description='The model capability switches. The key is the name of a model capability supported by the API gateway, and the value is a Boolean value.', example='{"functionCalling":true,"toolChoice":true}'),
     gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the model card belongs.', example='gw-8c13d2b4f8a1'),
+    mediaPricing?: {
+      divisors?: map[string]long(name='divisors', description='The pricing divisors of the metrics. Divide the extracted usage by the corresponding divisor to obtain the billable quantity used to calculate credits. The default value is 1.'),
+      kind?: string(name='kind', description='The model type corresponding to the template. Valid values: image, video, audio, and text.', example='image'),
+      labels?: map[string]string(name='labels', description='The display names of the metrics.'),
+      metrics?: map[string]string(name='metrics', description='The metering metrics. The key is the metric name used when configuring usageWeights, and the value is the usage field path or extraction method.', example='{"output_images":"image_count"}'),
+      mode?: string(name='mode', description='The invocation mode. Valid values: sync for synchronous, async for asynchronous, and both if the template supports both modes. The actual available modes depend on the published endpoints.', example='sync'),
+      note?: string(name='note', description='The template description.', example='Billed based on the number of generated images'),
+      sources?: map[string]string(name='sources', description='The source descriptions of the usage or tiers.', example='{"output_images":"usage.image_count"}'),
+      tiers?: [ string ](name='tiers', description='The pricing tiers. If tiers exist, use metric name:tier as the unit price key and retain the original case. If no tiers exist, use only the metric name.'),
+      units?: map[string]string(name='units', description='The pricing units of the metrics.'),
+    }(name='mediaPricing', description='The read-only pricing template. Omit this field if no matching metering template exists.'),
     meta?: {
       maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model. The value is greater than or equal to 0.', example='131072'),
       maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model. The value is greater than or equal to 0.', example='8192'),
       maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model. The value is greater than or equal to 0.', example='131072'),
-      supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. It contains up to 16 items, and each item cannot be empty.'),
-      supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. It contains up to 16 items, and each item cannot be empty.'),
+      mediaMetering?: {
+        labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页数"}'),
+        program?: map[string]any(name='program', description='The JSON object that defines the custom usage extraction rules. Retain the original field names and nested structure of the rules. strategy specifies the reservation method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. Fixed reservation uses fixed_micros in millionths of a credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+        tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this field if no tiers are defined.'),
+        units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页"}'),
+      }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+      mediaTemplate?: string(name='mediaTemplate', description='The standard model name of the same provider reused by out-of-catalog models. Use it together with usageWeights. Omit this field for standard models.', example='wan2.7-image-pro'),
+      supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. The list contains up to 16 items, and each item cannot be empty.'),
+      supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. The list contains up to 16 items, and each item cannot be empty.'),
+      usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or metric name:tier, and the value is an integer from 0 to 1000000000000 in millionths of a credit.', example='{"output_images":500000}'),
     }(name='meta', description='The token limits and input and output modality information of the model.'),
     modelCardId?: string(name='modelCardId', description='The model card ID. It is generated by the system and starts with mc-.', example='mc-8c13d2b4f8a1'),
-    modelName?: string(name='modelName', description='The name of the model.', example='qwen-plus'),
-    modelProvider?: string(name='modelProvider', description='The identifier of the model provider.', example='qwen'),
-    source?: string(name='source', description='The source of the model card. user is returned for instance-level model cards.', example='user'),
-    updateTime?: string(name='updateTime', description='The last update time of the model card. The format is yyyy-MM-dd HH:mm:ss.', example='2026-07-14 18:30:00'),
+    modelName?: string(name='modelName', description='The model name.', example='qwen-plus'),
+    modelProvider?: string(name='modelProvider', description='The model provider identifier.', example='qwen'),
+    source?: string(name='source', description='The source of the model card. user is returned for current instance-level model cards.', example='user'),
+    updateTime?: string(name='updateTime', description='The last update time of the model card, in the yyyy-MM-dd HH:mm:ss format.', example='2026-07-14 18:30:00'),
   }(name='data', description='The model card details.'),
   message?: string(name='message', description='The response message. success is returned if the request succeeds.', example='success'),
-  requestId?: string(name='requestId', description='The request ID. It is generated by the system to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  requestId?: string(name='requestId', description='The request ID generated by the system to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
 model GetAiModelCardResponse = {
@@ -5812,6 +5865,7 @@ model GetAiModelCardResponse = {
 }
 
 /**
+  * @description View the pricing template of the current model from mediaPricing and read the instance unit price from meta.usageWeights. Retain the required meta fields when updating. mediaPricing is for query purposes only.
   * @param request  the request parameters of GetAiModelCard  GetAiModelCardRequest
   * @return GetAiModelCardResponse
  */
@@ -5975,51 +6029,59 @@ async function getAiModelSourceEditImpact(request: GetAiModelSourceEditImpactReq
 }
 
 model GetAiModelSourceModelRequest {
-  modelCardId: string(name='modelCardId', description='The model identifier. For standard models, use the source model card ID. For logical model entries, use the vm- prefix.
+  modelCardId: string(name='modelCardId', description='The model identifier. For regular models, use the source model card ID. For logical model entries, use the vm- prefix.
 
 This parameter is required.', example='msc-d00000000000000000000', position='Path'),
 }
 
 model GetAiModelSourceModelResponseBody = {
-  code?: string(name='code', description='The response status code. Returns Ok upon success or a specific business error code upon failure.', example='Ok'),
+  code?: string(name='code', description='The response status code. Ok is returned for a successful request, and a specific business error code is returned for a failed request.', example='Ok'),
   data?: {
     availablePaths?: [ 
       {
-        convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only for new Messages conversion.', example='/v1/chat/completions'),
-        path?: string(name='path', description='The invocation path of the model.', example='/v1/chat/completions'),
-        type?: string(name='type', description='The protocol type used by the invocation path.', example='OpenAI/v1'),
+        convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
+        path?: string(name='path', description='The call path of the model.', example='/v1/chat/completions'),
+        type?: string(name='type', description='The protocol type used by the call path.', example='OpenAI/v1'),
       }
-    ](name='availablePaths', description='The protocols and invocation paths supported by the model.'),
-    callName?: string(name='callName', description='The full name used to call this model, in the format of model source valid invocation name prefix/model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
+    ](name='availablePaths', description='The protocols and call paths supported by the model.'),
+    callName?: string(name='callName', description='The full name used to call this model, in the format of valid call name prefix of the model source/model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
     credit?: {
-      cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. This is a non-negative number. A value of 0 indicates that it is free of charge.', example='0.1'),
-      inputCost?: float(name='inputCost', description='The number of credits per million input tokens. This is a non-negative number. A value of 0 indicates that it is free of charge.', example='1'),
-      outputCost?: float(name='outputCost', description='The number of credits per million output tokens. This is a non-negative number. A value of 0 indicates that it is free of charge.', example='2'),
-      type?: string(name='type', description='The pricing method. Valid values: fixed (fixed credit pricing).', example='fixed'),
+      cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. The value must be a non-negative number. A value of 0 indicates that the cached input is free of charge.', example='0.1'),
+      inputCost?: float(name='inputCost', description='The number of credits per million input tokens. The value must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
+      outputCost?: float(name='outputCost', description='The number of credits per million output tokens. The value must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
+      type?: string(name='type', description='The pricing method. Currently, only fixed (fixed credit pricing) is supported.', example='fixed'),
     }(name='credit', description='The credit pricing configuration of the model.'),
-    endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A default value or 1 follows the original rules, while 2 uses the confirmed invocation method.', example='2'),
+    endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A default value or 1 indicates that the original rules are used. A value of 2 indicates that the confirmed call method is used.', example='2'),
     features?: map[string]any(name='features', description='The set of capabilities declared by the model. The key is the capability name, and the value indicates whether the capability is supported.', example='{"nativeStreaming":true}'),
     gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the resource belongs.', example='gw-d00000000000000000000'),
     meta?: {
       maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='32768'),
       maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
       maxTokens?: long(name='maxTokens', description='The maximum number of context tokens supported by the model.', example='40960'),
+      mediaMetering?: {
+        labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页数"}'),
+        program?: map[string]any(name='program', description='The JSON object submitted, which retains the original field names and nested structure of the rules. strategy specifies the reservation method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. Fixed reservation uses fixed_micros, in microcredits.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+        tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this field if no tiers are defined.'),
+        units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页"}'),
+      }(name='mediaMetering', description='The custom metering rules for non-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+      mediaTemplate?: string(name='mediaTemplate', description='The standard model name of the same provider reused by non-catalog models. Use it together with usageWeights. Omit this field for standard models.', example='wan2.7-image-pro'),
       supportedInputModalities?: [ string ](name='supportedInputModalities', description='The input modalities supported by the model.'),
       supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The output modalities supported by the model.'),
+      usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or metric name:tier. The value is an integer ranging from 0 to 1,000,000,000,000, in microcredits.', example='{"output_images":500000}'),
     }(name='meta', description='The token limits and input and output modality information of the model.'),
-    modelCardId?: string(name='modelCardId', description='The model identifier. For standard models, use the source model card ID. For logical model entries, use the vm- prefix.', example='msc-d00000000000000000000'),
+    modelCardId?: string(name='modelCardId', description='The model identifier. For regular models, use the source model card ID. For logical model entries, use the vm- prefix.', example='msc-d00000000000000000000'),
     modelName?: string(name='modelName', description='The actual model name used by the upstream service.', example='qwen-plus'),
     modelProvider?: string(name='modelProvider', description='The stable identifier of the provider to which the model belongs.', example='qwen'),
     modelSourceId?: string(name='modelSourceId', description='The model source ID. Use the modelSourceId returned by CreateAiModelSource.', example='ms-d00000000000000000000'),
     modelSourceName?: string(name='modelSourceName', description='The display name of the model source.', example='Model Studio model source'),
     modelSourceVersion?: long(name='modelSourceVersion', description='The current version of the associated model source.', example='1'),
-    pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. A value of Pending indicates that the current version is not synchronized, and Ready indicates that it is synchronized.', example='Ready'),
+    pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. Pending indicates that the current version is not synchronized. Ready indicates that the current version is synchronized.', example='Ready'),
     serviceId?: string(name='serviceId', description='The actual AI service ID bound to the model source.', example='svc-d00000000000000000000'),
-    source?: string(name='source', description='The source of the model asset. A value of user indicates a user model, and builtin indicates a system built-in model.', example='user'),
-    updateTime?: string(name='updateTime', description='The last business update time in RFC 3339 format and UTC time zone.', example='2026-11-12T00:00:00Z'),
+    source?: string(name='source', description='The source of the model asset. A value of user indicates a user-defined model, and builtin indicates a system built-in model.', example='user'),
+    updateTime?: string(name='updateTime', description='The time of the last business update, in RFC 3339 format and the UTC time zone.', example='2026-11-12T00:00:00Z'),
     version?: long(name='version', description='The current version of the object, used for conditional validation during updates or deletions.', example='1'),
-  }(name='data', description='The business result returned by the model source operation.'),
-  message?: string(name='message', description='The response message that describes the request processing result.', example='success'),
+  }(name='data', description='The business result returned by the operation on the model within the source.'),
+  message?: string(name='message', description='The response message that describes the result of the request.', example='success'),
   requestId?: string(name='requestId', description='The request ID generated by the system to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
@@ -6030,6 +6092,7 @@ model GetAiModelSourceModelResponse = {
 }
 
 /**
+  * @description Reads the unit price from meta.usageWeights. Queries ListModelCards by using modelProvider and the model name to obtain the standard template. If meta.mediaTemplate is bound, this template name is used. A pricingStatus of Ready indicates that the price of the current version is synchronized.
   * @param request  the request parameters of GetAiModelSourceModel  GetAiModelSourceModelRequest
   * @return GetAiModelSourceModelResponse
  */
@@ -7211,53 +7274,53 @@ async function getGatewayQuotaRule(request: GetGatewayQuotaRuleRequest): GetGate
 }
 
 model GetGatewayQuotaRuleSubjectUsageRequest {
-  gatewayId?: string(name='gatewayId', description='The gateway ID.', example='gw-123456', position='Path'),
-  ruleId?: string(name='ruleId', description='The rule ID.', example='qr-d8j7fpmm1hks65kxxxxx', position='Path'),
+  gatewayId?: string(name='gatewayId', description='The ID of the gateway.', example='gw-123456', position='Path'),
+  ruleId?: string(name='ruleId', description='The ID of the rule.', example='qr-d8j7fpmm1hks65kxxxxx', position='Path'),
   subjectId?: string(name='subjectId', description='The ID of the subject, which is a consumer or a consumer group.', example='cs-d8kkaium1xxxxxxxxxxx', position='Path'),
-  endTime?: long(name='endTime', description='The end time for querying detailed consumption records. The value is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the start time based on the rule cycle.', example='1788425220', position='Query'),
+  endTime?: long(name='endTime', description='The end time for querying consumption record details. The time is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the start time based on the rule cycle.', example='1788425220', position='Query'),
   filterFailedRequests?: boolean(name='filterFailedRequests', description='Specifies whether to filter out zero values.', example='true', position='Query'),
   pageNumber?: int32(name='pageNumber', description='The page number of the detailed consumption (request) records for the corresponding consumption subject within the cycle.', example='1', position='Query'),
   pageSize?: int32(name='pageSize', description='The number of entries per page for the detailed consumption (request) records of the corresponding consumption subject within the cycle. Maximum value: 10.', example='10', position='Query'),
-  startTime?: long(name='startTime', description='The start time for querying detailed consumption records. The value is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the end time based on the rule cycle.', example='1788338820', position='Query'),
+  startTime?: long(name='startTime', description='The start time for querying consumption record details. The time is a UNIX timestamp in seconds. If only this parameter is specified, the system automatically calculates the end time based on the rule cycle.', example='1788338820', position='Query'),
 }
 
 model GetGatewayQuotaRuleSubjectUsageResponseBody = {
   code?: string(name='code', description='The status code.', example='200'),
   data?: {
-    cachedAmount?: long(name='cachedAmount', description='The total cached token consumption.', example='20'),
-    cachedAmountDecimal?: double(name='cachedAmountDecimal', description='The exact total cached consumption. Decimals are supported in credit scenarios.', example='20.5'),
+    cachedAmount?: long(name='cachedAmount', description='The total consumption of cached tokens.', example='20'),
+    cachedAmountDecimal?: double(name='cachedAmountDecimal', description='The exact total consumption of cached tokens. Decimals are supported in credit scenarios.', example='20.5'),
     details?: {
       items?: [ 
         {
-          cachedAmount?: long(name='cachedAmount', description='The cached token consumption.', example='10'),
-          cachedAmountDecimal?: double(name='cachedAmountDecimal', description='The exact cached consumption. Decimals are supported in credit scenarios.', example='10.5'),
+          cachedAmount?: long(name='cachedAmount', description='The consumption of cached tokens.', example='10'),
+          cachedAmountDecimal?: double(name='cachedAmountDecimal', description='The exact consumption of cached tokens. Decimals are supported in credit scenarios.', example='10.5'),
           consumer?: string(name='consumer', description='The name of the consumer.', example='consumer-a'),
-          inputAmount?: long(name='inputAmount', description='The input token consumption.', example='120'),
-          inputAmountDecimal?: double(name='inputAmountDecimal', description='The exact input consumption. Decimals are supported in credit scenarios.', example='120.5'),
+          inputAmount?: long(name='inputAmount', description='The consumption of input tokens.', example='120'),
+          inputAmountDecimal?: double(name='inputAmountDecimal', description='The exact consumption of input tokens. Decimals are supported in credit scenarios.', example='120.5'),
           model?: string(name='model', description='The name of the model.', example='qwen-plus'),
-          modelCardId?: string(name='modelCardId', description='The ID of the model card that is actually executed.', example='msc-d00000000000000000000'),
+          modelCardId?: string(name='modelCardId', description='The ID of the executed model card.', example='msc-d00000000000000000000'),
           modelSourceId?: string(name='modelSourceId', description='The ID of the model source during execution. This field is empty for legacy records.', example='ms-d00000000000000000000'),
           modelSourceName?: string(name='modelSourceName', description='The snapshot of the model source name during execution.', example='Model Studio model source'),
-          outputAmount?: long(name='outputAmount', description='The output token consumption.', example='80'),
-          outputAmountDecimal?: double(name='outputAmountDecimal', description='The exact output consumption. Decimals are supported in credit scenarios.', example='80.5'),
+          outputAmount?: long(name='outputAmount', description='The consumption of output tokens.', example='80'),
+          outputAmountDecimal?: double(name='outputAmountDecimal', description='The exact consumption of output tokens. Decimals are supported in credit scenarios.', example='80.5'),
           requestId?: string(name='requestId', description='The request ID.', example='req-123456'),
-          serviceId?: string(name='serviceId', description='The ID of the service that is actually executed.', example='svc-d00000000000000000000'),
-          startTime?: string(name='startTime', description='The consumption or request time in the YYYY-MM-DD format.', example='2026-06-05'),
+          serviceId?: string(name='serviceId', description='The ID of the executed service.', example='svc-d00000000000000000000'),
+          startTime?: string(name='startTime', description='The consumption or request time in YYYY-MM-DD format.', example='2026-06-05'),
           usedAmount?: long(name='usedAmount', description='The total consumption.', example='210'),
           usedAmountDecimal?: double(name='usedAmountDecimal', description='The exact total consumption. Decimals are supported in credit scenarios.', example='210.5'),
         }
       ](name='items', description='The list of usage details.', example='[{"model":"qwen-plus","usedAmount":210}]'),
       pageNumber?: int32(name='pageNumber', description='The current page number.', example='1'),
-      pageSize?: int32(name='pageSize', description='The number of entries per page.', example='10'),
+      pageSize?: int32(name='pageSize', description='The current page size.', example='10'),
       totalSize?: int32(name='totalSize', description='The total number of entries.', example='100'),
-    }(name='details', description='The pagination of consumption details.', example='{"totalSize":100}'),
-    inputAmount?: long(name='inputAmount', description='The total input token consumption.', example='300'),
-    inputAmountDecimal?: double(name='inputAmountDecimal', description='The exact total input consumption. Decimals are supported in credit scenarios.', example='300.5'),
-    outputAmount?: long(name='outputAmount', description='The total output token consumption.', example='180'),
-    outputAmountDecimal?: double(name='outputAmountDecimal', description='The exact total output consumption. Decimals are supported in credit scenarios.', example='180.5'),
-    overLimit?: boolean(name='overLimit', description='Specifies whether the limit is exceeded.', example='false'),
+    }(name='details', description='The pagination of usage details.', example='{"totalSize":100}'),
+    inputAmount?: long(name='inputAmount', description='The total consumption of input tokens.', example='300'),
+    inputAmountDecimal?: double(name='inputAmountDecimal', description='The exact total consumption of input tokens. Decimals are supported in credit scenarios.', example='300.5'),
+    outputAmount?: long(name='outputAmount', description='The total consumption of output tokens.', example='180'),
+    outputAmountDecimal?: double(name='outputAmountDecimal', description='The exact total consumption of output tokens. Decimals are supported in credit scenarios.', example='180.5'),
+    overLimit?: boolean(name='overLimit', description='Indicates whether the limit is exceeded.', example='false'),
     periodCredit?: {
-      available?: string(name='available', description='The sum of the remaining base quota and the remaining top-up package quota for this rule, in credits. This field is not returned when the value cannot be confirmed. A missing field does not indicate 0.', example='11.6'),
+      available?: string(name='available', description='The sum of the remaining base quota and the remaining top-up package quota for this rule, in credits. This field is not returned when it cannot be confirmed. A missing value does not indicate 0.', example='11.6'),
       base?: {
         overage?: string(name='overage', description='The amount by which the base usage exceeds the base quota, in credits. The value is 0 if there is no overage.', example='0'),
         quota?: string(name='quota', description='The base quota configured for the period rule, in credits, excluding the top-up package quota.', example='50'),
@@ -7265,27 +7328,27 @@ model GetGatewayQuotaRuleSubjectUsageResponseBody = {
         used?: string(name='used', description='The actual credit usage covered by the base quota in the current period, including the overage of the base quota.', example='50'),
       }(name='base', description='The base quota and its usage for the current period, excluding the usage covered by the top-up package.'),
       canRecharge?: boolean(name='canRecharge', description='Indicates whether the current gateway and binding are eligible for a top-up.', example='true'),
-      package?: {
-        configuredQuota?: string(name='configuredQuota', description='The cumulative configured quota accepted for the top-up package, which may include top-ups that are not yet confirmed and delivered.', example='70'),
+      packageBalance?: {
+        configuredQuota?: string(name='configuredQuota', description='The cumulative configured quota of the top-up package that has been accepted, which may include top-ups that have not yet been confirmed and delivered.', example='70'),
         overage?: string(name='overage', description='The amount by which the top-up package usage exceeds the confirmed quota, in credits. The value is 0 if there is no overage.', example='0'),
-        quota?: string(name='quota', description='The confirmed and delivered quota of the top-up package, in credits. If a subsequent top-up is pending confirmation, the previously confirmed quota is displayed. This field may not be returned if the initial top-up or reset is not yet confirmed.', example='50'),
+        quota?: string(name='quota', description='The confirmed and delivered quota of the top-up package, in credits. When a renewal top-up is pending confirmation, the previously confirmed quota is still displayed. This field may not be returned if the initial top-up or reset has not been confirmed.', example='50'),
         remaining?: string(name='remaining', description='The remaining quota of the top-up package, in credits. The value is 0 if the quota is exhausted or exceeded.', example='11.6'),
-        startTime?: long(name='startTime', description='The start time of the top-up package. The value is a UNIX timestamp in seconds. It is recorded during the initial top-up, remains unchanged for subsequent top-ups, and is updated to the reset time when a reset and period switch occur.', example='1797314400'),
-        status?: string(name='status', description='The delivery status of the top-up package configuration. Valid values: Pending (to be delivered), Unknown (result to be verified), and Effective (confirmed and delivered).', example='Pending'),
+        startTime?: long(name='startTime', description='The start time of the top-up package. It is a UNIX timestamp in seconds. It is recorded during the initial top-up, remains unchanged during renewal top-ups, and is updated to the reset time when the period is reset and switched.', example='1797314400'),
+        status?: string(name='status', description='The delivery status of the top-up package configuration. Pending indicates to be delivered, Unknown indicates the result is to be verified, and Effective indicates confirmed and delivered.', example='Pending'),
         used?: string(name='used', description='The actual credit usage covered by the top-up package in the current period, including the amount that exceeds the top-up package quota.', example='38.4'),
-      }(name='package', description='The configuration and usage of the top-up package for the current period. This field is not returned if there is no active package.'),
-      pendingRecharge?: boolean(name='pendingRecharge', description='Indicates whether the current top-up package has an accepted top-up operation that is not yet confirmed and delivered.', example='false'),
+      }(name='packageBalance', description='The configuration and usage of the top-up package for the current period. This field is not returned when there is no active package.'),
+      pendingRecharge?: boolean(name='pendingRecharge', description='Indicates whether the current top-up package has an accepted but unconfirmed top-up operation.', example='false'),
       periodType?: string(name='periodType', description='The period type. Valid values: day, week, and month.', example='day'),
-      rechargeContext?: string(name='rechargeContext', description='The validation value that identifies the current binding and metering period. Pass this value as-is in the top-up request to lock the top-up target.', example='opaque-window-context'),
+      rechargeContext?: string(name='rechargeContext', description='The verification value that identifies the current binding and metering period. Pass this value as is in the top-up request to lock the top-up target.', example='opaque-window-context'),
       timezone?: string(name='timezone', description='The time zone used by the rule.', example='UTC+8'),
-      totalUsed?: string(name='totalUsed', description='The total amount of credits actually consumed in the current period, including the usage and overage covered by the base quota and the top-up package.', example='88.4'),
+      totalUsed?: string(name='totalUsed', description='The total amount of credits actually consumed in the current period, including the usage covered by the base quota and the top-up package, as well as the overage.', example='88.4'),
       usageStatus?: string(name='usageStatus', description='The usage status. If the usage data is abnormal, such as a format error, Invalid is returned. In this case, available is not returned, and canRecharge is false. This field is not returned when the usage is normal.', example='Invalid'),
-      windowAlignment?: string(name='windowAlignment', description='The period alignment method. Valid values: calendar for natural periods and epoch for custom periods.', example='calendar'),
-      windowEnd?: long(name='windowEnd', description='The end time of the metering period. The value is a UNIX timestamp in seconds. The top-up package expires at this time.', example='1797350400'),
-      windowStart?: long(name='windowStart', description='The start time of the metering period. The value is a UNIX timestamp in seconds.', example='1797264000'),
+      windowAlignment?: string(name='windowAlignment', description='The window alignment method. Valid values: calendar (natural period), epoch (custom period).', example='calendar'),
+      windowEnd?: long(name='windowEnd', description='The end time of the metering period. It is a UNIX timestamp in seconds. The top-up package expires at this time.', example='1797350400'),
+      windowStart?: long(name='windowStart', description='The start time of the metering period. It is a UNIX timestamp in seconds.', example='1797264000'),
     }(name='periodCredit', description='The current bound period credit usage and one-time top-up conditions. This field is not returned for token rules.'),
-    quotaDimension?: string(name='quotaDimension', description='The quota dimension. Valid values: token and credit.', example='token'),
-    subjectType?: string(name='subjectType', description='The subject type. Valid values: consumer and consumer_group.', example='consumer_group'),
+    quotaDimension?: string(name='quotaDimension', description='The quota dimension. Valid values: token, credit.', example='token'),
+    subjectType?: string(name='subjectType', description='The subject type. Valid values: consumer, consumer_group.', example='consumer_group'),
     totalQuota?: long(name='totalQuota', description='The total quota of the subject.', example='1000'),
     usedAmount?: long(name='usedAmount', description='The total used quota of the subject.', example='500'),
     usedAmountDecimal?: double(name='usedAmountDecimal', description='The exact total used quota of the subject. Decimals are supported in credit scenarios.', example='500.5'),
@@ -7301,7 +7364,7 @@ model GetGatewayQuotaRuleSubjectUsageResponse = {
 }
 
 /**
-  * @description This operation retrieves the usage details of a specific consumption subject under a quota rule. Note that this operation takes effect only for AI gateways of a version later than 2.1.19. Prerequisites: Before calling this operation, make sure that Simple Log Service (SLS) log delivery is enabled for the target gateway by calling UpdateGatewayFeature(name=log-config, value={"enable":true}). Otherwise, the CloudProductInactive.LogDeliveryNotEnabled error is returned.
+  * @description This operation retrieves the usage details of a specific consumption subject under a quota rule. Note that this operation takes effect only for AI gateways of a version later than 2.1.19. Prerequisites: Before you call this operation, make sure that Simple Log Service (SLS) log delivery is enabled for the target gateway by calling UpdateGatewayFeature(name=log-config, value={"enable":true}). Otherwise, the CloudProductInactive.LogDeliveryNotEnabled error is returned.
   * @param request  the request parameters of GetGatewayQuotaRuleSubjectUsage  GetGatewayQuotaRuleSubjectUsageRequest
   * @return GetGatewayQuotaRuleSubjectUsageResponse
  */
@@ -8985,54 +9048,73 @@ function invokeAIAgentWithResponseIterable(request: InvokeAIAgentRequest): itera
 }
 
 model ListAiModelCardsRequest {
-  gatewayId: string(name='gatewayId', description='The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
+  gatewayId: string(name='gatewayId', description='The ID of the AI target instance. The specified instance must exist, belong to the current account, and be an AI target instance.
 
 This parameter is required.', example='gw-8c13d2b4f8a1', position='Query'),
   keyword?: string(name='keyword', description='The keyword for fuzzy matching the model provider identifier or model name. If left empty, all model cards under the current gateway are queried.', example='qwen', position='Query'),
-  pageNumber?: int32(name='pageNumber', description='The page number. Default value: 1. The value must be greater than or equal to 1.', example='1', position='Query'),
+  pageNumber?: int32(name='pageNumber', description='The page number. Default value: 1. Valid values: greater than or equal to 1.', example='1', position='Query'),
   pageSize?: int32(name='pageSize', description='The number of entries per page. Default value: 10. Valid values: 1 to 500.', example='10', position='Query'),
 }
 
 model ListAiModelCardsResponseBody = {
-  code?: string(name='code', description='The response status code. If the request is successful, Ok is returned.', example='Ok'),
+  code?: string(name='code', description='The response status code. The value Ok is returned if the request is successful.', example='Ok'),
   data?: {
     items?: [ 
       {
         availablePaths?: [ 
           {
-            path?: string(name='path', description='The model call path, which cannot exceed 2,048 characters in length.', example='/v1/chat/completions'),
-            type?: string(name='type', description='The protocol type corresponding to the path, which cannot exceed 64 characters in length.', example='OpenAICompatible'),
+            path?: string(name='path', description='The model call path, up to 2,048 characters in length.', example='/v1/chat/completions'),
+            type?: string(name='type', description='The protocol type for the path, up to 64 characters in length.', example='OpenAICompatible'),
           }
         ](name='availablePaths', description='The list of call paths supported by the model. Each item includes both a path and a type.'),
         credit?: {
-          cacheCost?: float(name='cacheCost', description='The cache hit token cost, in credits per million tokens.', example='0.5'),
-          inputCost?: float(name='inputCost', description='The input token cost, in credits per million tokens.', example='1.5'),
-          outputCost?: float(name='outputCost', description='The output token cost, in credits per million tokens.', example='3'),
-          type?: string(name='type', description='The billing type. Currently, only fixed is supported.', example='fixed'),
-        }(name='credit', description='The credit billing information of the model. The unit is credits per million tokens.'),
+          cacheCost?: float(name='cacheCost', description='The cache hit token cost. The unit is credits per million tokens.', example='0.5'),
+          inputCost?: float(name='inputCost', description='The input token cost. The unit is credits per million tokens.', example='1.5'),
+          outputCost?: float(name='outputCost', description='The output token cost. The unit is credits per million tokens.', example='3'),
+          type?: string(name='type', description='The billing type. Only the value fixed is supported.', example='fixed'),
+        }(name='credit', description='The credit billing information of the model. The billing unit is credits per million tokens.'),
         features?: map[string]any(name='features', description='The model capability switches. The key is the name of a model capability supported by the API gateway, and the value is a Boolean value.', example='{"functionCalling":true,"toolChoice":true}'),
         gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the model card belongs.', example='gw-8c13d2b4f8a1'),
+        mediaPricing?: {
+          divisors?: map[string]long(name='divisors', description='Divides the extracted usage by the corresponding divisor to obtain the billable quantity used to calculate credits. Default value: 1.'),
+          kind?: string(name='kind', description='The model type corresponding to the template. Valid values: image, video, audio, and text.', example='image'),
+          labels?: map[string]string(name='labels', description='The display names of the metrics.'),
+          metrics?: map[string]string(name='metrics', description='The metering metrics. The key is the metric name used when configuring usageWeights, and the value is the usage field path or extraction method.', example='{"output_images":"image_count"}'),
+          mode?: string(name='mode', description='The invocation mode. sync indicates synchronous invocation, async indicates asynchronous invocation, and both indicates that the template supports both modes. The actual available modes depend on the published endpoints.', example='sync'),
+          note?: string(name='note', description='The template description.', example='Billed based on the number of generated images'),
+          sources?: map[string]string(name='sources', description='The source descriptions of the usage or tiers.', example='{"output_images":"usage.image_count"}'),
+          tiers?: [ string ](name='tiers', description='The pricing tiers. If tiers exist, metric name:tier is used as the unit price key, and the original case is retained. If no tiers exist, only the metric name is used.'),
+          units?: map[string]string(name='units', description='The pricing units of the metrics.'),
+        }(name='mediaPricing', description='The read-only pricing template. This parameter is omitted if no matching metering template is found.'),
         meta?: {
-          maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
-          maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model. The value must be greater than or equal to 0.', example='8192'),
-          maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
-          supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. It can contain up to 16 items, and each item cannot be empty.'),
-          supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. It can contain up to 16 items, and each item cannot be empty.'),
-        }(name='meta', description='The token limits and input and output modality information of the model.'),
-        modelCardId?: string(name='modelCardId', description='The model card ID. It is generated by the system and starts with mc-.', example='mc-8c13d2b4f8a1'),
+          maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model. The value is greater than or equal to 0.', example='131072'),
+          maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model. The value is greater than or equal to 0.', example='8192'),
+          maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model. The value is greater than or equal to 0.', example='131072'),
+          mediaMetering?: {
+            labels?: map[string]string(name='labels', description='The display name of each metering metric. The key is consistent with the metric name in dimensions.', example='{"pages":"页数"}'),
+            program?: map[string]any(name='program', description='The JSON object that retains the original field names and nested structure of the rules. The strategy field specifies the reservation method. The dimensions field defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed reservation, fixed_micros is used. The unit is one millionth of a credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+            tiers?: [ string ](name='tiers', description='The custom pricing tiers. This parameter is omitted if no tiers are configured.'),
+            units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key is consistent with the metric name in dimensions.', example='{"pages":"页"}'),
+          }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. You must configure both mediaTemplate and usageWeights.'),
+          mediaTemplate?: string(name='mediaTemplate', description='The standard model name of the same provider reused for out-of-catalog models. Use this parameter together with usageWeights. Omit this parameter for standard models.', example='wan2.7-image-pro'),
+          supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. The list can contain up to 16 items, and each item cannot be empty.'),
+          supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. The list can contain up to 16 items, and each item cannot be empty.'),
+          usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or metric name:tier, and the value is an integer from 0 to 1,000,000,000,000. The unit is one millionth of a credit.', example='{"output_images":500000}'),
+        }(name='meta', description='The token limits and the input and output modality information of the model.'),
+        modelCardId?: string(name='modelCardId', description='The model card ID generated by the system. The ID starts with mc-.', example='mc-8c13d2b4f8a1'),
         modelName?: string(name='modelName', description='The model name.', example='qwen-plus'),
-        modelProvider?: string(name='modelProvider', description='The model provider identifier.', example='qwen'),
-        source?: string(name='source', description='The source of the model card. For instance-level model cards, the value is user.', example='user'),
+        modelProvider?: string(name='modelProvider', description='The identifier of the model provider.', example='qwen'),
+        source?: string(name='source', description='The source of the model card. The value user is returned for instance-level model cards.', example='user'),
         sourceURL?: string(name='sourceURL', description='The link to the model metadata.', example='http://https://dashscope-intl.aliyuncs.com'),
-        updateTime?: string(name='updateTime', description='The last update time of the model card, in the yyyy-MM-dd HH:mm:ss format.', example='2026-07-14 18:30:00'),
+        updateTime?: string(name='updateTime', description='The most recent update time of the model card, in the yyyy-MM-dd HH:mm:ss format.', example='2026-07-14 18:30:00'),
       }
     ](name='items', description='The list of model cards.'),
     pageNumber?: int32(name='pageNumber', description='The current page number.', example='1'),
     pageSize?: int32(name='pageSize', description='The number of entries per page.', example='10'),
     totalSize?: int32(name='totalSize', description='The total number of model cards that match the query conditions.', example='2'),
   }(name='data', description='The response data.'),
-  message?: string(name='message', description='The response message. If the request is successful, success is returned.', example='success'),
-  requestId?: string(name='requestId', description='The request ID. It is generated by the system and used to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  message?: string(name='message', description='The response message. The value success is returned if the request is successful.', example='success'),
+  requestId?: string(name='requestId', description='The request ID generated by the system to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
 model ListAiModelCardsResponse = {
@@ -9042,6 +9124,7 @@ model ListAiModelCardsResponse = {
 }
 
 /**
+  * @description For each card in the list, mediaPricing provides metrics and optional tiers, while meta.usageWeights returns the configured itemized unit prices.
   * @param request  the request parameters of ListAiModelCards  ListAiModelCardsRequest
   * @return ListAiModelCardsResponse
  */
@@ -9154,55 +9237,63 @@ This parameter is required.', example='gw-d00000000000000000000', position='Quer
 
 This parameter is required.', example='20', minimum=1, maximum=100, position='Query'),
   modelSourceId?: string(name='modelSourceId', description='The ID of the model source. Use the modelSourceId returned by CreateAiModelSource.', example='ms-d00000000000000000000', position='Query'),
-  nextToken?: string(name='nextToken', description='The pagination token returned from the previous page. Omit this parameter for the first page. The value is empty or omitted for the last page.', example='eyJvZmZzZXQiOjIwfQ==', position='Query'),
+  nextToken?: string(name='nextToken', description='The query position returned from the previous page. Omit this parameter for the first page. For the last page, this parameter is empty or omitted.', example='eyJvZmZzZXQiOjIwfQ==', position='Query'),
 }
 
 model ListAiModelSourceModelsResponseBody = {
-  code?: string(name='code', description='The response status code. The value is Ok for a successful request, or a specific business error code for a failed request.', example='Ok'),
+  code?: string(name='code', description='The response status code. A value of Ok indicates success, and a specific business error code indicates failure.', example='Ok'),
   data?: {
     items?: [ 
       {
         availablePaths?: [ 
           {
-            convertTo?: string(name='convertTo', description='The conversion path. Set this value to /v1/chat/completions only when converting new Messages.', example='/v1/chat/completions'),
+            convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
             path?: string(name='path', description='The call path of the model.', example='/v1/chat/completions'),
             type?: string(name='type', description='The protocol type used by the call path.', example='OpenAI/v1'),
           }
         ](name='availablePaths', description='The protocols and call paths supported by the model.'),
-        callName?: string(name='callName', description='The full name used to call the model, in the format of Valid call name prefix of the model source/Model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
+        callName?: string(name='callName', description='The full name used when calling this model, in the format of Valid call name prefix of the model source/Model name. When the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
         credit?: {
           cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. The value must be a non-negative number. A value of 0 indicates that cached input is free of charge.', example='0.1'),
           inputCost?: float(name='inputCost', description='The number of credits per million input tokens. The value must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
           outputCost?: float(name='outputCost', description='The number of credits per million output tokens. The value must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
           type?: string(name='type', description='The pricing method. Currently, only fixed (fixed credit pricing) is supported.', example='fixed'),
         }(name='credit', description='The credit pricing configuration of the model.'),
-        endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint schema version. A default value or 1 indicates that the original rules are used. A value of 2 indicates that the confirmed call method is used.', example='2'),
+        endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A default value or 1 follows the original rules, and 2 uses the confirmed call method.', example='2'),
         features?: map[string]any(name='features', description='The set of capabilities declared by the model. The key is the capability name, and the value indicates whether the capability is supported.', example='{"nativeStreaming":true}'),
         gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the resource belongs.', example='gw-d00000000000000000000'),
         meta?: {
           maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='32768'),
           maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
           maxTokens?: long(name='maxTokens', description='The maximum number of context tokens supported by the model.', example='40960'),
+          mediaMetering?: {
+            labels?: map[string]string(name='labels', description='The display name of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页数"}'),
+            program?: map[string]any(name='program', description='Submit a JSON object and retain the original field names and nested structure of the rule. strategy specifies the pre-occupation method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. Fixed pre-occupation uses fixed_micros, in microcredits.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+            tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this parameter if no tiers are defined.'),
+            units?: map[string]string(name='units', description='The pricing unit of each metering metric. The key must be consistent with the metric name in dimensions.', example='{"pages":"页"}'),
+          }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+          mediaTemplate?: string(name='mediaTemplate', description='The standard model name of the same provider reused by out-of-catalog models. Use this parameter together with usageWeights. Omit this parameter for standard models.', example='wan2.7-image-pro'),
           supportedInputModalities?: [ string ](name='supportedInputModalities', description='The input modalities supported by the model.'),
           supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The output modalities supported by the model.'),
+          usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or Metric name:Tier, and the value is an integer from 0 to 1000000000000, in microcredits.', example='{"output_images":500000}'),
         }(name='meta', description='The token limits and input and output modality information of the model.'),
-        modelCardId?: string(name='modelCardId', description='The model identifier. Common models use the source model card ID, and logical model entries use the vm- identifier.', example='msc-d00000000000000000000'),
+        modelCardId?: string(name='modelCardId', description='The model identifier. For standard models, the source model card ID is used. For logical model entries, the vm- prefix is used.', example='msc-d00000000000000000000'),
         modelName?: string(name='modelName', description='The actual model name used by the upstream service.', example='qwen-plus'),
         modelProvider?: string(name='modelProvider', description='The stable identifier of the provider to which the model belongs.', example='qwen'),
         modelSourceId?: string(name='modelSourceId', description='The ID of the model source. Use the modelSourceId returned by CreateAiModelSource.', example='ms-d00000000000000000000'),
         modelSourceName?: string(name='modelSourceName', description='The display name of the model source.', example='Model Studio model source'),
-        modelSourceVersion?: long(name='modelSourceVersion', description='The current version of the model source to which the model belongs.', example='1'),
-        pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. A value of Pending indicates that the current version is not synchronized. A value of Ready indicates that the current version is synchronized.', example='Ready'),
+        modelSourceVersion?: long(name='modelSourceVersion', description='The current version of the associated model source.', example='1'),
+        pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. Pending indicates that the current version is not yet synchronized, and Ready indicates that it is synchronized.', example='Ready'),
         serviceId?: string(name='serviceId', description='The ID of the actual AI service bound to the model source.', example='svc-d00000000000000000000'),
-        source?: string(name='source', description='The source of the model asset. A value of user indicates a user model, and a value of builtin indicates a system built-in model.', example='user'),
+        source?: string(name='source', description='The source of the model asset. user indicates a user model, and builtin indicates a system built-in model.', example='user'),
         updateTime?: string(name='updateTime', description='The time of the last business update, in RFC 3339 format and UTC time zone.', example='2026-11-12T00:00:00Z'),
         version?: long(name='version', description='The current version of the object, which is used for conditional validation during updates or deletions.', example='1'),
       }
     ](name='items', description='The list of models in the source returned on the current page.'),
     maxResults?: int32(name='maxResults', description='The maximum number of records returned per page.', example='20'),
-    nextToken?: string(name='nextToken', description='The pagination token returned from the previous page. Do not specify this parameter when you query the first page.', example='eyJvZmZzZXQiOjIwfQ=='),
+    nextToken?: string(name='nextToken', description='The pagination token returned from the previous page. Do not specify this parameter when querying the first page.', example='eyJvZmZzZXQiOjIwfQ=='),
     totalCount?: long(name='totalCount', description='The total number of records that match the current query conditions.', example='4'),
-  }(name='data', description='The business result returned by the operation on models in the source.'),
+  }(name='data', description='The business result returned for operations on models in a source.'),
   message?: string(name='message', description='The response message that describes the request processing result.', example='success'),
   requestId?: string(name='requestId', description='The request ID generated by the system to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
@@ -9214,6 +9305,7 @@ model ListAiModelSourceModelsResponse = {
 }
 
 /**
+  * @description Reads the configured itemized unit prices from the meta.usageWeights of each model card in the source. When pricingStatus is Pending, the prices are not yet synchronized. Use the version of the card when updating.
   * @param request  the request parameters of ListAiModelSourceModels  ListAiModelSourceModelsRequest
   * @return ListAiModelSourceModelsResponse
  */
@@ -11398,35 +11490,46 @@ async function listModelApis(request: ListModelApisRequest): ListModelApisRespon
 }
 
 model ListModelCardsRequest {
-  gatewayId?: string(name='gatewayId', description='The ID of the target gateway. Specifies the gateway for which to query model cards.', example='gw-example01', position='Query'),
-  provider?: string(name='provider', description='The model provider identifier used to filter model cards by provider.', example='qwen', position='Query'),
+  gatewayId?: string(name='gatewayId', description='The target gateway ID. Specifies the gateway for which to query model cards.', example='gw-example01', position='Query'),
+  provider?: string(name='provider', description='The model provider identifier, used to filter model cards by model provider.', example='qwen', position='Query'),
 }
 
 model ListModelCardsResponseBody = {
-  code?: string(name='code', description='The response status code. Returns OK when the request is successful.', example='Ok'),
+  code?: string(name='code', description='The response status code. Returns Ok when the request is successful.', example='Ok'),
   data?: [ 
     {
       availablePaths?: [ 
         {
-          convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
+          convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only during the conversion of new Messages.', example='/v1/chat/completions'),
           path?: string(name='path', description='The request path of the API.', example='/v1/chat/completions'),
-          type?: string(name='type', description='The type identifier of the available path record. The set of valid values is not declared in the API definition.', example='OpenAICompatible'),
+          type?: string(name='type', description='The type identifier of this availablePaths record. The set of valid values is not declared in the API definition.', example='OpenAICompatible'),
         }
-      ](name='availablePaths', description='The list of available paths for the model card. Each element consists of the path and type members. The API definition does not specify the criteria for determining availability.'),
-      endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A default value or 1 follows the original rules, and 2 uses the confirmed invocation method.', example='2'),
+      ](name='availablePaths', description='The list of availablePaths for the model card. Each element consists of the path and type members. The API definition does not specify the criteria for availability.'),
+      endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. A value of default or 1 follows the original rules, and 2 uses the confirmed invocation method.', example='2'),
       features?: map[string]any(name='features', description='The feature configuration of the model card. This is a key-value pair mapping structure. The set of keys is not declared in the API definition.', example='{"functionCall":true}'),
+      mediaPricing?: {
+        divisors?: map[string]long(name='divisors', description='Divides the extracted usage by the corresponding divisor to obtain the billable quantity used to calculate credits. The default value is 1.'),
+        kind?: string(name='kind', description='The model type corresponding to the template. Valid values: image, video, audio, and text.', example='image'),
+        labels?: map[string]string(name='labels', description='The display names of the metrics.'),
+        metrics?: map[string]string(name='metrics', description='The key is the metric name used when configuring usageWeights, and the value is the usage field path or extraction method.', example='{"output_images":"image_count"}'),
+        mode?: string(name='mode', description='Valid values: sync for synchronous, async for asynchronous, and both for both modes. The actual available modes depend on the published endpoints.', example='sync'),
+        note?: string(name='note', description='The template description.', example='Billed by the number of generated images'),
+        sources?: map[string]string(name='sources', description='The source description of the usage or tiers.', example='{"output_images":"usage.image_count"}'),
+        tiers?: [ string ](name='tiers', description='When tiers exist, metric name:tier is used as the unit price key, preserving the original case. When no tiers exist, only the metric name is used.'),
+        units?: map[string]string(name='units', description='The pricing units of the metrics.'),
+      }(name='mediaPricing', description='The read-only pricing template. Omitted when no matching metering template is found.'),
       meta?: {
-        description?: string(name='description', description='The description text of the model card.', example='Sample description text for the model card'),
-      }(name='meta', description='The metadata container of the model card. The API definition in this document declares only the description member.'),
+        description?: string(name='description', description='The description text of the model card.', example='Sample description text for this model card'),
+      }(name='meta', description='The metadata container of the model card. The API definition in this document only declares the description member.'),
       modelName?: string(name='modelName', description='The model name, such as qwen-plus.', example='qwen-plus'),
-      pricing?: map[string]any(name='pricing', description='The pricing information of the model card. This is a key-value pair mapping structure. The set of keys and the billing criteria are not declared in the API definition.', example='{"input":0.004,"output":0.012}', deprecated='true'),
-      pricingPerMillionTokens?: map[string]DataPricingPerMillionTokensValue(name='pricingPerMillionTokens', description='The default credits unit price per million tokens, grouped by CNY and USD. The unit price for a new model card is previewed in this currency only when modelCardDualCurrencyPricingEnabled returned by GetGateway is true and modelCardDefaultCurrency is present. Unquoted items are omitted, and 0 indicates free of charge.'),
+      pricing?: map[string]any(name='pricing', description='The pricing information of the model card. This is a key-value pair mapping structure. The set of keys and billing criteria are not declared in the API definition.', example='{"input":0.004,"output":0.012}', deprecated='true'),
+      pricingPerMillionTokens?: map[string]DataPricingPerMillionTokensValue(name='pricingPerMillionTokens', description='The default credits unit price per million tokens, grouped by CNY and USD. The unit price for a new model card is previewed in this currency only when modelCardDualCurrencyPricingEnabled returned by GetGateway is true and modelCardDefaultCurrency is present. Unquoted items are omitted, and 0 indicates free.'),
       provider?: string(name='provider', description='The model provider identifier corresponding to the model card.', example='qwen'),
-      snapshots?: [  map[string]any ](name='snapshots', description='The list of snapshots for the model card. Array items are mapping structures with undeclared members. The API definition does not specify the snapshot content and generation rules.'),
+      snapshots?: [  map[string]any ](name='snapshots', description='The list of snapshots for the model card. The array items are mapping structures with undeclared members. The API definition does not specify the snapshot content and generation rules.'),
       source?: string(name='source', description='The source identifier of the model card. The set of valid values is not declared in the API definition.', example='user'),
     }
   ](name='data', description='The response data, which contains the list of model cards.'),
-  message?: string(name='message', description='The response message that describes the request processing result.', example='success'),
+  message?: string(name='message', description='The response message, used to describe the request processing result.', example='success'),
   requestId?: string(name='requestId', description='The request ID used to track the call.', example='393E2630-DBE7-5221-AB35-9E740675491A'),
 }
 
@@ -11437,7 +11540,7 @@ model ListModelCardsResponse = {
 }
 
 /**
-  * @description Queries a list of model cards and returns the model name, provider identifier, source identifier, feature configuration, pricing information, available paths, and snapshots for each model card. Supports filtering by model provider and gateway.
+  * @description Queries a list of model cards and returns the model name, provider identifier, source identifier, feature configuration, pricing information, available paths, and snapshots for each card. Supports filtering by model provider and gateway.
   * @param request  the request parameters of ListModelCards  ListModelCardsRequest
   * @return ListModelCardsResponse
  */
@@ -13593,28 +13696,36 @@ async function untagResources(request: UntagResourcesRequest): UntagResourcesRes
 }
 
 model UpdateAiModelCardRequest {
-  modelCardId: string(name='modelCardId', description='The ID of the model card to update. This ID is returned by the model creation card operation, and the format starts with mc-.
+  modelCardId: string(name='modelCardId', description='The ID of the model card to update. This ID is returned by the model creation operation, and the format starts with mc-.
 
 This parameter is required.', example='mc-8c13d2b4f8a1', position='Path'),
   availablePaths?: [ 
     {
-      path?: string(name='path', description='The model invocation path, which is up to 2,048 characters in length.', example='/v1/chat/completions'),
-      type?: string(name='type', description='The protocol type corresponding to the path, which is up to 64 characters in length.', example='OpenAICompatible'),
+      path?: string(name='path', description='The model invocation path, up to 2,048 characters in length.', example='/v1/chat/completions'),
+      type?: string(name='type', description='The protocol type corresponding to the path, up to 64 characters in length.', example='OpenAICompatible'),
     }
-  ](name='availablePaths', description='The list of invocation paths supported by the model. Each item must contain both path and type. During an update, the entire list is overwritten.', position='Body'),
+  ](name='availablePaths', description='The list of invocation paths supported by the model. Each item must include both path and type. The entire list is overwritten during an update.', position='Body'),
   credit?: {
-    cacheCost?: float(name='cacheCost', description='The cache hit token fee, in Credits per million tokens. The value must be greater than or equal to 0. If not specified, the default value is 0.', example='0.5'),
-    inputCost?: float(name='inputCost', description='The input token fee, in Credits per million tokens. The value must be greater than or equal to 0. If not specified, the default value is 0.', example='1.5'),
-    outputCost?: float(name='outputCost', description='The output token fee, in Credits per million tokens. The value must be greater than or equal to 0. If not specified, the default value is 0.', example='3'),
+    cacheCost?: float(name='cacheCost', description='The cache hit token fee, in credits per million tokens. The value must be greater than or equal to 0. If not specified, the default value is 0.', example='0.5'),
+    inputCost?: float(name='inputCost', description='The input token fee, in credits per million tokens. The value must be greater than or equal to 0. If not specified, the default value is 0.', example='1.5'),
+    outputCost?: float(name='outputCost', description='The output token fee, in credits per million tokens. The value must be greater than or equal to 0. If not specified, the default value is 0.', example='3'),
     type?: string(name='type', description='The billing type. Currently, only fixed is supported. If not specified, the default value is fixed.', example='fixed'),
-  }(name='credit', description='The credit billing information of the model. Currently, only the fixed type is supported, and the fee unit is Credits per million tokens. If not specified, all fees default to 0.', position='Body'),
-  features?: map[string]any(name='features', description='The model capability switches. The keys must be model capability names supported by the API gateway, and the values are Boolean values.', example='{"functionCalling":true,"toolChoice":true,"promptCaching":false}', position='Body'),
+  }(name='credit', description='The credit billing information of the model. Currently, only the fixed type is supported, and the billing unit is credits per million tokens. If not specified, all fees default to 0.', position='Body'),
+  features?: map[string]any(name='features', description='The model capability switches. The keys must be the names of model capabilities supported by the API gateway, and the values are Boolean.', example='{"functionCalling":true,"toolChoice":true,"promptCaching":false}', position='Body'),
   meta?: {
     maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
     maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model. The value must be greater than or equal to 0.', example='8192'),
     maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
+    mediaMetering?: {
+      labels?: map[string]string(name='labels', description='The display name of each metering metric. The keys must match the metric names in dimensions.', example='{"pages":"页数"}'),
+      program?: map[string]any(name='program', description='The JSON object submitted to retain the original field names and nested structure of the rules. strategy specifies the reservation method, and dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed reservation, use fixed_micros, in millionths of a credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+      tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this field if no tiers are used.'),
+      units?: map[string]string(name='units', description='The billing unit of each metering metric. The keys must match the metric names in dimensions.', example='{"pages":"页"}'),
+    }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+    mediaTemplate?: string(name='mediaTemplate', description='The standard model name from the same provider reused for out-of-catalog models. Use it together with usageWeights. Omit this field for standard models.', example='wan2.7-image-pro'),
     supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. It can contain up to 16 items, and each item cannot be empty.'),
     supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. It can contain up to 16 items, and each item cannot be empty.'),
+    usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or metric name:tier, and the value is an integer from 0 to 1000000000000, in millionths of a credit.', example='{"output_images":500000}'),
   }(name='meta', description='The token limits and input and output modality information of the model.', position='Body'),
   modelName: string(name='modelName', description='The model name. It must be unique within the same AI gateway instance and model provider, and be up to 256 characters in length.
 
@@ -13625,37 +13736,45 @@ This parameter is required.', example='qwen', position='Body'),
 }
 
 model UpdateAiModelCardResponseBody = {
-  code?: string(name='code', description='The response status code. Ok is returned if the request is successful.', example='Ok'),
+  code?: string(name='code', description='The response status code. Ok is returned if the request succeeds.', example='Ok'),
   data?: {
     availablePaths?: [ 
       {
-        path?: string(name='path', description='The model invocation path, which is up to 2,048 characters in length.', example='/v1/chat/completions'),
-        type?: string(name='type', description='The protocol type corresponding to the path, which is up to 64 characters in length.', example='OpenAICompatible'),
+        path?: string(name='path', description='The model invocation path, up to 2,048 characters in length.', example='/v1/chat/completions'),
+        type?: string(name='type', description='The protocol type corresponding to the path, up to 64 characters in length.', example='OpenAICompatible'),
       }
-    ](name='availablePaths', description='The list of invocation paths supported by the model. Each item contains both path and type.'),
+    ](name='availablePaths', description='The list of invocation paths supported by the model. Each item includes both path and type.'),
     credit?: {
-      cacheCost?: float(name='cacheCost', description='The cache hit token fee, in Credits per million tokens.', example='0.5'),
-      inputCost?: float(name='inputCost', description='The input token fee, in Credits per million tokens.', example='1.5'),
-      outputCost?: float(name='outputCost', description='The output token fee, in Credits per million tokens.', example='3'),
+      cacheCost?: float(name='cacheCost', description='The cache hit token cost, in Credits per million tokens.', example='0.5'),
+      inputCost?: float(name='inputCost', description='The input token cost, in Credits per million tokens.', example='1.5'),
+      outputCost?: float(name='outputCost', description='The output token cost, in Credits per million tokens.', example='3'),
       type?: string(name='type', description='The billing type. Currently, only fixed is supported.', example='fixed'),
-    }(name='credit', description='The credit billing information of the model. The fee unit is Credits per million tokens.'),
-    features?: map[string]any(name='features', description='The model capability switches. The keys are model capability names supported by the API gateway, and the values are Boolean values.', example='{"functionCalling":true,"toolChoice":true}'),
+    }(name='credit', description='The credit billing information for the model. The unit is Credits per million tokens.'),
+    features?: map[string]any(name='features', description='The model capability switches. The key is the name of a model capability supported by the API gateway, and the value is a Boolean value.', example='{"functionCalling":true,"toolChoice":true}'),
     gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the model card belongs.', example='gw-8c13d2b4f8a1'),
     meta?: {
       maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
       maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model. The value must be greater than or equal to 0.', example='8192'),
       maxTokens?: long(name='maxTokens', description='The maximum total number of context tokens supported by the model. The value must be greater than or equal to 0.', example='131072'),
+      mediaMetering?: {
+        labels?: map[string]string(name='labels', description='The display name of each metering metric. The keys must match the metric names in dimensions.', example='{"pages":"页数"}'),
+        program?: map[string]any(name='program', description='The JSON object submitted to retain the original field names and nested structure of the rules. strategy specifies the reservation method, and dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed reservation, use fixed_micros, in millionths of a credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+        tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this field if no tiers are used.'),
+        units?: map[string]string(name='units', description='The billing unit of each metering metric. The keys must match the metric names in dimensions.', example='{"pages":"页"}'),
+      }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+      mediaTemplate?: string(name='mediaTemplate', description='The standard model name from the same provider reused for out-of-catalog models. Use it together with usageWeights. Omit this field for standard models.', example='wan2.7-image-pro'),
       supportedInputModalities?: [ string ](name='supportedInputModalities', description='The list of input modalities supported by the model. It can contain up to 16 items, and each item cannot be empty.'),
       supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The list of output modalities supported by the model. It can contain up to 16 items, and each item cannot be empty.'),
+      usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or metric name:tier, and the value is an integer from 0 to 1000000000000, in millionths of a credit.', example='{"output_images":500000}'),
     }(name='meta', description='The token limits and input and output modality information of the model.'),
-    modelCardId?: string(name='modelCardId', description='The model card ID. It is generated by the system and starts with mc-.', example='mc-8c13d2b4f8a1'),
+    modelCardId?: string(name='modelCardId', description='The model card ID. The ID is generated by the system and starts with mc-.', example='mc-8c13d2b4f8a1'),
     modelName?: string(name='modelName', description='The model name.', example='qwen-plus'),
-    modelProvider?: string(name='modelProvider', description='The model provider identifier.', example='qwen'),
-    source?: string(name='source', description='The source of the model card. Currently, user is returned for instance-level model cards.', example='user'),
+    modelProvider?: string(name='modelProvider', description='The identifier of the model provider.', example='qwen'),
+    source?: string(name='source', description='The source of the model card. The value user is returned for instance-level model cards.', example='user'),
     updateTime?: string(name='updateTime', description='The last update time of the model card, in the yyyy-MM-dd HH:mm:ss format.', example='2026-07-14 18:30:00'),
   }(name='data', description='The response data.'),
-  message?: string(name='message', description='The response message. success is returned if the request is successful.', example='success'),
-  requestId?: string(name='requestId', description='The request ID. It is generated by the system and used to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  message?: string(name='message', description='The response message. success is returned if the request succeeds.', example='success'),
+  requestId?: string(name='requestId', description='The request ID. The ID is generated by the system to locate the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
 model UpdateAiModelCardResponse = {
@@ -13665,6 +13784,7 @@ model UpdateAiModelCardResponse = {
 }
 
 /**
+  * @description This operation completely replaces the model card configuration. Before updating, call GetAiModelCard to retain the meta, features, and availablePaths that are still in use. Omitting meta clears the original multimodal unit prices and custom rules. When using meta.usageWeights, set the three token unit prices in credit to 0.
   * @param request  the request parameters of UpdateAiModelCard  UpdateAiModelCardRequest
   * @return UpdateAiModelCardResponse
  */
@@ -13798,19 +13918,19 @@ model UpdateAiModelSourceModelRequest {
 This parameter is required.', example='msc-d00000000000000000000', position='Path'),
   availablePaths?: [ 
     {
-      convertTo?: string(name='convertTo', description='Set this parameter to /v1/chat/completions only when you use the new Messages conversion.', example='/v1/chat/completions'),
-      path?: string(name='path', description='The invocation path for the model.', example='/v1/chat/completions'),
-      type?: string(name='type', description='The protocol type used for the invocation path.', example='OpenAI/v1'),
+      convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
+      path?: string(name='path', description='The invocation path of the model.', example='/v1/chat/completions'),
+      type?: string(name='type', description='The protocol type used by the invocation path.', example='OpenAI/v1'),
     }
   ](name='availablePaths', description='The protocols and invocation paths supported by the model.', position='Body'),
   credit?: {
-    cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. This must be a non-negative number. A value of 0 indicates that cached input is free.', example='0.1'),
-    inputCost?: float(name='inputCost', description='The number of credits per million input tokens. This must be a non-negative number. A value of 0 indicates that the input is free.', example='1'),
-    outputCost?: float(name='outputCost', description='The number of credits per million output tokens. This must be a non-negative number. A value of 0 indicates that the output is free.', example='2'),
-    type?: string(name='type', description='The pricing method. Currently, only fixed (fixed credit pricing) is supported.', example='fixed'),
+    cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. This must be a non-negative number. A value of 0 indicates that the cached input is free of charge.', example='0.1'),
+    inputCost?: float(name='inputCost', description='The number of credits per million input tokens. This must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
+    outputCost?: float(name='outputCost', description='The number of credits per million output tokens. This must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
+    type?: string(name='type', description='The pricing method. Valid values: fixed (fixed credit pricing).', example='fixed'),
   }(name='credit', description='The credit pricing configuration for the model.', position='Body'),
-  endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. If this parameter is left empty or set to 1, the original rules are used. If this parameter is set to 2, the confirmed invocation method is used.', example='2', position='Body'),
-  expectedEndpointBasis?: string(name='expectedEndpointBasis', description='The confirmation basis returned in the preview after you bind the model source. If you use the new version declaration, submit this parameter together with the complete endpoint list.', example='c3a9ef417bd28e6081f502db7a3649eaf2b804cd93a16f7e48d5b03cb7926ef1', position='Body'),
+  endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. If omitted or set to 1, the original rules are used. If set to 2, the confirmed invocation method is used.', example='2', position='Body'),
+  expectedEndpointBasis?: string(name='expectedEndpointBasis', description='The confirmation basis returned in the preview after binding the model source. Submit this together with the complete endpoint list when using the new declaration version.', example='c3a9ef417bd28e6081f502db7a3649eaf2b804cd93a16f7e48d5b03cb7926ef1', position='Body'),
   expectedVersion: long(name='expectedVersion', description='The expected object version. Use the version returned by the most recent query.
 
 This parameter is required.', example='1', position='Body'),
@@ -13819,53 +13939,69 @@ This parameter is required.', example='1', position='Body'),
     maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='32768'),
     maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
     maxTokens?: long(name='maxTokens', description='The maximum number of context tokens supported by the model.', example='40960'),
+    mediaMetering?: {
+      labels?: map[string]string(name='labels', description='The display name for each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页数"}'),
+      program?: map[string]any(name='program', description='Submit a JSON object and retain the original field names and nested structure of the rules. strategy specifies the reservation method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed reservation, use fixed_micros, in millionths of a credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+      tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this if there are no tiers.'),
+      units?: map[string]string(name='units', description='The pricing unit for each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页"}'),
+    }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+    mediaTemplate?: string(name='mediaTemplate', description='The standard model name from the same provider reused for out-of-catalog models. Use this together with usageWeights. Omit this for standard models.', example='wan2.7-image-pro'),
     supportedInputModalities?: [ string ](name='supportedInputModalities', description='The input modalities supported by the model.'),
     supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The output modalities supported by the model.'),
-  }(name='meta', description='The token limits and input and output modality information for the model.', position='Body'),
+    usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or "metric name:tier", and the value is an integer from 0 to 1000000000000, in millionths of a credit.', example='{"output_images":500000}'),
+  }(name='meta', description='The token limits and input and output modality information of the model.', position='Body'),
   modelName?: string(name='modelName', description='The actual model name used by the upstream service.', example='qwen-plus', position='Body'),
 }
 
 model UpdateAiModelSourceModelResponseBody = {
-  code?: string(name='code', description='The response status code. Ok is returned if the request is successful. A specific business error code is returned if the request fails.', example='Ok'),
+  code?: string(name='code', description='The response status code. Ok is returned upon success, and a specific business error code is returned upon failure.', example='Ok'),
   data?: {
     availablePaths?: [ 
       {
-        convertTo?: string(name='convertTo', description='Set this parameter to /v1/chat/completions only when you use the new Messages conversion.', example='/v1/chat/completions'),
-        path?: string(name='path', description='The invocation path for the model.', example='/v1/chat/completions'),
-        type?: string(name='type', description='The protocol type used for the invocation path.', example='OpenAI/v1'),
+        convertTo?: string(name='convertTo', description='Specify /v1/chat/completions only when converting to the new Messages format.', example='/v1/chat/completions'),
+        path?: string(name='path', description='The invocation path of the model.', example='/v1/chat/completions'),
+        type?: string(name='type', description='The protocol type used by the invocation path.', example='OpenAI/v1'),
       }
     ](name='availablePaths', description='The protocols and invocation paths supported by the model.'),
-    callName?: string(name='callName', description='The full name used to call this model. The format is valid call name prefix of the model source/model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
+    callName?: string(name='callName', description='The full name used to call the model. The format is valid call name prefix of the model source/model name. If the model source uses the default prefix, the prefix is the provider identifier.', example='qwen-prod/qwen-plus'),
     credit?: {
-      cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. This must be a non-negative number. A value of 0 indicates that cached input is free.', example='0.1'),
-      inputCost?: float(name='inputCost', description='The number of credits per million input tokens. This must be a non-negative number. A value of 0 indicates that the input is free.', example='1'),
-      outputCost?: float(name='outputCost', description='The number of credits per million output tokens. This must be a non-negative number. A value of 0 indicates that the output is free.', example='2'),
-      type?: string(name='type', description='The pricing method. Currently, only fixed (fixed credit pricing) is supported.', example='fixed'),
+      cacheCost?: float(name='cacheCost', description='The number of credits per million cached input tokens. This must be a non-negative number. A value of 0 indicates that the cached input is free of charge.', example='0.1'),
+      inputCost?: float(name='inputCost', description='The number of credits per million input tokens. This must be a non-negative number. A value of 0 indicates that the input is free of charge.', example='1'),
+      outputCost?: float(name='outputCost', description='The number of credits per million output tokens. This must be a non-negative number. A value of 0 indicates that the output is free of charge.', example='2'),
+      type?: string(name='type', description='The pricing method. Valid values: fixed (fixed credit pricing).', example='fixed'),
     }(name='credit', description='The credit pricing configuration for the model.'),
-    endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. If this parameter is left empty or set to 1, the original rules are used. If this parameter is set to 2, the confirmed invocation method is used.', example='2'),
+    endpointSchemaVersion?: int32(name='endpointSchemaVersion', description='The endpoint declaration version. If omitted or set to 1, the original rules are used. If set to 2, the confirmed invocation method is used.', example='2'),
     features?: map[string]any(name='features', description='The set of capabilities declared by the model. The key is the capability name, and the value indicates whether the capability is supported.', example='{"nativeStreaming":true}'),
     gatewayId?: string(name='gatewayId', description='The ID of the AI gateway instance to which the resource belongs.', example='gw-d00000000000000000000'),
     meta?: {
       maxInputTokens?: long(name='maxInputTokens', description='The maximum number of input tokens supported by the model.', example='32768'),
       maxOutputTokens?: long(name='maxOutputTokens', description='The maximum number of output tokens supported by the model.', example='8192'),
       maxTokens?: long(name='maxTokens', description='The maximum number of context tokens supported by the model.', example='40960'),
+      mediaMetering?: {
+        labels?: map[string]string(name='labels', description='The display name for each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页数"}'),
+        program?: map[string]any(name='program', description='Submit a JSON object and retain the original field names and nested structure of the rules. strategy specifies the reservation method. dimensions defines the actual usage actual and the on-demand estimated usage estimate by metric. For fixed reservation, use fixed_micros, in millionths of a credit.', example='{"strategy":"fixed","fixed_micros":1000000,"dimensions":{"pages":{"actual":{"op":"count","path":"output.pages"}}}}'),
+        tiers?: [ string ](name='tiers', description='The custom pricing tiers. Omit this if there are no tiers.'),
+        units?: map[string]string(name='units', description='The pricing unit for each metering metric. The key must match the metric name in dimensions.', example='{"pages":"页"}'),
+      }(name='mediaMetering', description='The custom metering rules for out-of-catalog models. Both mediaTemplate and usageWeights must be configured.'),
+      mediaTemplate?: string(name='mediaTemplate', description='The standard model name from the same provider reused for out-of-catalog models. Use this together with usageWeights. Omit this for standard models.', example='wan2.7-image-pro'),
       supportedInputModalities?: [ string ](name='supportedInputModalities', description='The input modalities supported by the model.'),
       supportedOutputModalities?: [ string ](name='supportedOutputModalities', description='The output modalities supported by the model.'),
-    }(name='meta', description='The token limits and input and output modality information for the model.'),
+      usageWeights?: map[string]long(name='usageWeights', description='The itemized unit prices. The key is the metric name or "metric name:tier", and the value is an integer from 0 to 1000000000000, in millionths of a credit.', example='{"output_images":500000}'),
+    }(name='meta', description='The token limits and input and output modality information of the model.'),
     modelCardId?: string(name='modelCardId', description='The model identifier. For standard models, use the source model card ID. For logical model entries, use the vm- identifier.', example='msc-d00000000000000000000'),
     modelName?: string(name='modelName', description='The actual model name used by the upstream service.', example='qwen-plus'),
-    modelProvider?: string(name='modelProvider', description='The stable identifier of the provider that owns the model.', example='qwen'),
-    modelSourceId?: string(name='modelSourceId', description='The model source ID. Use the modelSourceId returned by CreateAiModelSource.', example='ms-d00000000000000000000'),
+    modelProvider?: string(name='modelProvider', description='The stable identifier of the model provider.', example='qwen'),
+    modelSourceId?: string(name='modelSourceId', description='The model source ID. Use the modelSourceId returned by the CreateAiModelSource operation.', example='ms-d00000000000000000000'),
     modelSourceName?: string(name='modelSourceName', description='The display name of the model source.', example='Model Studio model source'),
-    modelSourceVersion?: long(name='modelSourceVersion', description='The current version of the model source to which the model belongs.', example='1'),
-    pricingStatus?: string(name='pricingStatus', description='The synchronization status of the pricing configuration for the model. A value of Pending indicates that the current version is not synchronized. A value of Ready indicates that the current version is synchronized.', example='Ready'),
-    serviceId?: string(name='serviceId', description='The ID of the actual AI service to which the model source is bound.', example='svc-d00000000000000000000'),
-    source?: string(name='source', description='The source of the model asset. A value of user indicates a user-defined model. A value of builtin indicates a system built-in model.', example='user'),
-    updateTime?: string(name='updateTime', description='The time of the most recent business update. The time is in RFC 3339 format and in the UTC time zone.', example='2026-11-12T00:00:00Z'),
-    version?: long(name='version', description='The current version of the object. This version is used for conditional validation when you update or delete the object.', example='1'),
-  }(name='data', description='The business result returned for the operation on the model in the source.'),
+    modelSourceVersion?: long(name='modelSourceVersion', description='The current version of the associated model source.', example='1'),
+    pricingStatus?: string(name='pricingStatus', description='The synchronization status of the model pricing configuration. Pending indicates that the current version has not been synchronized, and Ready indicates that the current version has been synchronized.', example='Ready'),
+    serviceId?: string(name='serviceId', description='The ID of the actual AI service that is bound to the model source.', example='svc-d00000000000000000000'),
+    source?: string(name='source', description='The source of the model asset. A value of user indicates a user model, and a value of builtin indicates a system built-in model.', example='user'),
+    updateTime?: string(name='updateTime', description='The time of the last business update. The time is in RFC 3339 format and in the UTC time zone.', example='2026-11-12T00:00:00Z'),
+    version?: long(name='version', description='The current version of the object. It is used for conditional validation during updates or deletions.', example='1'),
+  }(name='data', description='The business result returned by the model operation in the source.'),
   message?: string(name='message', description='The response message that describes the result of the request.', example='success'),
-  requestId?: string(name='requestId', description='The request ID. This ID is generated by the system and used to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
+  requestId?: string(name='requestId', description='The request ID generated by the system to trace the call.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
 }
 
 model UpdateAiModelSourceModelResponse = {
@@ -13875,6 +14011,7 @@ model UpdateAiModelSourceModelResponse = {
 }
 
 /**
+  * @description Use the version returned by GetAiModelSourceModel as expectedVersion. If meta is omitted, the original value is retained. If meta is submitted, it is replaced entirely. When adjusting prices, retain other metadata and custom rules, and confirm the synchronization status through pricingStatus.
   * @param request  the request parameters of UpdateAiModelSourceModel  UpdateAiModelSourceModelRequest
   * @return UpdateAiModelSourceModelResponse
  */
@@ -15732,8 +15869,8 @@ model DataFieldPathsValue = {
 }
 
 model DataPricingPerMillionTokensValue = {
-  input?: double(name='input', description='The input tokens with a cache miss.', example='10'),
+  input?: double(name='input', description='The input (cache miss).', example='10'),
   output?: double(name='output', description='The credits unit price per million output tokens.', example='30'),
-  cachedInput?: double(name='cachedInput', description='The input tokens with a cache hit.', example='0.5'),
+  cachedInput?: double(name='cachedInput', description='The input (cache hit).', example='0.5'),
 }
 
