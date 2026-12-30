@@ -14572,7 +14572,7 @@ async function listPopTrafficStatistics(request: ListPopTrafficStatisticsRequest
 }
 
 model ListPrivateAccessApplicationL7SwitchesRequest {
-  applicationIds?: [ string ](name='ApplicationIds', description='The IDs of the internal access applications. You can specify up to 100 application IDs.'),
+  applicationIds?: [ string ](name='ApplicationIds', description='The collection of internal access application IDs. You can specify up to 100 internal access application IDs.'),
 }
 
 model ListPrivateAccessApplicationL7SwitchesResponseBody = {
@@ -14582,13 +14582,13 @@ model ListPrivateAccessApplicationL7SwitchesResponseBody = {
       devTagMarkStatus?: string(name='DevTagMarkStatus', description='The device tag marking switch. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Disabled'),
-      downloadAuditStatus?: string(name='DownloadAuditStatus', description='The sensitive application download audit switch. Valid values:
+      downloadAuditStatus?: string(name='DownloadAuditStatus', description='The download audit switch for sensitive applications. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Disabled'),
       portRanges?: [ 
         {
           begin?: int32(name='Begin', description='The start port.', example='2379'),
-          end?: int32(name='End', description='The end port. Must be greater than or equal to the start port.', example='24'),
+          end?: int32(name='End', description='The end port. The value must be greater than or equal to the start port.', example='24'),
         }
       ](name='PortRanges', description='The end port.'),
       srcIpMarkStatus?: string(name='SrcIpMarkStatus', description='The source IP marking switch. Valid values:
@@ -14598,12 +14598,14 @@ model ListPrivateAccessApplicationL7SwitchesResponseBody = {
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Disabled'),
       timeoutSec?: int32(name='TimeoutSec', description='The request timeout period.', example='60'),
+      urlAccessMode?: string(name='UrlAccessMode', description='The URL list type of the application. Allow indicates a whitelist, which allows only requests that match any rule group. Block indicates a blacklist, which blocks only requests that match any rule group. Access is not restricted when no valid rules exist.', example='Allow'),
+      urlAccessPathLimit?: long(name='UrlAccessPathLimit', description='The maximum number of paths that the current tenant can configure in each URL rule group. Default value: 20. Exact paths and wildcard paths are counted together. A value of 0 indicates that only request methods can be configured.', example='20'),
       urlAccessPaths?: [ 
         {
           allowMethods?: [ string ](name='AllowMethods', description='The list of HTTP request methods allowed for the paths in this group. An empty value indicates that request methods are not restricted.'),
-          urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. The list must contain at least 1 path and up to 20 paths. This parameter matches the path part in the request, excluding the protocol, domain name, and query parameters.'),
+          urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. The list must contain at least 1 path and at most 20 paths. The paths match the path part in the request, excluding the protocol, domain name, and query parameters.'),
         }
-      ](name='UrlAccessPaths', description='The URL access whitelist rules for the application. These rules take effect only when Status is set to Enabled. An empty value indicates that URLs and request methods are not restricted. A request passes the URL check only when the request path and method meet any group of rules at the same time. Otherwise, the request is blocked. Passing the URL check does not allow requests that are already blocked by an access policy.'),
+      ](name='UrlAccessPaths', description='The URL access whitelist rules of the application. These rules take effect only when Status is set to Enabled. An empty value indicates that URLs and request methods are not restricted. A request passes the URL check only when the request path and the method simultaneously meet any rule group. Otherwise, the request is blocked. Passing the URL check does not allow requests that have already been blocked by the access policy.'),
       userMarkStatus?: string(name='UserMarkStatus', description='The user marking switch. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Disabled'),
@@ -14622,7 +14624,7 @@ model ListPrivateAccessApplicationL7SwitchesResponse = {
 }
 
 /**
- * @summary Queries the Layer 7 switches for internal access applications.
+ * @summary Queries the Layer 7 switches for internal access applications in batches.
  *
  * @param request ListPrivateAccessApplicationL7SwitchesRequest
  * @param runtime runtime options for this request RuntimeOptions
@@ -14650,7 +14652,7 @@ async function listPrivateAccessApplicationL7SwitchesWithOptions(request: ListPr
 }
 
 /**
- * @summary Queries the Layer 7 switches for internal access applications.
+ * @summary Queries the Layer 7 switches for internal access applications in batches.
  *
  * @param request ListPrivateAccessApplicationL7SwitchesRequest
  * @return ListPrivateAccessApplicationL7SwitchesResponse
@@ -21243,7 +21245,7 @@ model UpdatePrivateAccessApplicationL7SwitchRequest {
       begin?: int32(name='Begin', description='The start port. The value must be less than or equal to the end port.', example='80'),
       end?: int32(name='End', description='The end port. The value must be greater than or equal to the start port.', example='81'),
     }
-  ](name='PortRanges', description='The port ranges for the internal access application. Multiple port ranges cannot be duplicate or overlap. You can specify up to 50 port ranges. This parameter takes effect and is verified only when Status is set to **Enabled**. If this parameter is not specified or an empty set is specified, the default ports 80, 443, 8080, and 465 are used. The effective ports are the intersection of the ports specified in this request and the port ranges already configured for the internal access application.'),
+  ](name='PortRanges', description='The port ranges for the internal access application. Multiple port ranges must not be duplicated or overlap. You can specify up to 50 port ranges. This parameter takes effect and is verified only when Status is set to **Enabled**. If this parameter is not specified or an empty set is specified when Status is set to **Enabled**, the default ports 80, 443, 8080, and 465 are used. The effective ports are the intersection of the ports specified in this request and the configured port ranges of the internal access application.'),
   srcIpMarkStatus?: string(name='SrcIpMarkStatus', description='The source IP marking switch. Required. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Disabled'),
@@ -21251,18 +21253,64 @@ model UpdatePrivateAccessApplicationL7SwitchRequest {
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.
 
-When the value is **Disabled**, PortRanges is neither verified nor saved.', example='Enabled'),
+When this parameter is set to **Disabled**, PortRanges is neither verified nor saved.', example='Enabled'),
   timeoutSec?: int32(name='TimeoutSec', description='The request timeout period in seconds. Valid values: 1 to 3600. Default value: 60. If this parameter is not specified or an invalid value is specified, the default value 60 is used.', example='60'),
+  urlAccessMode?: string(name='UrlAccessMode', description='The URL list type of the application, which takes effect for all rule groups. Allow indicates a whitelist, which allows only requests that match any rule group. Block indicates a blacklist, which blocks only requests that match any rule group. If no valid rules exist, access is not restricted. If this parameter is not specified, the original list type is retained. For the first configuration, the default value is Allow.', example='Allow'),
   urlAccessPaths?: [ 
     {
       allowMethods?: [ string ](name='AllowMethods', description='The list of HTTP request methods allowed for the paths in this group. You can specify up to 7 methods. If this parameter is not specified or an empty array is specified, the request methods are not restricted.'),
-      urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. You must specify at least 1 path and up to 20 paths. The paths match the path part in the request, excluding the protocol, domain name, and query parameters.'),
+      urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. You must specify at least 1 path and up to 20 paths. The paths match the path part of the request, excluding the protocol, domain name, and query parameters.'),
     }
-  ](name='UrlAccessPaths', description='The URL access whitelist rules for the application. You can specify up to 20 rule groups. The size cannot exceed 2,048 bytes after JSON serialization. This parameter takes effect only when Status is set to Enabled. A request passes the URL check only when its path and method meet any group of rules at the same time; otherwise, the request is blocked. Requests that are already blocked by access policies are not allowed even if they pass the URL check. If this parameter is not specified or an empty array is specified, the original rules are cleared. The rules are also cleared when Status is set to Disabled.'),
+  ](name='UrlAccessPaths', description='The URL access whitelist rules for the application. You can specify up to 20 rule groups. The size of the JSON-serialized string cannot exceed 2,048 bytes. This parameter takes effect only when Status is set to Enabled. A request passes the URL check only when both the path and the method match any rule group. Otherwise, the request is blocked. Requests that are already blocked by access policies are not allowed even if they pass the URL check. If this parameter is not specified or an empty array is specified, the original rules are cleared. The rules are also cleared when Status is set to Disabled.'),
+  urlAccessPathsV2?: [ 
+    {
+      allowMethods?: [ string ](name='AllowMethods', description='The list of HTTP request methods to match in this group. A whitelist allows only matched requests, and a blacklist blocks matched requests. If only paths are specified, all request methods are matched. If both paths and request methods are empty, this group is ignored.'),
+      urls?: [ string ](name='Urls', description='The list of URL paths in this group. The number of paths in each group cannot exceed the value of UrlAccessPathLimit, and you can specify up to 20 wildcard paths. If only request methods are specified, all paths are matched.'),
+    }
+  ](name='UrlAccessPathsV2', description='The list of URL access rule groups for the application, committed as a JSON array. You can specify up to 20 groups. This parameter takes effect only when application access hardening is enabled. A request matches a rule group only when both the request path and the request method meet the conditions of the same group. Do not specify this parameter and UrlAccessPaths at the same time. If you specify an empty array, omit both path parameters, or disable application access hardening, the original rules are cleared.'),
   userMarkStatus?: string(name='UserMarkStatus', description='The user marking switch. Required. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
-  zeroTrustStatus?: string(name='ZeroTrustStatus', description='The host bypass prevention switch. Required. Valid values:
+  zeroTrustStatus?: string(name='ZeroTrustStatus', description='The host anti-bypass switch. Required. Valid values:
+- **Enabled**: Enabled.
+- **Disabled**: Disabled.', example='Enabled'),
+}
+
+model UpdatePrivateAccessApplicationL7SwitchShrinkRequest {
+  applicationId?: string(name='ApplicationId', description='The ID of the internal access application. Required.', example='pa-application-e12860ef6c48****'),
+  devTagMarkStatus?: string(name='DevTagMarkStatus', description='The device tag marking switch. Required. Valid values:
+- **Enabled**: Enabled.
+- **Disabled**: Disabled.', example='Disabled'),
+  downloadAuditStatus?: string(name='DownloadAuditStatus', description='The download audit switch for sensitive applications. Optional. Valid values:
+- **Enabled**: Enabled.
+- **Disabled**: Disabled.', example='Disabled'),
+  portRanges?: [ 
+    {
+      begin?: int32(name='Begin', description='The start port. The value must be less than or equal to the end port.', example='80'),
+      end?: int32(name='End', description='The end port. The value must be greater than or equal to the start port.', example='81'),
+    }
+  ](name='PortRanges', description='The port ranges for the internal access application. Multiple port ranges must not be duplicated or overlap. You can specify up to 50 port ranges. This parameter takes effect and is verified only when Status is set to **Enabled**. If this parameter is not specified or an empty set is specified when Status is set to **Enabled**, the default ports 80, 443, 8080, and 465 are used. The effective ports are the intersection of the ports specified in this request and the configured port ranges of the internal access application.'),
+  srcIpMarkStatus?: string(name='SrcIpMarkStatus', description='The source IP marking switch. Required. Valid values:
+- **Enabled**: Enabled.
+- **Disabled**: Disabled.', example='Disabled'),
+  status?: string(name='Status', description='The master switch for the Layer 7 access switch of the internal access application. Required. Valid values:
+- **Enabled**: Enabled.
+- **Disabled**: Disabled.
+
+When this parameter is set to **Disabled**, PortRanges is neither verified nor saved.', example='Enabled'),
+  timeoutSec?: int32(name='TimeoutSec', description='The request timeout period in seconds. Valid values: 1 to 3600. Default value: 60. If this parameter is not specified or an invalid value is specified, the default value 60 is used.', example='60'),
+  urlAccessMode?: string(name='UrlAccessMode', description='The URL list type of the application, which takes effect for all rule groups. Allow indicates a whitelist, which allows only requests that match any rule group. Block indicates a blacklist, which blocks only requests that match any rule group. If no valid rules exist, access is not restricted. If this parameter is not specified, the original list type is retained. For the first configuration, the default value is Allow.', example='Allow'),
+  urlAccessPaths?: [ 
+    {
+      allowMethods?: [ string ](name='AllowMethods', description='The list of HTTP request methods allowed for the paths in this group. You can specify up to 7 methods. If this parameter is not specified or an empty array is specified, the request methods are not restricted.'),
+      urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. You must specify at least 1 path and up to 20 paths. The paths match the path part of the request, excluding the protocol, domain name, and query parameters.'),
+    }
+  ](name='UrlAccessPaths', description='The URL access whitelist rules for the application. You can specify up to 20 rule groups. The size of the JSON-serialized string cannot exceed 2,048 bytes. This parameter takes effect only when Status is set to Enabled. A request passes the URL check only when both the path and the method match any rule group. Otherwise, the request is blocked. Requests that are already blocked by access policies are not allowed even if they pass the URL check. If this parameter is not specified or an empty array is specified, the original rules are cleared. The rules are also cleared when Status is set to Disabled.'),
+  urlAccessPathsV2Shrink?: string(name='UrlAccessPathsV2', description='The list of URL access rule groups for the application, committed as a JSON array. You can specify up to 20 groups. This parameter takes effect only when application access hardening is enabled. A request matches a rule group only when both the request path and the request method meet the conditions of the same group. Do not specify this parameter and UrlAccessPaths at the same time. If you specify an empty array, omit both path parameters, or disable application access hardening, the original rules are cleared.'),
+  userMarkStatus?: string(name='UserMarkStatus', description='The user marking switch. Required. Valid values:
+- **Enabled**: Enabled.
+- **Disabled**: Disabled.', example='Enabled'),
+  zeroTrustStatus?: string(name='ZeroTrustStatus', description='The host anti-bypass switch. Required. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
 }
@@ -21281,7 +21329,7 @@ model UpdatePrivateAccessApplicationL7SwitchResponseBody = {
         begin?: int32(name='Begin', description='The start port. The value must be less than or equal to the end port.', example='80'),
         end?: int32(name='End', description='The end port. The value must be greater than or equal to the start port.', example='81'),
       }
-    ](name='PortRanges', description='The effective port ranges for Layer 7 access, which are the intersection of the ports specified in this request and the port ranges already configured for the internal access application. An empty set is returned when Status is set to **Disabled**.'),
+    ](name='PortRanges', description='The effective port ranges for Layer 7 access, which are the intersection of the ports specified in this request and the configured port ranges of the internal access application. If Status is set to **Disabled**, an empty set is returned.'),
     srcIpMarkStatus?: string(name='SrcIpMarkStatus', description='The source IP marking switch. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Disabled'),
@@ -21289,16 +21337,18 @@ model UpdatePrivateAccessApplicationL7SwitchResponseBody = {
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
     timeoutSec?: int32(name='TimeoutSec', description='The request timeout period in seconds.', example='60'),
+    urlAccessMode?: string(name='UrlAccessMode', description='The URL list type of the application. Allow indicates a whitelist, which allows only requests that match any rule group. Block indicates a blacklist, which blocks only requests that match any rule group. If no valid rules exist, access is not restricted.', example='Allow'),
+    urlAccessPathLimit?: long(name='UrlAccessPathLimit', description='The maximum number of paths that the current tenant can configure in each URL rule group. Default value: 20. Exact paths and wildcard paths are counted together. A value of 0 indicates that only request methods can be configured.', example='20'),
     urlAccessPaths?: [ 
       {
         allowMethods?: [ string ](name='AllowMethods', description='The list of HTTP request methods allowed for the paths in this group. An empty value indicates that request methods are not restricted.'),
-        urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. You must specify at least 1 path and up to 20 paths. The paths match the path part in the request, excluding the protocol, domain name, and query parameters.'),
+        urls?: [ string ](name='Urls', description='The list of URL paths allowed for access in this group. You must specify at least 1 path and up to 20 paths. The paths match the path part of the request, excluding the protocol, domain name, and query parameters.'),
       }
-    ](name='UrlAccessPaths', description='The URL access whitelist rules for the application. This parameter takes effect only when Status is set to Enabled. An empty value indicates that URLs and request methods are not restricted. A request passes the URL check only when the request path and the method meet any group of rules at the same time. Otherwise, the request is blocked. Passing the URL check does not allow requests that are already blocked by an access policy.'),
+    ](name='UrlAccessPaths', description='The URL access whitelist rules for the application. This parameter takes effect only when Status is set to Enabled. An empty value indicates that URLs and request methods are not restricted. A request passes the URL check only when both the request path and the method match any rule group. Otherwise, the request is blocked. Passing the URL check does not allow requests that are already blocked by the access policy.'),
     userMarkStatus?: string(name='UserMarkStatus', description='The user marking switch. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
-    zeroTrustStatus?: string(name='ZeroTrustStatus', description='The host bypass prevention switch. Valid values:
+    zeroTrustStatus?: string(name='ZeroTrustStatus', description='The host anti-bypass switch. Valid values:
 - **Enabled**: Enabled.
 - **Disabled**: Disabled.', example='Enabled'),
   }(name='L7Switch', description='The Layer 7 access switch configuration of the internal access application after this update.'),
@@ -21314,13 +21364,18 @@ model UpdatePrivateAccessApplicationL7SwitchResponse = {
 /**
  * @summary Updates the Layer 7 switch for an internal access application.
  *
- * @param request UpdatePrivateAccessApplicationL7SwitchRequest
+ * @param tmpReq UpdatePrivateAccessApplicationL7SwitchRequest
  * @param runtime runtime options for this request RuntimeOptions
  * @return UpdatePrivateAccessApplicationL7SwitchResponse
  */
 @context("updatePrivateAccessApplicationL7SwitchWithContext")
-async function updatePrivateAccessApplicationL7SwitchWithOptions(request: UpdatePrivateAccessApplicationL7SwitchRequest, runtime: $RuntimeOptions): UpdatePrivateAccessApplicationL7SwitchResponse {
-  request.validate();
+async function updatePrivateAccessApplicationL7SwitchWithOptions(tmpReq: UpdatePrivateAccessApplicationL7SwitchRequest, runtime: $RuntimeOptions): UpdatePrivateAccessApplicationL7SwitchResponse {
+  tmpReq.validate();
+  var request = new UpdatePrivateAccessApplicationL7SwitchShrinkRequest{};
+  OpenApiUtil.convert(tmpReq, request);
+  if (!$isNull(tmpReq.urlAccessPathsV2)) {
+    request.urlAccessPathsV2Shrink = OpenApiUtil.arrayToStringWithSpecifiedStyle(tmpReq.urlAccessPathsV2, 'UrlAccessPathsV2', 'json');
+  }
   var body : map[string]any = {};
   if (!$isNull(request.applicationId)) {
     body['ApplicationId'] = request.applicationId;
@@ -21344,8 +21399,14 @@ async function updatePrivateAccessApplicationL7SwitchWithOptions(request: Update
   if (!$isNull(request.timeoutSec)) {
     body['TimeoutSec'] = request.timeoutSec;
   }
+  if (!$isNull(request.urlAccessMode)) {
+    body['UrlAccessMode'] = request.urlAccessMode;
+  }
   if (!$isNull(request.urlAccessPaths)) {
     bodyFlat['UrlAccessPaths'] = request.urlAccessPaths;
+  }
+  if (!$isNull(request.urlAccessPathsV2Shrink)) {
+    body['UrlAccessPathsV2'] = request.urlAccessPathsV2Shrink;
   }
   if (!$isNull(request.userMarkStatus)) {
     body['UserMarkStatus'] = request.userMarkStatus;
