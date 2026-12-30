@@ -2589,6 +2589,124 @@ async function getUserInfo(instanceId: string, applicationId: string, request: G
   return getUserInfoWithOptions(instanceId, applicationId, request, headers, runtime);
 }
 
+model ListAssumableCloudAccountRolesHeaders {
+  commonHeaders?: map[string]string,
+  authorization?: string(name='Authorization', description='The OAuth 2.0 access token issued by IDaaS. Use Bearer authentication and keep a space between Bearer and the token.
+
+This parameter is required.', example='Bearer xxxxxx'),
+}
+
+model ListAssumableCloudAccountRolesRequest {
+  includePermissionTemplateRoles?: boolean(name='includePermissionTemplateRoles', description='Specifies whether to also query roles authorized through permission templates. Default value: false, which means only directly authorized roles are queried. If set to true, the results of both authorization methods are merged, deduplicated by role ID, and paginated. The same setting must be used for each page turn.', example='false'),
+  maxResults?: long(name='maxResults', description='The maximum number of roles to return per page. Valid values: 1 to 100. Default value: 20.', example='20'),
+  nextToken?: string(name='nextToken', description='The pagination token. Do not pass this parameter in the first query. For subsequent requests, pass the nextToken returned from the previous page as is. Do not pass this parameter when switching the query mode.', example='NTxxxxxexample'),
+}
+
+model ListAssumableCloudAccountRolesResponseBody = {
+  entities?: [ 
+    {
+      cloudAccountDescription?: string(name='cloudAccountDescription', description='The description of the managed cloud account. This field is empty if the description is not configured or obtained.', example='Cloud account for the production environment'),
+      cloudAccountId?: string(name='cloudAccountId', description='The ID of the managed cloud account in IDaaS. This is different from the account identifier assigned by the cloud provider.', example='ca_01kmegjc11qa1txxxxx'),
+      cloudAccountName?: string(name='cloudAccountName', description='The name of the managed cloud account configured in IDaaS. This field is empty if the name is not obtained.', example='Production account'),
+      cloudAccountRoleDescription?: string(name='cloudAccountRoleDescription', description='The description of the cloud role itself, which is independent of the permission template description. This field is empty if the description is not configured or obtained.', example='Read-only role for the production environment'),
+      cloudAccountRoleExternalId?: string(name='cloudAccountRoleExternalId', description='The unique identifier of the role on the cloud provider side. For Alibaba Cloud RAM roles, the role ARN is returned. Pass this value as is when exchanging for temporary access credentials.', example='acs:ram::xxx:role/role-test'),
+      cloudAccountRoleId?: string(name='cloudAccountRoleId', description='The ID of the cloud role in IDaaS. This field is used for deduplication during merged queries.', example='carole_01kmek49aqxxxx'),
+      cloudAccountRoleName?: string(name='cloudAccountRoleName', description='The name of the cloud role.', example='role-test'),
+      cloudAccountVendorType?: string(name='cloudAccountVendorType', description='The cloud provider to which the cloud account belongs. For example, alibaba_cloud indicates Alibaba Cloud, aws indicates AWS, and tencent_cloud indicates Tencent Cloud.', example='alibaba_cloud'),
+      cloudPermissionTemplateDescription?: string(name='cloudPermissionTemplateDescription', description='The description of the permission template associated with the role. This field is empty if the description is not configured or obtained.', example='Allows viewing production environment resources'),
+      cloudPermissionTemplateId?: string(name='cloudPermissionTemplateId', description='The ID of the permission template associated with the role. This field is empty if no template is associated or the association information is not obtained. An associated template does not mean that the current principal obtained authorization through this template.', example='cpt_mkv7rgt4d7i4u7zqtzev2mxxxx'),
+      cloudPermissionTemplateName?: string(name='cloudPermissionTemplateName', description='The name of the permission template associated with the role. This field is empty if no template is associated or the name is not obtained.', example='Read-only template'),
+      createdByPermissionTemplate?: boolean(name='createdByPermissionTemplate', description='Specifies whether the role is created by a permission template. true indicates that the role is created by a template, and false indicates that it is not. If this field is not returned or is empty, the creation method is unknown. This field cannot be used to determine how the current principal obtained the authorization.'),
+      status?: string(name='status', description='The status of the cloud role. enabled indicates that the role is enabled, and disabled indicates that the role is disabled. Disabled roles may appear in the list but cannot be used for credential exchange.', example='enabled'),
+    }
+  ](name='entities', description='The list of cloud roles on the current page. An empty array is returned if no matching roles are found.'),
+  maxResults?: long(name='maxResults', description='The maximum number of roles to return per page. The actual number of roles returned on the current page is subject to the length of entities.', example='2'),
+  nextToken?: string(name='nextToken', description='The pagination token for the next page. If this field is empty or not returned, it indicates that the last page has been reached.', example='NTxxxxxexample'),
+  totalCount?: long(name='totalCount', description='The total number of records that meet the query conditions. For merged queries, this is the number of deduplicated roles.', example='2'),
+}
+
+model ListAssumableCloudAccountRolesResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: ListAssumableCloudAccountRolesResponseBody(name='body'),
+}
+
+/**
+ * @summary Performs a paged query for cloud roles with authorization for the current user or application. You can use paging to simultaneously query roles with authorization through permission templates. This operation returns only role information and does not issue temporary access credentials.
+ *
+ * @description ## Prerequisites
+ * Use an access token issued by IDaaS. The token must have the "Obtain cloud role access credentials" permission in Privileged Access Management (PAM), which corresponds to the OAuth scope `urn:cloud:idaas:pam|cloud_account_role:obtain_access_credential`. The query target is determined by the token, so you do not need to pass a user ID or application ID.
+ * ## Query scope
+ * - To query only directly authorized cloud roles, omit `includePermissionTemplateRoles` or set it to `false`.
+ * - To also query cloud roles authorized through permission templates, pass `includePermissionTemplateRoles=true` on each page. Only templates that are enabled, have a usage type matching the current principal, and are associated with roles are merged. User principals correspond to human-user templates, and application principals correspond to machine-user templates. If a role has multiple authorization paths, it is deduplicated by role ID before pagination.
+ * ## Pagination and credential exchange
+ * Do not pass `nextToken` in the first request. To continue the query, keep the instance, calling principal, and query mode unchanged, and pass the `nextToken` returned from the previous page as is. When switching the query mode, restart the query from the first page.
+ * The list may contain disabled roles. When temporary credentials are required, select an enabled target role from `entities` and pass its `cloudAccountRoleExternalId` to `ObtainCloudAccountRoleAccessCredential`. Access permissions are re-verified during credential exchange.
+ *
+ * @param request ListAssumableCloudAccountRolesRequest
+ * @param headers ListAssumableCloudAccountRolesHeaders
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return ListAssumableCloudAccountRolesResponse
+ */
+async function listAssumableCloudAccountRolesWithOptions(instanceId: string, request: ListAssumableCloudAccountRolesRequest, headers: ListAssumableCloudAccountRolesHeaders, runtime: Util.RuntimeOptions): ListAssumableCloudAccountRolesResponse {
+  Util.validateModel(request);
+  var query : map[string]any = {};
+  if (!Util.isUnset(request.includePermissionTemplateRoles)) {
+    query['includePermissionTemplateRoles'] = request.includePermissionTemplateRoles;
+  }
+  if (!Util.isUnset(request.maxResults)) {
+    query['maxResults'] = request.maxResults;
+  }
+  if (!Util.isUnset(request.nextToken)) {
+    query['nextToken'] = request.nextToken;
+  }
+
+  var realHeaders : map[string]string = {};
+  if (!Util.isUnset(headers.commonHeaders)) {
+    realHeaders = headers.commonHeaders;
+  }
+  if (!Util.isUnset(headers.authorization)) {
+    realHeaders['Authorization'] = Util.toJSONString(headers.authorization);
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = realHeaders,
+    query = OpenApiUtil.query(query),
+  };
+  var params = new OpenApi.Params{
+    action = 'ListAssumableCloudAccountRoles',
+    version = '2022-02-25',
+    protocol = 'HTTPS',
+    pathname = `/v2/${OpenApiUtil.getEncodeParam(instanceId)}/cloudAccountRoles/_/actions/listAssumableCloudAccountRoles`,
+    method = 'GET',
+    authType = 'Anonymous',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return doROARequest(params.action, params.version, params.protocol, params.method, params.authType, params.pathname, params.bodyType, req, runtime);
+}
+
+/**
+ * @summary Performs a paged query for cloud roles with authorization for the current user or application. You can use paging to simultaneously query roles with authorization through permission templates. This operation returns only role information and does not issue temporary access credentials.
+ *
+ * @description ## Prerequisites
+ * Use an access token issued by IDaaS. The token must have the "Obtain cloud role access credentials" permission in Privileged Access Management (PAM), which corresponds to the OAuth scope `urn:cloud:idaas:pam|cloud_account_role:obtain_access_credential`. The query target is determined by the token, so you do not need to pass a user ID or application ID.
+ * ## Query scope
+ * - To query only directly authorized cloud roles, omit `includePermissionTemplateRoles` or set it to `false`.
+ * - To also query cloud roles authorized through permission templates, pass `includePermissionTemplateRoles=true` on each page. Only templates that are enabled, have a usage type matching the current principal, and are associated with roles are merged. User principals correspond to human-user templates, and application principals correspond to machine-user templates. If a role has multiple authorization paths, it is deduplicated by role ID before pagination.
+ * ## Pagination and credential exchange
+ * Do not pass `nextToken` in the first request. To continue the query, keep the instance, calling principal, and query mode unchanged, and pass the `nextToken` returned from the previous page as is. When switching the query mode, restart the query from the first page.
+ * The list may contain disabled roles. When temporary credentials are required, select an enabled target role from `entities` and pass its `cloudAccountRoleExternalId` to `ObtainCloudAccountRoleAccessCredential`. Access permissions are re-verified during credential exchange.
+ *
+ * @param request ListAssumableCloudAccountRolesRequest
+ * @return ListAssumableCloudAccountRolesResponse
+ */
+async function listAssumableCloudAccountRoles(instanceId: string, request: ListAssumableCloudAccountRolesRequest): ListAssumableCloudAccountRolesResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers = new ListAssumableCloudAccountRolesHeaders{};
+  return listAssumableCloudAccountRolesWithOptions(instanceId, request, headers, runtime);
+}
+
 model ListAuthenticationTokensHeaders {
   commonHeaders?: map[string]string,
   authorization?: string(name='Authorization', description='The authentication information. Format: Bearer ${access_token}.
@@ -3300,49 +3418,49 @@ async function listUsersForGroup(instanceId: string, applicationId: string, grou
 
 model ObtainCloudAccountRoleAccessCredentialHeaders {
   commonHeaders?: map[string]string,
-  authorization?: string(name='Authorization', description='The authentication information. The format is Bearer ${access_token}. 
+  authorization?: string(name='Authorization', description='The authentication information. Format: Bearer ${access_token}. 
 > Enter the access token issued by IDaaS.
 
 This parameter is required.', example='Bearer xxxxxx'),
 }
 
 model ObtainCloudAccountRoleAccessCredentialRequest {
-  cloudAccountRoleExternalId?: string(name='cloudAccountRoleExternalId', description='The business identifier of the cloud role.
+  cloudAccountRoleExternalId?: string(name='cloudAccountRoleExternalId', description='The business identifier of the cloud account role.
 
 This parameter is required.', example='acs:ram::xxx:role/role-test'),
-  durationSeconds?: int32(name='durationSeconds', description='Specifies the validity period of the temporary security credential (STS token) for the cloud role, in seconds. Valid values: 900 to 43200 (15 minutes to 12 hours).
+  durationSeconds?: int32(name='durationSeconds', description='Specifies the validity period of the temporary security credential (STS token) for the cloud account role, in seconds. Valid values: 900 to 43200 (15 minutes to 12 hours).
 Constraints:
 - The minimum value cannot be less than 900 seconds.
-- The maximum value is subject to the maximum session duration limit of the cloud provider role or service account. For example, the default maximum session duration limit for an AWS role is 3,600 seconds.', example='1800'),
+- The maximum value is limited by the maximum session duration of the cloud provider role or service account. For example, the default maximum session duration for an AWS role is 3,600 seconds.', example='1800'),
 }
 
 model ObtainCloudAccountRoleAccessCredentialResponseBody = {
   cloudAccountId?: string(name='cloudAccountId', description='The cloud account ID.', example='ca_01kmegjc11qa1txxxxx'),
   cloudAccountRoleAccessCredential?: {
-    accessCredentialExpiresAt?: long(name='accessCredentialExpiresAt', description='The expiration time of the temporary access credential for the cloud role. The value is a UNIX timestamp in seconds.', example='1767196800'),
+    accessCredentialExpiresAt?: long(name='accessCredentialExpiresAt', description='The expiration time of the temporary access credentials for the cloud account role. The value is a UNIX timestamp in seconds.', example='1767196800'),
     alibabaCloudStsToken?: {
       accessKeyId?: string(name='accessKeyId', description='The AccessKey ID.', example='STS.NUgYrLnoC37mZZCNnAbez****'),
       accessKeySecret?: string(name='accessKeySecret', description='The AccessKey secret.', example='CVwjCkNzTMupZ8NbTCxCBRq3K16jtcWFTJAyBEv2****'),
-      expiration?: string(name='expiration', description='The expiration time of the token in UTC.', example='2021-10-20T04:27:09Z'),
+      expiration?: string(name='expiration', description='The time when the token expires. The time is displayed in UTC.', example='2021-10-20T04:27:09Z'),
       securityToken?: string(name='securityToken', description='The security token.', example='CAIShwJ1q6Ft5B2yfSjIr5bSEsj4g7BihPWGWHz****'),
     }(name='alibabaCloudStsToken', description='The temporary identity credential (STS token) used to assume the Alibaba Cloud RAM role.
-> This parameter is returned only when the cloud account type associated with the cloud role is Alibaba Cloud (alibaba_cloud).'),
+> This parameter is returned only when the cloud account type associated with the cloud account role is Alibaba Cloud (alibaba_cloud).'),
     awsStsToken?: {
-      accessKeyId?: string(name='accessKeyId', description='The access key ID.', example='ASIAYBGN7XJKRFOM****'),
-      expiration?: string(name='expiration', description='The expiration time of the STS token in UTC.', example='2021-10-20T04:27:09Z'),
+      accessKeyId?: string(name='accessKeyId', description='The AccessKey ID.', example='ASIAYBGN7XJKRFOM****'),
+      expiration?: string(name='expiration', description='The time when the STS token expires. The time is displayed in UTC.', example='2021-10-20T04:27:09Z'),
       secretAccessKey?: string(name='secretAccessKey', description='The secret access key.', example='CVwjCkNzTMupZ8NbTCxCBRq3K16jtcWFTJAyBEv2****'),
-      sessionToken?: string(name='sessionToken', description='The session token of the temporary credential.', example='FwoDYXdzEJzfSjIr5bSEsj4g7BihPWGWHz****'),
+      sessionToken?: string(name='sessionToken', description='The session token.', example='FwoDYXdzEJzfSjIr5bSEsj4g7BihPWGWHz****'),
     }(name='awsStsToken', description='The STS token for the AWS role.'),
     tencentCloudStsToken?: {
-      expiration?: string(name='expiration', description='The expiration time of the STS token in UTC.', example='2021-10-20T04:27:09Z'),
-      tmpSecretId?: string(name='tmpSecretId', description='The access key ID.', example='AKIDq2UjXVflTbnaxpFl0RFdN9yj****'),
+      expiration?: string(name='expiration', description='The time when the STS token expires. The time is displayed in UTC.', example='2021-10-20T04:27:09Z'),
+      tmpSecretId?: string(name='tmpSecretId', description='The AccessKey ID.', example='AKIDq2UjXVflTbnaxpFl0RFdN9yj****'),
       tmpSecretKey?: string(name='tmpSecretKey', description='The secret access key.', example='3fGkJjyI+ZHWTxnq8VJHtYGRg****'),
-      token?: string(name='token', description='The session token of the temporary credential.', example='aHv1Z6aO7sxRbV4G2vjAij50jdew5Kaa****'),
+      token?: string(name='token', description='The session token.', example='aHv1Z6aO7sxRbV4G2vjAij50jdew5Kaa****'),
     }(name='tencentCloudStsToken', description='The STS token for the Tencent Cloud role.'),
-  }(name='cloudAccountRoleAccessCredential', description='The temporary access credential that can be used to assume the cloud role.'),
-  cloudAccountRoleExternalId?: string(name='cloudAccountRoleExternalId', description='The business identifier of the cloud role.', example='acs:ram::xxx:role/role-test'),
-  cloudAccountRoleId?: string(name='cloudAccountRoleId', description='The cloud role ID.', example='carole_01kmek49aqxxxx'),
-  cloudAccountRoleName?: string(name='cloudAccountRoleName', description='The cloud role name.', example='role-test'),
+  }(name='cloudAccountRoleAccessCredential', description='The temporary access credentials that can be used to assume the cloud account role.'),
+  cloudAccountRoleExternalId?: string(name='cloudAccountRoleExternalId', description='The business identifier of the cloud account role.', example='acs:ram::xxx:role/role-test'),
+  cloudAccountRoleId?: string(name='cloudAccountRoleId', description='The cloud account role ID.', example='carole_01kmek49aqxxxx'),
+  cloudAccountRoleName?: string(name='cloudAccountRoleName', description='The name of the cloud account role.', example='role-test'),
   cloudAccountVendorType?: string(name='cloudAccountVendorType', description='The cloud account type. Valid values:
 - alibaba_cloud: Alibaba Cloud.', example='alibaba_cloud'),
 }
@@ -3354,10 +3472,10 @@ model ObtainCloudAccountRoleAccessCredentialResponse = {
 }
 
 /**
- * @summary Retrieves temporary access credentials for a cloud role.
+ * @summary Retrieves the temporary access credentials for a cloud account role.
  *
- * @description This API performs authentication and authorization based on an access token issued by IDaaS.
- * Make sure that the access token passed in the request has the functional authorization to access the built-in Privileged Access Management (PAM) application of IDaaS and obtain cloud role access credentials.
+ * @description This API authenticates and authorizes requests based on an access token issued by IDaaS.
+ * Make sure that the access token you pass has the functional authorization to access the built-in Privileged Access Management (PAM) application of IDaaS and obtain cloud account role access credentials.
  * > The corresponding scope is `urn:cloud:idaas:pam|cloud_account_role:obtain_access_credential`.
  *
  * @param request ObtainCloudAccountRoleAccessCredentialRequest
@@ -3401,10 +3519,10 @@ async function obtainCloudAccountRoleAccessCredentialWithOptions(instanceId: str
 }
 
 /**
- * @summary Retrieves temporary access credentials for a cloud role.
+ * @summary Retrieves the temporary access credentials for a cloud account role.
  *
- * @description This API performs authentication and authorization based on an access token issued by IDaaS.
- * Make sure that the access token passed in the request has the functional authorization to access the built-in Privileged Access Management (PAM) application of IDaaS and obtain cloud role access credentials.
+ * @description This API authenticates and authorizes requests based on an access token issued by IDaaS.
+ * Make sure that the access token you pass has the functional authorization to access the built-in Privileged Access Management (PAM) application of IDaaS and obtain cloud account role access credentials.
  * > The corresponding scope is `urn:cloud:idaas:pam|cloud_account_role:obtain_access_credential`.
  *
  * @param request ObtainCloudAccountRoleAccessCredentialRequest
