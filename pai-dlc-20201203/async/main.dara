@@ -1288,14 +1288,20 @@ model RLProgressTrainer {
 }
 
 model RLSample {
+  globalStep?: string(name='GlobalStep', description='The global step to which the latest matched evaluation reward event belongs when GlobalStep or Task is specified. The value is returned as a decimal string. This field is omitted if the global step is not recorded for the event.', example='12'),
   latestDetail?: string(name='LatestDetail', description='The detail of the latest event.', example='actor_parameters_updated'),
   latestStage?: string(name='LatestStage', description='The stage of the latest event.', example='TRAIN_UPDATE'),
   latestStatus?: string(name='LatestStatus', description='The latest sample status.', example='COMPLETE'),
   latestTimestampMs?: long(name='LatestTimestampMs', description='The timestamp of the latest event in milliseconds.', example='1787293215480'),
   promptUid?: string(name='PromptUid', description='The sample UID.', example='321fa56f-e1e5-4eb3-8047-db7a230c9a75'),
-  sampleIndex?: string(name='SampleIndex', description='The trajectory index (numeric string).', example='2'),
-  terminalState?: string(name='TerminalState', description='A value of trained indicates that training is complete, eval indicates an evaluation trajectory, discarded indicates that the trajectory is discarded, and cancelled indicates that the trajectory is canceled. An empty string indicates that the terminal state has not been recorded.', example='trained'),
-  traceCount?: long(name='TraceCount', description='The number of event records associated with the trajectory.', example='10'),
+  sampleIndex?: string(name='SampleIndex', description='The trajectory index represented as a numeric string.', example='2'),
+  terminalState?: string(name='TerminalState', description='Valid values:
+- trained: Training is completed.
+- eval: Evaluation trajectory.
+- discarded: Discarded.
+- cancelled: Cancelled.
+An empty string indicates that the terminal state is not yet recorded.', example='trained'),
+  traceCount?: long(name='TraceCount', description='The number of event records for the trajectory within the query window. When GlobalStep or Task is specified, only matched evaluation reward events are counted.', example='10'),
 }
 
 model RLSampleEvent {
@@ -3620,21 +3626,23 @@ model ListRLSamplesRequest {
 
 This parameter is required.', example='dlc5yfk7eyg95lac', position='Path'),
   endTime?: string(name='EndTime', description='The end time of the query window in UTC RFC 3339 format. Default value: now.', example='2026-08-07T00:00:00Z', position='Query'),
-  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. This parameter must be specified together with PageSize. If neither is specified, the default values PageNumber=1 and PageSize=10 are used.', example='1', minimum=1, maximum=1000000, position='Query'),
-  pageSize?: int32(name='PageSize', description='The number of entries per page. Maximum value: 1000. This parameter must be specified together with PageNumber. If neither is specified, the default value 10 is used.', example='50', minimum=1, maximum=1000, position='Query'),
+  globalStep?: long(name='GlobalStep', description='Filters evaluation reward events by global step. The value must be a non-negative integer. 0 is a valid value. This parameter can be specified together with Task. If this parameter is specified and TrajectoryKind is set to train, an empty list is returned.', example='12', minimum=0, position='Query'),
+  pageNumber?: int32(name='PageNumber', description='The page number. Pages start from 1. This parameter must be provided together with PageSize. If neither is provided, the default values PageNumber=1 and PageSize=10 are used.', example='1', minimum=1, maximum=1000000, position='Query'),
+  pageSize?: int32(name='PageSize', description='The number of entries per page. Maximum value: 1000. This parameter must be provided together with PageNumber. If neither is provided, the default value 10 is used.', example='50', minimum=1, maximum=1000, position='Query'),
   startTime?: string(name='StartTime', description='The start time of the query window in UTC RFC 3339 format. Default value: EndTime-7d.', example='2026-08-04T00:00:00Z', position='Query'),
-  trajectoryKind?: string(name='TrajectoryKind', description='取值区分大小写。train 选择训练采样轨迹，eval 选择评估轨迹。省略或留空时返回两类轨迹。', example='train', position='Query'),
+  task?: string(name='Task', description='Filters evaluation reward events by exact match of the full task path. The value can be up to 512 characters in length and cannot contain vertical lines or control characters. This parameter can be specified together with GlobalStep. If this parameter is specified and TrajectoryKind is set to train, an empty list is returned.', example='math_opensource/train/cot/aime25', position='Query'),
+  trajectoryKind?: string(name='TrajectoryKind', description='The trajectory type. The value is case-sensitive. Set the value to train to select training sampling trajectories, or eval to select evaluation trajectories. If this parameter is omitted or left empty, both types of trajectories are returned.', example='train', position='Query'),
 }
 
 model ListRLSamplesResponseBody = {
   jobId?: string(name='JobId', description='The job ID.', example='dlc5yfk7eyg95lac'),
-  pageNumber?: int32(name='PageNumber', description='The actual page number returned. If pagination parameters are not specified, the default value 1 is used.', example='1'),
-  pageSize?: int32(name='PageSize', description='The actual number of entries per page returned. If pagination parameters are not specified, the default value 10 is used.', example='50'),
+  pageNumber?: int32(name='PageNumber', description='The actual page number. If pagination parameters are not provided, the default value 1 is used.', example='1'),
+  pageSize?: int32(name='PageSize', description='The actual number of entries per page. If pagination parameters are not provided, the default value 10 is used.', example='50'),
   requestId?: string(name='RequestId', description='The request ID.', example='473469C7-AA6F-4DC5-B3DB-A3DC0DE3C83E'),
   samples?: [
     RLSample
   ](name='Samples', description='The list of trajectories on the current page.'),
-  totalCount?: int32(name='TotalCount', description='The total number of trajectories within the query window before pagination. If Truncated is true, this value represents a lower bound rather than the exact total.', example='21596'),
+  totalCount?: int32(name='TotalCount', description='The total number of trajectories in the window before pagination. If Truncated is true, this value is a lower bound rather than the exact total count.', example='21596'),
 }
 
 model ListRLSamplesResponse = {
@@ -3644,7 +3652,7 @@ model ListRLSamplesResponse = {
 }
 
 /**
-  * @description Retrieves a paginated list of RL trajectory samples for a DLC job.
+  * @description Retrieves a paginated list of reinforcement learning (RL) trajectory samples for a Deep Learning Containers (DLC) job.
   * @param request  the request parameters of ListRLSamples  ListRLSamplesRequest
   * @return ListRLSamplesResponse
  */
