@@ -1,0 +1,215 @@
+/**
+ *
+ */
+import Util;
+import GatewayClient;
+import OpenApi;
+import OpenApiUtil;
+import EndpointUtil;
+
+extends OpenApi;
+
+
+init(config: OpenApi.Config){
+  super(config);
+  @productId = 'AliGenie';
+  var gatewayClient = new GatewayClient();
+  @spi = gatewayClient;
+  @endpointRule = 'regional';
+  
+  checkConfig(config);
+  @endpoint = getEndpoint('aligenie', @regionId, @endpointRule, @network, @suffix, @endpointMap, @endpoint);
+}
+
+function getEndpoint(productId: string, regionId: string, endpointRule: string, network: string, suffix: string, endpointMap: map[string]string, endpoint: string) throws: string{
+  if (!Util.empty(endpoint)) {
+    return endpoint;
+  }
+  
+  if (!Util.isUnset(endpointMap) && !Util.empty(endpointMap[regionId])) {
+    return endpointMap[regionId];
+  }
+  return EndpointUtil.getEndpointRules(productId, regionId, endpointRule, network, suffix);
+}
+
+model PushMessageRequest {
+  deviceInfos?: {
+    encodeKey?: string(name='EncodeKey', description='This parameter is required.'),
+    encodeType?: string(name='EncodeType', description='This parameter is required.'),
+    idType?: string(name='IdType', description='This parameter is required.'),
+    ids?: [ string ](name='Ids', description='This parameter is required.'),
+  }(name='DeviceInfos'),
+  payload?: {
+    speak?: {
+      text?: string(name='Text'),
+    }(name='Speak'),
+    ui?: {
+      appName?: string(name='AppName'),
+      content?: string(name='Content'),
+      iconUrl?: string(name='IconUrl'),
+      title?: string(name='Title'),
+    }(name='Ui'),
+  }(name='Payload', description='This parameter is required.'),
+}
+
+model PushMessageResponseBody = {
+  code?: int32(name='Code'),
+  message?: string(name='Message'),
+  requestId?: string(name='RequestId'),
+  result?: {
+    accepted?: boolean(name='Accepted'),
+    failCode?: string(name='FailCode'),
+    messageId?: string(name='MessageId'),
+  }(name='Result'),
+}
+
+model PushMessageResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: PushMessageResponseBody(name='body'),
+}
+
+/**
+ * @summary 向千问授权用户的设备推送订阅消息
+ *
+ * @param request PushMessageRequest
+ * @param headers map
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return PushMessageResponse
+ */
+async function pushMessageWithOptions(request: PushMessageRequest, headers: map[string]string, runtime: Util.RuntimeOptions): PushMessageResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.deviceInfos)) {
+    body['DeviceInfos'] = request.deviceInfos;
+  }
+  if (!Util.isUnset(request.payload)) {
+    body['Payload'] = request.payload;
+  }
+
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = headers,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'PushMessage',
+    version = 'wear_1.0',
+    protocol = 'HTTPS',
+    pathname = `/v1.0/wear/message/push`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 向千问授权用户的设备推送订阅消息
+ *
+ * @param request PushMessageRequest
+ * @return PushMessageResponse
+ */
+async function pushMessage(request: PushMessageRequest): PushMessageResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers : map[string]string = {};
+  return pushMessageWithOptions(request, headers, runtime);
+}
+
+model PushTaskMessageHeaders {
+  commonHeaders?: map[string]string,
+  xAcsAligenieAccessToken?: string(name='x-acs-aligenie-access-token'),
+  authorization?: string(name='Authorization'),
+}
+
+model PushTaskMessageRequest {
+  payload?: {
+    speak?: {
+      text?: string(name='Text'),
+    }(name='Speak'),
+    ui?: {
+      appName?: string(name='AppName'),
+      content?: string(name='Content'),
+      iconUrl?: string(name='IconUrl'),
+      title?: string(name='Title'),
+    }(name='Ui'),
+  }(name='Payload', description='This parameter is required.'),
+  pushToken?: string(name='pushToken', description='This parameter is required.'),
+}
+
+model PushTaskMessageResponseBody = {
+  code?: int32(name='Code'),
+  message?: string(name='Message'),
+  requestId?: string(name='RequestId'),
+  result?: {
+    accepted?: boolean(name='Accepted'),
+    failCode?: string(name='FailCode'),
+    messageId?: string(name='MessageId'),
+  }(name='Result'),
+}
+
+model PushTaskMessageResponse = {
+  headers?: map[string]string(name='headers'),
+  statusCode?: int32(name='statusCode'),
+  body?: PushTaskMessageResponseBody(name='body'),
+}
+
+/**
+ * @summary 向发起长任务的设备推送最终结果消息
+ *
+ * @param request PushTaskMessageRequest
+ * @param headers PushTaskMessageHeaders
+ * @param runtime runtime options for this request RuntimeOptions
+ * @return PushTaskMessageResponse
+ */
+async function pushTaskMessageWithOptions(request: PushTaskMessageRequest, headers: PushTaskMessageHeaders, runtime: Util.RuntimeOptions): PushTaskMessageResponse {
+  Util.validateModel(request);
+  var body : map[string]any = {};
+  if (!Util.isUnset(request.payload)) {
+    body['Payload'] = request.payload;
+  }
+  if (!Util.isUnset(request.pushToken)) {
+    body['pushToken'] = request.pushToken;
+  }
+
+  var realHeaders : map[string]string = {};
+  if (!Util.isUnset(headers.commonHeaders)) {
+    realHeaders = headers.commonHeaders;
+  }
+  if (!Util.isUnset(headers.xAcsAligenieAccessToken)) {
+    realHeaders['x-acs-aligenie-access-token'] = Util.toJSONString(headers.xAcsAligenieAccessToken);
+  }
+  if (!Util.isUnset(headers.authorization)) {
+    realHeaders['Authorization'] = Util.toJSONString(headers.authorization);
+  }
+  var req = new OpenApi.OpenApiRequest{ 
+    headers = realHeaders,
+    body = OpenApiUtil.parseToMap(body),
+  };
+  var params = new OpenApi.Params{
+    action = 'PushTaskMessage',
+    version = 'wear_1.0',
+    protocol = 'HTTPS',
+    pathname = `/v1.0/wear/task/message/push`,
+    method = 'POST',
+    authType = 'AK',
+    style = 'ROA',
+    reqBodyType = 'json',
+    bodyType = 'json',
+  };
+  return callApi(params, req, runtime);
+}
+
+/**
+ * @summary 向发起长任务的设备推送最终结果消息
+ *
+ * @param request PushTaskMessageRequest
+ * @return PushTaskMessageResponse
+ */
+async function pushTaskMessage(request: PushTaskMessageRequest): PushTaskMessageResponse {
+  var runtime = new Util.RuntimeOptions{};
+  var headers = new PushTaskMessageHeaders{};
+  return pushTaskMessageWithOptions(request, headers, runtime);
+}
+
